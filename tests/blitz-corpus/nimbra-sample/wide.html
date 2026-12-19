@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- A made-up report email wider than any reading column, to test sideways scrolling.
+     Written for Nimbra's tests (MIT). Every name and number in it is invented. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #f4f5f7; font-family: Arial, Helvetica, sans-serif; color: #1f2430; }
+  .sheet { width: 1400px; background: #ffffff; border: 1px solid #d9dce3; }
+  .bar { height: 56px; background: linear-gradient(90deg, #3b5bdb, #7048e8 50%, #e64980); }
+  .bar td { color: #ffffff; font-size: 18px; font-weight: bold; padding: 0 20px; }
+  .edge { font-size: 13px; color: #5c6372; padding: 10px 20px; }
+  table.data { border-collapse: collapse; width: 1360px; margin: 0 20px 20px; font-size: 13px; }
+  table.data th { background: #eef0f5; text-align: right; padding: 8px 10px; border-bottom: 2px solid #c5cad6; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  table.data td { text-align: right; padding: 7px 10px; border-bottom: 1px solid #e6e8ee; white-space: nowrap; }
+  table.data tr.total td { font-weight: bold; border-top: 2px solid #c5cad6; }
+  .up { color: #2b8a3e; } .down { color: #c92a2a; }
+</style>
+</head>
+<body>
+<p style="max-width:520px;margin:16px 20px;font-size:14px;line-height:1.5">
+  <b>Test email: wider than the reading column.</b> The report below is 1400 px wide. Scroll
+  sideways with <b>Shift + mouse wheel</b> or a two-finger sideways swipe on the touchpad.
+  Plain up and down scrolling should still move the conversation.
+</p>
+<table class="sheet" cellpadding="0" cellspacing="0" role="presentation">
+  <tr><td>
+    <table class="bar" width="1400" cellpadding="0" cellspacing="0" role="presentation">
+      <tr>
+        <td align="left">&#9664; Left edge &middot; Lumenfield Cooperative</td>
+        <td align="center">Monthly usage report 2026</td>
+        <td align="right">Right edge &#9654;</td>
+      </tr>
+    </table>
+  </td></tr>
+  <tr><td class="edge">
+    Figures in kilowatt-hours per member group. Select this sentence across the scroll to
+    check that the selection follows the pointer, and click the link in the last column to
+    check that clicks land where they show.
+  </td></tr>
+  <tr><td>
+    <table class="data">
+      <tr>
+        <th>Group</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th>
+        <th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Trend</th>
+        <th>Details</th>
+      </tr>
+      <tr><td>North orchard</td><td>412</td><td>398</td><td>371</td><td>344</td><td>301</td><td>287</td><td>279</td><td>290</td><td>318</td><td>356</td><td>389</td><td>420</td><td class="up">+2.0 %</td><td><a href="https://example.com/report/north">Open &#8599;</a></td></tr>
+      <tr><td>Mill street</td><td>655</td><td>640</td><td>602</td><td>571</td><td>533</td><td>510</td><td>498</td><td>505</td><td>529</td><td>566</td><td>611</td><td>649</td><td class="down">&minus;0.9 %</td><td><a href="https://example.com/report/mill">Open &#8599;</a></td></tr>
+      <tr><td>River terrace</td><td>288</td><td>281</td><td>266</td><td>249</td><td>231</td><td>222</td><td>219</td><td>224</td><td>236</td><td>254</td><td>273</td><td>290</td><td class="up">+0.7 %</td><td><a href="https://example.com/report/river">Open &#8599;</a></td></tr>
+      <tr><td>Hillside workshops</td><td>1 204</td><td>1 188</td><td>1 150</td><td>1 097</td><td>1 042</td><td>1 015</td><td>996</td><td>1 008</td><td>1 051</td><td>1 109</td><td>1 163</td><td>1 211</td><td class="up">+0.6 %</td><td><a href="https://example.com/report/hillside">Open &#8599;</a></td></tr>
+      <tr><td>School annex</td><td>530</td><td>548</td><td>512</td><td>467</td><td>402</td><td>188</td><td>142</td><td>156</td><td>489</td><td>521</td><td>537</td><td>544</td><td class="up">+2.6 %</td><td><a href="https://example.com/report/school">Open &#8599;</a></td></tr>
+      <tr><td>Greenhouse row</td><td>874</td><td>851</td><td>802</td><td>736</td><td>655</td><td>601</td><td>588</td><td>597</td><td>648</td><td>731</td><td>812</td><td>868</td><td class="down">&minus;0.7 %</td><td><a href="https://example.com/report/greenhouse">Open &#8599;</a></td></tr>
+      <tr class="total"><td>All groups</td><td>3 963</td><td>3 906</td><td>3 703</td><td>3 464</td><td>3 164</td><td>2 823</td><td>2 722</td><td>2 780</td><td>3 271</td><td>3 537</td><td>3 785</td><td>3 982</td><td class="up">+0.5 %</td><td>&nbsp;</td></tr>
+    </table>
+  </td></tr>
+  <tr><td class="edge" align="right">Generated automatically &middot; right-hand footer text &#9654;</td></tr>
+</table>
+<p style="max-width:520px;margin:16px 20px;font-size:12px;color:#5c6372">
+  Below the wide part. The whole email scrolls sideways as one page, as in a browser, so
+  this paragraph moves with the report.
+</p>
+</body>
+</html>
