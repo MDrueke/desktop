@@ -181,17 +181,18 @@ blitz-dom = { version = "=0.3.0-beta.8", default-features = false, features = [
 blitz-html = "=0.3.0-beta.8"
 blitz-paint = { version = "=0.3.0-beta.8", default-features = false }
 blitz-traits = "=0.3.0-beta.8"
-anyrender = "0.16"
-anyrender_vello_cpu = "0.20"
-# What Blitz's painting and requests take, at the versions it uses.
+anyrender = "=0.16.0"
+anyrender_vello_cpu = "=0.20.0"
+# What Blitz's painting and requests take, at the versions it uses: Stylo, Parley and
+# anyrender pinned with it, as a Blitz beta is made against exactly them.
 bytes = "1"
 cursor-icon = "1"
 data-url = "0.3"
 keyboard-types = "0.8"
 kurbo = "0.13"
-parley = { version = "0.14", default-features = false }
+parley = { version = "=0.14.0", default-features = false }
 peniko = "0.6"
-style = { package = "stylo", version = "0.26" }
+style = { package = "stylo", version = "=0.26.0" }
 
 # The Windows exe's icon and version details (build.rs), compiled with the Windows SDK's
 # resource compiler. Only built when building on Windows.
