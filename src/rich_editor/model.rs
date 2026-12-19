@@ -21,7 +21,7 @@ pub enum Family {
 }
 
 /// The sizes the toolbar offers besides the message's own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Size {
     Small,
     Large,
@@ -811,8 +811,14 @@ impl Editor {
     pub fn selected_text(&self) -> String {
         let (start, end) = self.sel.ordered();
         let mut out = String::new();
-        for index in start.block..=end.block {
-            let block = &self.doc.blocks[index];
+        for (index, block) in self
+            .doc
+            .blocks
+            .iter()
+            .enumerate()
+            .take(end.block + 1)
+            .skip(start.block)
+        {
             let from = if index == start.block {
                 start.offset
             } else {
