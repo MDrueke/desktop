@@ -39,6 +39,8 @@ const FIRST_ID: u64 = 1 << 61;
 
 /// What Blitz's thread is handed.
 enum Job {
+    /// Readies the thread for the first email (`warm`).
+    Warm,
     Make(u64),
     Run(u64, Box<dyn FnOnce(&mut EmailDoc) + Send>),
     Forget(u64),
@@ -61,14 +63,25 @@ fn send(job: Job) -> bool {
     work.send(job).is_ok()
 }
 
+/// Readies Blitz's thread for the first email, in the background: its fonts found and its
+/// engine started, which the first email would otherwise wait for. Once; at launch when
+/// Blitz is the engine, or when it is chosen.
+pub fn warm() {
+    static WARMED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !WARMED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        send(Job::Warm);
+    }
+}
+
 /// Runs `work` on view `id`'s document on Blitz's thread, if it is still there.
 fn run_on(id: u64, work: impl FnOnce(&mut EmailDoc) + Send + 'static) {
     send(Job::Run(id, Box::new(work)));
 }
 
 /// Blitz's thread: does the jobs it is handed, a burst at a time, then lays out and paints
-/// what shows of what the burst changed, once. The tiles ahead of what shows are painted
-/// when no job waits.
+/// what shows of what the burst changed, once. When no job waits, the tiles ahead are
+/// painted, one email at a time: around what shows first, then the first screen of the
+/// emails loaded ahead, hidden, in the order they came.
 fn work(jobs: mpsc::Receiver<Job>) {
     let mut docs: HashMap<u64, EmailDoc> = HashMap::new();
     let mut touched: Vec<u64> = Vec::new();
@@ -86,6 +99,10 @@ fn work(jobs: mpsc::Receiver<Job>) {
         let mut next = first;
         while let Some(job) = next.take().or_else(|| jobs.try_recv().ok()) {
             match job {
+                Job::Warm => {
+                    // A panic here is no email's: the first one just takes longer.
+                    let _ = catch_unwind(doc::warm);
+                }
                 Job::Make(id) => {
                     docs.insert(id, EmailDoc::new(id));
                 }
@@ -119,14 +136,17 @@ fn work(jobs: mpsc::Receiver<Job>) {
                 Ok(_) => {}
             }
         }
-        if idle {
-            for id in std::mem::take(&mut behind) {
-                let Some(doc) = docs.get_mut(&id) else {
-                    continue;
-                };
-                if catch_unwind(AssertUnwindSafe(|| doc.paint(true))).is_err() {
-                    failed(&mut docs, id);
-                }
+        // One email, then the jobs again: one that came meanwhile goes first.
+        if idle && !behind.is_empty() {
+            let at = behind
+                .iter()
+                .position(|id| docs.get(id).is_some_and(EmailDoc::shows))
+                .unwrap_or(0);
+            let id = behind.remove(at);
+            if let Some(doc) = docs.get_mut(&id)
+                && catch_unwind(AssertUnwindSafe(|| doc.paint(true))).is_err()
+            {
+                failed(&mut docs, id);
             }
         }
     }

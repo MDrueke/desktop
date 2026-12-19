@@ -1159,10 +1159,11 @@ impl Nimbra {
             trusted,
         );
         // The conversations beside it in the list: their latest email loaded and laid out,
-        // hidden, so that moving to one (J, K, a click) shows it at once.
+        // hidden, so that moving to one (J, K, a click) shows it at once. The next first,
+        // as the list is read down.
         let visible = self.visible();
         if let Some(at) = visible.iter().position(|row| *row == self.selected) {
-            let near = [at.checked_sub(1), at.checked_add(1)];
+            let near = [at.checked_add(1), at.checked_sub(1)];
             for row in near.into_iter().flatten().filter_map(|at| visible.get(at)) {
                 let Some(other) = self.mails.get(*row) else {
                     continue;

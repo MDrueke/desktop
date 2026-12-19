@@ -47,6 +47,10 @@ static BLITZ_CHOSEN: AtomicBool = AtomicBool::new(false);
 /// The engine chosen in Settings › Reading: views made from now on are drawn by it.
 pub fn choose(renderer: HtmlRenderer) {
     BLITZ_CHOSEN.store(renderer == HtmlRenderer::Blitz, Ordering::Relaxed);
+    // Its first email need not wait for its fonts.
+    if engine() == Engine::Blitz {
+        super::blitz::warm();
+    }
 }
 
 /// Whether WebKit can draw emails here: when not, Blitz does, whatever is chosen.
@@ -126,6 +130,14 @@ impl HtmlView {
 
     pub fn set_notches(&self, notches: &[Rect]) {
         either!(self, view => view.set_notches(notches))
+    }
+
+    /// Hidden, its top `screen` points are painted ahead, so it opens at once (Blitz's;
+    /// WebKit's views are not painted while hidden).
+    pub fn paint_ahead(&self, screen: Option<f32>) {
+        if let HtmlView::Blitz(view) = self {
+            view.paint_ahead(screen);
+        }
     }
 
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {

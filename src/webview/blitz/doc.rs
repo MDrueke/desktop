@@ -128,6 +128,9 @@ pub(super) struct EmailDoc {
     woken: Arc<AtomicBool>,
     /// What of the email shows, in its own points (top, bottom); `None` when nothing does.
     seen: Option<(f32, f32)>,
+    /// Hidden, loaded ahead to be opened next: how much of its top (points) is painted
+    /// ahead while nothing of it shows, so it shows at once when it opens.
+    first_screen: Option<f32>,
     /// Its size in device pixels and its height in CSS pixels, as last laid out.
     device: (u32, u32),
     css_height: f32,
@@ -169,6 +172,7 @@ impl EmailDoc {
             new_viewport: false,
             woken: Arc::new(AtomicBool::new(false)),
             seen: None,
+            first_screen: None,
             device: (0, 0),
             css_height: 0.,
             found: None,
@@ -372,6 +376,17 @@ impl EmailDoc {
         }
     }
 
+    /// Hidden, its top `screen` points are painted ahead, when no other work waits
+    /// (`None`: nothing is while it is hidden).
+    pub(super) fn paint_ahead(&mut self, screen: Option<f32>) {
+        self.first_screen = screen.filter(|screen| *screen > 0.);
+    }
+
+    /// Whether some of it is on screen.
+    pub(super) fn shows(&self) -> bool {
+        self.seen.is_some()
+    }
+
     pub(super) fn set_scale(&mut self, scale: f32) {
         if scale > 0. && scale != self.scale {
             self.scale = scale;
@@ -395,9 +410,15 @@ impl EmailDoc {
     }
 
     /// Paints the tiles that show (or, `ahead`, those around them) whose drawing changed,
-    /// and hands them over. True when tiles ahead are left to paint.
+    /// and hands them over. True when tiles ahead are left to paint. Hidden, only its first
+    /// screen is painted, and ahead (`paint_ahead`); the others are let go of.
     pub(super) fn paint(&mut self, ahead: bool) -> bool {
-        let (Some((top, bottom)), true, false) = (self.seen, self.laid_out, self.relayout) else {
+        let (seen, hidden) = match (self.seen, self.first_screen) {
+            (Some(seen), _) => (seen, false),
+            (None, Some(screen)) => ((0., screen), true),
+            (None, None) => return false,
+        };
+        let ((top, bottom), true, false) = (seen, self.laid_out, self.relayout) else {
             return false;
         };
         let (width, height) = self.device;
@@ -412,7 +433,11 @@ impl EmailDoc {
         let last_tile = count - 1;
         let shown = ((top * self.scale) as u32 / TILE).min(last_tile)
             ..=(((bottom * self.scale).ceil() as u32).saturating_sub(1) / TILE).min(last_tile);
-        let near = shown.start().saturating_sub(AHEAD)..=(shown.end() + AHEAD).min(last_tile);
+        let near = if hidden {
+            shown.clone()
+        } else {
+            shown.start().saturating_sub(AHEAD)..=(shown.end() + AHEAD).min(last_tile)
+        };
         let rows_of = |tile: u32| TILE.min(height - tile * TILE);
 
         let mut dropped = Vec::new();
@@ -439,12 +464,22 @@ impl EmailDoc {
                 keep
             });
         }
+        if hidden {
+            // Only its first screen is kept for when it shows again.
+            self.tiles.retain(|&tile, _| {
+                let keep = shown.contains(&tile);
+                if !keep {
+                    dropped.push(tile as usize);
+                }
+                keep
+            });
+        }
         self.frame = (width, height);
 
-        let todo: Vec<u32> = if ahead {
-            near.clone().filter(|tile| !shown.contains(tile)).collect()
-        } else {
-            shown.clone().collect()
+        let todo: Vec<u32> = match (hidden, ahead) {
+            (true, false) => Vec::new(),
+            (true, true) | (false, false) => shown.clone().collect(),
+            (false, true) => near.clone().filter(|tile| !shown.contains(tile)).collect(),
         };
         let canvas = self.darkened.as_ref().map_or(Color::WHITE, |dark| {
             let [r, g, b] = dark.page.map(|v| v.round() as u8);
@@ -523,7 +558,8 @@ impl EmailDoc {
         }
         !ahead
             && near.into_iter().any(|tile| {
-                !shown.contains(&tile) && !self.tiles.get(&tile).is_some_and(|kept| kept.checked)
+                (hidden || !shown.contains(&tile))
+                    && !self.tiles.get(&tile).is_some_and(|kept| kept.checked)
             })
     }
 
@@ -875,6 +911,35 @@ impl anyrender::PaintScene for InTile<'_> {
     }
 }
 
+/// Readies Blitz's thread for the first email: lays out and paints a little page in the
+/// families emails ask for most, so the system's fonts are found, Stylo's and the
+/// renderer's first use is behind it, and the fallback fonts are loaded.
+pub(super) fn warm() {
+    const PAGE: &str = "<div style=\"font-family:Arial,Helvetica,sans-serif\">Hi <b>there</b>, \
+        <i>welcome</i></div><p style=\"font-family:Georgia,'Times New Roman',serif\">Thanks</p>\
+        <table><tr><td style=\"font-family:'Segoe UI',Roboto,Verdana\">Total</td>\
+        <td><code>12,00 €</code></td></tr></table>";
+    let started = Instant::now();
+    let mut doc = HtmlDocument::from_html(
+        &crate::webview::document_without_fonts(PAGE, false),
+        DocumentConfig {
+            viewport: Some(Viewport::new(600, 1, 1., ColorScheme::Light)),
+            net_provider: Some(Arc::new(MailNet::new(
+                false,
+                Arc::new(AtomicBool::new(false)),
+            ))),
+            font_ctx: Some(super::fonts()),
+            ..Default::default()
+        },
+    );
+    doc.resolve_frame(Timestamp::from_duration(Duration::ZERO));
+    let scene = record(&mut doc, 600, 64, 0, 1., Color::WHITE);
+    let _ = raster(&scene, 600, 64);
+    if debug() {
+        eprintln!("nimbra: blitz warmed in {:.1?}", started.elapsed());
+    }
+}
+
 /// Paints a recorded tile: RGBA, `width` by `rows`.
 fn raster(scene: &Scene, width: u32, rows: u32) -> Vec<u8> {
     RENDERER.with_borrow_mut(|renderer| {
@@ -1125,6 +1190,47 @@ mod tests {
         doc.paint(false);
         doc.paint(true);
         assert!(PENDING.take(id).is_none());
+    }
+
+    #[test]
+    fn the_warm_up_lays_out_and_paints_without_a_view() {
+        warm();
+        assert!(PENDING.take(0).is_none());
+    }
+
+    #[test]
+    fn a_hidden_email_has_its_first_screen_painted_ahead_and_opens_painted() {
+        let id = 41;
+        let mut doc = shown(
+            id,
+            "<body style=\"margin:0\"><div style=\"height:4000px;background:#123456\"></div></body>",
+        );
+        // Hidden and not loaded ahead: nothing.
+        assert!(!doc.paint(false));
+        assert!(!doc.paint(true));
+        assert!(PENDING.take(id).is_none());
+        // Loaded ahead: its first screen, when no other work waits.
+        doc.paint_ahead(Some(600.));
+        assert!(doc.paint(false));
+        assert!(painted(&PENDING.take(id).expect("a frame")).is_empty());
+        assert!(!doc.paint(true));
+        assert_eq!(painted(&PENDING.take(id).expect("a frame")), [0, 1, 2]);
+        // Opened: already painted.
+        doc.paint_ahead(None);
+        doc.place(400., Some((0., 600.)));
+        assert!(doc.paint(false));
+        assert!(PENDING.take(id).is_none());
+        assert!(!doc.paint(true));
+        assert_eq!(painted(&PENDING.take(id).expect("a frame")), [3, 4]);
+        // Hidden again, loaded ahead: only its first screen is kept.
+        doc.place(400., None);
+        doc.paint_ahead(Some(600.));
+        assert!(!doc.paint(false));
+        let drawn = PENDING.take(id).expect("a frame");
+        assert!(drawn.tiles.is_empty());
+        let mut dropped = drawn.dropped.clone();
+        dropped.sort();
+        assert_eq!(dropped, [3, 4]);
     }
 
     #[test]

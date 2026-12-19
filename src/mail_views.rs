@@ -727,6 +727,8 @@ impl MailViews {
         }
         self.zoom = zoom;
         self.shown = shown;
+        // How much of an email shows at most: what of a hidden one is painted ahead.
+        let screen = crate::ui::from_screen(window.viewport_size().height);
         // While an open email is still loading, the hidden ones (loaded ahead, for a fold
         // to open at once) wait: they share its web process and would hold it up.
         let open_loading = wanted
@@ -850,6 +852,7 @@ impl MailViews {
                 slot.measure();
             }
             if open {
+                slot.view.paint_ahead(None);
                 let (hole, left) = Cover::in_window(cover, crate::ui::zoom());
                 slot.view.set_hole(hole);
                 slot.view.set_left(left);
@@ -866,6 +869,12 @@ impl MailViews {
                 continue;
             }
             slot.view.set_visible(false);
+            // The latest email of a conversation beside it is painted ahead too, to open at
+            // once; a folded one only laid out.
+            // At the window's scale, as when it shows (the open one's is given as it is
+            // drawn), so it opens without being laid out again.
+            slot.view.set_scale(window.scale_factor());
+            slot.view.paint_ahead(latest.then_some(screen));
             // Laid out where it will show, so its height is known before it opens. (Once
             // placed, it keeps the frame its column gave it.)
             let column = self.column.get();

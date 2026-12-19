@@ -40,6 +40,8 @@ pub(super) struct Shared {
     zoom: Cell<f32>,
     /// Asked to be on screen (`set_visible`).
     shown: Cell<bool>,
+    /// What of its top is painted while hidden (`paint_ahead`).
+    ahead: Cell<Option<f32>>,
     /// Where the email is and what of it shows, as its column last placed it (window
     /// points): `None` until then.
     last: Cell<Option<(Rect, Rect)>>,
@@ -92,6 +94,7 @@ impl BlitzView {
             scale: Cell::new(scale),
             zoom: Cell::new(1.),
             shown: Cell::new(false),
+            ahead: Cell::new(None),
             last: Cell::new(None),
             told: Cell::new(None),
             frame: RefCell::default(),
@@ -110,6 +113,14 @@ impl BlitzView {
     pub fn set_hole(&self, _hole: Option<Rect>) {}
     pub fn set_left(&self, _left: f32) {}
     pub fn set_notches(&self, _notches: &[Rect]) {}
+
+    /// Hidden, its top `screen` points are painted ahead, so it opens at once.
+    pub fn paint_ahead(&self, screen: Option<f32>) {
+        let s = &self.shared;
+        if s.ahead.replace(screen) != screen {
+            run_on(s.id, move |doc| doc.paint_ahead(screen));
+        }
+    }
 
     /// Loads a mail of `account` (its id; `None` for a page that is not one).
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
