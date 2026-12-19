@@ -572,7 +572,11 @@ impl WpeView {
     fn listen(&self, hitbox: Hitbox, window: &mut Window) {
         let (s, over) = (self.shared.clone(), hitbox.clone());
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
-            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+            // Back and forward are the app's, not a click in the email.
+            if phase != DispatchPhase::Bubble
+                || !over.is_hovered(window)
+                || matches!(event.button, MouseButton::Navigate(_))
+            {
                 return;
             }
             if let Some(focus) = s.focus.borrow().as_ref() {
@@ -595,6 +599,9 @@ impl WpeView {
         });
         let s = self.shared.clone();
         window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+            if matches!(event.button, MouseButton::Navigate(_)) {
+                return;
+            }
             let bit = button_bit(button(event.button));
             if phase != DispatchPhase::Bubble || s.pressed.get() & bit == 0 {
                 return;
@@ -615,8 +622,19 @@ impl WpeView {
             if phase != DispatchPhase::Bubble {
                 return;
             }
-            let inside = over.is_hovered(window);
             let (x, y) = s.local(event.position);
+            // A release the page never saw (a menu took it): its buttons are up, and a drag
+            // it was selecting by ends here.
+            if event.pressed_button.is_none() && s.pressed.get() != 0 {
+                let held = s.pressed.replace(0);
+                if held & button_bit(1) != 0 {
+                    let mods = modifiers(&event.modifiers, 0);
+                    s.send(move |fns, view| unsafe {
+                        (fns.nimbra_wpe_view_pointer)(view, 1, x, y, 1, 0, mods)
+                    });
+                }
+            }
+            let inside = over.is_hovered(window);
             if inside || s.pressed.get() != 0 {
                 s.inside.set(inside);
                 let mods = modifiers(&event.modifiers, s.pressed.get());
