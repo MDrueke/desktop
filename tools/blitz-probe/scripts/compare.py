@@ -12,7 +12,8 @@ for c in sorted(c_dir.glob("*.png")):
     w, h = max(bi.width, ci.width), max(bi.height, ci.height)
     pad = lambda im: (lambda canvas: (canvas.paste(im, (0, 0)), canvas)[1])(Image.new("RGB", (w, h), "white"))
     diff = ImageChops.difference(pad(bi), pad(ci)).convert("L").point(lambda v: 255 if v > 32 else 0)
-    share = sum(1 for v in diff.get_flattened_data() if hasattr(diff, "get_flattened_data") else diff.getdata() if v) / (w * h)
+    data = diff.get_flattened_data() if hasattr(diff, "get_flattened_data") else diff.getdata()
+    share = sum(1 for v in data if v) / (w * h)
     rows.append((share, c.name, bi.height, ci.height))
 for share, name, bh, ch in sorted(rows, reverse=True):
     print(f"{share*100:6.1f}%  {name:<45} blitz_h={bh:>5} chrome_h={ch:>5}")
