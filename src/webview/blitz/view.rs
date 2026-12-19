@@ -14,7 +14,8 @@ use std::rc::Rc;
 use cursor_icon::CursorIcon;
 use gpui::{
     App, Bounds, CursorStyle, DispatchPhase, FocusHandle, Hitbox, HitboxBehavior, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Window, point, px,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, ScrollDelta, ScrollEvent, Window, point,
+    px, size,
 };
 
 use super::doc::{Pointer, PointerAt};
@@ -45,6 +46,9 @@ pub(super) struct Shared {
     pub(super) failed: Cell<bool>,
     /// What of its top is painted while hidden (`paint_ahead`).
     ahead: Cell<Option<f32>>,
+    /// How far an email wider than its column is scrolled sideways (points). Its tiles are
+    /// as wide as it is, so scrolling only moves them.
+    scroll_x: Cell<f32>,
     /// Where the email is and what of it shows, as its column last placed it (window
     /// points): `None` until then.
     last: Cell<Option<(Rect, Rect)>>,
@@ -99,6 +103,7 @@ impl BlitzView {
             shown: Cell::new(false),
             failed: Cell::new(false),
             ahead: Cell::new(None),
+            scroll_x: Cell::new(0.),
             last: Cell::new(None),
             told: Cell::new(None),
             frame: RefCell::default(),
@@ -149,6 +154,7 @@ impl BlitzView {
 
     fn load(&self, html: String, images: bool) {
         self.shared.failed.set(false);
+        self.shared.scroll_x.set(0.);
         run_on(self.shared.id, move |doc| doc.show(&html, images));
     }
 
@@ -314,11 +320,18 @@ impl BlitzView {
         if !s.shown.get() {
             return;
         }
+        // Wider than its column: moved by how far it is scrolled, and cut to the column.
+        let scroll_x = s.scroll_x.get().min(s.wider(full.2));
+        s.scroll_x.set(scroll_x);
+        let column = Bounds::new(point(px(full.0), px(full.1)), size(px(full.2), px(full.3)));
         // Blitz draws at the window's scale itself, fractional ones too.
         let scale = window.scale_factor();
-        s.frame
-            .borrow()
-            .paint(point(px(full.0), px(full.1)), None, scale, window);
+        s.frame.borrow().paint(
+            point(px(full.0 - scroll_x), px(full.1)),
+            Some(column),
+            scale,
+            window,
+        );
         window.set_cursor_style(s.cursor.get(), &hitbox);
         self.listen(hitbox, window);
     }
@@ -356,7 +369,7 @@ impl BlitzView {
             s.pointer(Pointer::Up, event.position, button, &event.modifiers);
             cx.stop_propagation();
         });
-        let (s, over) = (self.shared.clone(), hitbox);
+        let (s, over) = (self.shared.clone(), hitbox.clone());
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, _| {
             if phase != DispatchPhase::Bubble {
                 return;
@@ -376,6 +389,32 @@ impl BlitzView {
             } else if s.inside.replace(false) {
                 s.pointer(Pointer::Leave, event.position, 0, &event.modifiers);
             }
+        });
+        // Sideways over an email wider than its column: it scrolls (up and down is the
+        // conversation's, which the event goes on to).
+        let (s, over) = (self.shared.clone(), hitbox);
+        window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
+            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+                return;
+            }
+            let (dx, dy) = match event.delta {
+                ScrollDelta::Pixels(delta) => (f32::from(delta.x), f32::from(delta.y)),
+                ScrollDelta::Lines(delta) => (delta.x * LINE, delta.y * LINE),
+            };
+            let Some((full, _)) = s.last.get() else {
+                return;
+            };
+            let most = s.wider(full.2);
+            if dx.abs() <= dy.abs() || most <= 0. {
+                return;
+            }
+            let was = s.scroll_x.get();
+            let now = (was - dx).clamp(0., most);
+            if (now - was).abs() > 0.01 {
+                s.scroll_x.set(now);
+                window.refresh();
+            }
+            cx.stop_propagation();
         });
         // Ctrl+A in the email selects the email (`main::fixed_bindings`).
         let s = self.shared.clone();
@@ -405,7 +444,7 @@ impl Shared {
         };
         let at = PointerAt {
             kind,
-            x: f32::from(at.x) - full.0,
+            x: f32::from(at.x) - full.0 + self.scroll_x.get(),
             y: f32::from(at.y) - full.1,
             button,
             buttons: self.pressed.get(),
@@ -417,6 +456,12 @@ impl Shared {
     }
 
     /// The pointer's shape Blitz asks for; true when it changed.
+    /// How much wider than `column` (points) the email is drawn: how far it scrolls.
+    fn wider(&self, column: f32) -> f32 {
+        let frame = self.frame.borrow();
+        (frame.width as f32 / self.scale.get().max(0.5) - column).max(0.)
+    }
+
     pub(super) fn set_cursor(&self, icon: CursorIcon) -> bool {
         let cursor = match icon {
             CursorIcon::Pointer => CursorStyle::PointingHand,
@@ -481,6 +526,9 @@ fn menu_items(link: Option<String>, selected: bool) -> Vec<EmailMenuItem> {
 }
 
 /// Blitz's number for a mouse button, and its bit among the buttons held.
+/// How far a wheel's line moves an email sideways (points).
+const LINE: f32 = 40.;
+
 /// A button as Blitz numbers it, and its bit among those held; `None` for back and
 /// forward, which are no click in the email.
 fn button(button: MouseButton) -> Option<(u8, u8)> {

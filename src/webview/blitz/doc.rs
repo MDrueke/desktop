@@ -352,8 +352,11 @@ impl EmailDoc {
             .and_then(|id| doc.get_client_bounding_rect(id))
             .map(|rect| rect.y as f32);
         let scale = doc.viewport().scale();
+        // As wide as its column, or as its content when that is wider (a table of fixed
+        // width in a narrow column), to be scrolled sideways: up to `WIDEST`.
+        let wide = ((content_width(doc) * scale).ceil() as u32).min(WIDEST);
         self.device = (
-            self.device_width(),
+            self.device_width().max(wide),
             ((css_height * scale).ceil() as u32).max(1),
         );
         let grew = (css_height - self.css_height).abs() > 0.25;
@@ -1022,6 +1025,20 @@ impl Drop for EmailDoc {
     }
 }
 
+/// The widest an email is drawn (device pixels): wider content stays cut off at its right.
+/// A tile this wide is 4 MB.
+const WIDEST: u32 = 4096;
+
+/// How wide the email's content is (CSS pixels): its root's box and what overflows it, as
+/// taffy finds it (what is clipped, `overflow: hidden`, counts only as wide as its box).
+pub(super) fn content_width(doc: &BaseDocument) -> f32 {
+    let Some(root) = doc.try_root_element() else {
+        return 0.;
+    };
+    let html = root.final_layout();
+    html.size.width + html.scroll_width()
+}
+
 /// What a page dark by its own wish is given under its own styles: light text and links,
 /// as the dark canvas's (`CanvasText`, `LinkText`) are in WebKit.
 const OWN_DARK: &str = ":root{color:#e8e8ea}:link{color:#8ab4f8}:visited{color:#c58af9}";
@@ -1317,6 +1334,25 @@ mod tests {
                 assert_eq!(corner, &[255, 255, 255, 255], "email {id}");
                 assert!(text < 0.2, "email {id}: text {text}");
             }
+        }
+    }
+
+    #[test]
+    fn an_email_wider_than_its_column_is_drawn_as_wide_as_it_is() {
+        let narrow = "<body style=\"margin:0\"><p>Short</p></body>";
+        let wide = "<body style=\"margin:0\"><table style=\"width:700px\"><tr>\
+                    <td>Wide</td></tr></table><p>Text</p></body>";
+        let overflowing = "<body style=\"margin:0\"><div style=\"overflow:hidden\">\
+                           <div style=\"width:900px\">Cut</div></div></body>";
+        for (id, html, width) in [(61, narrow, 400), (62, wide, 700), (63, overflowing, 400)] {
+            let mut doc = shown(id, html);
+            doc.place(400., Some((0., 100.)));
+            doc.paint(false);
+            assert_eq!(
+                PENDING.take(id).expect("a frame").width,
+                width,
+                "email {id}"
+            );
         }
     }
 
