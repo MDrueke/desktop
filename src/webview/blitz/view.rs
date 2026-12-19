@@ -390,8 +390,8 @@ impl BlitzView {
                 s.pointer(Pointer::Leave, event.position, 0, &event.modifiers);
             }
         });
-        // Sideways over an email wider than its column: it scrolls (up and down is the
-        // conversation's, which the event goes on to).
+        // Sideways over an email wider than its column (a swipe, or the wheel with Shift):
+        // it scrolls (up and down is the conversation's, which the event goes on to).
         let (s, over) = (self.shared.clone(), hitbox);
         window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
             if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
@@ -401,6 +401,9 @@ impl BlitzView {
                 ScrollDelta::Pixels(delta) => (f32::from(delta.x), f32::from(delta.y)),
                 ScrollDelta::Lines(delta) => (delta.x * LINE, delta.y * LINE),
             };
+            // Shift turns the wheel sideways (GPUI): turned up, it goes on to the right, as
+            // down a page goes on. A sideways swipe follows the fingers.
+            let dx = if event.modifiers.shift { -dx } else { dx };
             let Some((full, _)) = s.last.get() else {
                 return;
             };
