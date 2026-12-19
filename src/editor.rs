@@ -1123,6 +1123,10 @@ mod drawn {
             DrawnEditor::new(window, events).map(EditorView::Wpe)
         }
 
+        pub fn is_native(&self) -> bool {
+            matches!(self, EditorView::Native(_))
+        }
+
         pub fn load(&self, session: u64, html: &str, quoted: &str, focus: bool) {
             each!(self, e => e.load(session, html, quoted, focus))
         }

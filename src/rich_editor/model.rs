@@ -856,6 +856,89 @@ impl Editor {
         });
     }
 
+    /// The link the caret is in (or at the edge of): where it runs in the block, and its
+    /// address.
+    pub fn link_at(&self, pos: Pos) -> Option<(Range<usize>, String)> {
+        let block = self.doc.blocks.get(pos.block)?;
+        block
+            .runs
+            .iter()
+            .find(|r| {
+                r.marks.link.is_some() && r.range.start <= pos.offset && pos.offset <= r.range.end
+            })
+            .map(|r| (r.range.clone(), r.marks.link.clone().unwrap_or_default()))
+    }
+
+    /// Makes the selection a link to `href`, or takes the link off. With a caret in a link,
+    /// the whole link; with a caret elsewhere, `text` (the address) is typed as the link.
+    pub fn set_link(&mut self, href: Option<&str>) {
+        if self.sel.is_caret() {
+            let at = self.sel.head;
+            match (self.link_at(at), href) {
+                (Some((range, _)), _) => {
+                    self.sel = Selection {
+                        anchor: Pos {
+                            block: at.block,
+                            offset: range.start,
+                        },
+                        head: Pos {
+                            block: at.block,
+                            offset: range.end,
+                        },
+                    };
+                }
+                (None, Some(href)) => {
+                    let mut marks = self.typing_marks();
+                    marks.link = Some(href.to_string());
+                    self.pending = Some(marks);
+                    self.insert_text(href);
+                    return;
+                }
+                (None, None) => return,
+            }
+        }
+        let href = href.map(str::to_string);
+        self.mark(&|m| m.link = href.clone());
+    }
+
+    /// Clear formatting: marks (a link stays), and the look of the lines covered.
+    pub fn clear_formatting(&mut self) {
+        if !self.sel.is_caret() {
+            self.mark(&|m| {
+                let link = m.link.take();
+                *m = Marks::default();
+                m.link = link;
+            });
+            self.each_block(&|b| {
+                b.align = Align::Start;
+                b.family = None;
+                b.size = None;
+                b.indent = 0;
+                if matches!(b.kind, Kind::Heading(_)) {
+                    b.kind = Kind::Paragraph;
+                }
+            });
+        }
+    }
+
+    /// Blockquote on the lines the selection touches, or off if all are quoted.
+    pub fn toggle_quote(&mut self) {
+        let (start, end) = self.sel.ordered();
+        let all = self.doc.blocks[start.block..=end.block]
+            .iter()
+            .all(|b| matches!(b.kind, Kind::Quote(_)));
+        self.each_block(&|b| {
+            if !b.is_text() {
+                return;
+            }
+            if all {
+                b.kind = Kind::Paragraph;
+            } else if matches!(b.kind, Kind::Paragraph | Kind::Heading(_)) {
+                b.kind = Kind::Quote(1);
+            }
+        });
+    }
+
     /// Whether every character of the selection has the mark `has` tests for.
     pub fn selection_has(&self, has: &mut dyn FnMut(&Marks) -> bool) -> bool {
         let (start, end) = self.sel.ordered();
@@ -1313,5 +1396,56 @@ mod tests {
         assert!(!editor.selection_has(&mut |m| m.bold));
         let parts = editor.selected_blocks();
         assert_eq!(parts[0].text, "abcde");
+    }
+
+    #[test]
+    fn links_are_set_read_and_removed() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("see here now")],
+        });
+        editor.select(Selection {
+            anchor: at(0, 4),
+            head: at(0, 8),
+        });
+        editor.set_link(Some("https://x.example/"));
+        editor.select(Selection::caret(at(0, 6)));
+        let (range, href) = editor.link_at(at(0, 6)).unwrap();
+        assert_eq!((range, href.as_str()), (4..8, "https://x.example/"));
+        assert!(editor.link_at(at(0, 2)).is_none());
+        // With the caret in it, the whole link is taken off.
+        editor.set_link(None);
+        assert!(editor.doc.blocks[0].runs.is_empty());
+        // A caret in plain text types the address as a link.
+        editor.select(Selection::caret(at(0, 12)));
+        editor.set_link(Some("mailto:a@b.c"));
+        assert_eq!(editor.doc.blocks[0].text, "see here nowmailto:a@b.c");
+        assert_eq!(
+            editor.doc.blocks[0].runs[0].marks.link.as_deref(),
+            Some("mailto:a@b.c")
+        );
+    }
+
+    #[test]
+    fn clearing_keeps_links_and_quotes_toggle() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("abc")],
+        });
+        editor.select(Selection {
+            anchor: at(0, 0),
+            head: at(0, 3),
+        });
+        editor.mark(&|m| {
+            m.bold = true;
+            m.link = Some("https://x.example/".into());
+        });
+        editor.each_block(&|b| b.size = Some(Size::Huge));
+        editor.clear_formatting();
+        let marks = &editor.doc.blocks[0].runs[0].marks;
+        assert!(!marks.bold && marks.link.is_some());
+        assert_eq!(editor.doc.blocks[0].size, None);
+        editor.toggle_quote();
+        assert_eq!(editor.doc.blocks[0].kind, Kind::Quote(1));
+        editor.toggle_quote();
+        assert_eq!(editor.doc.blocks[0].kind, Kind::Paragraph);
     }
 }

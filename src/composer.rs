@@ -1541,7 +1541,19 @@ impl Nimbra {
         };
         // The composer moved to another window: the editor is made again there (its content
         // is kept in the composer and loaded once the new one is ready).
-        if self.editor.is_some() && self.editor_window != Some(window.window_handle()) {
+        // The setting changed: the editor is made again, of the other kind.
+        #[cfg(target_os = "linux")]
+        let kind_changed = self.editor.as_ref().is_some_and(|e| {
+            std::env::var_os("NIMBRA_EDITOR").is_none()
+                && e.is_native()
+                    != (self.settings.composer_editor
+                        == nimbra_core::settings::ComposerEditor::Native)
+        });
+        #[cfg(not(target_os = "linux"))]
+        let kind_changed = false;
+        if self.editor.is_some()
+            && (kind_changed || self.editor_window != Some(window.window_handle()))
+        {
             if let Some(editor) = self.editor.take() {
                 // It may still have the keyboard of the window it leaves (a native view):
                 // given back there, or typing in that window's own fields goes nowhere.

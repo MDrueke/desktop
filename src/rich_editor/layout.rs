@@ -6,7 +6,7 @@ use std::ops::Range;
 
 use gpui::{Bounds, Pixels, Point, WrappedLine, point, px, size};
 
-use super::model::Pos;
+use super::model::{Align, Pos};
 
 /// A block shaped and placed. Coordinates are the content's own: the editor's top left is
 /// the origin, whatever is scrolled.
@@ -26,6 +26,7 @@ pub struct BlockLayout {
     pub bars: Vec<Pixels>,
     /// A picture's box, where the block is one.
     pub picture: Option<Bounds<Pixels>>,
+    pub align: Align,
 }
 
 #[derive(Default)]
@@ -49,6 +50,34 @@ pub fn rows(line: &WrappedLine) -> Vec<Range<usize>> {
 }
 
 impl BlockLayout {
+    /// How far row `row` of `line` is moved in by the block's alignment.
+    pub fn row_offset(&self, line: &WrappedLine, row: usize) -> Pixels {
+        if matches!(self.align, Align::Start | Align::Justify) {
+            return px(0.);
+        }
+        let all = rows(line);
+        let Some(range) = all.get(row) else {
+            return px(0.);
+        };
+        // Spaces that end a wrapped row hang past it.
+        let text = line.text.as_ref();
+        let end = text[..range.end.min(text.len())]
+            .trim_end_matches(' ')
+            .len()
+            .max(range.start);
+        let width = if end <= range.start {
+            px(0.)
+        } else {
+            line.position_for_index(end, self.line_height)
+                .map_or(px(0.), |p| p.x)
+        };
+        let room = (self.wrap - width).max(px(0.));
+        match self.align {
+            Align::Center => room / 2.,
+            _ => room,
+        }
+    }
+
     /// The line holding byte `offset`, and the offset in it.
     pub fn line_at(&self, offset: usize) -> (usize, usize) {
         let mut found = 0;
@@ -83,9 +112,10 @@ impl Layout {
         let at = line
             .position_for_index(local, block.line_height)
             .unwrap_or_default();
+        let row = (at.y / block.line_height).round() as usize;
         Some((
             point(
-                block.left + at.x,
+                block.left + at.x + block.row_offset(line, row),
                 block.top + block.line_top(line_ix) + at.y,
             ),
             block.line_height,
@@ -129,7 +159,9 @@ impl Layout {
             top += height;
         }
         let (start, line) = &block.lines[line_ix];
-        let local = point(at.x - block.left, (y - top).max(px(0.)));
+        let in_line = (y - top).max(px(0.));
+        let row = ((in_line / block.line_height) as usize).min(rows(line).len() - 1);
+        let local = point(at.x - block.left - block.row_offset(line, row), in_line);
         let local = point(local.x.max(px(0.)), local.y);
         let index = match line.closest_index_for_position(local, block.line_height) {
             Ok(i) | Err(i) => i,

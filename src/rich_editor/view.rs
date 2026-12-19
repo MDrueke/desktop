@@ -24,6 +24,7 @@ use unicode_segmentation::UnicodeSegmentation as _;
 use super::html;
 use super::layout::{BlockLayout, Layout, rows};
 use super::model::{Align, Block, Editor, Family, Kind, Marks, Pos, Selection, Size};
+use super::popup::{self, Action, MenuKind, Popup};
 use crate::editor::EditorEvent;
 
 /// The message's text, as the page sets it: 15 px on a 1.6 line.
@@ -210,6 +211,7 @@ struct State {
     last_selected: String,
     painted: bool,
     pointer: Option<CursorStyle>,
+    popup: Option<Popup>,
 }
 
 pub struct Shared {
@@ -220,6 +222,8 @@ pub struct Shared {
     focus: RefCell<Option<FocusHandle>>,
     keys: RefCell<Option<Subscription>>,
     blinking: Cell<bool>,
+    /// What the popups drawn last answer to a click.
+    hits: RefCell<Vec<(Bounds<Pixels>, Action)>>,
 }
 
 impl State {
@@ -249,6 +253,7 @@ impl State {
             last_selected: String::new(),
             painted: false,
             pointer: None,
+            popup: None,
         }
     }
 }
@@ -608,6 +613,9 @@ impl Shared {
         if m.platform {
             return false;
         }
+        if s.popup.is_some() && self.popup_key(s, event, cx) {
+            return true;
+        }
         // The app's own shortcuts.
         let c = &s.chords;
         let plain = |e: EditorEvent| Some(e);
@@ -630,6 +638,10 @@ impl Shared {
         };
         if let Some(app_event) = app_event {
             self.send(app_event);
+            return true;
+        }
+        if any_chord(&c.link, k) {
+            self.exec_in(s, "link");
             return true;
         }
         if any_chord(&c.bold, k) {
@@ -778,7 +790,38 @@ impl Shared {
 
     /// A toolbar command, or a key's.
     fn exec_in(&self, s: &mut State, command: &str) {
+        if let Some(rest) = command.strip_prefix("menu:") {
+            let mut parts = rest.split(':');
+            let kind = parts.next().and_then(MenuKind::named);
+            let x = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0.);
+            let same = matches!(&s.popup, Some(Popup::Menu { kind: k, .. }) if Some(*k) == kind);
+            s.popup = match kind {
+                Some(kind) if !same => Some(Popup::Menu { kind, x }),
+                _ => None,
+            };
+            return;
+        }
+        if command != "link" {
+            s.popup = None;
+        }
         match command {
+            "link" => {
+                let at = s.ed.sel.head;
+                let text = match s.ed.link_at(at) {
+                    Some((_, href)) if s.ed.sel.is_caret() => href,
+                    _ => String::new(),
+                };
+                let cursor = text.len();
+                s.popup = Some(Popup::Link { text, cursor });
+            }
+            "blockquote" => {
+                s.ed.toggle_quote();
+                self.changed(s, true);
+            }
+            "removeFormat" => {
+                s.ed.clear_formatting();
+                self.changed(s, true);
+            }
             "bold" => self.toggle(s, |m| &mut m.bold),
             "italic" => self.toggle(s, |m| &mut m.italic),
             "underline" => self.toggle(s, |m| &mut m.underline),
@@ -837,6 +880,18 @@ impl Shared {
     }
 
     fn mouse_down(&self, s: &mut State, event: &MouseDownEvent) {
+        let hit = self
+            .hits
+            .borrow()
+            .iter()
+            .find(|(b, _)| b.contains(&event.position))
+            .map(|(_, a)| a.clone());
+        if let Some(action) = hit {
+            self.act(s, action);
+            return;
+        }
+        // A click anywhere else puts a menu away, and goes on to the text.
+        s.popup = None;
         let Some(at) = self.content_point(s, event.position) else {
             return;
         };
@@ -1084,6 +1139,7 @@ impl Shared {
                 marker,
                 bars,
                 picture: None,
+                align: block.align,
             };
             if let Kind::Image(image) = &block.kind {
                 let w = image.width.map_or(240., |w| w as f32).min(f32::from(wrap));
@@ -1166,6 +1222,34 @@ impl Shared {
             return;
         };
         let focused = focus.is_focused(window);
+        // Debug builds: lines in the file NIMBRA_EDITOR_SCRIPT names are run once (`exec
+        // <command>`, `hit <n>` for the n-th place a click would land, `type <text>`), for
+        // tests where no pointer reaches the window.
+        #[cfg(debug_assertions)]
+        if let Some(path) = std::env::var_os("NIMBRA_EDITOR_SCRIPT")
+            && let Ok(script) = std::fs::read_to_string(&path)
+        {
+            let _ = std::fs::remove_file(&path);
+            for line in script.lines() {
+                let mut s = self.state.borrow_mut();
+                if let Some(command) = line.strip_prefix("exec ") {
+                    self.exec_in(&mut s, command);
+                } else if let Some(n) = line.strip_prefix("hit ") {
+                    let action = n
+                        .trim()
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|n| self.hits.borrow().get(n).map(|(_, a)| a.clone()));
+                    if let Some(action) = action {
+                        self.act(&mut s, action);
+                    }
+                } else if let Some(text) = line.strip_prefix("type ") {
+                    s.ed.insert_text(text);
+                    self.changed(&mut s, true);
+                }
+            }
+            window.refresh();
+        }
         let first = {
             let mut s = self.state.borrow_mut();
             if s.want_focus {
@@ -1198,6 +1282,7 @@ impl Shared {
             let s = self.state.borrow();
             if s.opaque || true {
                 self.draw(&s, placed, focused, window, cx);
+                self.draw_popups(&s, placed, focused, window, cx);
             }
         }
         if first {
@@ -1334,10 +1419,11 @@ impl Shared {
                             if covers_end && last_row {
                                 right += px(6.);
                             }
+                            let shift = block.row_offset(line, r);
                             let y = top + line_top + block.line_height * r;
                             window.paint_quad(fill(
                                 Bounds::new(
-                                    point(origin.x + block.left + x_of(a), y),
+                                    point(origin.x + block.left + shift + x_of(a), y),
                                     size((right - x_of(a)).max(px(0.)), block.line_height),
                                 ),
                                 selection_color,
@@ -1349,18 +1435,21 @@ impl Shared {
                 let mut line_top = px(0.);
                 for (_, line) in &block.lines {
                     let at = point(origin.x + block.left, top + line_top);
-                    let _ = line.paint_background(
-                        at,
-                        block.line_height,
-                        TextAlign::Left,
-                        None,
-                        window,
-                        cx,
-                    );
-                    let _ = line.paint(at, block.line_height, TextAlign::Left, None, window, cx);
+                    let (align, room) = match block.align {
+                        Align::Center => (
+                            TextAlign::Center,
+                            Some(Bounds::new(at, size(block.wrap, block.line_height))),
+                        ),
+                        Align::End => (
+                            TextAlign::Right,
+                            Some(Bounds::new(at, size(block.wrap, block.line_height))),
+                        ),
+                        _ => (TextAlign::Left, None),
+                    };
+                    let _ = line.paint_background(at, block.line_height, align, room, window, cx);
+                    let _ = line.paint(at, block.line_height, align, room, window, cx);
                     line_top += line.size(block.line_height).height;
                 }
-                let _ = (Align::Start, doc_block);
             }
             if empty && !s.placeholder.is_empty() {
                 let style = window.text_style();
@@ -1494,6 +1583,468 @@ impl Shared {
     }
 }
 
+// --- Popups: menus and the link bars ---------------------------------------------------
+
+fn shape(
+    window: &mut Window,
+    text: &str,
+    size_px: f32,
+    color: Hsla,
+    font: Font,
+) -> gpui::ShapedLine {
+    let run = TextRun {
+        len: text.len(),
+        font,
+        color,
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    window.text_system().shape_line(
+        SharedString::from(text.to_string()),
+        px(size_px),
+        &[run],
+        None,
+    )
+}
+
+impl Shared {
+    fn act(&self, s: &mut State, action: Action) {
+        let keep = matches!(action, Action::Keep | Action::LinkChange);
+        match action {
+            Action::Font(family) => s.ed.each_block(&|b| b.family = Some(family)),
+            Action::Size(size) => s.ed.each_block(&|b| b.size = size),
+            Action::Align(align) => s.ed.each_block(&|b| b.align = align),
+            Action::Text(color) => s.ed.mark(&|m| m.color = color),
+            Action::Highlight(color) => s.ed.mark(&|m| m.highlight = color),
+            Action::LinkGo(url) => self.send(EditorEvent::OpenLink(url)),
+            Action::LinkRemove => s.ed.set_link(None),
+            Action::LinkChange => {
+                let text =
+                    s.ed.link_at(s.ed.sel.head)
+                        .map(|(_, href)| href)
+                        .unwrap_or_default();
+                let cursor = text.len();
+                s.popup = Some(Popup::Link { text, cursor });
+            }
+            Action::Keep => {}
+        }
+        if !keep {
+            s.popup = None;
+            self.changed(s, true);
+        }
+    }
+
+    /// Keys while a popup is open. Returns whether it took the key.
+    fn popup_key(&self, s: &mut State, event: &KeystrokeEvent, cx: &mut App) -> bool {
+        let k = &event.keystroke;
+        let key = k.key.as_str();
+        let ctrl = k.modifiers.control;
+        let Some(Popup::Link { text, cursor }) = &mut s.popup else {
+            // A menu goes away at Escape, or at any other key (which then does its work).
+            let escape = key == "escape";
+            s.popup = None;
+            return escape;
+        };
+        match key {
+            "escape" => s.popup = None,
+            "enter" => {
+                let typed = text.clone();
+                match popup::link_target(&typed) {
+                    Some(target) => {
+                        s.popup = None;
+                        s.ed.set_link(Some(&target));
+                        self.changed(s, true);
+                    }
+                    None if typed.trim().is_empty() => {
+                        s.popup = None;
+                        s.ed.set_link(None);
+                        self.changed(s, true);
+                    }
+                    None => {}
+                }
+            }
+            "backspace" if *cursor > 0 => {
+                let from = grapheme_before(text, *cursor);
+                text.replace_range(from..*cursor, "");
+                *cursor = from;
+            }
+            "delete" if *cursor < text.len() => {
+                let to = grapheme_after(text, *cursor);
+                text.replace_range(*cursor..to, "");
+            }
+            "left" => *cursor = grapheme_before(text, *cursor),
+            "right" => *cursor = grapheme_after(text, *cursor),
+            "home" => *cursor = 0,
+            "end" => *cursor = text.len(),
+            "v" if ctrl => {
+                if let Some(pasted) = cx.read_from_clipboard().and_then(|i| i.text()) {
+                    let line: String = pasted.lines().next().unwrap_or("").trim().into();
+                    text.insert_str(*cursor, &line);
+                    *cursor += line.len();
+                }
+            }
+            "backspace" | "delete" => {}
+            _ => return false,
+        }
+        true
+    }
+
+    /// What is selected or at the caret, for the ticks in the menus.
+    fn current(&self, s: &State) -> (Option<Family>, Option<Size>, Align, Marks) {
+        let (start, _) = s.ed.sel.ordered();
+        let block = &s.ed.doc.blocks[start.block];
+        (block.family, block.size, block.align, s.ed.typing_marks())
+    }
+
+    fn draw_popups(
+        &self,
+        s: &State,
+        placed: Bounds<Pixels>,
+        focused: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let mut hits: Vec<(Bounds<Pixels>, Action)> = Vec::new();
+        let theme = &s.theme;
+        let base = window.text_style().font();
+        let panel = |window: &mut Window, b: Bounds<Pixels>| {
+            window.paint_quad(
+                fill(b, theme.bg)
+                    .corner_radii(px(10.))
+                    .border_widths(px(1.))
+                    .border_color(theme.line),
+            );
+        };
+        let hover = |at: Point<Pixels>, b: Bounds<Pixels>| b.contains(&at);
+        let mouse = window.mouse_position();
+        let (family, size_now, align_now, marks) = self.current(s);
+        match &s.popup {
+            Some(Popup::Menu { kind, x }) => {
+                let row = px(30.);
+                let width = match kind {
+                    MenuKind::Color => px(2. * 152. + 12. + 24.),
+                    MenuKind::Align => px(190.),
+                    _ => px(210.),
+                };
+                let rows = match kind {
+                    MenuKind::Font => popup::FAMILIES.len(),
+                    MenuKind::Size => popup::SIZES.len(),
+                    MenuKind::Align => popup::ALIGNS.len(),
+                    MenuKind::Color => 0,
+                };
+                let height = match kind {
+                    MenuKind::Color => px(24. + 152. + 12.),
+                    _ => row * rows + px(12.),
+                };
+                let left = (placed.left() + px(*x))
+                    .max(placed.left() + px(4.))
+                    .min(placed.right() - width - px(4.));
+                let b = Bounds::new(point(left, placed.top() + px(4.)), size(width, height));
+                panel(window, b);
+                hits.push((b, Action::Keep));
+                let draw_row = |window: &mut Window,
+                                cx: &mut App,
+                                hits: &mut Vec<(Bounds<Pixels>, Action)>,
+                                i: usize,
+                                label: &str,
+                                px_size: f32,
+                                font: Font,
+                                on: bool,
+                                action: Action| {
+                    let r = Bounds::new(
+                        point(b.left() + px(6.), b.top() + px(6.) + row * i),
+                        size(width - px(12.), row),
+                    );
+                    if hover(mouse, r) {
+                        window.paint_quad(fill(r, theme.text.opacity(0.08)).corner_radii(px(6.)));
+                    }
+                    if on {
+                        let tick = shape(window, "✓", 13., theme.text, base.clone());
+                        let _ = tick.paint(
+                            point(r.left() + px(8.), r.top() + px(5.)),
+                            px(20.),
+                            TextAlign::Left,
+                            None,
+                            window,
+                            cx,
+                        );
+                    }
+                    let line = shape(window, label, px_size, theme.text, font);
+                    let _ = line.paint(
+                        point(r.left() + px(30.), r.top() + (row - px(px_size * 1.3)) / 2.),
+                        px(px_size * 1.3),
+                        TextAlign::Left,
+                        None,
+                        window,
+                        cx,
+                    );
+                    hits.push((r, action));
+                };
+                match kind {
+                    MenuKind::Font => {
+                        for (i, (fam, key)) in popup::FAMILIES.iter().enumerate() {
+                            let label = crate::i18n::lookup(key, None);
+                            let font = Self::font_for(&base, &Marks::default(), Some(*fam), false);
+                            let on =
+                                family == Some(*fam) || (family.is_none() && *fam == Family::Sans);
+                            draw_row(
+                                window,
+                                cx,
+                                &mut hits,
+                                i,
+                                &label,
+                                15.,
+                                font,
+                                on,
+                                Action::Font(*fam),
+                            );
+                        }
+                    }
+                    MenuKind::Size => {
+                        for (i, (sz, key, px_size)) in popup::SIZES.iter().enumerate() {
+                            let label = crate::i18n::lookup(key, None);
+                            draw_row(
+                                window,
+                                cx,
+                                &mut hits,
+                                i,
+                                &label,
+                                *px_size,
+                                base.clone(),
+                                size_now == *sz,
+                                Action::Size(*sz),
+                            );
+                        }
+                    }
+                    MenuKind::Align => {
+                        for (i, (al, key)) in popup::ALIGNS.iter().enumerate() {
+                            let label = crate::i18n::lookup(key, None);
+                            draw_row(
+                                window,
+                                cx,
+                                &mut hits,
+                                i,
+                                &label,
+                                15.,
+                                base.clone(),
+                                align_now == *al,
+                                Action::Align(*al),
+                            );
+                        }
+                    }
+                    MenuKind::Color => {
+                        for (g, (title, current)) in [
+                            ("compose-color-background", marks.highlight),
+                            ("compose-color-text", marks.color),
+                        ]
+                        .iter()
+                        .enumerate()
+                        {
+                            let gx = b.left() + px(12.) + px(164.) * g;
+                            let label = crate::i18n::lookup(title, None);
+                            let line = shape(window, &label, 12., theme.dim, base.clone());
+                            let _ = line.paint(
+                                point(gx, b.top() + px(6.)),
+                                px(16.),
+                                TextAlign::Left,
+                                None,
+                                window,
+                                cx,
+                            );
+                            let reset = Bounds::new(
+                                point(gx + px(152. - 18.), b.top() + px(5.)),
+                                size(px(18.), px(18.)),
+                            );
+                            let cross = shape(window, "×", 15., theme.dim, base.clone());
+                            let _ = cross.paint(
+                                point(reset.left() + px(4.), reset.top()),
+                                px(18.),
+                                TextAlign::Left,
+                                None,
+                                window,
+                                cx,
+                            );
+                            hits.push((
+                                reset,
+                                if g == 0 {
+                                    Action::Highlight(None)
+                                } else {
+                                    Action::Text(None)
+                                },
+                            ));
+                            for (i, hex) in popup::COLORS.iter().enumerate() {
+                                let rgba = popup::swatch(hex);
+                                let sw = Bounds::new(
+                                    point(
+                                        gx + px(19. * (i % 8) as f32),
+                                        b.top() + px(26. + 19. * (i / 8) as f32),
+                                    ),
+                                    size(px(16.), px(16.)),
+                                );
+                                window.paint_quad(
+                                    fill(sw, rgba_color(rgba))
+                                        .corner_radii(px(3.))
+                                        .border_widths(if *current == Some(rgba) {
+                                            px(2.)
+                                        } else {
+                                            px(0.5)
+                                        })
+                                        .border_color(if *current == Some(rgba) {
+                                            theme.text
+                                        } else {
+                                            theme.line
+                                        }),
+                                );
+                                hits.push((
+                                    sw,
+                                    if g == 0 {
+                                        Action::Highlight(Some(rgba))
+                                    } else {
+                                        Action::Text(Some(rgba))
+                                    },
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            Some(Popup::Link { text, cursor }) => {
+                let at = s
+                    .layout
+                    .caret(s.ed.sel.head)
+                    .map(|(p, h)| {
+                        point(
+                            placed.left() + p.x,
+                            placed.top() + p.y - s.scroll + h + px(4.),
+                        )
+                    })
+                    .unwrap_or(point(placed.left() + px(20.), placed.top() + px(40.)));
+                let width = px(340.);
+                let b = Bounds::new(
+                    point(
+                        at.x.min(placed.right() - width - px(4.))
+                            .max(placed.left() + px(4.)),
+                        at.y.min(placed.bottom() - px(40.)),
+                    ),
+                    size(width, px(36.)),
+                );
+                panel(window, b);
+                hits.push((b, Action::Keep));
+                let (shown, color) = if text.is_empty() {
+                    (
+                        crate::i18n::lookup("compose-editor-link-placeholder", None).to_string(),
+                        theme.dim,
+                    )
+                } else {
+                    (text.clone(), theme.text)
+                };
+                let line = shape(window, &shown, 14., color, base.clone());
+                let origin = point(b.left() + px(12.), b.top() + px(8.));
+                let _ = line.paint(origin, px(20.), TextAlign::Left, None, window, cx);
+                let blink_on =
+                    (s.activity.elapsed().as_millis() / BLINK.as_millis()).is_multiple_of(2);
+                if focused && blink_on {
+                    let x = if text.is_empty() {
+                        px(0.)
+                    } else {
+                        shape(window, &text[..*cursor], 14., theme.text, base.clone()).width
+                    };
+                    window.paint_quad(fill(
+                        Bounds::new(point(origin.x + x, origin.y), size(px(1.5), px(20.))),
+                        theme.accent,
+                    ));
+                }
+            }
+            None => {
+                // The caret is in a link: where it goes, and Change and Remove.
+                let head = s.ed.sel.head;
+                let inside = s.ed.link_at(head).filter(|(r, _)| {
+                    s.ed.sel.is_caret() && r.start < head.offset && head.offset < r.end
+                });
+                if let (true, Some((_, href)), Some((p, h))) =
+                    (focused, inside, s.layout.caret(head))
+                {
+                    let go = crate::i18n::lookup("compose-editor-link-go", None).to_string();
+                    let change =
+                        crate::i18n::lookup("compose-editor-link-change", None).to_string();
+                    let remove =
+                        crate::i18n::lookup("compose-editor-link-remove", None).to_string();
+                    let shown: String = if href.chars().count() > 40 {
+                        href.chars().take(40).collect::<String>() + "…"
+                    } else {
+                        href.clone()
+                    };
+                    let mut parts = [
+                        (go, theme.dim),
+                        (shown, theme.link),
+                        ("|".into(), theme.line),
+                        (change, theme.text),
+                        ("|".into(), theme.line),
+                        (remove, theme.text),
+                    ]
+                    .into_iter()
+                    .map(|(t, c)| (shape(window, &t, 13., c, base.clone()), t))
+                    .collect::<Vec<_>>();
+                    let total: Pixels = parts
+                        .iter()
+                        .map(|(l, _)| l.width + px(10.))
+                        .fold(px(0.), |a, b| a + b)
+                        + px(14.);
+                    let top = placed.top() + p.y - s.scroll + h + px(4.);
+                    let left = (placed.left() + p.x)
+                        .min(placed.right() - total - px(4.))
+                        .max(placed.left() + px(4.));
+                    let b = Bounds::new(
+                        point(left, top.min(placed.bottom() - px(32.))),
+                        size(total, px(28.)),
+                    );
+                    panel(window, b);
+                    hits.push((b, Action::Keep));
+                    let mut x = b.left() + px(12.);
+                    let actions = [
+                        Some(Action::LinkGo(href.clone())),
+                        Some(Action::LinkGo(href.clone())),
+                        None,
+                        Some(Action::LinkChange),
+                        None,
+                        Some(Action::LinkRemove),
+                    ];
+                    for ((line, _), action) in parts.drain(..).zip(actions) {
+                        let w = line.width;
+                        let _ = line.paint(
+                            point(x, b.top() + px(5.)),
+                            px(18.),
+                            TextAlign::Left,
+                            None,
+                            window,
+                            cx,
+                        );
+                        if let Some(action) = action {
+                            hits.push((
+                                Bounds::new(
+                                    point(x - px(2.), b.top()),
+                                    size(w + px(4.), b.size.height),
+                                ),
+                                action,
+                            ));
+                        }
+                        x += w + px(10.);
+                    }
+                    // The first label is no button.
+                    if let Some(first) = hits
+                        .iter()
+                        .position(|(_, a)| matches!(a, Action::LinkGo(_)))
+                    {
+                        hits.remove(first);
+                    }
+                }
+            }
+        }
+        self.hits.replace(hits);
+    }
+}
+
 fn rgba_color(c: [u8; 4]) -> Hsla {
     Rgba {
         r: f32::from(c[0]) / 255.,
@@ -1576,6 +2127,17 @@ impl gpui::InputHandler for Input {
     ) {
         let shared = self.0.clone();
         let mut s = shared.state.borrow_mut();
+        if let Some(Popup::Link {
+            text: field,
+            cursor,
+        }) = &mut s.popup
+        {
+            let typed: String = text.chars().filter(|c| !c.is_control()).collect();
+            field.insert_str(*cursor, &typed);
+            *cursor += typed.len();
+            window.refresh();
+            return;
+        }
         let block = s.ed.sel.head.block;
         let replace = range
             .map(|r| {
@@ -1618,6 +2180,17 @@ impl gpui::InputHandler for Input {
     ) {
         let shared = self.0.clone();
         let mut s = shared.state.borrow_mut();
+        if let Some(Popup::Link {
+            text: field,
+            cursor,
+        }) = &mut s.popup
+        {
+            let typed: String = text.chars().filter(|c| !c.is_control()).collect();
+            field.insert_str(*cursor, &typed);
+            *cursor += typed.len();
+            window.refresh();
+            return;
+        }
         let block = s.ed.sel.head.block;
         let replace = range
             .map(|r| {
@@ -1726,6 +2299,7 @@ impl NativeEditor {
             focus: RefCell::new(None),
             keys: RefCell::new(None),
             blinking: Cell::new(false),
+            hits: RefCell::default(),
         });
         shared.state.borrow_mut().placeholder = t!("compose-body-placeholder").to_string();
         shared.send(EditorEvent::Ready);
