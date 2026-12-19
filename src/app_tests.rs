@@ -679,7 +679,7 @@ fn signed_in_the_inbox_lists_the_accounts_mail() {
 pub(super) fn write_new(cx: &mut gpui::VisualTestContext, to: &str, subject: &str, text: &str) {
     cx.simulate_keystrokes("c");
     cx.simulate_input(to);
-    cx.simulate_keystrokes("tab");
+    cx.simulate_keystrokes("tab tab");
     cx.simulate_input(subject);
     cx.simulate_keystrokes("tab");
     cx.simulate_input(text);

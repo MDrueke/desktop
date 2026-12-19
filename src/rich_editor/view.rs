@@ -879,6 +879,13 @@ impl Shared {
         Some(point(at.x - b.origin.x, at.y - b.origin.y + s.scroll))
     }
 
+    /// With NIMBRA_EDITOR_DEBUG set, what the editor does with the mouse, on stderr.
+    fn trace(&self, what: std::fmt::Arguments) {
+        if std::env::var_os("NIMBRA_EDITOR_DEBUG").is_some() {
+            eprintln!("editor: {what}");
+        }
+    }
+
     fn mouse_down(&self, s: &mut State, event: &MouseDownEvent) {
         let hit = self
             .hits
@@ -888,6 +895,7 @@ impl Shared {
             .find(|(b, _)| b.contains(&event.position))
             .map(|(_, a)| a.clone());
         if let Some(action) = hit {
+            self.trace(format_args!("down {:?} hit {action:?}", event.position));
             self.act(s, action);
             return;
         }
@@ -897,18 +905,13 @@ impl Shared {
             return;
         };
         let pos = s.layout.position_at(at);
-        let now = Instant::now();
-        let count = match s.last_click {
-            Some((when, place, n))
-                if now.duration_since(when) < Duration::from_millis(450)
-                    && (place.x - event.position.x).abs() < px(4.)
-                    && (place.y - event.position.y).abs() < px(4.) =>
-            {
-                n % 3 + 1
-            }
-            _ => 1,
-        };
-        s.last_click = Some((now, event.position, count));
+        // The system counts the clicks (a slow frame must not make a double click two).
+        let count = event.click_count.clamp(1, 3);
+        s.last_click = None;
+        self.trace(format_args!(
+            "down {:?} count {count} -> {pos:?}",
+            event.position
+        ));
         let block = &s.ed.doc.blocks[pos.block];
         let selection = match count {
             2 if block.is_text() => {
@@ -1550,14 +1553,22 @@ impl Shared {
                 return;
             }
             let mut s = me.state.borrow_mut();
+            if s.selecting && event.pressed_button != Some(MouseButton::Left) {
+                // The release was missed.
+                s.selecting = false;
+            }
             if s.selecting {
                 me.mouse_move(&mut s, event.position);
+                window.refresh();
+            } else if s.popup.is_some() || !me.hits.borrow().is_empty() {
+                // Menu items light up under the pointer.
                 window.refresh();
             }
         });
         let me = self.clone();
         window.on_mouse_event(move |_: &MouseUpEvent, phase, _, _| {
             if phase == DispatchPhase::Bubble {
+                me.trace(format_args!("up"));
                 me.state.borrow_mut().selecting = false;
             }
         });
@@ -2167,6 +2178,17 @@ impl gpui::InputHandler for Input {
                 },
             };
         }
+        // Composing text is replaced at each step: the new text takes the formatting the
+        // composed text had (a colour chosen before typing, say), not what lies before it.
+        if let Some((b, r)) = s.marked.clone()
+            && b == block
+            && r.end > r.start
+            && s.ed.sel.ordered().0.offset == r.start
+            && s.ed.sel.ordered().1.offset == r.end
+        {
+            let marks = s.ed.doc.blocks[block].marks_at(r.end);
+            s.ed.pending = Some(marks);
+        }
         s.marked = None;
         s.ed.insert_text(text);
         shared.changed(&mut s, true);
@@ -2225,6 +2247,17 @@ impl gpui::InputHandler for Input {
                 offset: range.end,
             },
         };
+        // Composing text is replaced at each step: the new text takes the formatting the
+        // composed text had (a colour chosen before typing, say), not what lies before it.
+        if let Some((b, r)) = s.marked.clone()
+            && b == block
+            && r.end > r.start
+            && s.ed.sel.ordered().0.offset == r.start
+            && s.ed.sel.ordered().1.offset == r.end
+        {
+            let marks = s.ed.doc.blocks[block].marks_at(r.end);
+            s.ed.pending = Some(marks);
+        }
         s.marked = None;
         s.ed.insert_text(text);
         let start = range.start;

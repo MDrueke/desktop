@@ -5131,8 +5131,7 @@ impl Nimbra {
                     composer.chipify(field, true, cx);
                 }
                 match event {
-                    // Tab goes on to the next field, not to the "Cc Bcc" button.
-                    InputEvent::Tab => self.step_stop(stop, 1, false, cx),
+                    InputEvent::Tab => self.step_stop(stop, 1, true, cx),
                     InputEvent::BackTab => self.step_stop(stop, -1, true, cx),
                     _ => self.step_stop(stop, 1, false, cx),
                 }
