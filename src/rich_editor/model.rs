@@ -807,6 +807,165 @@ impl Editor {
         }
     }
 
+    /// Shift+Enter: a line break inside the block.
+    pub fn insert_break(&mut self) {
+        let marks = self.typing_marks();
+        let _ = marks;
+        self.delete_selection();
+        let at = self.sel.head;
+        let mut block = self.doc.blocks[at.block].clone();
+        if !block.is_text() {
+            return;
+        }
+        block.insert(at.offset, "\n", &Marks::default());
+        let caret = Selection::caret(Pos {
+            block: at.block,
+            offset: at.offset + 1,
+        });
+        self.replace_blocks(at.block..at.block + 1, vec![block], caret, false);
+    }
+
+    /// Moves the lines the selection touches in or out: list items a level, others a step.
+    pub fn indent(&mut self, by: i8) {
+        self.each_block(&|block| match &mut block.kind {
+            Kind::Item { depth, .. } => {
+                *depth = depth.saturating_add_signed(by).min(6);
+            }
+            Kind::Paragraph | Kind::Heading(_) | Kind::Pre => {
+                block.indent = block.indent.saturating_add_signed(by).min(8);
+            }
+            _ => {}
+        });
+    }
+
+    /// Bullets or numbers on the lines the selection touches; off if all have them already.
+    pub fn toggle_list(&mut self, ordered: bool) {
+        let (start, end) = self.sel.ordered();
+        let all = self.doc.blocks[start.block..=end.block]
+            .iter()
+            .all(|b| matches!(b.kind, Kind::Item { ordered: o, .. } if o == ordered));
+        self.each_block(&|block| {
+            if !block.is_text() {
+                return;
+            }
+            block.kind = if all {
+                Kind::Paragraph
+            } else {
+                Kind::Item { ordered, depth: 0 }
+            };
+        });
+    }
+
+    /// Whether every character of the selection has the mark `has` tests for.
+    pub fn selection_has(&self, has: &mut dyn FnMut(&Marks) -> bool) -> bool {
+        let (start, end) = self.sel.ordered();
+        let mut any = false;
+        for (index, block) in self
+            .doc
+            .blocks
+            .iter()
+            .enumerate()
+            .take(end.block + 1)
+            .skip(start.block)
+        {
+            let from = if index == start.block {
+                start.offset
+            } else {
+                0
+            };
+            let to = if index == end.block {
+                end.offset
+            } else {
+                block.text.len()
+            };
+            for (range, marks) in block.segments() {
+                if range.end <= from || range.start >= to {
+                    continue;
+                }
+                any = true;
+                if !has(&marks) {
+                    return false;
+                }
+            }
+        }
+        any
+    }
+
+    /// Puts `blocks` in at the caret, over the selection: the first block's text goes on
+    /// at the caret's line and the last one's goes on into what followed it.
+    pub fn insert_blocks(&mut self, mut blocks: Vec<Block>) {
+        self.delete_selection();
+        if blocks.is_empty() {
+            return;
+        }
+        let at = self.sel.head;
+        let current = self.doc.blocks[at.block].clone();
+        let (mut head, tail) = if current.is_text() {
+            let mut head = current;
+            let tail = head.split_off(at.offset);
+            (head, Some(tail))
+        } else {
+            (Block::default(), None)
+        };
+        let mut out = Vec::new();
+        let first = blocks.remove(0);
+        if first.is_text() {
+            head.append(&first);
+            out.push(head);
+        } else {
+            out.push(head);
+            out.push(first);
+        }
+        out.extend(blocks);
+        let last = out.len() - 1;
+        let caret = if out[last].is_text() {
+            let offset = out[last].text.len();
+            if let Some(tail) = tail {
+                out[last].append(&tail);
+            }
+            Pos {
+                block: at.block + last,
+                offset,
+            }
+        } else {
+            let mut rest = tail.unwrap_or_default();
+            rest.kind = Kind::Paragraph;
+            out.push(rest);
+            Pos {
+                block: at.block + last + 1,
+                offset: 0,
+            }
+        };
+        self.replace_blocks(at.block..at.block + 1, out, Selection::caret(caret), false);
+    }
+
+    /// The selection as blocks of their own: the first and last cut where it begins and
+    /// ends.
+    pub fn selected_blocks(&self) -> Vec<Block> {
+        let (start, end) = self.sel.ordered();
+        let mut out = Vec::new();
+        for (index, block) in self
+            .doc
+            .blocks
+            .iter()
+            .enumerate()
+            .take(end.block + 1)
+            .skip(start.block)
+        {
+            let mut part = block.clone();
+            if part.is_text() {
+                if index == end.block {
+                    drop(part.split_off(end.offset.min(part.text.len())));
+                }
+                if index == start.block {
+                    part = part.split_off(start.offset.min(part.text.len()));
+                }
+            }
+            out.push(part);
+        }
+        out
+    }
+
     /// The text of the selection, blocks on lines of their own.
     pub fn selected_text(&self) -> String {
         let (start, end) = self.sel.ordered();
@@ -1063,5 +1222,96 @@ mod tests {
             head: at(0, 1),
         });
         assert_eq!(editor.selected_text(), "ne\ntw");
+    }
+
+    #[test]
+    fn lists_toggle_and_nest() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("a"), Block::paragraph("b")],
+        });
+        editor.select(Selection {
+            anchor: at(0, 0),
+            head: at(1, 1),
+        });
+        editor.toggle_list(false);
+        assert!(editor.doc.blocks.iter().all(|b| b.kind
+            == Kind::Item {
+                ordered: false,
+                depth: 0
+            }));
+        editor.select(Selection::caret(at(1, 0)));
+        editor.indent(1);
+        assert_eq!(
+            editor.doc.blocks[1].kind,
+            Kind::Item {
+                ordered: false,
+                depth: 1
+            }
+        );
+        editor.indent(-1);
+        editor.indent(-1);
+        assert_eq!(
+            editor.doc.blocks[1].kind,
+            Kind::Item {
+                ordered: false,
+                depth: 0
+            }
+        );
+        // The same command again takes the bullets off.
+        editor.select(Selection {
+            anchor: at(0, 0),
+            head: at(1, 0),
+        });
+        editor.toggle_list(false);
+        assert!(editor.doc.blocks.iter().all(|b| b.kind == Kind::Paragraph));
+        assert!(editor.undo());
+        assert!(matches!(editor.doc.blocks[0].kind, Kind::Item { .. }));
+    }
+
+    #[test]
+    fn pasted_blocks_join_the_text_around_them() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("headtail")],
+        });
+        editor.select(Selection::caret(at(0, 4)));
+        let mut bold = Block::paragraph("one");
+        bold.mark(0..3, &|m| m.bold = true);
+        editor.insert_blocks(vec![bold, Block::paragraph("two")]);
+        assert_eq!(texts(&editor), ["headone", "twotail"]);
+        assert_eq!(editor.sel.head, at(1, 3));
+        assert_eq!(editor.doc.blocks[0].runs[0].range, 4..7);
+        assert!(editor.undo());
+        assert_eq!(texts(&editor), ["headtail"]);
+    }
+
+    #[test]
+    fn a_line_break_stays_in_its_block() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("ab")],
+        });
+        editor.select(Selection::caret(at(0, 1)));
+        editor.insert_break();
+        assert_eq!(texts(&editor), ["a\nb"]);
+        assert_eq!(editor.sel.head, at(0, 2));
+    }
+
+    #[test]
+    fn the_selection_reports_its_marks() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("abcdef")],
+        });
+        editor.select(Selection {
+            anchor: at(0, 0),
+            head: at(0, 3),
+        });
+        editor.mark(&|m| m.bold = true);
+        assert!(editor.selection_has(&mut |m| m.bold));
+        editor.select(Selection {
+            anchor: at(0, 0),
+            head: at(0, 5),
+        });
+        assert!(!editor.selection_has(&mut |m| m.bold));
+        let parts = editor.selected_blocks();
+        assert_eq!(parts[0].text, "abcde");
     }
 }

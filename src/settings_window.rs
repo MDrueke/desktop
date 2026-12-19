@@ -6155,6 +6155,32 @@ impl SettingsWindow {
         )
     }
 
+    /// Composing › Message editor (Linux): WebKit's page or Nimbra's own. An editor already
+    /// open keeps its kind until the message is opened again.
+    #[cfg(target_os = "linux")]
+    fn editor_row(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        use nimbra_core::settings::ComposerEditor;
+        let chosen = self.owner.read(cx).settings.composer_editor;
+        let label = t!("settings-editor");
+        let options = ["WebKit", "Nimbra"];
+        row(
+            t,
+            &label,
+            &t!("settings-editor-detail"),
+            self.choice(
+                t,
+                "editor",
+                &label,
+                &options,
+                usize::from(chosen == ComposerEditor::Native),
+                cx,
+                |n, i| {
+                    n.settings.composer_editor = [ComposerEditor::WebKit, ComposerEditor::Native][i]
+                },
+            ),
+        )
+    }
+
     /// Reading › Always load images from: the senders and domains whose remote images load
     /// although Load remote images is off, each with Remove; a line saying so when there are
     /// none. Shown with the switch on too, so the list is never lost from sight, and its
@@ -6315,6 +6341,8 @@ impl SettingsWindow {
             |n| n.settings.compose_in_window = !n.settings.compose_in_window,
         );
         let mut rows = vec![undo_row, quote_row, done_row, remind_row, window_row];
+        #[cfg(target_os = "linux")]
+        rows.push(self.editor_row(t, cx));
         // With several accounts: the one All inboxes and links from other apps write from.
         let n = self.owner.read(cx);
         if n.settings.on_accounts().count() >= 2
@@ -9384,7 +9412,9 @@ impl SettingsWindow {
         };
         if self.sig_editor.is_none() && !self.sig_editor_failed {
             let (events, mut incoming) = futures::channel::mpsc::unbounded();
-            match crate::editor::EditorView::new(window, events) {
+            let native = self.owner.read(cx).settings.composer_editor
+                == nimbra_core::settings::ComposerEditor::Native;
+            match crate::editor::EditorView::new(window, events, native) {
                 Some(view) => {
                     self.sig_editor = Some(std::rc::Rc::new(view));
                     cx.spawn(async move |this, cx| {

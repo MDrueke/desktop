@@ -1559,7 +1559,9 @@ impl Nimbra {
             let (events, mut incoming) = futures::channel::mpsc::unbounded();
             // Its events are its window's composer's (`desk.rs`).
             let desk = self.desk_at;
-            match crate::editor::EditorView::new(window, events) {
+            let native =
+                self.settings.composer_editor == nimbra_core::settings::ComposerEditor::Native;
+            match crate::editor::EditorView::new(window, events, native) {
                 Some(view) => {
                     self.editor = Some(std::rc::Rc::new(view));
                     cx.spawn(async move |this, cx| {

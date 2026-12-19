@@ -4,4 +4,6 @@
 #![allow(dead_code)]
 
 pub mod html;
+pub mod layout;
 pub mod model;
+pub mod view;

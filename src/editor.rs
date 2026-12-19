@@ -289,7 +289,7 @@ fn html_escaped(text: &str) -> String {
 
 /// `rgba(r,g,b,a)` as the composer writes `--bg` (`composer.rs`), as bytes.
 #[cfg(any(target_os = "linux", test))]
-fn rgba(css: &str) -> Option<(u8, u8, u8, u8)> {
+pub(crate) fn rgba(css: &str) -> Option<(u8, u8, u8, u8)> {
     let inner = css.trim().strip_prefix("rgba(")?.strip_suffix(')')?;
     let mut parts = inner.split(',').map(|p| p.trim().parse::<f32>().ok());
     let mut next = || parts.next().flatten();
@@ -450,7 +450,11 @@ mod platform {
     impl NativeEditor {
         /// Creates the (hidden) editor as a child of the app window. Events from the page
         /// arrive on `events`.
-        pub fn new(window: &gpui::Window, events: UnboundedSender<EditorEvent>) -> Option<Self> {
+        pub fn new(
+            window: &gpui::Window,
+            events: UnboundedSender<EditorEvent>,
+            _native: bool,
+        ) -> Option<Self> {
             let nonce = nonce()?;
             let drops = events.clone();
             // WebView2 starts the page as a data: URL, not about:blank: that first one only.
@@ -810,7 +814,7 @@ mod platform {
     pub struct NativeEditor;
 
     impl NativeEditor {
-        pub fn new(_: &gpui::Window, _: UnboundedSender<EditorEvent>) -> Option<Self> {
+        pub fn new(_: &gpui::Window, _: UnboundedSender<EditorEvent>, _: bool) -> Option<Self> {
             None
         }
         pub fn load(&self, _: u64, _: &str, _: &str, _: bool) {}
@@ -867,7 +871,7 @@ mod platform {
 pub use platform::NativeEditor as EditorView;
 
 #[cfg(target_os = "linux")]
-pub use drawn::DrawnEditor as EditorView;
+pub use drawn::EditorView;
 
 /// The editor drawn by the app through WPE WebKit, on Linux: the same page, calls and
 /// events as the native one, and the same rules (the module's header).
@@ -1080,6 +1084,143 @@ mod drawn {
             cx: &mut gpui::App,
         ) {
             self.view.paint(hitbox, focus, window, cx);
+        }
+    }
+
+    /// The editor on Linux: WebKit's page drawn by the app, or the app's own editor
+    /// (`rich_editor`), whichever the setting (and `NIMBRA_EDITOR`) says.
+    pub enum EditorView {
+        Wpe(DrawnEditor),
+        Native(crate::rich_editor::view::NativeEditor),
+    }
+
+    macro_rules! each {
+        ($self:ident, $e:ident => $call:expr) => {
+            match $self {
+                EditorView::Wpe($e) => $call,
+                EditorView::Native($e) => $call,
+            }
+        };
+    }
+
+    impl EditorView {
+        /// Creates the (hidden) editor for the app window. `native` is the setting's
+        /// choice; the editor page is used otherwise, where WPE WebKit runs.
+        pub fn new(
+            window: &gpui::Window,
+            events: UnboundedSender<EditorEvent>,
+            native: bool,
+        ) -> Option<Self> {
+            let wanted = match std::env::var("NIMBRA_EDITOR").as_deref() {
+                Ok("native") => true,
+                Ok("wpe") => false,
+                _ => native,
+            };
+            if wanted || !crate::webview::wpe::chosen() {
+                return crate::rich_editor::view::NativeEditor::new(window, events)
+                    .map(EditorView::Native);
+            }
+            DrawnEditor::new(window, events).map(EditorView::Wpe)
+        }
+
+        pub fn load(&self, session: u64, html: &str, quoted: &str, focus: bool) {
+            each!(self, e => e.load(session, html, quoted, focus))
+        }
+        pub fn signature(&self, html: &str, name: &str, edited: bool) {
+            each!(self, e => e.signature(html, name, edited))
+        }
+        pub fn preview(&self, html: &str) {
+            each!(self, e => e.preview(html))
+        }
+        pub fn reveal(&self) {
+            each!(self, e => e.reveal())
+        }
+        pub fn source(&self, session: u64, text: &str) {
+            each!(self, e => e.source(session, text))
+        }
+        pub fn placeholder(&self, text: &str) {
+            each!(self, e => e.placeholder(text))
+        }
+        pub fn pin_selection(&self) {
+            each!(self, e => e.pin_selection())
+        }
+        pub fn replace_selection(&self, html: &str) {
+            each!(self, e => e.replace_selection(html))
+        }
+        pub fn replace_body(&self, html: &str) {
+            each!(self, e => e.replace_body(html))
+        }
+        pub fn insert_plain(&self, text: &str) {
+            each!(self, e => e.insert_plain(text))
+        }
+        pub fn allow_images(&self, on: bool) {
+            each!(self, e => e.allow_images(on))
+        }
+        pub fn signature_pictures(&self, on: bool) {
+            each!(self, e => e.signature_pictures(on))
+        }
+        pub fn clear_images(&self) {
+            each!(self, e => e.clear_images())
+        }
+        pub fn put_image(&self, id: &str, data_uri: &str) {
+            each!(self, e => e.put_image(id, data_uri))
+        }
+        pub fn insert_image(
+            &self,
+            id: &str,
+            data_uri: &str,
+            at: Option<(f32, f32)>,
+            name: Option<&str>,
+        ) {
+            each!(self, e => e.insert_image(id, data_uri, at, name))
+        }
+        pub fn paste_fallback(&self) {
+            each!(self, e => e.paste_fallback())
+        }
+        pub fn page_point(&self, at: (f32, f32)) -> (f32, f32) {
+            each!(self, e => e.page_point(at))
+        }
+        pub fn exec(&self, command: &str) {
+            each!(self, e => e.exec(command))
+        }
+        pub fn tab_leaves(&self) {
+            each!(self, e => e.tab_leaves())
+        }
+        pub fn theme(&self, vars: serde_json::Value) {
+            each!(self, e => e.theme(vars))
+        }
+        pub fn focus(&self) {
+            each!(self, e => e.focus())
+        }
+        pub fn blur(&self) {
+            each!(self, e => e.blur())
+        }
+        pub fn set_scale(&self, scale: f32) {
+            each!(self, e => e.set_scale(scale))
+        }
+        pub fn set_bounds(&self, x: f32, y: f32, width: f32, height: f32) {
+            each!(self, e => e.set_bounds(x, y, width, height))
+        }
+        pub fn set_notches(&self, notches: &[(f32, f32, f32, f32)]) {
+            each!(self, e => e.set_notches(notches))
+        }
+        pub fn set_visible(&self, visible: bool) {
+            each!(self, e => e.set_visible(visible))
+        }
+        pub fn set_opaque(&self, opaque: bool) {
+            each!(self, e => e.set_opaque(opaque))
+        }
+        pub fn prepaint(&self, window: &mut gpui::Window) -> Option<gpui::Hitbox> {
+            each!(self, e => e.prepaint(window))
+        }
+        pub fn paint(
+            &self,
+            hitbox: Option<gpui::Hitbox>,
+            focus: &gpui::FocusHandle,
+            window: &mut gpui::Window,
+            cx: &mut gpui::App,
+        ) {
+            each!(self, e => e.paint(hitbox, focus, window, cx))
         }
     }
 }

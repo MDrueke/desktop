@@ -1,0 +1,167 @@
+//! Where the editor's blocks stand once shaped: their heights, the caret's place, and the
+//! character under a point. Built by `view.rs` on every paint from the document, the width
+//! and the theme.
+
+use std::ops::Range;
+
+use gpui::{Bounds, Pixels, Point, WrappedLine, point, px, size};
+
+use super::model::Pos;
+
+/// A block shaped and placed. Coordinates are the content's own: the editor's top left is
+/// the origin, whatever is scrolled.
+pub struct BlockLayout {
+    pub top: Pixels,
+    pub height: Pixels,
+    /// Where the text starts, and how wide a line may be.
+    pub left: Pixels,
+    pub wrap: Pixels,
+    pub line_height: Pixels,
+    /// The block's text a line at a time (a `\n` ends a line): each in its own wrapped
+    /// layout, with the byte offset where it starts.
+    pub lines: Vec<(usize, WrappedLine)>,
+    /// What stands in the margin left of the first line: a bullet or a number.
+    pub marker: Option<String>,
+    /// A quote's bars, and the left edge of the first.
+    pub bars: Vec<Pixels>,
+    /// A picture's box, where the block is one.
+    pub picture: Option<Bounds<Pixels>>,
+}
+
+#[derive(Default)]
+pub struct Layout {
+    pub blocks: Vec<BlockLayout>,
+    pub height: Pixels,
+    pub width: Pixels,
+}
+
+/// The rows a wrapped line is drawn in, as byte ranges of its text.
+pub fn rows(line: &WrappedLine) -> Vec<Range<usize>> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    for boundary in line.wrap_boundaries() {
+        let glyph = &line.runs()[boundary.run_ix].glyphs[boundary.glyph_ix];
+        out.push(start..glyph.index);
+        start = glyph.index;
+    }
+    out.push(start..line.len());
+    out
+}
+
+impl BlockLayout {
+    /// The line holding byte `offset`, and the offset in it.
+    pub fn line_at(&self, offset: usize) -> (usize, usize) {
+        let mut found = 0;
+        for (i, (start, _)) in self.lines.iter().enumerate() {
+            if *start <= offset {
+                found = i;
+            }
+        }
+        (found, offset.saturating_sub(self.lines[found].0))
+    }
+
+    /// The top of line `index`, from the block's top.
+    pub fn line_top(&self, index: usize) -> Pixels {
+        self.lines[..index]
+            .iter()
+            .map(|(_, line)| line.size(self.line_height).height)
+            .fold(px(0.), |a, b| a + b)
+    }
+}
+
+impl Layout {
+    /// Where the caret at `pos` stands: the top of its row in content coordinates, and the
+    /// row's height.
+    pub fn caret(&self, pos: Pos) -> Option<(Point<Pixels>, Pixels)> {
+        let block = self.blocks.get(pos.block)?;
+        if block.lines.is_empty() {
+            return Some((point(block.left, block.top), block.line_height));
+        }
+        let (line_ix, local) = block.line_at(pos.offset);
+        let line = &block.lines[line_ix].1;
+        let local = local.min(line.len());
+        let at = line
+            .position_for_index(local, block.line_height)
+            .unwrap_or_default();
+        Some((
+            point(
+                block.left + at.x,
+                block.top + block.line_top(line_ix) + at.y,
+            ),
+            block.line_height,
+        ))
+    }
+
+    /// The place nearest `at` (content coordinates).
+    pub fn position_at(&self, at: Point<Pixels>) -> Pos {
+        let Some(first) = self.blocks.first() else {
+            return Pos::default();
+        };
+        if at.y < first.top {
+            return Pos {
+                block: 0,
+                offset: 0,
+            };
+        }
+        let mut chosen = self.blocks.len() - 1;
+        for (i, block) in self.blocks.iter().enumerate() {
+            if at.y < block.top + block.height {
+                chosen = i;
+                break;
+            }
+        }
+        let block = &self.blocks[chosen];
+        if block.lines.is_empty() {
+            return Pos {
+                block: chosen,
+                offset: 0,
+            };
+        }
+        let y = (at.y - block.top).max(px(0.));
+        let mut line_ix = 0;
+        let mut top = px(0.);
+        for (i, (_, line)) in block.lines.iter().enumerate() {
+            let height = line.size(block.line_height).height;
+            line_ix = i;
+            if y < top + height || i == block.lines.len() - 1 {
+                break;
+            }
+            top += height;
+        }
+        let (start, line) = &block.lines[line_ix];
+        let local = point(at.x - block.left, (y - top).max(px(0.)));
+        let local = point(local.x.max(px(0.)), local.y);
+        let index = match line.closest_index_for_position(local, block.line_height) {
+            Ok(i) | Err(i) => i,
+        };
+        Pos {
+            block: chosen,
+            offset: start + index.min(line.len()),
+        }
+    }
+
+    /// The start and end, in the block's text, of the row holding `pos`.
+    pub fn row_span(&self, pos: Pos) -> Option<Range<usize>> {
+        let block = self.blocks.get(pos.block)?;
+        if block.lines.is_empty() {
+            return Some(0..0);
+        }
+        let (line_ix, local) = block.line_at(pos.offset);
+        let (start, line) = &block.lines[line_ix];
+        let all = rows(line);
+        let last = all.len() - 1;
+        let row = all
+            .iter()
+            .enumerate()
+            // A place on a wrap belongs to the row it starts, except at the very end.
+            .find(|(i, r)| local < r.end || *i == last)
+            .map_or(last, |(i, _)| i);
+        let r = &all[row];
+        Some(start + r.start..start + r.end)
+    }
+
+    /// The x of byte `index` (in the block) from the block's own left edge.
+    pub fn size(&self) -> gpui::Size<Pixels> {
+        size(self.width, self.height)
+    }
+}

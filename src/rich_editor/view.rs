@@ -1,0 +1,1908 @@
+//! The native message editor: the same calls and events as the editor page
+//! (`crate::editor`), drawn by the app with GPUI's text system.
+//!
+//! It has no view of its own: the composer's canvas calls `prepaint` and `paint` each frame
+//! (as for the WPE editor), the editor shapes and draws its blocks there, and the input
+//! (mouse, keys before the app's shortcuts, the input method) comes in the same way.
+
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::ops::Range;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use futures::channel::mpsc::UnboundedSender;
+use gpui::{
+    AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, ClipboardItem, ContentMask,
+    CursorStyle, DispatchPhase, FocusHandle, Font, FontStyle, FontWeight, Hitbox, HitboxBehavior,
+    Hsla, KeystrokeEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    Rgba, ScrollDelta, ScrollEvent, SharedString, StrikethroughStyle, Subscription, TextAlign,
+    TextRun, UTF16Selection, UnderlineStyle, Window, fill, point, px, size,
+};
+use unicode_segmentation::UnicodeSegmentation as _;
+
+use super::html;
+use super::layout::{BlockLayout, Layout, rows};
+use super::model::{Align, Block, Editor, Family, Kind, Marks, Pos, Selection, Size};
+use crate::editor::EditorEvent;
+
+/// The message's text, as the page sets it: 15 px on a 1.6 line.
+const BASE: f32 = 15.;
+const LEADING: f32 = 1.6;
+/// How long the caret stays on, and off, as it blinks.
+const BLINK: Duration = Duration::from_millis(530);
+
+/// The page's colours and room (`theme`).
+#[derive(Clone)]
+struct Theme {
+    bg: Hsla,
+    text: Hsla,
+    dim: Hsla,
+    accent: Hsla,
+    link: Hsla,
+    line: Hsla,
+    /// The widest the column goes.
+    max: Option<f32>,
+    pad: f32,
+    side: f32,
+}
+
+impl Default for Theme {
+    fn default() -> Self {
+        let grey = |l: f32| Hsla {
+            h: 0.,
+            s: 0.,
+            l,
+            a: 1.,
+        };
+        Theme {
+            bg: grey(0.08),
+            text: grey(0.92),
+            dim: grey(0.6),
+            accent: Hsla {
+                h: 0.7,
+                s: 0.8,
+                l: 0.65,
+                a: 1.,
+            },
+            link: Hsla {
+                h: 0.6,
+                s: 0.8,
+                l: 0.65,
+                a: 1.,
+            },
+            line: grey(0.3),
+            max: None,
+            pad: 14.,
+            side: 20.,
+        }
+    }
+}
+
+fn css_hsla(value: &serde_json::Value) -> Option<Hsla> {
+    let (r, g, b, a) = crate::editor::rgba(value.as_str()?)?;
+    Some(
+        Rgba {
+            r: f32::from(r) / 255.,
+            g: f32::from(g) / 255.,
+            b: f32::from(b) / 255.,
+            a: f32::from(a) / 255.,
+        }
+        .into(),
+    )
+}
+
+fn css_px(value: &serde_json::Value) -> Option<f32> {
+    value.as_str()?.strip_suffix("px")?.trim().parse().ok()
+}
+
+impl Theme {
+    fn from_vars(vars: &serde_json::Value) -> Theme {
+        let mut theme = Theme::default();
+        let take = |name: &str, into: &mut Hsla| {
+            if let Some(color) = css_hsla(&vars[name]) {
+                *into = color;
+            }
+        };
+        take("--bg", &mut theme.bg);
+        take("--text", &mut theme.text);
+        take("--dim", &mut theme.dim);
+        take("--accent", &mut theme.accent);
+        take("--link", &mut theme.link);
+        take("--line", &mut theme.line);
+        theme.max = css_px(&vars["--max"]);
+        theme.pad = css_px(&vars["--pad"]).unwrap_or(theme.pad);
+        theme.side = css_px(&vars["--side"]).unwrap_or(theme.side);
+        theme
+    }
+}
+
+/// The app's shortcuts the editor runs itself (`shortcuts::editor_keys`).
+#[derive(Default)]
+struct Chords {
+    send: Vec<String>,
+    save: Vec<String>,
+    later: Vec<String>,
+    attach: Vec<String>,
+    full: Vec<String>,
+    bold: Vec<String>,
+    italic: Vec<String>,
+    underline: Vec<String>,
+    link: Vec<String>,
+    plain: Vec<String>,
+    ai: Vec<String>,
+}
+
+impl Chords {
+    fn from_json(keys: &serde_json::Value) -> Chords {
+        let of = |name: &str| -> Vec<String> {
+            keys[name]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|k| k.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Chords {
+            send: of("send"),
+            save: of("save"),
+            later: of("later"),
+            attach: of("attach"),
+            full: of("full"),
+            bold: of("bold"),
+            italic: of("italic"),
+            underline: of("underline"),
+            link: of("link"),
+            plain: of("plain"),
+            ai: of("ai"),
+        }
+    }
+}
+
+/// Whether `keystroke` is the key spelled `spelled` ("cmd-shift-f"): off a Mac, ⌘ and ⌃
+/// are the same key.
+fn is_chord(spelled: &str, keystroke: &gpui::Keystroke) -> bool {
+    let mut parts: Vec<&str> = spelled.split('-').collect();
+    let mut key = parts.pop().unwrap_or("");
+    if key.is_empty() && parts.last() == Some(&"") {
+        parts.pop();
+        key = "-";
+    }
+    let has = |m: &[&str]| parts.iter().any(|p| m.contains(p));
+    let m = &keystroke.modifiers;
+    has(&["cmd", "ctrl"]) == m.control
+        && has(&["alt"]) == m.alt
+        && has(&["shift"]) == m.shift
+        && !m.platform
+        && keystroke.key.eq_ignore_ascii_case(key)
+}
+
+fn any_chord(spelled: &[String], keystroke: &gpui::Keystroke) -> bool {
+    spelled.iter().any(|s| is_chord(s, keystroke))
+}
+
+struct State {
+    ed: Editor,
+    session: u64,
+    theme: Theme,
+    chords: Chords,
+    placeholder: String,
+    /// The page's bounds in the window, where the app last put it.
+    placed: Option<Bounds<Pixels>>,
+    visible: bool,
+    opaque: bool,
+    want_focus: bool,
+    layout: Layout,
+    scroll: Pixels,
+    reveal: bool,
+    goal_x: Option<Pixels>,
+    /// The block and text being composed by the input method.
+    marked: Option<(usize, Range<usize>)>,
+    selecting: bool,
+    last_click: Option<(Instant, Point<Pixels>, usize)>,
+    activity: Instant,
+    allow_images: bool,
+    tab_leaves: bool,
+    images: HashMap<String, String>,
+    last_format: Option<[bool; 8]>,
+    last_selected: String,
+    painted: bool,
+    pointer: Option<CursorStyle>,
+}
+
+pub struct Shared {
+    state: RefCell<State>,
+    events: UnboundedSender<EditorEvent>,
+    window: AnyWindowHandle,
+    app: RefCell<Option<AsyncApp>>,
+    focus: RefCell<Option<FocusHandle>>,
+    keys: RefCell<Option<Subscription>>,
+    blinking: Cell<bool>,
+}
+
+impl State {
+    fn new() -> State {
+        State {
+            ed: Editor::default(),
+            session: 0,
+            theme: Theme::default(),
+            chords: Chords::default(),
+            placeholder: String::new(),
+            placed: None,
+            visible: false,
+            opaque: false,
+            want_focus: false,
+            layout: Layout::default(),
+            scroll: px(0.),
+            reveal: false,
+            goal_x: None,
+            marked: None,
+            selecting: false,
+            last_click: None,
+            activity: Instant::now(),
+            allow_images: false,
+            tab_leaves: false,
+            images: HashMap::new(),
+            last_format: None,
+            last_selected: String::new(),
+            painted: false,
+            pointer: None,
+        }
+    }
+}
+
+// --- Text: what the keys do to the document ------------------------------------------
+
+fn grapheme_before(text: &str, offset: usize) -> usize {
+    text[..offset]
+        .grapheme_indices(true)
+        .next_back()
+        .map_or(0, |(i, _)| i)
+}
+
+fn grapheme_after(text: &str, offset: usize) -> usize {
+    text[offset..]
+        .graphemes(true)
+        .next()
+        .map_or(text.len(), |g| offset + g.len())
+}
+
+fn word_before(text: &str, offset: usize) -> usize {
+    text[..offset]
+        .split_word_bound_indices()
+        .rev()
+        .find(|(_, word)| word.chars().any(char::is_alphanumeric))
+        .map_or(0, |(i, _)| i)
+}
+
+fn word_after(text: &str, offset: usize) -> usize {
+    for (i, word) in text[offset..].split_word_bound_indices() {
+        if word.chars().any(char::is_alphanumeric) {
+            return offset + i + word.len();
+        }
+    }
+    text.len()
+}
+
+/// The word at `offset`, as a double-click selects it.
+fn word_at(text: &str, offset: usize) -> Range<usize> {
+    for (i, word) in text.split_word_bound_indices() {
+        if offset >= i && offset <= i + word.len() && !word.trim().is_empty() {
+            return i..i + word.len();
+        }
+    }
+    offset..offset
+}
+
+#[derive(Clone, Copy)]
+enum Move {
+    Left,
+    Right,
+    WordLeft,
+    WordRight,
+    Up,
+    Down,
+    LineStart,
+    LineEnd,
+    DocStart,
+    DocEnd,
+    PageUp,
+    PageDown,
+}
+
+impl Shared {
+    fn send(&self, event: EditorEvent) {
+        let _ = self.events.unbounded_send(event);
+    }
+
+    /// Asks for a frame, from where no window is at hand.
+    fn poke(&self) {
+        let (Some(mut app), handle) = (self.app.borrow().clone(), self.window) else {
+            return;
+        };
+        let executor = app.foreground_executor().clone();
+        executor
+            .spawn(async move {
+                let _ = app.update_window(handle, |_, window, _| window.refresh());
+            })
+            .detach();
+    }
+
+    fn mark_activity(&self, s: &mut State) {
+        s.activity = Instant::now();
+    }
+
+    /// What the page reports after the text changed: its content, the formatting at the
+    /// cursor, and what is selected.
+    fn changed(&self, s: &mut State, edited: bool) {
+        s.marked = s.marked.take().filter(|(block, range)| {
+            s.ed.doc
+                .blocks
+                .get(*block)
+                .is_some_and(|b| range.end <= b.text.len())
+        });
+        let blocks = &s.ed.doc.blocks;
+        self.send(EditorEvent::Content {
+            session: s.session,
+            html: html::emit(blocks, true),
+            text: html::plain_text(blocks),
+            edited,
+        });
+        self.selection_changed(s);
+    }
+
+    /// The cursor or selection moved: the toolbar's state and the selected text.
+    fn selection_changed(&self, s: &mut State) {
+        s.reveal = true;
+        self.mark_activity(s);
+        let marks = s.ed.typing_marks();
+        let (start, _) = s.ed.sel.ordered();
+        let kind = &s.ed.doc.blocks[start.block].kind;
+        let (ul, ol) = match kind {
+            Kind::Item { ordered, .. } => (!ordered, *ordered),
+            _ => (false, false),
+        };
+        let state = [
+            marks.bold,
+            marks.italic,
+            marks.underline,
+            ul,
+            ol,
+            marks.strike,
+            s.ed.can_undo(),
+            s.ed.can_redo(),
+        ];
+        if s.last_format != Some(state) {
+            s.last_format = Some(state);
+            self.send(EditorEvent::Format {
+                session: s.session,
+                state,
+            });
+        }
+        let selected = if s.ed.sel.is_caret() {
+            String::new()
+        } else {
+            s.ed.selected_text()
+        };
+        if selected != s.last_selected {
+            s.last_selected = selected.clone();
+            self.send(EditorEvent::Selection {
+                session: s.session,
+                text: selected,
+            });
+        }
+    }
+
+    fn set_selection(&self, s: &mut State, selection: Selection, keep_goal: bool) {
+        s.ed.select(selection);
+        if !keep_goal {
+            s.goal_x = None;
+        }
+        self.selection_changed(s);
+    }
+
+    fn move_pos(&self, s: &State, from: Pos, motion: Move) -> Pos {
+        let blocks = &s.ed.doc.blocks;
+        let block = &blocks[from.block];
+        let text = &block.text;
+        let last = blocks.len() - 1;
+        match motion {
+            Move::Left => {
+                if from.offset > 0 && block.is_text() {
+                    Pos {
+                        block: from.block,
+                        offset: grapheme_before(text, from.offset),
+                    }
+                } else if from.block > 0 {
+                    let prev = &blocks[from.block - 1];
+                    Pos {
+                        block: from.block - 1,
+                        offset: prev.text.len(),
+                    }
+                } else {
+                    from
+                }
+            }
+            Move::Right => {
+                if from.offset < text.len() {
+                    Pos {
+                        block: from.block,
+                        offset: grapheme_after(text, from.offset),
+                    }
+                } else if from.block < last {
+                    Pos {
+                        block: from.block + 1,
+                        offset: 0,
+                    }
+                } else {
+                    from
+                }
+            }
+            Move::WordLeft => {
+                if from.offset > 0 {
+                    Pos {
+                        block: from.block,
+                        offset: word_before(text, from.offset),
+                    }
+                } else {
+                    self.move_pos(s, from, Move::Left)
+                }
+            }
+            Move::WordRight => {
+                if from.offset < text.len() {
+                    Pos {
+                        block: from.block,
+                        offset: word_after(text, from.offset),
+                    }
+                } else {
+                    self.move_pos(s, from, Move::Right)
+                }
+            }
+            Move::LineStart => Pos {
+                block: from.block,
+                offset: s
+                    .layout
+                    .row_span(from)
+                    .map_or(0, |r| r.start.min(text.len())),
+            },
+            Move::LineEnd => {
+                let end = s
+                    .layout
+                    .row_span(from)
+                    .map_or(text.len(), |r| r.end.min(text.len()));
+                // The end of a wrapped row is before the space it wrapped at.
+                let end = if end < text.len() && text[..end].ends_with(' ') {
+                    end - 1
+                } else {
+                    end
+                };
+                Pos {
+                    block: from.block,
+                    offset: end,
+                }
+            }
+            Move::DocStart => Pos::default(),
+            Move::DocEnd => Pos {
+                block: last,
+                offset: blocks[last].text.len(),
+            },
+            Move::Up | Move::Down | Move::PageUp | Move::PageDown => {
+                let Some((at, height)) = s.layout.caret(from) else {
+                    return from;
+                };
+                let x = s.goal_x.unwrap_or(at.x);
+                let viewport = s.placed.map_or(px(400.), |b| b.size.height);
+                let y = match motion {
+                    Move::Up => at.y - px(1.),
+                    Move::Down => at.y + height + px(1.),
+                    Move::PageUp => at.y - viewport * 0.9,
+                    _ => at.y + viewport * 0.9,
+                };
+                if y < px(0.) {
+                    return Pos::default();
+                }
+                if y >= s.layout.height {
+                    return Pos {
+                        block: last,
+                        offset: blocks[last].text.len(),
+                    };
+                }
+                let found = s.layout.position_at(point(x, y));
+                Pos {
+                    block: found.block.min(last),
+                    offset: found.offset.min(blocks[found.block.min(last)].text.len()),
+                }
+            }
+        }
+    }
+
+    /// An arrow, Home, End or Page key: moves the cursor, or the selection's head.
+    fn do_move(&self, s: &mut State, motion: Move, select: bool) {
+        let sel = s.ed.sel;
+        let vertical = matches!(
+            motion,
+            Move::Up | Move::Down | Move::PageUp | Move::PageDown
+        );
+        // A selection collapses to its edge on a plain Left or Right.
+        if !select && !sel.is_caret() && matches!(motion, Move::Left | Move::Right) {
+            let (a, b) = sel.ordered();
+            let to = if matches!(motion, Move::Left) { a } else { b };
+            self.set_selection(s, Selection::caret(to), false);
+            return;
+        }
+        if vertical && s.goal_x.is_none() {
+            s.goal_x = s.layout.caret(sel.head).map(|(p, _)| p.x);
+        }
+        let head = self.move_pos(s, sel.head, motion);
+        let selection = if select {
+            Selection {
+                anchor: sel.anchor,
+                head,
+            }
+        } else {
+            Selection::caret(head)
+        };
+        let goal = s.goal_x;
+        self.set_selection(s, selection, vertical);
+        s.goal_x = goal.filter(|_| vertical);
+    }
+
+    fn delete_by(&self, s: &mut State, motion: Move) {
+        if s.ed.sel.is_caret() {
+            let head = s.ed.sel.head;
+            let to = self.move_pos(s, head, motion);
+            if to == head {
+                return;
+            }
+            s.ed.sel = Selection {
+                anchor: head,
+                head: to,
+            };
+        }
+        s.ed.delete_selection();
+        self.changed(s, true);
+    }
+
+    fn copy_item(&self, s: &State) -> Option<ClipboardItem> {
+        if s.ed.sel.is_caret() {
+            return None;
+        }
+        let blocks = s.ed.selected_blocks();
+        Some(ClipboardItem::new_html(
+            s.ed.selected_text(),
+            html::emit(&blocks, false),
+        ))
+    }
+
+    fn paste_item(&self, s: &mut State, item: &ClipboardItem) {
+        let rich = item.html().map(|h| {
+            let known = |id: &str| s.images.contains_key(id);
+            let options = html::Options {
+                allow_images: false,
+                signature_pictures: false,
+                known_image: &known,
+            };
+            html::parse(h, &options)
+        });
+        match rich {
+            Some(blocks) if blocks.iter().any(|b| !b.text.is_empty()) => s.ed.insert_blocks(blocks),
+            _ => {
+                if let Some(text) = item.text() {
+                    s.ed.insert_text(&text);
+                } else {
+                    return;
+                }
+            }
+        }
+        self.changed(s, true);
+    }
+
+    /// A key the editor takes before the app's shortcuts see it. Returns whether it did.
+    fn key(&self, s: &mut State, event: &KeystrokeEvent, shift_held: bool, cx: &mut App) -> bool {
+        let k = &event.keystroke;
+        let m = &k.modifiers;
+        // GPUI leaves Shift out of a symbol's keystroke; the window knows it is down.
+        let (ctrl, alt, shift) = (m.control, m.alt, m.shift || shift_held);
+        if m.platform {
+            return false;
+        }
+        // The app's own shortcuts.
+        let c = &s.chords;
+        let plain = |e: EditorEvent| Some(e);
+        let app_event = if any_chord(&c.send, k) {
+            plain(EditorEvent::Send)
+        } else if any_chord(&c.save, k) {
+            plain(EditorEvent::Save)
+        } else if any_chord(&c.later, k) {
+            plain(EditorEvent::SendLater)
+        } else if any_chord(&c.attach, k) {
+            plain(EditorEvent::Attach)
+        } else if any_chord(&c.full, k) {
+            plain(EditorEvent::ToggleFull)
+        } else if any_chord(&c.plain, k) {
+            plain(EditorEvent::PastePlain)
+        } else if any_chord(&c.ai, k) {
+            plain(EditorEvent::Ai)
+        } else {
+            None
+        };
+        if let Some(app_event) = app_event {
+            self.send(app_event);
+            return true;
+        }
+        if any_chord(&c.bold, k) {
+            self.exec_in(s, "bold");
+            return true;
+        }
+        if any_chord(&c.italic, k) {
+            self.exec_in(s, "italic");
+            return true;
+        }
+        if any_chord(&c.underline, k) {
+            self.exec_in(s, "underline");
+            return true;
+        }
+        let key = k.key.as_str();
+        let mods = ctrl || alt;
+        match (key, ctrl, alt) {
+            ("left", ..) => self.do_move(s, if ctrl { Move::WordLeft } else { Move::Left }, shift),
+            ("right", ..) => {
+                self.do_move(s, if ctrl { Move::WordRight } else { Move::Right }, shift)
+            }
+            ("up", false, false) => {
+                let at = s.ed.sel.head;
+                if at.block == 0
+                    && s.layout
+                        .caret(at)
+                        .zip(s.layout.caret(Pos::default()))
+                        .is_some_and(|(a, b)| a.0.y == b.0.y)
+                    && !shift
+                {
+                    self.send(EditorEvent::Up);
+                } else {
+                    self.do_move(s, Move::Up, shift);
+                }
+            }
+            ("down", false, false) => self.do_move(s, Move::Down, shift),
+            ("home", ..) => self.do_move(
+                s,
+                if ctrl {
+                    Move::DocStart
+                } else {
+                    Move::LineStart
+                },
+                shift,
+            ),
+            ("end", ..) => self.do_move(s, if ctrl { Move::DocEnd } else { Move::LineEnd }, shift),
+            ("pageup", false, false) => self.do_move(s, Move::PageUp, shift),
+            ("pagedown", false, false) => self.do_move(s, Move::PageDown, shift),
+            ("backspace", ..) => {
+                if ctrl {
+                    self.delete_by(s, Move::WordLeft);
+                } else {
+                    s.ed.backspace();
+                    self.changed(s, true);
+                }
+            }
+            ("delete", ..) => {
+                if ctrl {
+                    self.delete_by(s, Move::WordRight);
+                } else {
+                    s.ed.delete_forward();
+                    self.changed(s, true);
+                }
+            }
+            ("enter", false, false) => {
+                if shift {
+                    s.ed.insert_break();
+                } else {
+                    s.ed.enter();
+                }
+                self.changed(s, true);
+            }
+            ("tab", false, false) => {
+                let in_list =
+                    matches!(s.ed.doc.blocks[s.ed.sel.head.block].kind, Kind::Item { .. });
+                let nested = matches!(
+                    s.ed.doc.blocks[s.ed.sel.head.block].kind,
+                    Kind::Item { depth, .. } if depth > 0
+                );
+                if in_list && (!shift || nested) {
+                    s.ed.indent(if shift { -1 } else { 1 });
+                    self.changed(s, true);
+                } else if shift {
+                    self.send(EditorEvent::Up);
+                } else if s.tab_leaves {
+                    self.send(EditorEvent::Down);
+                } else {
+                    s.ed.insert_text("\t");
+                    self.changed(s, true);
+                }
+            }
+            ("escape", false, false) => self.send(EditorEvent::Escape),
+            ("a", true, false) => {
+                let last = s.ed.doc.blocks.len() - 1;
+                let end = Pos {
+                    block: last,
+                    offset: s.ed.doc.blocks[last].text.len(),
+                };
+                self.set_selection(
+                    s,
+                    Selection {
+                        anchor: Pos::default(),
+                        head: end,
+                    },
+                    false,
+                );
+            }
+            ("7" | "&", true, false) if shift => self.exec_in(s, "insertOrderedList"),
+            ("8" | "*", true, false) if shift => self.exec_in(s, "insertUnorderedList"),
+            ("z", true, false) => {
+                let done = if shift { s.ed.redo() } else { s.ed.undo() };
+                if done {
+                    self.changed(s, true);
+                }
+            }
+            ("y", true, false) => {
+                if s.ed.redo() {
+                    self.changed(s, true);
+                }
+            }
+            ("c", true, false) | ("x", true, false) => {
+                if let Some(item) = self.copy_item(s) {
+                    cx.write_to_clipboard(item);
+                    if key == "x" {
+                        s.ed.delete_selection();
+                        self.changed(s, true);
+                    }
+                }
+            }
+            ("v", true, false) if !shift => {
+                // The app looks first for pictures and files (`paste_fallback` otherwise).
+                self.send(EditorEvent::Paste { session: s.session });
+            }
+            ("insert", false, false) if shift => {
+                self.send(EditorEvent::Paste { session: s.session });
+            }
+            _ => {
+                // Anything else with Ctrl or Alt is no text; plain keys type through the
+                // input method.
+                return mods && key.len() == 1 && ctrl;
+            }
+        }
+        self.mark_activity(s);
+        true
+    }
+
+    /// A toolbar command, or a key's.
+    fn exec_in(&self, s: &mut State, command: &str) {
+        match command {
+            "bold" => self.toggle(s, |m| &mut m.bold),
+            "italic" => self.toggle(s, |m| &mut m.italic),
+            "underline" => self.toggle(s, |m| &mut m.underline),
+            "strikeThrough" => self.toggle(s, |m| &mut m.strike),
+            "undo" => {
+                if s.ed.undo() {
+                    self.changed(s, true);
+                }
+            }
+            "redo" => {
+                if s.ed.redo() {
+                    self.changed(s, true);
+                }
+            }
+            "insertUnorderedList" => {
+                s.ed.toggle_list(false);
+                self.changed(s, true);
+            }
+            "insertOrderedList" => {
+                s.ed.toggle_list(true);
+                self.changed(s, true);
+            }
+            "indent" => {
+                s.ed.indent(1);
+                self.changed(s, true);
+            }
+            "outdent" => {
+                s.ed.indent(-1);
+                self.changed(s, true);
+            }
+            _ => {}
+        }
+    }
+
+    /// Flips one mark on the selection: off if the whole selection has it, else on.
+    fn toggle(&self, s: &mut State, field: fn(&mut Marks) -> &mut bool) {
+        let on = if s.ed.sel.is_caret() {
+            let mut marks = s.ed.typing_marks();
+            *field(&mut marks)
+        } else {
+            s.ed.selection_has(&mut |m| *field(&mut m.clone()))
+        };
+        s.ed.mark(&|m| *field(m) = !on);
+        if s.ed.sel.is_caret() {
+            self.selection_changed(s);
+        } else {
+            self.changed(s, true);
+        }
+    }
+
+    // --- Mouse ------------------------------------------------------------------------
+
+    fn content_point(&self, s: &State, at: Point<Pixels>) -> Option<Point<Pixels>> {
+        let b = s.placed?;
+        Some(point(at.x - b.origin.x, at.y - b.origin.y + s.scroll))
+    }
+
+    fn mouse_down(&self, s: &mut State, event: &MouseDownEvent) {
+        let Some(at) = self.content_point(s, event.position) else {
+            return;
+        };
+        let pos = s.layout.position_at(at);
+        let now = Instant::now();
+        let count = match s.last_click {
+            Some((when, place, n))
+                if now.duration_since(when) < Duration::from_millis(450)
+                    && (place.x - event.position.x).abs() < px(4.)
+                    && (place.y - event.position.y).abs() < px(4.) =>
+            {
+                n % 3 + 1
+            }
+            _ => 1,
+        };
+        s.last_click = Some((now, event.position, count));
+        let block = &s.ed.doc.blocks[pos.block];
+        let selection = match count {
+            2 if block.is_text() => {
+                let range = word_at(&block.text, pos.offset);
+                Selection {
+                    anchor: Pos {
+                        block: pos.block,
+                        offset: range.start,
+                    },
+                    head: Pos {
+                        block: pos.block,
+                        offset: range.end,
+                    },
+                }
+            }
+            3 => Selection {
+                anchor: Pos {
+                    block: pos.block,
+                    offset: 0,
+                },
+                head: Pos {
+                    block: pos.block,
+                    offset: block.text.len(),
+                },
+            },
+            _ if event.modifiers.shift => Selection {
+                anchor: s.ed.sel.anchor,
+                head: pos,
+            },
+            _ => Selection::caret(pos),
+        };
+        s.selecting = true;
+        self.set_selection(s, selection, false);
+    }
+
+    fn mouse_move(&self, s: &mut State, at: Point<Pixels>) {
+        if !s.selecting {
+            return;
+        }
+        let Some(at) = self.content_point(s, at) else {
+            return;
+        };
+        let head = s.layout.position_at(at);
+        let sel = Selection {
+            anchor: s.ed.sel.anchor,
+            head,
+        };
+        self.set_selection(s, sel, false);
+    }
+
+    // --- Layout and paint -------------------------------------------------------------
+
+    fn font_for(base: &Font, marks: &Marks, family: Option<Family>, bold: bool) -> Font {
+        let mut font = base.clone();
+        let name = if marks.code {
+            Some("Geist Mono")
+        } else {
+            family.map(|f| match f {
+                Family::Sans => "Arial",
+                Family::Serif => "Times New Roman",
+                Family::Fixed => "Courier New",
+                Family::Wide => "Arial Black",
+                Family::Narrow => "Arial Narrow",
+            })
+        };
+        if let Some(name) = name {
+            font.family = SharedString::from(name);
+        }
+        if marks.bold || bold {
+            font.weight = FontWeight::BOLD;
+        }
+        if marks.italic {
+            font.style = FontStyle::Italic;
+        }
+        font
+    }
+
+    fn runs(
+        &self,
+        s: &State,
+        index: usize,
+        block: &Block,
+        base: &Font,
+        bold: bool,
+        color: Hsla,
+    ) -> Vec<TextRun> {
+        let theme = &s.theme;
+        let marked = s
+            .marked
+            .as_ref()
+            .filter(|(b, _)| *b == index)
+            .map(|(_, r)| r.clone());
+        let mut cuts: Vec<usize> = vec![0, block.text.len()];
+        for (range, _) in block.segments() {
+            cuts.push(range.start);
+            cuts.push(range.end);
+        }
+        if let Some(range) = &marked {
+            cuts.push(range.start.min(block.text.len()));
+            cuts.push(range.end.min(block.text.len()));
+        }
+        cuts.sort_unstable();
+        cuts.dedup();
+        let segments = block.segments();
+        let mut out = Vec::new();
+        for pair in cuts.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            if a == b {
+                continue;
+            }
+            let marks = segments
+                .iter()
+                .find(|(r, _)| r.start <= a && b <= r.end)
+                .map(|(_, m)| m.clone())
+                .unwrap_or_default();
+            let linked = marks.link.is_some();
+            let mut run_color = marks.color.map_or(color, rgba_color);
+            let mut background = marks.highlight.map(rgba_color);
+            if background.is_some() {
+                // Highlighted text reads dark on its colour, as it does for who gets it.
+                run_color = Hsla {
+                    h: 0.,
+                    s: 0.,
+                    l: 0.13,
+                    a: 1.,
+                };
+            }
+            if linked {
+                run_color = theme.link;
+            }
+            if marks.code && background.is_none() {
+                background = Some(theme.line.opacity(0.35));
+            }
+            let underline = (marks.underline
+                || linked
+                || marked.as_ref().is_some_and(|m| m.start <= a && b <= m.end))
+            .then_some(UnderlineStyle {
+                color: Some(run_color),
+                thickness: px(1.),
+                wavy: false,
+            });
+            out.push(TextRun {
+                len: b - a,
+                font: Self::font_for(base, &marks, block.family, bold),
+                color: run_color,
+                background_color: background,
+                underline,
+                strikethrough: marks.strike.then_some(StrikethroughStyle {
+                    thickness: px(1.),
+                    color: Some(run_color),
+                }),
+            });
+        }
+        out
+    }
+
+    /// Shapes every block for a column `width` wide.
+    fn build_layout(&self, s: &mut State, width: Pixels, window: &mut Window) {
+        let theme = s.theme.clone();
+        let style = window.text_style();
+        let base = style.font();
+        let col = match theme.max {
+            Some(max) => width.min(px(max)),
+            None => width,
+        };
+        let col_left = (width - col) / 2.;
+        let text_left = col_left + px(theme.side);
+        let text_right = col_left + col - px(theme.side);
+        let mut y = px(theme.pad);
+        let mut blocks: Vec<BlockLayout> = Vec::with_capacity(s.ed.doc.blocks.len());
+        let mut counters: Vec<u32> = Vec::new();
+        let count = s.ed.doc.blocks.len();
+        for index in 0..count {
+            let block = &s.ed.doc.blocks[index];
+            let prev_item =
+                index > 0 && matches!(s.ed.doc.blocks[index - 1].kind, Kind::Item { .. });
+            let next_item =
+                index + 1 < count && matches!(s.ed.doc.blocks[index + 1].kind, Kind::Item { .. });
+            let (font_px, leading, bold) = match (&block.kind, block.size) {
+                (Kind::Heading(1), _) => (26., 1.3, true),
+                (Kind::Heading(2), _) => (21., 1.35, true),
+                (Kind::Heading(_), _) => (17., 1.4, true),
+                (Kind::Pre, _) => (13., LEADING, false),
+                (_, Some(Size::Small)) => (12., LEADING, false),
+                (_, Some(Size::Large)) => (18., LEADING, false),
+                (_, Some(Size::Huge)) => (32., 1.3, false),
+                _ => (BASE, LEADING, false),
+            };
+            let line_height = px(font_px * leading);
+            let mut left = text_left + px(f32::from(block.indent) * 40.);
+            let mut bars = Vec::new();
+            let mut marker = None;
+            match &block.kind {
+                Kind::Item { ordered, depth } => {
+                    let depth = usize::from(*depth);
+                    left = text_left + px(24. * (depth as f32 + 1.));
+                    counters.truncate(depth + 1);
+                    while counters.len() < depth + 1 {
+                        counters.push(0);
+                    }
+                    counters[depth] += 1;
+                    marker = Some(if *ordered {
+                        format!("{}.", counters[depth])
+                    } else {
+                        ["•", "◦", "▪"][depth.min(2)].to_string()
+                    });
+                    if !prev_item {
+                        y += px(4.);
+                    }
+                }
+                other => {
+                    counters.clear();
+                    if let Kind::Quote(depth) = other {
+                        for d in 0..*depth {
+                            bars.push(text_left + px(2. + 14. * f32::from(d)));
+                        }
+                        left = text_left + px(14. * f32::from(*depth) + 2.);
+                    }
+                }
+            }
+            let wrap = (text_right - left).max(px(40.));
+            let mut item = BlockLayout {
+                top: y,
+                height: line_height,
+                left,
+                wrap,
+                line_height,
+                lines: Vec::new(),
+                marker,
+                bars,
+                picture: None,
+            };
+            if let Kind::Image(image) = &block.kind {
+                let w = image.width.map_or(240., |w| w as f32).min(f32::from(wrap));
+                let h = image.height.map_or(w * 0.6, |h| h as f32);
+                item.height = px(h.max(24.));
+                item.picture = Some(Bounds::new(point(left, y), size(px(w), px(h.max(24.)))));
+            } else {
+                let color = match block.kind {
+                    Kind::Quote(_) => theme.dim,
+                    _ if block.sig => theme.dim,
+                    _ => theme.text,
+                };
+                let runs = self.runs(s, index, block, &base, bold, color);
+                let mut base_run_font = base.clone();
+                if matches!(block.kind, Kind::Pre) {
+                    base_run_font.family = SharedString::from("Geist Mono");
+                }
+                let runs = if matches!(block.kind, Kind::Pre) {
+                    runs.into_iter()
+                        .map(|mut r| {
+                            r.font.family = base_run_font.family.clone();
+                            r
+                        })
+                        .collect()
+                } else {
+                    runs
+                };
+                let shaped = window
+                    .text_system()
+                    .shape_text(
+                        SharedString::from(block.text.clone()),
+                        px(font_px),
+                        &runs,
+                        Some(wrap),
+                        None,
+                    )
+                    .map(|l| l.into_iter().collect::<Vec<_>>())
+                    .unwrap_or_default();
+                let mut start = 0;
+                let mut total = px(0.);
+                for line in shaped {
+                    let len = line.len();
+                    total += line.size(line_height).height;
+                    item.lines.push((start, line));
+                    start += len + 1;
+                }
+                item.height = total.max(line_height);
+            }
+            y += item.height;
+            if matches!(block.kind, Kind::Item { .. }) && !next_item {
+                y += px(4.);
+            }
+            blocks.push(item);
+        }
+        y += px(28.);
+        s.layout = Layout {
+            blocks,
+            height: y,
+            width,
+        };
+    }
+
+    fn paint(
+        self: &Rc<Self>,
+        hitbox: Option<Hitbox>,
+        focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if self.app.borrow().is_none() {
+            self.app.replace(Some(cx.to_async()));
+        }
+        self.focus.replace(Some(focus.clone()));
+        self.take_keys(cx);
+        let (visible, placed) = {
+            let s = self.state.borrow();
+            (s.visible, s.placed)
+        };
+        let (Some(hitbox), Some(placed), true) = (hitbox, placed, visible) else {
+            return;
+        };
+        let focused = focus.is_focused(window);
+        let first = {
+            let mut s = self.state.borrow_mut();
+            if s.want_focus {
+                s.want_focus = false;
+                window.focus(focus, cx);
+            }
+            let width = placed.size.width;
+            self.build_layout(&mut s, width, window);
+            // Keep the cursor in view after what moved it.
+            let viewport = placed.size.height;
+            let max_scroll = (s.layout.height - viewport).max(px(0.));
+            if s.reveal {
+                s.reveal = false;
+                if let Some((at, height)) = s.layout.caret(s.ed.sel.head) {
+                    let margin = px(8.);
+                    if at.y - margin < s.scroll {
+                        s.scroll = at.y - margin;
+                    } else if at.y + height + margin > s.scroll + viewport {
+                        s.scroll = at.y + height + margin - viewport;
+                    }
+                }
+            }
+            s.scroll = s.scroll.clamp(px(0.), max_scroll);
+            !std::mem::replace(&mut s.painted, true)
+        };
+        window.set_cursor_style(CursorStyle::IBeam, &hitbox);
+        window.handle_input(focus, Input(self.clone()), cx);
+        self.listen(hitbox, window);
+        {
+            let s = self.state.borrow();
+            if s.opaque || true {
+                self.draw(&s, placed, focused, window, cx);
+            }
+        }
+        if first {
+            self.send(EditorEvent::Painted);
+        }
+        if focused && !self.blinking.replace(true) {
+            self.blink(cx);
+        }
+    }
+
+    fn blink(self: &Rc<Self>, cx: &mut App) {
+        let me = Rc::downgrade(self);
+        cx.spawn(async move |cx| {
+            loop {
+                cx.background_executor().timer(BLINK).await;
+                let Some(shared) = me.upgrade() else {
+                    return;
+                };
+                let alive = cx.update(|app| {
+                    let focused = shared.focus.borrow().as_ref().is_some_and(|f| {
+                        shared
+                            .window
+                            .update(app, |_, w, _| f.is_focused(w))
+                            .unwrap_or(false)
+                    });
+                    if focused {
+                        let _ = shared.window.update(app, |_, w, _| w.refresh());
+                    } else {
+                        shared.blinking.set(false);
+                    }
+                    focused
+                });
+                if !alive {
+                    return;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn draw(
+        &self,
+        s: &State,
+        placed: Bounds<Pixels>,
+        focused: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let theme = &s.theme;
+        window.with_content_mask(Some(ContentMask { bounds: placed }), |window| {
+            window.paint_quad(fill(placed, theme.bg));
+            let origin = placed.origin - point(px(0.), s.scroll);
+            let (sel_start, sel_end) = s.ed.sel.ordered();
+            let selection_color = theme.accent.opacity(0.35);
+            let empty = s.ed.doc.blocks.len() == 1 && s.ed.doc.blocks[0].text.is_empty();
+            for (index, block) in s.layout.blocks.iter().enumerate() {
+                let top = origin.y + block.top;
+                if top > placed.bottom() || top + block.height < placed.top() {
+                    continue;
+                }
+                let doc_block = &s.ed.doc.blocks[index];
+                // Quote bars.
+                for bar in &block.bars {
+                    window.paint_quad(fill(
+                        Bounds::new(point(origin.x + *bar, top), size(px(2.), block.height)),
+                        theme.line,
+                    ));
+                }
+                if let Some(marker) = &block.marker {
+                    let run = TextRun {
+                        len: marker.len(),
+                        font: window.text_style().font(),
+                        color: theme.dim,
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    };
+                    let shaped = window.text_system().shape_line(
+                        SharedString::from(marker.clone()),
+                        px(BASE),
+                        &[run],
+                        None,
+                    );
+                    let _ = shaped.paint(
+                        point(origin.x + block.left - px(8.) - shaped.width, top),
+                        block.line_height,
+                        TextAlign::Left,
+                        None,
+                        window,
+                        cx,
+                    );
+                }
+                if let Some(picture) = block.picture {
+                    let b = Bounds::new(origin + picture.origin, picture.size);
+                    window.paint_quad(fill(b, theme.line.opacity(0.3)));
+                    continue;
+                }
+                // Selection.
+                if sel_start != sel_end && index >= sel_start.block && index <= sel_end.block {
+                    let from = if index == sel_start.block {
+                        sel_start.offset
+                    } else {
+                        0
+                    };
+                    let to = if index == sel_end.block {
+                        sel_end.offset
+                    } else {
+                        doc_block.text.len()
+                    };
+                    let mut line_top = px(0.);
+                    for (start, line) in &block.lines {
+                        let local_from = from.saturating_sub(*start).min(line.len());
+                        let local_to = to.saturating_sub(*start).min(line.len());
+                        let covers_end = index < sel_end.block && to >= start + line.len();
+                        for (r, range) in rows(line).into_iter().enumerate() {
+                            let a = local_from.max(range.start);
+                            let b = local_to.min(range.end);
+                            let last_row = range.end == line.len();
+                            if a > b || (a == b && !(covers_end && last_row)) {
+                                continue;
+                            }
+                            if from > start + range.end && !(from == start + range.end && false) {
+                                continue;
+                            }
+                            let x_of = |i: usize| {
+                                if i <= range.start {
+                                    px(0.)
+                                } else {
+                                    line.position_for_index(i, block.line_height)
+                                        .map_or(px(0.), |p| p.x)
+                                }
+                            };
+                            let mut right = x_of(b);
+                            if covers_end && last_row {
+                                right += px(6.);
+                            }
+                            let y = top + line_top + block.line_height * r;
+                            window.paint_quad(fill(
+                                Bounds::new(
+                                    point(origin.x + block.left + x_of(a), y),
+                                    size((right - x_of(a)).max(px(0.)), block.line_height),
+                                ),
+                                selection_color,
+                            ));
+                        }
+                        line_top += line.size(block.line_height).height;
+                    }
+                }
+                let mut line_top = px(0.);
+                for (_, line) in &block.lines {
+                    let at = point(origin.x + block.left, top + line_top);
+                    let _ = line.paint_background(
+                        at,
+                        block.line_height,
+                        TextAlign::Left,
+                        None,
+                        window,
+                        cx,
+                    );
+                    let _ = line.paint(at, block.line_height, TextAlign::Left, None, window, cx);
+                    line_top += line.size(block.line_height).height;
+                }
+                let _ = (Align::Start, doc_block);
+            }
+            if empty && !s.placeholder.is_empty() {
+                let style = window.text_style();
+                let run = TextRun {
+                    len: s.placeholder.len(),
+                    font: style.font(),
+                    color: theme.dim,
+                    background_color: None,
+                    underline: None,
+                    strikethrough: None,
+                };
+                let shaped = window.text_system().shape_line(
+                    SharedString::from(s.placeholder.clone()),
+                    px(BASE),
+                    &[run],
+                    None,
+                );
+                if let Some(first) = s.layout.blocks.first() {
+                    let _ = shaped.paint(
+                        point(origin.x + first.left, origin.y + first.top),
+                        first.line_height,
+                        TextAlign::Left,
+                        None,
+                        window,
+                        cx,
+                    );
+                }
+            }
+            // The caret.
+            let blink_on = (s.activity.elapsed().as_millis() / BLINK.as_millis()).is_multiple_of(2);
+            if focused
+                && s.ed.sel.is_caret()
+                && blink_on
+                && let Some((at, height)) = s.layout.caret(s.ed.sel.head)
+            {
+                window.paint_quad(fill(
+                    Bounds::new(origin + at, size(px(2.), height)),
+                    theme.accent,
+                ));
+            }
+        });
+    }
+
+    /// The keys, before the app's shortcuts see them, while the editor has the keyboard.
+    fn take_keys(self: &Rc<Self>, cx: &mut App) {
+        if self.keys.borrow().is_some() {
+            return;
+        }
+        let me = Rc::downgrade(self);
+        let keys = cx.intercept_keystrokes(move |event, window, cx| {
+            let Some(shared) = me.upgrade() else {
+                return;
+            };
+            let has_keys = shared
+                .focus
+                .borrow()
+                .as_ref()
+                .is_some_and(|f| f.is_focused(window));
+            if !has_keys {
+                return;
+            }
+            let mut s = shared.state.borrow_mut();
+            if !s.visible || s.marked.is_some() {
+                return;
+            }
+            if shared.key(&mut s, event, window.modifiers().shift, cx) {
+                cx.stop_propagation();
+                drop(s);
+                window.refresh();
+            }
+        });
+        self.keys.replace(Some(keys));
+    }
+
+    fn listen(self: &Rc<Self>, hitbox: Hitbox, window: &mut Window) {
+        let me = self.clone();
+        let over = hitbox.clone();
+        window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+            if phase != DispatchPhase::Bubble
+                || event.button != MouseButton::Left
+                || !over.is_hovered(window)
+            {
+                return;
+            }
+            if let Some(focus) = me.focus.borrow().as_ref() {
+                window.focus(focus, cx);
+            }
+            me.mouse_down(&mut me.state.borrow_mut(), event);
+            window.refresh();
+            cx.stop_propagation();
+        });
+        let me = self.clone();
+        window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, _| {
+            if phase != DispatchPhase::Bubble {
+                return;
+            }
+            let mut s = me.state.borrow_mut();
+            if s.selecting {
+                me.mouse_move(&mut s, event.position);
+                window.refresh();
+            }
+        });
+        let me = self.clone();
+        window.on_mouse_event(move |_: &MouseUpEvent, phase, _, _| {
+            if phase == DispatchPhase::Bubble {
+                me.state.borrow_mut().selecting = false;
+            }
+        });
+        let (me, over) = (self.clone(), hitbox);
+        window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
+            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+                return;
+            }
+            let dy = match event.delta {
+                ScrollDelta::Pixels(d) => d.y,
+                ScrollDelta::Lines(d) => px(d.y * 40.),
+            };
+            let mut s = me.state.borrow_mut();
+            let viewport = s.placed.map_or(px(0.), |b| b.size.height);
+            let max = (s.layout.height - viewport).max(px(0.));
+            let wanted = s.scroll - dy;
+            if wanted < px(0.) && s.scroll <= px(0.) || wanted > max && s.scroll >= max {
+                // No room to scroll: what holds the editor does.
+                me.send(EditorEvent::Overscroll(f32::from(-dy)));
+                return;
+            }
+            s.scroll = wanted.clamp(px(0.), max);
+            window.refresh();
+            cx.stop_propagation();
+        });
+    }
+}
+
+fn rgba_color(c: [u8; 4]) -> Hsla {
+    Rgba {
+        r: f32::from(c[0]) / 255.,
+        g: f32::from(c[1]) / 255.,
+        b: f32::from(c[2]) / 255.,
+        a: f32::from(c[3]) / 255.,
+    }
+    .into()
+}
+
+// --- The input method ---------------------------------------------------------------
+
+/// The text the input method sees is the cursor's block: offsets are UTF-16 units in it.
+struct Input(Rc<Shared>);
+
+fn utf16_of(text: &str, byte: usize) -> usize {
+    text[..byte.min(text.len())].encode_utf16().count()
+}
+
+fn byte_of(text: &str, utf16: usize) -> usize {
+    let mut units = 0;
+    for (i, c) in text.char_indices() {
+        if units >= utf16 {
+            return i;
+        }
+        units += c.len_utf16();
+    }
+    text.len()
+}
+
+impl gpui::InputHandler for Input {
+    fn selected_text_range(
+        &mut self,
+        _: bool,
+        _: &mut Window,
+        _: &mut App,
+    ) -> Option<UTF16Selection> {
+        let s = self.0.state.borrow();
+        let head = s.ed.sel.head;
+        let block = &s.ed.doc.blocks[head.block];
+        let (a, b) = s.ed.sel.ordered();
+        let (from, to) = if a.block == b.block {
+            (a.offset, b.offset)
+        } else {
+            (head.offset, head.offset)
+        };
+        Some(UTF16Selection {
+            range: utf16_of(&block.text, from)..utf16_of(&block.text, to),
+            reversed: s.ed.sel.head < s.ed.sel.anchor,
+        })
+    }
+
+    fn marked_text_range(&mut self, _: &mut Window, _: &mut App) -> Option<Range<usize>> {
+        let s = self.0.state.borrow();
+        let (block, range) = s.marked.as_ref()?;
+        let text = &s.ed.doc.blocks.get(*block)?.text;
+        Some(utf16_of(text, range.start)..utf16_of(text, range.end))
+    }
+
+    fn text_for_range(
+        &mut self,
+        range: Range<usize>,
+        adjusted: &mut Option<Range<usize>>,
+        _: &mut Window,
+        _: &mut App,
+    ) -> Option<String> {
+        let s = self.0.state.borrow();
+        let text = &s.ed.doc.blocks[s.ed.sel.head.block].text;
+        let (a, b) = (byte_of(text, range.start), byte_of(text, range.end));
+        *adjusted = Some(utf16_of(text, a)..utf16_of(text, b));
+        Some(text[a..b.max(a)].to_string())
+    }
+
+    fn replace_text_in_range(
+        &mut self,
+        range: Option<Range<usize>>,
+        text: &str,
+        window: &mut Window,
+        _: &mut App,
+    ) {
+        let shared = self.0.clone();
+        let mut s = shared.state.borrow_mut();
+        let block = s.ed.sel.head.block;
+        let replace = range
+            .map(|r| {
+                let t = &s.ed.doc.blocks[block].text;
+                byte_of(t, r.start)..byte_of(t, r.end)
+            })
+            .or_else(|| {
+                s.marked
+                    .as_ref()
+                    .filter(|(b, _)| *b == block)
+                    .map(|(_, r)| r.clone())
+            });
+        if let Some(range) = replace {
+            let len = s.ed.doc.blocks[block].text.len();
+            let range = range.start.min(len)..range.end.min(len);
+            s.ed.sel = Selection {
+                anchor: Pos {
+                    block,
+                    offset: range.start,
+                },
+                head: Pos {
+                    block,
+                    offset: range.end,
+                },
+            };
+        }
+        s.marked = None;
+        s.ed.insert_text(text);
+        shared.changed(&mut s, true);
+        window.refresh();
+    }
+
+    fn replace_and_mark_text_in_range(
+        &mut self,
+        range: Option<Range<usize>>,
+        text: &str,
+        selected: Option<Range<usize>>,
+        window: &mut Window,
+        _: &mut App,
+    ) {
+        let shared = self.0.clone();
+        let mut s = shared.state.borrow_mut();
+        let block = s.ed.sel.head.block;
+        let replace = range
+            .map(|r| {
+                let t = &s.ed.doc.blocks[block].text;
+                byte_of(t, r.start)..byte_of(t, r.end)
+            })
+            .or_else(|| {
+                s.marked
+                    .as_ref()
+                    .filter(|(b, _)| *b == block)
+                    .map(|(_, r)| r.clone())
+            });
+        let sel = s.ed.sel;
+        let (a, b) = sel.ordered();
+        let range = replace.unwrap_or(if a.block == b.block {
+            a.offset..b.offset
+        } else {
+            sel.head.offset..sel.head.offset
+        });
+        let len = s.ed.doc.blocks[block].text.len();
+        let range = range.start.min(len)..range.end.min(len);
+        s.ed.sel = Selection {
+            anchor: Pos {
+                block,
+                offset: range.start,
+            },
+            head: Pos {
+                block,
+                offset: range.end,
+            },
+        };
+        s.marked = None;
+        s.ed.insert_text(text);
+        let start = range.start;
+        let new_len = text.len();
+        s.marked = (!text.is_empty()).then_some((block, start..start + new_len));
+        let inner = selected
+            .map(|r| byte_of(text, r.start)..byte_of(text, r.end))
+            .unwrap_or(new_len..new_len);
+        s.ed.sel = Selection {
+            anchor: Pos {
+                block,
+                offset: start + inner.start,
+            },
+            head: Pos {
+                block,
+                offset: start + inner.end,
+            },
+        };
+        shared.changed(&mut s, true);
+        window.refresh();
+    }
+
+    fn unmark_text(&mut self, _: &mut Window, _: &mut App) {
+        self.0.state.borrow_mut().marked = None;
+    }
+
+    fn bounds_for_range(
+        &mut self,
+        range: Range<usize>,
+        _: &mut Window,
+        _: &mut App,
+    ) -> Option<Bounds<Pixels>> {
+        let s = self.0.state.borrow();
+        let placed = s.placed?;
+        let block = s.ed.sel.head.block;
+        let text = &s.ed.doc.blocks.get(block)?.text;
+        let pos = Pos {
+            block,
+            offset: byte_of(text, range.start),
+        };
+        let (at, height) = s.layout.caret(pos)?;
+        Some(Bounds::new(
+            point(placed.origin.x + at.x, placed.origin.y + at.y - s.scroll),
+            size(px(2.), height),
+        ))
+    }
+
+    fn character_index_for_point(
+        &mut self,
+        at: Point<Pixels>,
+        _: &mut Window,
+        _: &mut App,
+    ) -> Option<usize> {
+        let s = self.0.state.borrow();
+        let local = self.0.content_point(&s, at)?;
+        let pos = s.layout.position_at(local);
+        let text = &s.ed.doc.blocks.get(pos.block)?.text;
+        Some(utf16_of(text, pos.offset))
+    }
+}
+
+// --- The editor, as the app uses it ---------------------------------------------------
+
+pub struct NativeEditor {
+    shared: Rc<Shared>,
+}
+
+impl NativeEditor {
+    pub fn new(window: &Window, events: UnboundedSender<EditorEvent>) -> Option<Self> {
+        let shared = Rc::new(Shared {
+            state: RefCell::new(State::new()),
+            events,
+            window: window.window_handle(),
+            app: RefCell::new(None),
+            focus: RefCell::new(None),
+            keys: RefCell::new(None),
+            blinking: Cell::new(false),
+        });
+        shared.state.borrow_mut().placeholder = t!("compose-body-placeholder").to_string();
+        shared.send(EditorEvent::Ready);
+        Some(NativeEditor { shared })
+    }
+
+    fn with<R>(&self, work: impl FnOnce(&Shared, &mut State) -> R) -> R {
+        let r = work(&self.shared, &mut self.shared.state.borrow_mut());
+        self.shared.poke();
+        r
+    }
+
+    pub fn load(&self, session: u64, html: &str, _quoted: &str, focus: bool) {
+        self.with(|sh, s| {
+            s.session = session;
+            s.chords = Chords::from_json(&crate::shortcuts::editor_keys());
+            let known = |id: &str| s.images.contains_key(id);
+            let options = html::Options {
+                allow_images: s.allow_images,
+                signature_pictures: false,
+                known_image: &known,
+            };
+            let blocks = html::parse(html, &options);
+            s.ed.set_doc(super::model::Doc { blocks });
+            s.scroll = px(0.);
+            s.marked = None;
+            s.last_format = None;
+            s.last_selected.clear();
+            sh.changed(s, false);
+            if focus {
+                s.want_focus = true;
+            }
+        });
+    }
+
+    pub fn signature(&self, _html: &str, _name: &str, _edited: bool) {}
+    pub fn preview(&self, _html: &str) {}
+    pub fn reveal(&self) {
+        self.with(|_, s| s.reveal = true);
+    }
+    pub fn source(&self, _session: u64, _text: &str) {}
+
+    pub fn placeholder(&self, text: &str) {
+        self.with(|_, s| s.placeholder = text.to_string());
+    }
+
+    pub fn pin_selection(&self) {}
+    pub fn replace_selection(&self, html: &str) {
+        self.with(|sh, s| {
+            let known = |id: &str| s.images.contains_key(id);
+            let options = html::Options {
+                known_image: &known,
+                ..html::Options::default()
+            };
+            let blocks = html::parse(html, &options);
+            s.ed.insert_blocks(blocks);
+            sh.changed(s, true);
+        });
+    }
+    pub fn replace_body(&self, html: &str) {
+        self.with(|sh, s| {
+            let known = |id: &str| s.images.contains_key(id);
+            let options = html::Options {
+                known_image: &known,
+                ..html::Options::default()
+            };
+            let blocks = html::parse(html, &options);
+            s.ed.set_doc(super::model::Doc { blocks });
+            sh.changed(s, true);
+        });
+    }
+
+    pub fn insert_plain(&self, text: &str) {
+        self.with(|sh, s| {
+            s.ed.insert_text(text);
+            sh.changed(s, true);
+        });
+    }
+
+    pub fn allow_images(&self, on: bool) {
+        self.with(|_, s| s.allow_images = on);
+    }
+    pub fn signature_pictures(&self, _on: bool) {}
+    pub fn clear_images(&self) {
+        self.with(|_, s| s.images.clear());
+    }
+    pub fn put_image(&self, id: &str, data_uri: &str) {
+        self.with(|_, s| {
+            s.images.insert(id.to_string(), data_uri.to_string());
+        });
+    }
+    pub fn insert_image(
+        &self,
+        _id: &str,
+        _data_uri: &str,
+        _at: Option<(f32, f32)>,
+        _name: Option<&str>,
+    ) {
+    }
+
+    pub fn page_point(&self, at: (f32, f32)) -> (f32, f32) {
+        at
+    }
+
+    /// Pastes what the app left to the editor: the clipboard's HTML or text.
+    pub fn paste_fallback(&self) {
+        let Some(app) = self.shared.app.borrow().clone() else {
+            return;
+        };
+        let shared = self.shared.clone();
+        let executor = app.foreground_executor().clone();
+        executor
+            .spawn(async move {
+                let item = app.update(|cx| cx.read_from_clipboard());
+                if let Some(item) = item {
+                    shared.paste_item(&mut shared.state.borrow_mut(), &item);
+                    shared.poke();
+                }
+            })
+            .detach();
+    }
+
+    pub fn exec(&self, command: &str) {
+        self.with(|sh, s| {
+            s.want_focus = true;
+            sh.exec_in(s, command)
+        });
+    }
+
+    pub fn tab_leaves(&self) {
+        self.with(|_, s| s.tab_leaves = true);
+    }
+
+    pub fn theme(&self, vars: serde_json::Value) {
+        self.with(|_, s| s.theme = Theme::from_vars(&vars));
+    }
+
+    pub fn focus(&self) {
+        self.with(|_, s| s.want_focus = true);
+    }
+
+    pub fn blur(&self) {
+        // The app's focus moved elsewhere: nothing to give back.
+    }
+
+    pub fn set_scale(&self, _scale: f32) {}
+
+    pub fn set_bounds(&self, x: f32, y: f32, width: f32, height: f32) {
+        let mut s = self.shared.state.borrow_mut();
+        s.placed = Some(Bounds::new(
+            point(px(x), px(y)),
+            size(px(width), px(height)),
+        ));
+    }
+
+    pub fn set_notches(&self, _: &[(f32, f32, f32, f32)]) {}
+
+    pub fn set_visible(&self, visible: bool) {
+        self.shared.state.borrow_mut().visible = visible;
+    }
+
+    pub fn set_opaque(&self, opaque: bool) {
+        self.shared.state.borrow_mut().opaque = opaque;
+    }
+
+    pub fn prepaint(&self, window: &mut Window) -> Option<Hitbox> {
+        let bounds = self.shared.state.borrow().placed?;
+        Some(window.insert_hitbox(bounds, HitboxBehavior::Normal))
+    }
+
+    pub fn paint(
+        &self,
+        hitbox: Option<Hitbox>,
+        focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.shared.paint(hitbox, focus, window, cx);
+    }
+}
