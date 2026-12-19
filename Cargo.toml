@@ -170,6 +170,27 @@ gpui_platform_linux = "0.3.0"
 libc = "0.2"
 x11rb = "0.13"
 zbus = "6"
+# Blitz, the other engine emails in their own formatting can be drawn with
+# (`src/webview/blitz/`): HTML and CSS laid out in Rust and painted on the CPU by vello_cpu,
+# with no web process. Pinned exactly: Blitz is in beta and changes its API between them.
+# No SVG, web fonts in WOFF, accessibility tree, file inputs or custom widgets: mail needs
+# none of them.
+blitz-dom = { version = "=0.3.0-beta.8", default-features = false, features = [
+    "complex-scripts", "floats", "system-fonts", "text-transform-icu",
+] }
+blitz-html = "=0.3.0-beta.8"
+blitz-paint = { version = "=0.3.0-beta.8", default-features = false }
+blitz-traits = "=0.3.0-beta.8"
+anyrender = "0.16"
+anyrender_vello_cpu = "0.20"
+# What Blitz's painting and requests take, at the versions it uses.
+bytes = "1"
+cursor-icon = "1"
+data-url = "0.3"
+keyboard-types = "0.8"
+kurbo = "0.13"
+parley = { version = "0.14", default-features = false }
+peniko = "0.6"
 
 # The Windows exe's icon and version details (build.rs), compiled with the Windows SDK's
 # resource compiler. Only built when building on Windows.

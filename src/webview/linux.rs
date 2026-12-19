@@ -1,11 +1,15 @@
-//! The email's web view on Linux: WPE WebKit, drawn by the app itself (`wpe/`). Without it
-//! (WPE did not load, or its sandbox can't run: `wpe::chosen`) no view is made, and emails
-//! show in Nimbra's own reader.
+//! The email's view on Linux, drawn by the app itself, by one of two engines: WPE WebKit
+//! (`wpe/`) or Blitz (`blitz/`). Each view is made by the engine `engine` picks when it is
+//! made, so a change of engine takes effect at the next view, with no restart.
 
-pub use super::wpe::WpeView as HtmlView;
+use std::sync::OnceLock;
 
-/// What `snapshot` answers in. WPE's view takes none (it is drawn in the app's frame), but
-/// the app reads any in this one.
+use super::Bounds as Rect;
+use super::blitz::BlitzView;
+use super::wpe::WpeView;
+
+/// What `snapshot` answers in. Neither engine's view takes one (they are drawn in the app's
+/// frame), but the app reads any in this one.
 pub const SNAPSHOT_FORMAT: image::ImageFormat = image::ImageFormat::Png;
 
 /// Never ahead: the view is drawn in the app's own frame.
@@ -14,3 +18,187 @@ pub const MOVES_AHEAD_WHILE_SCROLLING: bool = false;
 /// The tallest email (points) a picture is taken of (`MailViews::take_snapshots`): short
 /// ones only, for memory; they only stand in while a message opens or folds.
 pub const TALLEST_PICTURE: f32 = 1500.;
+
+/// What draws an email.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Engine {
+    WebKit,
+    Blitz,
+}
+
+/// The engine new views are made with: `NIMBRA_HTML` (`wpe` or `blitz`) when set, for
+/// tests; otherwise WPE WebKit where it can run (`wpe::chosen`), and Blitz where it can't.
+pub fn engine() -> Engine {
+    pick(asked(), super::wpe::chosen())
+}
+
+/// The engine `NIMBRA_HTML` asks for, read once (and said in the log).
+fn asked() -> Option<Engine> {
+    static ASKED: OnceLock<Option<Engine>> = OnceLock::new();
+    *ASKED.get_or_init(|| {
+        let value = std::env::var("NIMBRA_HTML").ok()?;
+        let engine = match value.trim().to_ascii_lowercase().as_str() {
+            "blitz" => Engine::Blitz,
+            "wpe" | "webkit" => Engine::WebKit,
+            _ => {
+                eprintln!("nimbra: NIMBRA_HTML={value} is neither wpe nor blitz: left out");
+                return None;
+            }
+        };
+        eprintln!("nimbra: emails are drawn by {engine:?} (NIMBRA_HTML)");
+        Some(engine)
+    })
+}
+
+/// The engine: the one asked for, unless it is WebKit and WebKit can't run.
+fn pick(asked: Option<Engine>, webkit: bool) -> Engine {
+    match asked {
+        Some(Engine::WebKit) | None if webkit => Engine::WebKit,
+        _ => Engine::Blitz,
+    }
+}
+
+/// The email's view, of either engine.
+pub enum HtmlView {
+    Wpe(WpeView),
+    Blitz(BlitzView),
+}
+
+/// Calls the same method on whichever view it is.
+macro_rules! either {
+    ($self:ident, $view:ident => $call:expr) => {
+        match $self {
+            HtmlView::Wpe($view) => $call,
+            HtmlView::Blitz($view) => $call,
+        }
+    };
+}
+
+impl HtmlView {
+    /// The print page's view: always WebKit's, as Blitz makes no print page.
+    pub fn with_loaded(window: &gpui::Window, loaded: impl Fn() + 'static) -> Option<Self> {
+        WpeView::with_loaded(window, loaded).map(Self::Wpe)
+    }
+
+    pub fn with_events(
+        window: &gpui::Window,
+        loaded: impl Fn() + 'static,
+        ended: impl Fn() + 'static,
+        hovered: impl Fn(Option<String>) + 'static,
+    ) -> Option<Self> {
+        match engine() {
+            Engine::WebKit => WpeView::with_events(window, loaded, ended, hovered).map(Self::Wpe),
+            Engine::Blitz => {
+                BlitzView::with_events(window, loaded, ended, hovered).map(Self::Blitz)
+            }
+        }
+    }
+
+    pub fn set_hole(&self, hole: Option<Rect>) {
+        either!(self, view => view.set_hole(hole))
+    }
+
+    pub fn set_left(&self, left: f32) {
+        either!(self, view => view.set_left(left))
+    }
+
+    pub fn set_notches(&self, notches: &[Rect]) {
+        either!(self, view => view.set_notches(notches))
+    }
+
+    pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
+        either!(self, view => view.show(body, images, account))
+    }
+
+    pub fn show_page(&self, page: &str) {
+        either!(self, view => view.show_page(page))
+    }
+
+    pub fn when_ready(&self, answer: impl Fn(String) + Send + 'static) {
+        either!(self, view => view.when_ready(answer))
+    }
+
+    pub fn set_bounds(&self, x: f32, y: f32, width: f32, height: f32) {
+        either!(self, view => view.set_bounds(x, y, width, height))
+    }
+
+    pub fn place(&self, full: Rect, clip: Rect) {
+        either!(self, view => view.place(full, clip))
+    }
+
+    pub fn set_opaque(&self, opaque: bool) {
+        either!(self, view => view.set_opaque(opaque))
+    }
+
+    pub fn snapshot_top(&self, height: f32, answer: impl Fn(Option<Vec<u8>>) + 'static) {
+        either!(self, view => view.snapshot_top(height, answer))
+    }
+
+    pub fn snapshot(&self, per_point: f32, answer: impl Fn(Option<Vec<u8>>) + 'static) {
+        either!(self, view => view.snapshot(per_point, answer))
+    }
+
+    pub fn measure(&self, answer: impl Fn(f32, Option<f32>) + Send + 'static) {
+        either!(self, view => view.measure(answer))
+    }
+
+    pub fn focused(&self) -> bool {
+        either!(self, view => view.focused())
+    }
+
+    pub fn set_zoom(&self, zoom: f32) {
+        either!(self, view => view.set_zoom(zoom))
+    }
+
+    pub fn set_scale(&self, scale: f32) {
+        either!(self, view => view.set_scale(scale))
+    }
+
+    pub fn blur(&self) {
+        either!(self, view => view.blur())
+    }
+
+    pub fn set_visible(&self, visible: bool) {
+        either!(self, view => view.set_visible(visible))
+    }
+
+    pub fn copy(&self) -> bool {
+        either!(self, view => view.copy())
+    }
+
+    pub fn print(&self) {
+        either!(self, view => view.print())
+    }
+
+    pub fn set_dark(&self, dark: bool, darken: bool) {
+        either!(self, view => view.set_dark(dark, darken))
+    }
+
+    pub fn prepaint(
+        &self,
+        bounds: gpui::Bounds<gpui::Pixels>,
+        window: &mut gpui::Window,
+        cx: &mut gpui::App,
+    ) -> gpui::Hitbox {
+        either!(self, view => view.prepaint(bounds, window, cx))
+    }
+
+    pub fn paint(&self, hitbox: gpui::Hitbox, window: &mut gpui::Window, cx: &mut gpui::App) {
+        either!(self, view => view.paint(hitbox, window, cx))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn webkit_is_used_where_it_runs_unless_blitz_is_asked_for() {
+        assert_eq!(pick(None, true), Engine::WebKit);
+        assert_eq!(pick(Some(Engine::WebKit), true), Engine::WebKit);
+        assert_eq!(pick(Some(Engine::Blitz), true), Engine::Blitz);
+        // Where WebKit can't run, Blitz draws the emails.
+        assert_eq!(pick(None, false), Engine::Blitz);
+        assert_eq!(pick(Some(Engine::WebKit), false), Engine::Blitz);
+    }
+}

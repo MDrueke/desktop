@@ -829,6 +829,9 @@ fn main() {
         // WPE WebKit's, for the emails drawn by the app (Linux).
         #[cfg(target_os = "linux")]
         webview::wpe::install(cx);
+        // Blitz's, the other engine they can be drawn with (Linux).
+        #[cfg(target_os = "linux")]
+        webview::blitz::install(cx);
         integration::install();
         // The icon picked in Settings, back on the Dock.
         app_icon::restore();

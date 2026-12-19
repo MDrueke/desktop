@@ -30,9 +30,9 @@ use gpui::{
 
 use gpui::AppContext as _;
 
-use super::frames::{Frame, PENDING};
 use super::keys;
 use super::{Event, Sink, fns, loader, run};
+use crate::webview::tiles::{Frame, PENDING};
 
 /// WebKit's colour until the theme arrives: the page's own default `--bg` (`editor.html`).
 const PAGE: (u8, u8, u8) = (0x16, 0x15, 0x1c);
@@ -337,7 +337,12 @@ impl WpeEditor {
         if s.opaque.get() {
             // Cut to where it is.
             let frame = s.frame.borrow();
-            frame.paint(hitbox.bounds.origin, Some(hitbox.bounds), window);
+            frame.paint(
+                hitbox.bounds.origin,
+                Some(hitbox.bounds),
+                super::page_scale(window.scale_factor()),
+                window,
+            );
         }
         window.set_cursor_style(s.cursor.get(), &hitbox);
         window.handle_input(focus, Input(s.clone()), cx);

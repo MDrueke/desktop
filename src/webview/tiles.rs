@@ -1,4 +1,5 @@
-//! A view's frames, from WebKit's thread to the GPU. Every frame WebKit draws is folded into
+//! A view's frames, from its engine's thread to the GPU (WPE's, `wpe/`, and Blitz's,
+//! `blitz/`). Every frame the engine draws is folded into
 //! the view's one frame waiting for the main thread (`Pending::post`), which takes it
 //! (`Pending::take`) into the tiles it paints (`Frame`), letting the tiles it replaces go at
 //! once. However far behind the main thread falls, and however long a window goes unpainted
@@ -11,14 +12,16 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 
-use super::TILE;
+/// How tall each piece of a frame is, in device pixels: only the pieces a frame changed are
+/// copied and handed to the GPU again.
+pub(crate) const TILE: i32 = 256;
 
 /// What WebKit drew of a view that the main thread has not taken yet: its size in device
 /// pixels, the tag of the scroll it was drawn at (`nimbra_wpe_view_scroll_to`), and the
 /// newest pixels of each tile changed since (every tile when `full`): its index, its rows,
 /// and its BGRA bytes.
 #[derive(Debug, Default, PartialEq)]
-pub(super) struct Drawn {
+pub(crate) struct Drawn {
     pub width: u32,
     pub height: u32,
     pub tag: f32,
@@ -44,9 +47,9 @@ impl Drawn {
 
 /// The frames waiting for the main thread, one a view, by its id.
 #[derive(Default)]
-pub(super) struct Pending(Mutex<HashMap<u64, Drawn>>);
+pub(crate) struct Pending(Mutex<HashMap<u64, Drawn>>);
 
-pub(super) static PENDING: LazyLock<Pending> = LazyLock::new(Pending::default);
+pub(crate) static PENDING: LazyLock<Pending> = LazyLock::new(Pending::default);
 
 impl Pending {
     /// Hands view `id` a frame (WebKit's thread). True when none was waiting: then the main
@@ -78,7 +81,7 @@ impl Pending {
 
 /// A view's frame on screen, as pieces (`TILE` device pixels tall) the GPU draws.
 #[derive(Default)]
-pub(super) struct Frame {
+pub(crate) struct Frame {
     pub width: u32,
     pub height: u32,
     /// Where the page was scrolled to when it was drawn, in points (`anchor_for`).
@@ -119,15 +122,15 @@ impl Frame {
     }
 
     /// Paints the tiles with the frame's top left at `origin` (window points), cut to `clip`
-    /// when given (a frame drawn at the size before a resize is larger than its place).
+    /// when given (a frame drawn at the size before a resize is larger than its place). The
+    /// frame was drawn at `scale` device pixels a point, and is fitted to the window's.
     pub fn paint(
         &self,
         origin: gpui::Point<Pixels>,
         clip: Option<Bounds<Pixels>>,
+        scale: f32,
         window: &mut Window,
     ) {
-        // The page is drawn at a whole scale (`page_scale`), and fitted to the window's.
-        let scale = super::page_scale(window.scale_factor());
         let width = self.width as f32 / scale;
         for (index, tile) in self.tiles.iter().enumerate() {
             let Some(tile) = tile else {

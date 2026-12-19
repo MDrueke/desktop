@@ -111,6 +111,18 @@ pub fn document(body: &str, images: bool) -> String {
 /// before the mail. Web addresses the mail writes out as text are links, as in the reader
 /// (`rich::link_bare_urls`).
 fn document_with(body: &str, images: bool, head: &str) -> String {
+    page(body, images, geist(), head)
+}
+
+/// `document`, for an engine that has Geist without being given it (Blitz: `GEIST`).
+#[cfg(target_os = "linux")]
+pub(crate) fn document_without_fonts(body: &str, images: bool) -> String {
+    page(body, images, "", "")
+}
+
+/// The page of a mail: its policy, `fonts` (`@font-face` rules), the defaults, `head`, and
+/// the mail.
+fn page(body: &str, images: bool, fonts: &str, head: &str) -> String {
     let img = if images { "data: https:" } else { "data:" };
     format!(
         "<!doctype html><meta charset=\"utf-8\">\
@@ -118,8 +130,7 @@ fn document_with(body: &str, images: bool, head: &str) -> String {
          script-src 'none'; img-src {img}; font-src data:; style-src 'unsafe-inline'; form-action 'none'; \
          base-uri 'none'\">\
          <meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">\
-         <style>{}</style><style>{DEFAULTS}</style>{head}{}",
-        geist(),
+         <style>{fonts}</style><style>{DEFAULTS}</style>{head}{}",
         without_loading_tags(&nimbra_core::rich::link_bare_urls(body))
     )
 }
@@ -135,20 +146,18 @@ pub(crate) fn font_face(family: &str, weight: &str, bytes: &[u8]) -> String {
     )
 }
 
+/// Geist's regular and semibold, for emails that choose no font of their own.
+pub(crate) const GEIST: [&[u8]; 2] = [
+    include_bytes!("../../assets/fonts/Geist-Regular.ttf"),
+    include_bytes!("../../assets/fonts/Geist-SemiBold.ttf"),
+];
+
 /// Geist for emails that choose no font of their own (`DEFAULTS`): regular, and semibold
 /// for anything bolder (as the message editor has it), made once.
 fn geist() -> &'static str {
     static FACES: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     FACES.get_or_init(|| {
-        font_face(
-            "Geist",
-            "100 500",
-            include_bytes!("../../assets/fonts/Geist-Regular.ttf"),
-        ) + &font_face(
-            "Geist",
-            "600 900",
-            include_bytes!("../../assets/fonts/Geist-SemiBold.ttf"),
-        )
+        font_face("Geist", "100 500", GEIST[0]) + &font_face("Geist", "600 900", GEIST[1])
     })
 }
 
@@ -551,6 +560,10 @@ pub use windows::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLES
 mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
+#[cfg(target_os = "linux")]
+pub mod blitz;
+#[cfg(target_os = "linux")]
+pub(crate) mod tiles;
 #[cfg(target_os = "linux")]
 pub mod wpe;
 

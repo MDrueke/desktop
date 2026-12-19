@@ -9,7 +9,6 @@
 //!   reader and plain editor.
 
 mod editor;
-mod frames;
 mod gpu;
 pub mod keys;
 mod loader;
@@ -201,6 +200,16 @@ pub fn set_menu_handler(handler: impl Fn(EmailMenu, &mut gpui::App) + 'static) {
     MENU.with(|menu| menu.replace(Some(Box::new(handler))));
 }
 
+/// Opens an email's right-click menu, through the app's handler (`set_menu_handler`): also
+/// a Blitz view's (`super::blitz`).
+pub(crate) fn open_menu(menu: EmailMenu, cx: &mut gpui::App) {
+    MENU.with(|handler| {
+        if let Some(handler) = handler.borrow().as_ref() {
+            handler(menu, cx);
+        }
+    });
+}
+
 fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
     let mut redraw: Vec<gpui::AnyWindowHandle> = Vec::new();
     let shared = |id: u64| VIEWS.with(|views| views.borrow().get(&id).and_then(Weak::upgrade));
@@ -254,12 +263,7 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
             }
             Event::Menu(id, link, flags) => {
                 if let Some(view) = shared(id) {
-                    let menu = view.menu(link, flags);
-                    MENU.with(|handler| {
-                        if let Some(handler) = handler.borrow().as_ref() {
-                            handler(menu, cx);
-                        }
-                    });
+                    open_menu(view.menu(link, flags), cx);
                 }
             }
             Event::CopiedHtml(html) => copied_html = Some(html),
@@ -326,9 +330,7 @@ pub(super) fn page_scale(scale: f32) -> f32 {
     scale.max(1.).ceil()
 }
 
-/// How tall each piece of a frame is, in device pixels: only the pieces a frame changed are
-/// copied and handed to the GPU again.
-const TILE: i32 = 256;
+use super::tiles::{self as frames, TILE};
 
 /// # Safety
 /// `ctx` is a live `Sink`, as every callback's.

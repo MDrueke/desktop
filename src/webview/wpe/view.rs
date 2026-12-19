@@ -26,8 +26,8 @@ use gpui::{
     ScrollDelta, ScrollEvent, Window, point, px,
 };
 
-use super::frames::{Frame, PENDING};
 use super::{Event, Sink, VIEWS, fns, loader, run};
+use crate::webview::tiles::{Frame, PENDING};
 use crate::webview::{Bounds as Rect, anchor_for, dark_script, document_with, head, mark};
 
 /// The tallest the view is made, in points, and in device pixels: taller emails are shown
@@ -123,7 +123,7 @@ pub enum EmailMenuItem {
 
 impl EmailMenu {
     /// A menu for the view at `window`, `at`, whose items `picked` does.
-    pub(super) fn new(
+    pub(crate) fn new(
         window: gpui::AnyWindowHandle,
         at: gpui::Point<Pixels>,
         items: Vec<EmailMenuItem>,
@@ -558,7 +558,12 @@ impl WpeView {
         }
         {
             let frame = s.frame.borrow();
-            frame.paint(point(px(full.0), px(full.1 + frame.tag)), None, window);
+            frame.paint(
+                point(px(full.0), px(full.1 + frame.tag)),
+                None,
+                super::page_scale(window.scale_factor()),
+                window,
+            );
         }
         window.set_cursor_style(s.cursor.get(), &hitbox);
         self.listen(hitbox, window);

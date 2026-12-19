@@ -1,0 +1,478 @@
+//! An email's Blitz view, drawn by the app as a WPE view is (`super::super::wpe::view`):
+//! its frames are tiles the app paints where the email is (`paint`), and the app's mouse
+//! goes to it. Its document is on Blitz's thread (`super::doc`).
+//!
+//! - Unlike a WPE view it is laid out at the email's full height and never scrolls: only
+//!   the tiles near what shows are painted, so its frames have no tag.
+//! - Up and down scrolling over the email is the conversation's.
+//! - No scripts at all: `dark_mail.js` does not run, so a darkened email shows as its
+//!   sender made it, on white.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use cursor_icon::CursorIcon;
+use gpui::{
+    App, Bounds, CursorStyle, DispatchPhase, FocusHandle, Hitbox, HitboxBehavior, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Window, point, px,
+};
+
+use super::doc::{Pointer, PointerAt};
+use super::{FIRST_ID, Job, VIEWS, run_on, send};
+use crate::webview::tiles::Frame;
+use crate::webview::wpe::{EmailMenu, EmailMenuItem};
+use crate::webview::{Bounds as Rect, document_without_fonts};
+
+/// What of the email shows, top and bottom in its own points; `None` when nothing does.
+type Seen = Option<(f32, f32)>;
+
+/// The main thread's side of a view, shared with its events (`super::handle`).
+pub(super) struct Shared {
+    id: u64,
+    pub(super) window: gpui::AnyWindowHandle,
+    pub(super) loaded: Box<dyn Fn()>,
+    pub(super) ended: Box<dyn Fn()>,
+    pub(super) hovered: Box<dyn Fn(Option<String>)>,
+    /// The account of the mail shown, for the `mailto:` links in it.
+    pub(super) account: RefCell<Option<String>>,
+    /// The scale (device pixels a point) and zoom last given.
+    scale: Cell<f32>,
+    zoom: Cell<f32>,
+    /// Asked to be on screen (`set_visible`).
+    shown: Cell<bool>,
+    /// Where the email is and what of it shows, as its column last placed it (window
+    /// points): `None` until then.
+    last: Cell<Option<(Rect, Rect)>>,
+    /// What Blitz's thread was last told: the width, and what of the email shows.
+    told: Cell<Option<(f32, Seen)>>,
+    pub(super) frame: RefCell<Frame>,
+    cursor: Cell<CursorStyle>,
+    /// Made at its first paint (a focus handle needs the app).
+    focus: RefCell<Option<FocusHandle>>,
+    /// Whether the keyboard is in the email: clicked, and not given back since.
+    keyboard: Cell<bool>,
+    /// The mouse buttons pressed in the email, still down (`MouseEventButtons`' bits):
+    /// their moves and release go to it wherever the pointer is.
+    pressed: Cell<u8>,
+    /// The pointer was over it at the last move.
+    inside: Cell<bool>,
+    /// Where the last right-click was, in window points, for the menu.
+    right_click: Cell<gpui::Point<Pixels>>,
+}
+
+/// The email's view on Linux through Blitz.
+pub struct BlitzView {
+    shared: Rc<Shared>,
+}
+
+impl BlitzView {
+    pub fn with_events(
+        window: &gpui::Window,
+        loaded: impl Fn() + 'static,
+        ended: impl Fn() + 'static,
+        hovered: impl Fn(Option<String>) + 'static,
+    ) -> Option<Self> {
+        if !super::installed() {
+            return None;
+        }
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(FIRST_ID);
+        let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if !send(Job::Make(id)) {
+            return None;
+        }
+        let scale = window.scale_factor();
+        run_on(id, move |doc| doc.set_scale(scale));
+        let shared = Rc::new(Shared {
+            id,
+            window: window.window_handle(),
+            loaded: Box::new(loaded),
+            ended: Box::new(ended),
+            hovered: Box::new(hovered),
+            account: RefCell::new(None),
+            scale: Cell::new(scale),
+            zoom: Cell::new(1.),
+            shown: Cell::new(false),
+            last: Cell::new(None),
+            told: Cell::new(None),
+            frame: RefCell::default(),
+            cursor: Cell::new(CursorStyle::Arrow),
+            focus: RefCell::new(None),
+            keyboard: Cell::new(false),
+            pressed: Cell::new(0),
+            inside: Cell::new(false),
+            right_click: Cell::new(point(px(0.), px(0.))),
+        });
+        VIEWS.with(|views| views.borrow_mut().insert(id, Rc::downgrade(&shared)));
+        Some(Self { shared })
+    }
+
+    /// The app draws over the email itself: nothing to cut out of it.
+    pub fn set_hole(&self, _hole: Option<Rect>) {}
+    pub fn set_left(&self, _left: f32) {}
+    pub fn set_notches(&self, _notches: &[Rect]) {}
+
+    /// Loads a mail of `account` (its id; `None` for a page that is not one).
+    pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
+        self.shared.account.replace(account.map(str::to_string));
+        self.load(document_without_fonts(body, images), images);
+    }
+
+    /// Loads a whole page made by the app as it is.
+    pub fn show_page(&self, page: &str) {
+        self.shared.account.replace(None);
+        self.load(page.to_string(), false);
+    }
+
+    fn load(&self, html: String, images: bool) {
+        run_on(self.shared.id, move |doc| doc.show(&html, images));
+    }
+
+    /// Blitz makes no print page (`linux::HtmlView::with_loaded` is always WPE's).
+    pub fn when_ready(&self, answer: impl Fn(String) + Send + 'static) {
+        answer(String::new());
+    }
+
+    /// Position and size in window points: laid out at that width, not drawn.
+    pub fn set_bounds(&self, _x: f32, _y: f32, width: f32, _height: f32) {
+        self.tell(width, None);
+    }
+
+    /// Places the whole email at `full` (window points), of which `clip` shows.
+    pub fn place(&self, full: Rect, clip: Rect) {
+        let s = &self.shared;
+        s.last.set(Some((full, clip)));
+        self.place_again();
+    }
+
+    fn place_again(&self) {
+        let s = &self.shared;
+        let Some((full, clip)) = s.last.get() else {
+            return;
+        };
+        let seen = crate::webview::visible_part(full, clip, 0.);
+        let seen =
+            (s.shown.get() && seen.3 > 0.).then_some((seen.1 - full.1, seen.1 + seen.3 - full.1));
+        self.tell(full.2, seen);
+    }
+
+    /// Tells Blitz's thread the width and what shows, when either changed.
+    fn tell(&self, width: f32, seen: Option<(f32, f32)>) {
+        let s = &self.shared;
+        let now = Some((width, seen));
+        let same = s.told.get().is_some_and(|(was, was_seen)| {
+            (was - width).abs() < 0.25
+                && match (was_seen, seen) {
+                    (Some(a), Some(b)) => (a.0 - b.0).abs() < 0.5 && (a.1 - b.1).abs() < 0.5,
+                    (a, b) => a == b,
+                }
+        });
+        if !same {
+            s.told.set(now);
+            run_on(s.id, move |doc| doc.place(width, seen));
+        }
+    }
+
+    /// Only the Mac's view draws clear over a picture (`mail_views`).
+    pub fn set_opaque(&self, _opaque: bool) {}
+
+    /// No picture of the page's top for the next launch (only the Mac's view makes one).
+    pub fn snapshot_top(&self, _height: f32, answer: impl Fn(Option<Vec<u8>>) + 'static) {
+        answer(None);
+    }
+
+    /// No picture to stand in for the email while things move: the app draws the email.
+    pub fn snapshot(&self, _per_point: f32, answer: impl Fn(Option<Vec<u8>>) + 'static) {
+        answer(None);
+    }
+
+    /// Asks how tall the email is (points, at the current zoom); `answer` gets it once it
+    /// is laid out.
+    pub fn measure(&self, answer: impl Fn(f32, Option<f32>) + Send + 'static) {
+        run_on(self.shared.id, move |doc| doc.measure(Box::new(answer)));
+    }
+
+    /// Whether the keyboard is in the email (it was clicked last), for Ctrl+C.
+    pub fn focused(&self) -> bool {
+        self.shared.shown.get() && self.shared.keyboard.get()
+    }
+
+    /// Sizes the email up or down with the mail text size (1 is as the sender made it).
+    pub fn set_zoom(&self, zoom: f32) {
+        if self.shared.zoom.replace(zoom) != zoom {
+            run_on(self.shared.id, move |doc| doc.set_zoom(zoom));
+        }
+    }
+
+    /// The window's scale, which follows the monitor it is on: the email is painted at it.
+    pub fn set_scale(&self, scale: f32) {
+        if scale <= 0. || self.shared.scale.replace(scale) == scale {
+            return;
+        }
+        run_on(self.shared.id, move |doc| doc.set_scale(scale));
+    }
+
+    /// Gives the keyboard back to the app.
+    pub fn blur(&self) {
+        self.shared.keyboard.set(false);
+    }
+
+    pub fn set_visible(&self, visible: bool) {
+        if !visible {
+            self.blur();
+            // A hidden email holds the window's keyboard no more, as WebKit's view: an
+            // email left is kept (`mail_views::KEEP_LEFT`), and with its handle alive the
+            // window would still send keys to it, so the app could not take them back
+            // (`Nimbra::render`). Its next paint makes another.
+            self.shared.focus.borrow_mut().take();
+        }
+        self.shared.shown.set(visible);
+        self.place_again();
+    }
+
+    /// Ctrl+C: copies what is selected in the email (through `super::Event::Copied`).
+    /// False when it isn't on screen.
+    pub fn copy(&self) -> bool {
+        if !self.shared.shown.get() {
+            return false;
+        }
+        run_on(self.shared.id, |doc| doc.copy());
+        true
+    }
+
+    pub fn print(&self) {
+        eprintln!("nimbra: printing is not available with Blitz views");
+    }
+
+    /// Makes the email see a light or dark colour scheme, following the app's theme. Light
+    /// emails are not darkened yet (`darken`): that is `dark_mail.js`, which Blitz can't run.
+    pub fn set_dark(&self, dark: bool, _darken: bool) {
+        run_on(self.shared.id, move |doc| doc.set_dark(dark));
+    }
+
+    /// The app draws this view (`paint`).
+    pub fn prepaint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Hitbox {
+        let focus = self
+            .shared
+            .focus
+            .borrow_mut()
+            .get_or_insert_with(|| cx.focus_handle())
+            .clone();
+        window.set_focus_handle(&focus, cx);
+        window.insert_hitbox(bounds, HitboxBehavior::Normal)
+    }
+
+    /// Draws the email's tiles where its column placed it, and takes the input over it.
+    pub fn paint(&self, hitbox: Hitbox, window: &mut Window, _cx: &mut App) {
+        let s = &self.shared;
+        // Its keys (ctrl-a, `main.rs`).
+        if let Ok(context) = gpui::KeyContext::parse("NimbraEmail") {
+            window.set_key_context(context);
+        }
+        let focused = s
+            .focus
+            .borrow()
+            .as_ref()
+            .is_some_and(|focus| focus.is_focused(window));
+        if s.keyboard.get() && !focused {
+            s.keyboard.set(false);
+        }
+        let Some((full, _)) = s.last.get() else {
+            return;
+        };
+        if !s.shown.get() {
+            return;
+        }
+        // Blitz draws at the window's scale itself, fractional ones too.
+        let scale = window.scale_factor();
+        s.frame
+            .borrow()
+            .paint(point(px(full.0), px(full.1)), None, scale, window);
+        window.set_cursor_style(s.cursor.get(), &hitbox);
+        self.listen(hitbox, window);
+    }
+
+    fn listen(&self, hitbox: Hitbox, window: &mut Window) {
+        let (s, over) = (self.shared.clone(), hitbox.clone());
+        window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+                return;
+            }
+            if let Some(focus) = s.focus.borrow().as_ref() {
+                window.focus(focus, cx);
+            }
+            s.keyboard.set(true);
+            let (button, bit) = button(event.button);
+            s.pressed.set(s.pressed.get() | bit);
+            if event.button == MouseButton::Right {
+                s.right_click.set(event.position);
+            }
+            s.pointer(Pointer::Down, event.position, button, &event.modifiers);
+            cx.stop_propagation();
+        });
+        let s = self.shared.clone();
+        window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+            let (button, bit) = button(event.button);
+            if phase != DispatchPhase::Bubble || s.pressed.get() & bit == 0 {
+                return;
+            }
+            s.pressed.set(s.pressed.get() & !bit);
+            s.pointer(Pointer::Up, event.position, button, &event.modifiers);
+            cx.stop_propagation();
+        });
+        let (s, over) = (self.shared.clone(), hitbox);
+        window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, _| {
+            if phase != DispatchPhase::Bubble {
+                return;
+            }
+            let inside = over.is_hovered(window);
+            if inside || s.pressed.get() != 0 {
+                s.inside.set(inside);
+                s.pointer(Pointer::Move, event.position, 0, &event.modifiers);
+            } else if s.inside.replace(false) {
+                s.pointer(Pointer::Leave, event.position, 0, &event.modifiers);
+            }
+        });
+        // Ctrl+A in the email selects the email (`main::fixed_bindings`).
+        let s = self.shared.clone();
+        window.on_action(
+            std::any::TypeId::of::<crate::input::SelectAll>(),
+            move |_, phase, _, cx| {
+                if phase == DispatchPhase::Bubble {
+                    run_on(s.id, |doc| doc.select_all());
+                    cx.stop_propagation();
+                }
+            },
+        );
+    }
+}
+
+impl Shared {
+    /// Hands a pointer event to the email, at `at` (window points) in its own points.
+    fn pointer(
+        &self,
+        kind: Pointer,
+        at: gpui::Point<Pixels>,
+        button: u8,
+        modifiers: &gpui::Modifiers,
+    ) {
+        let Some((full, _)) = self.last.get() else {
+            return;
+        };
+        let at = PointerAt {
+            kind,
+            x: f32::from(at.x) - full.0,
+            y: f32::from(at.y) - full.1,
+            button,
+            buttons: self.pressed.get(),
+            shift: modifiers.shift,
+            control: modifiers.control,
+            alt: modifiers.alt,
+        };
+        run_on(self.id, move |doc| doc.pointer(at));
+    }
+
+    /// The pointer's shape Blitz asks for; true when it changed.
+    pub(super) fn set_cursor(&self, icon: CursorIcon) -> bool {
+        let cursor = match icon {
+            CursorIcon::Pointer => CursorStyle::PointingHand,
+            CursorIcon::Text => CursorStyle::IBeam,
+            CursorIcon::VerticalText => CursorStyle::IBeamCursorForVerticalLayout,
+            CursorIcon::Crosshair => CursorStyle::Crosshair,
+            CursorIcon::NotAllowed | CursorIcon::NoDrop => CursorStyle::OperationNotAllowed,
+            CursorIcon::ColResize | CursorIcon::EwResize => CursorStyle::ResizeLeftRight,
+            CursorIcon::RowResize | CursorIcon::NsResize => CursorStyle::ResizeUpDown,
+            _ => CursorStyle::Arrow,
+        };
+        self.cursor.replace(cursor) != cursor
+    }
+
+    pub(super) fn menu(&self, link: Option<String>, selected: bool) -> EmailMenu {
+        let view = VIEWS
+            .with(|views| views.borrow().get(&self.id).cloned())
+            .unwrap_or_default();
+        EmailMenu::new(
+            self.window,
+            self.right_click.get(),
+            menu_items(link, selected),
+            move |item, cx| {
+                if let Some(view) = view.upgrade() {
+                    view.pick(item, cx);
+                }
+            },
+        )
+    }
+
+    /// Does what an item of its menu says.
+    fn pick(&self, item: &EmailMenuItem, cx: &mut App) {
+        match item {
+            EmailMenuItem::OpenLink(link) => {
+                if crate::webview::leaves_app(link, true) {
+                    crate::webview::follow_link(link, self.account.borrow().clone(), self.window);
+                }
+            }
+            EmailMenuItem::CopyLink(link) => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(link.clone()))
+            }
+            EmailMenuItem::Copy => run_on(self.id, |doc| doc.copy()),
+            EmailMenuItem::SelectAll => run_on(self.id, |doc| doc.select_all()),
+            EmailMenuItem::Guess(..) | EmailMenuItem::Cut | EmailMenuItem::Paste => {}
+        }
+    }
+}
+
+/// The items of an email's menu: the link's, when on one (only a link that may leave the
+/// app), Copy with something selected, and Select all.
+fn menu_items(link: Option<String>, selected: bool) -> Vec<EmailMenuItem> {
+    let mut items = Vec::new();
+    if let Some(link) = link.filter(|link| crate::webview::is_external_link(link)) {
+        items.push(EmailMenuItem::OpenLink(link.clone()));
+        items.push(EmailMenuItem::CopyLink(link));
+    }
+    if selected {
+        items.push(EmailMenuItem::Copy);
+    }
+    items.push(EmailMenuItem::SelectAll);
+    items
+}
+
+/// Blitz's number for a mouse button, and its bit among the buttons held.
+fn button(button: MouseButton) -> (u8, u8) {
+    match button {
+        MouseButton::Middle => (1, 0b100),
+        MouseButton::Right => (2, 0b10),
+        _ => (0, 0b1),
+    }
+}
+
+impl Drop for BlitzView {
+    fn drop(&mut self) {
+        let id = self.shared.id;
+        VIEWS.with(|views| views.borrow_mut().remove(&id));
+        send(Job::Forget(id));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_menu_offers_only_links_that_may_leave_the_app() {
+        let link = "https://example.com/a".to_string();
+        assert_eq!(
+            menu_items(Some(link.clone()), true),
+            [
+                EmailMenuItem::OpenLink(link.clone()),
+                EmailMenuItem::CopyLink(link),
+                EmailMenuItem::Copy,
+                EmailMenuItem::SelectAll
+            ]
+        );
+        for bad in ["javascript:alert(1)", "file:///etc/passwd", "about:blank"] {
+            assert_eq!(
+                menu_items(Some(bad.into()), false),
+                [EmailMenuItem::SelectAll]
+            );
+        }
+    }
+}
