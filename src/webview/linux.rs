@@ -53,6 +53,11 @@ pub fn choose(renderer: HtmlRenderer) {
     }
 }
 
+/// The engine `NIMBRA_HTML` sets for this run, whatever is chosen in Settings.
+pub fn forced() -> Option<Engine> {
+    asked()
+}
+
 /// Whether WebKit can draw emails here: when not, Blitz does, whatever is chosen.
 pub fn webkit_runs() -> bool {
     super::wpe::chosen()
@@ -130,6 +135,15 @@ impl HtmlView {
 
     pub fn set_notches(&self, notches: &[Rect]) {
         either!(self, view => view.set_notches(notches))
+    }
+
+    /// Whether it ended for a reason loading it again would not change (Blitz could not
+    /// show its email): the app shows its own reader at once, without trying again.
+    pub fn ended_for_good(&self) -> bool {
+        match self {
+            HtmlView::Wpe(_) => false,
+            HtmlView::Blitz(view) => view.ended_for_good(),
+        }
     }
 
     /// Hidden, its top `screen` points are painted ahead, so it opens at once (Blitz's;

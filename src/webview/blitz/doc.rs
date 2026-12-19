@@ -21,7 +21,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use anyrender::{AntiAliasing, ImageRenderer as _, PaintScene as _, Scene};
@@ -113,6 +113,8 @@ pub(super) struct EmailDoc {
     doc: Option<HtmlDocument>,
     /// Tells the email's remote fetches it is gone.
     gone: Arc<AtomicBool>,
+    /// Its remote fetches not answered yet (`MailNet`).
+    loading: Arc<AtomicUsize>,
     started: Instant,
     /// As the view gives them: width (points; `None` until known), scale (device pixels a
     /// point), zoom, and colours.
@@ -140,6 +142,9 @@ pub(super) struct EmailDoc {
     shown_at: Option<Instant>,
     /// Darkened: its page's colour and its pictures to check.
     darkened: Option<Darkened>,
+    /// Not darkened, but dark by its own wish (`asks_dark`): drawn on the dark surface,
+    /// its text light unless it says otherwise, as WebKit draws such a page.
+    own_dark: bool,
     /// The tiles on screen, by index, at the frame's size (device pixels); the next frame
     /// replaces them all (`full`); something may look different (`changed`): every tile is
     /// recorded again before it shows.
@@ -159,6 +164,7 @@ impl EmailDoc {
             id,
             doc: None,
             gone: Arc::new(AtomicBool::new(false)),
+            loading: Arc::default(),
             started: Instant::now(),
             width: None,
             scale: 1.,
@@ -179,6 +185,7 @@ impl EmailDoc {
             laid_out: false,
             shown_at: None,
             darkened: None,
+            own_dark: false,
             tiles: HashMap::new(),
             frame: (0, 0),
             full: true,
@@ -223,8 +230,10 @@ impl EmailDoc {
         // The fetches of the page before have nothing to go back to.
         self.gone.store(true, Ordering::Relaxed);
         self.gone = Arc::new(AtomicBool::new(false));
+        self.loading = Arc::default();
         self.doc = None;
         self.darkened = None;
+        self.own_dark = false;
         self.laid_out = false;
         self.link = None;
         self.full = true;
@@ -238,7 +247,11 @@ impl EmailDoc {
             html,
             DocumentConfig {
                 viewport: Some(self.viewport()),
-                net_provider: Some(Arc::new(MailNet::new(images, self.gone.clone()))),
+                net_provider: Some(Arc::new(MailNet::new(
+                    images,
+                    self.gone.clone(),
+                    self.loading.clone(),
+                ))),
                 navigation_provider: Some(Arc::new(MailNavigation { id: self.id })),
                 shell_provider: Some(Arc::new(MailShell {
                     id: self.id,
@@ -283,6 +296,8 @@ impl EmailDoc {
         if let Some(viewport) = viewport {
             doc.set_viewport(viewport);
         }
+        // Read before the layout takes in what came: every answer is in it then.
+        let settled = self.loading.load(Ordering::Relaxed) == 0;
         doc.resolve_frame(Timestamp::from_duration(self.started.elapsed()));
         let mut recoloured = false;
         if first && self.look.dark && self.look.darken {
@@ -298,8 +313,15 @@ impl EmailDoc {
                 );
             }
         }
+        // One not darkened that asks to be dark: what WebKit's dark canvas and text give it
+        // (Blitz paints neither).
+        if first && self.darkened.is_none() && asks_dark(doc, self.look.dark) {
+            doc.add_user_agent_stylesheet(blitz_dom::UserAgentStylesheet::parse(OWN_DARK));
+            self.own_dark = true;
+            recoloured = true;
+        }
         if let Some(darkened) = self.darkened.as_mut() {
-            recoloured |= darkened.pictures(doc);
+            recoloured |= darkened.pictures(doc, settled);
         }
         if recoloured {
             doc.resolve_frame(Timestamp::from_duration(self.started.elapsed()));
@@ -481,8 +503,12 @@ impl EmailDoc {
             (true, true) | (false, false) => shown.clone().collect(),
             (false, true) => near.clone().filter(|tile| !shown.contains(tile)).collect(),
         };
-        let canvas = self.darkened.as_ref().map_or(Color::WHITE, |dark| {
-            let [r, g, b] = dark.page.map(|v| v.round() as u8);
+        let page = match &self.darkened {
+            Some(dark) => Some(dark.page),
+            None => self.own_dark.then_some(self.look.surface),
+        };
+        let canvas = page.map_or(Color::WHITE, |page| {
+            let [r, g, b] = page.map(|v| v.round() as u8);
             Color::from_rgb8(r, g, b)
         });
         let started = Instant::now();
@@ -519,15 +545,23 @@ impl EmailDoc {
                 },
             );
         }
-        // At most `KEPT`: the furthest from what shows go.
-        if self.tiles.len() > KEPT {
+        // At most `KEPT` (or what shows, on a screen taller than that): the furthest from
+        // what shows go, never one that shows.
+        let most = KEPT.max(shown.clone().count());
+        if self.tiles.len() > most {
             let distance = |tile: u32| {
                 tile.abs_diff(*shown.start())
                     .min(tile.abs_diff(*shown.end()))
             };
-            let mut far: Vec<u32> = self.tiles.keys().copied().collect();
+            let mut far: Vec<u32> = self
+                .tiles
+                .keys()
+                .copied()
+                .filter(|tile| !shown.contains(tile))
+                .collect();
             far.sort_by_key(|&tile| std::cmp::Reverse(distance(tile)));
-            for tile in far.into_iter().take(self.tiles.len() - KEPT) {
+            let over = self.tiles.len() - most;
+            for tile in far.into_iter().take(over) {
                 self.tiles.remove(&tile);
                 dropped.push(tile as usize);
             }
@@ -683,6 +717,7 @@ fn record(
         scene: &mut scene,
         bounds: bounds.inflate(2., 2.),
         layers: Vec::new(),
+        filters: Vec::new(),
     };
     blitz_paint::paint_scene(&mut tile, doc, 1., width, rows, 0, 0);
     doc.set_viewport_scroll(blitz_dom::Point { x: 0., y: 0. });
@@ -700,6 +735,10 @@ struct InTile<'a> {
     /// For each layer pushed, whether in it drawing nothing and drawing see-through differ
     /// (another blend than painting over, or a mask).
     layers: Vec<bool>,
+    /// For each layer pushed, whether it filters what is drawn in it (a blur, a shadow of
+    /// text): in one, what lies outside the tile shows in the tile, so nothing is cut, its
+    /// own clip neither.
+    filters: Vec<bool>,
 }
 
 /// What of a rectangle to draw.
@@ -712,6 +751,9 @@ enum Cut {
 
 impl InTile<'_> {
     fn cut(&self, transform: Affine, shape: &impl kurbo::Shape) -> Cut {
+        if self.filters.iter().any(|&filter| filter) {
+            return Cut::Whole;
+        }
         let Some(rect) = shape.as_rect() else {
             return Cut::Whole;
         };
@@ -749,6 +791,7 @@ impl anyrender::PaintScene for InTile<'_> {
     fn reset(&mut self) {
         self.scene.reset();
         self.layers.clear();
+        self.filters.clear();
     }
 
     fn push_layer(
@@ -764,6 +807,7 @@ impl anyrender::PaintScene for InTile<'_> {
         let blend = blend.into();
         self.layers
             .push(blend.compose != peniko::Compose::SrcOver || backdrop_filter.is_some());
+        self.filters.push(filter.is_some());
         match self.cut(transform, clip) {
             Cut::Part(rect) => self.scene.push_layer(
                 fill,
@@ -783,6 +827,7 @@ impl anyrender::PaintScene for InTile<'_> {
 
     fn push_clip_layer(&mut self, fill: Fill, transform: Affine, clip: &impl kurbo::Shape) {
         self.layers.push(false);
+        self.filters.push(false);
         match self.cut(transform, clip) {
             Cut::Part(rect) => self.scene.push_clip_layer(fill, transform, &rect),
             _ => self.scene.push_clip_layer(fill, transform, clip),
@@ -797,11 +842,13 @@ impl anyrender::PaintScene for InTile<'_> {
         clip: &impl kurbo::Shape,
     ) {
         self.layers.push(true);
+        self.filters.push(false);
         self.scene.push_mask_layer(fill, mode, transform, clip);
     }
 
     fn pop_layer(&mut self) {
         self.layers.pop();
+        self.filters.pop();
         self.scene.pop_layer();
     }
 
@@ -926,7 +973,8 @@ pub(super) fn warm() {
             viewport: Some(Viewport::new(600, 1, 1., ColorScheme::Light)),
             net_provider: Some(Arc::new(MailNet::new(
                 false,
-                Arc::new(AtomicBool::new(false)),
+                Arc::default(),
+                Arc::default(),
             ))),
             font_ctx: Some(super::fonts()),
             ..Default::default()
@@ -972,6 +1020,37 @@ impl Drop for EmailDoc {
         self.gone.store(true, Ordering::Relaxed);
         PENDING.take(self.id);
     }
+}
+
+/// What a page dark by its own wish is given under its own styles: light text and links,
+/// as the dark canvas's (`CanvasText`, `LinkText`) are in WebKit.
+const OWN_DARK: &str = ":root{color:#e8e8ea}:link{color:#8ab4f8}:visited{color:#c58af9}";
+
+/// Whether the email asks to be shown dark: its root's `color-scheme`, or a
+/// `<meta name="color-scheme">`, names dark, and the app is dark or it names dark alone.
+fn asks_dark(doc: &BaseDocument, dark: bool) -> bool {
+    use style::values::specified::color::ColorSchemeFlags;
+    let mut schemes = doc
+        .try_root_element()
+        .and_then(|root| root.primary_styles())
+        .map_or(ColorSchemeFlags::empty(), |style| {
+            style.get_inherited_ui().color_scheme.bits
+        });
+    if let Ok(Some(meta)) = doc
+        .query_selector("meta[name=\"color-scheme\" i], meta[name=\"supported-color-schemes\" i]")
+        && let Some(content) = doc
+            .get_node(meta)
+            .and_then(|meta| meta.attr(local_name!("content")))
+    {
+        for word in content.split_ascii_whitespace() {
+            match word.to_ascii_lowercase().as_str() {
+                "dark" => schemes |= ColorSchemeFlags::DARK,
+                "light" => schemes |= ColorSchemeFlags::LIGHT,
+                _ => {}
+            }
+        }
+    }
+    schemes.contains(ColorSchemeFlags::DARK) && (dark || !schemes.contains(ColorSchemeFlags::LIGHT))
 }
 
 /// Whether a document is past what is laid out (`MOST_NODES`, `DEEPEST`).
@@ -1193,6 +1272,55 @@ mod tests {
     }
 
     #[test]
+    fn an_email_dark_by_its_own_wish_is_drawn_dark_without_darkening() {
+        use blitz_dom::CopyStyleGetters as _;
+        let surface = [30., 30., 34.];
+        for (id, html, dark) in [
+            (
+                51,
+                "<meta name=\"color-scheme\" content=\"light dark\"><p id=\"p\">Hi</p>",
+                true,
+            ),
+            (
+                52,
+                "<style>:root{color-scheme:dark}</style><p id=\"p\">Hi</p>",
+                true,
+            ),
+            (53, "<p id=\"p\">Hi</p>", false),
+        ] {
+            let mut doc = EmailDoc::new(id);
+            doc.set_look(Look {
+                dark: true,
+                darken: false,
+                surface,
+            });
+            doc.place(400., Some((0., 100.)));
+            doc.show(html, false);
+            doc.settle();
+            doc.paint(false);
+            let drawn = PENDING.take(id).expect("a frame");
+            // BGRA.
+            let corner = &drawn.tiles[0].2[..4];
+            let blitz = doc.doc.as_ref().unwrap();
+            let text = blitz
+                .get_node(blitz.get_element_by_id("p").unwrap())
+                .unwrap()
+                .primary_styles()
+                .unwrap()
+                .clone_color()
+                .into_srgb_legacy()
+                .raw_components()[0];
+            if dark {
+                assert_eq!(corner, &[34, 30, 30, 255], "email {id}");
+                assert!(text > 0.8, "email {id}: text {text}");
+            } else {
+                assert_eq!(corner, &[255, 255, 255, 255], "email {id}");
+                assert!(text < 0.2, "email {id}: text {text}");
+            }
+        }
+    }
+
+    #[test]
     fn the_warm_up_lays_out_and_paints_without_a_view() {
         warm();
         assert!(PENDING.take(0).is_none());
@@ -1295,6 +1423,14 @@ mod tests {
             (
                 13,
                 include_str!("../../../tests/blitz-corpus/nimbra-sample/sample.html"),
+            ),
+            // Blurs across the first tile's edge (128 points down at scale 2).
+            (
+                14,
+                "<body style=\"margin:0\"><div style=\"height:110px\"></div>\
+                 <p style=\"margin:0;font-size:40px;text-shadow:0 0 6px #000\">Shadow</p>\
+                 <div style=\"margin-top:-30px;height:40px;background:#c00;filter:blur(5px)\">\
+                 </div></body>",
             ),
         ] {
             let mut doc = EmailDoc::new(id);

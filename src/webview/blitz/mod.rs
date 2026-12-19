@@ -274,6 +274,7 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
             }
             Event::Failed(id) => {
                 if let Some(view) = shared(id) {
+                    view.failed.set(true);
                     (view.ended)();
                 }
             }

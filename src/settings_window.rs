@@ -6104,13 +6104,24 @@ impl SettingsWindow {
     /// emails' views are let go of, and made again by the engine chosen.
     #[cfg(target_os = "linux")]
     fn renderer_row(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        use crate::webview::linux::{Engine, forced, webkit_runs};
         use nimbra_core::settings::HtmlRenderer;
         let chosen = self.owner.read(cx).settings.html_renderer;
         let label = t!("settings-renderer");
-        let detail = if crate::webview::linux::webkit_runs() {
-            t!("settings-renderer-detail")
-        } else {
-            t!("settings-renderer-no-webkit")
+        // Where WebKit can't run there is nothing to choose: Blitz draws, whatever was saved.
+        if !webkit_runs() {
+            let only = div().text_size(dp(13.)).text_color(t.text2).child("Blitz");
+            return row(
+                t,
+                &label,
+                &t!("settings-renderer-no-webkit"),
+                only.into_any_element(),
+            );
+        }
+        let detail = match forced() {
+            Some(Engine::Blitz) => t!("settings-renderer-forced", engine = "Blitz"),
+            Some(Engine::WebKit) => t!("settings-renderer-forced", engine = "WebKit"),
+            None => t!("settings-renderer-detail"),
         };
         // Nothing chosen (`Default`) is WebKit on Linux for now.
         let options = ["WebKit", "Blitz"];
@@ -6127,10 +6138,10 @@ impl SettingsWindow {
                 cx,
                 |n, i| {
                     let renderer = [HtmlRenderer::WebView, HtmlRenderer::Blitz][i];
+                    // Every window's emails are made again by it (`MailViews::sync`).
                     if n.settings.html_renderer != renderer {
                         n.settings.html_renderer = renderer;
                         crate::webview::linux::choose(renderer);
-                        n.mail_views.clear();
                     }
                 },
             ),

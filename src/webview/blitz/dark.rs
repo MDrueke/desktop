@@ -206,14 +206,26 @@ pub(super) fn darken(doc: &mut BaseDocument, surface: Rgb) -> Option<Darkened> {
     let style = QualName::new(None, ns!(), local_name!("style"));
     let mut mutator = doc.mutate();
     for (id, set, own) in changes {
-        let mut value = own.unwrap_or_default();
-        for (name, colour) in set {
-            value.push_str(&format!(";{name}:{colour}!important"));
-        }
+        let ours: Vec<String> = set
+            .iter()
+            .map(|(name, colour)| format!("{name}:{colour}!important"))
+            .collect();
+        let value = around(own.as_deref().unwrap_or_default(), &ours.join(";"));
         mutator.set_attribute(id, style.clone(), &value);
     }
     drop(mutator);
     Some(darkened)
+}
+
+/// An element's own inline style with `ours` (`!important` declarations) set in it, as
+/// `style.setProperty(.., 'important')` sets them: before its own, so they hold when its own
+/// does not parse to the end (an unclosed comment, quote or `url(`, which swallow what
+/// follows), and after it, so they win over its own `!important` ones.
+fn around(own: &str, ours: &str) -> String {
+    if own.trim().is_empty() {
+        return ours.to_string();
+    }
+    format!("{ours};{own};{ours}")
 }
 
 /// One element's changes: its id, the properties to set, and its own inline style.
@@ -458,8 +470,10 @@ fn first_text(doc: &BaseDocument, id: NodeId) -> Option<(Rgb, f32)> {
 
 impl Darkened {
     /// Pictures come in after the email is darkened: one that would mostly be lost on the
-    /// dark backdrop is given the one it was sent on. True when one was.
-    pub(super) fn pictures(&mut self, doc: &mut BaseDocument) -> bool {
+    /// dark backdrop is given the one it was sent on. True when one was. `settled`: no
+    /// fetch was waiting before this layout, so a picture still without pixels never gets
+    /// any (it failed, or is not one Blitz draws), and is no longer looked at.
+    pub(super) fn pictures(&mut self, doc: &mut BaseDocument, settled: bool) -> bool {
         let mut lost = Vec::new();
         self.pictures.retain(|&(id, was, now)| {
             let Some(node) = doc.get_node(id) else {
@@ -467,16 +481,15 @@ impl Darkened {
             };
             let Some(image) = node.element_data().and_then(|e| e.raster_image_data()) else {
                 // Not in yet (or not a picture Blitz draws).
-                return node
-                    .element_data()
-                    .is_some_and(|e| e.image_data().is_none());
+                return !settled
+                    && node
+                        .element_data()
+                        .is_some_and(|e| e.image_data().is_none());
             };
             if hidden_on(image.data.as_ref(), was, now) {
                 let own = node.attr(local_name!("style")).unwrap_or_default();
-                lost.push((
-                    id,
-                    format!("{own};background-color:{}!important", css(was, 1.)),
-                ));
+                let ours = format!("background-color:{}!important", css(was, 1.));
+                lost.push((id, around(own, &ours)));
             }
             false
         });
@@ -602,6 +615,31 @@ mod tests {
             colour_of(&doc, "card"),
             ([17., 17., 17.], [255., 255., 255.])
         );
+    }
+
+    #[test]
+    fn text_is_darkened_whatever_its_own_inline_style_holds() {
+        // Its own style unfinished (a comment, a quote): what follows it is swallowed.
+        for own in [
+            "color:#222 /*",
+            "color:#222;font-family:'Arial",
+            "color:#222\\",
+        ] {
+            let html = format!(
+                "<body style=\"background:#fff\"><p id=\"p\" style=\"{own}\">Words</p></body>"
+            );
+            let (dark, doc) = darkened(&html);
+            let page = dark.expect("darkened").page;
+            let (text, _) = colour_of(&doc, "p");
+            assert!(contrast(text, page) > 7., "{own}: {text:?} on {page:?}");
+        }
+        // Its own `!important` colour gives way too.
+        let (dark, doc) = darkened(
+            "<body style=\"background:#fff\"><p id=\"p\" style=\"color:#222!important\">Words</p></body>",
+        );
+        let page = dark.expect("darkened").page;
+        let (text, _) = colour_of(&doc, "p");
+        assert!(contrast(text, page) > 7., "{text:?} on {page:?}");
     }
 
     #[test]

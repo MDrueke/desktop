@@ -40,6 +40,9 @@ pub(super) struct Shared {
     zoom: Cell<f32>,
     /// Asked to be on screen (`set_visible`).
     shown: Cell<bool>,
+    /// Blitz could not show its email (too big, or a panic): it ended for good, as it would
+    /// again (`ended_for_good`).
+    pub(super) failed: Cell<bool>,
     /// What of its top is painted while hidden (`paint_ahead`).
     ahead: Cell<Option<f32>>,
     /// Where the email is and what of it shows, as its column last placed it (window
@@ -94,6 +97,7 @@ impl BlitzView {
             scale: Cell::new(scale),
             zoom: Cell::new(1.),
             shown: Cell::new(false),
+            failed: Cell::new(false),
             ahead: Cell::new(None),
             last: Cell::new(None),
             told: Cell::new(None),
@@ -114,6 +118,12 @@ impl BlitzView {
     pub fn set_left(&self, _left: f32) {}
     pub fn set_notches(&self, _notches: &[Rect]) {}
 
+    /// Whether it ended because its email can't be shown by Blitz, which loading it again
+    /// would not change: no use trying again by itself.
+    pub fn ended_for_good(&self) -> bool {
+        self.shared.failed.get()
+    }
+
     /// Hidden, its top `screen` points are painted ahead, so it opens at once.
     pub fn paint_ahead(&self, screen: Option<f32>) {
         let s = &self.shared;
@@ -125,7 +135,10 @@ impl BlitzView {
     /// Loads a mail of `account` (its id; `None` for a page that is not one).
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
         self.shared.account.replace(account.map(str::to_string));
-        self.load(document_without_fonts(body, images), images);
+        self.load(
+            super::net::inert(&document_without_fonts(body, images)),
+            images,
+        );
     }
 
     /// Loads a whole page made by the app as it is.
@@ -135,6 +148,7 @@ impl BlitzView {
     }
 
     fn load(&self, html: String, images: bool) {
+        self.shared.failed.set(false);
         run_on(self.shared.id, move |doc| doc.show(&html, images));
     }
 
@@ -312,6 +326,10 @@ impl BlitzView {
     fn listen(&self, hitbox: Hitbox, window: &mut Window) {
         let (s, over) = (self.shared.clone(), hitbox.clone());
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+            // Back and forward are the app's, not a click in the email.
+            let Some((button, bit)) = button(event.button) else {
+                return;
+            };
             if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
                 return;
             }
@@ -319,7 +337,6 @@ impl BlitzView {
                 window.focus(focus, cx);
             }
             s.keyboard.set(true);
-            let (button, bit) = button(event.button);
             s.pressed.set(s.pressed.get() | bit);
             if event.button == MouseButton::Right {
                 s.right_click.set(event.position);
@@ -329,7 +346,9 @@ impl BlitzView {
         });
         let s = self.shared.clone();
         window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
-            let (button, bit) = button(event.button);
+            let Some((button, bit)) = button(event.button) else {
+                return;
+            };
             if phase != DispatchPhase::Bubble || s.pressed.get() & bit == 0 {
                 return;
             }
@@ -341,6 +360,14 @@ impl BlitzView {
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, _| {
             if phase != DispatchPhase::Bubble {
                 return;
+            }
+            // A release the email never saw (a menu took it): its buttons are up, and a drag
+            // it was selecting by ends here.
+            if event.pressed_button.is_none() && s.pressed.get() != 0 {
+                let held = s.pressed.replace(0);
+                if held & 0b1 != 0 {
+                    s.pointer(Pointer::Up, event.position, 0, &event.modifiers);
+                }
             }
             let inside = over.is_hovered(window);
             if inside || s.pressed.get() != 0 {
@@ -454,11 +481,14 @@ fn menu_items(link: Option<String>, selected: bool) -> Vec<EmailMenuItem> {
 }
 
 /// Blitz's number for a mouse button, and its bit among the buttons held.
-fn button(button: MouseButton) -> (u8, u8) {
+/// A button as Blitz numbers it, and its bit among those held; `None` for back and
+/// forward, which are no click in the email.
+fn button(button: MouseButton) -> Option<(u8, u8)> {
     match button {
-        MouseButton::Middle => (1, 0b100),
-        MouseButton::Right => (2, 0b10),
-        _ => (0, 0b1),
+        MouseButton::Left => Some((0, 0b1)),
+        MouseButton::Middle => Some((1, 0b100)),
+        MouseButton::Right => Some((2, 0b10)),
+        MouseButton::Navigate(_) => None,
     }
 }
 

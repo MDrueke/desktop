@@ -363,6 +363,7 @@ settings-original-detail = Press ⇧V to switch one message.
 settings-renderer = Email renderer
 settings-renderer-detail = Blitz draws emails in Nimbra itself, in Rust. It is new: some emails may look wrong.
 settings-renderer-no-webkit = WebKit can't run on this computer, so Blitz draws emails.
+settings-renderer-forced = NIMBRA_HTML has { $engine } draw emails for this run; the choice here applies from the next start without it.
 settings-images = Load remote images
 settings-images-detail = Images can tell senders you opened their mail.
 # A list of senders (email addresses) and domains whose remote images load although the switch above is off.
