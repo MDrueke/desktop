@@ -2114,6 +2114,8 @@ impl Nimbra {
             settings.forget_unused_pictures();
         }
         crate::ui::apply_interface_size(settings.interface_zoom);
+        #[cfg(target_os = "linux")]
+        crate::webview::linux::choose(settings.html_renderer);
         crate::usage::opened(settings.usage_counts);
         crate::data::note_picked_tones(&settings);
         // Screenshots show the sample account with signatures of its own.

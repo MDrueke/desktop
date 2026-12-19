@@ -557,7 +557,7 @@ pub(crate) use windows::name_for_screen_readers;
 pub use windows::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
 
 #[cfg(target_os = "linux")]
-mod linux;
+pub(crate) mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
 #[cfg(target_os = "linux")]

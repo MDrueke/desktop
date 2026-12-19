@@ -3,6 +3,9 @@
 //! made, so a change of engine takes effect at the next view, with no restart.
 
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use nimbra_core::settings::HtmlRenderer;
 
 use super::Bounds as Rect;
 use super::blitz::BlitzView;
@@ -27,9 +30,28 @@ pub enum Engine {
 }
 
 /// The engine new views are made with: `NIMBRA_HTML` (`wpe` or `blitz`) when set, for
-/// tests; otherwise WPE WebKit where it can run (`wpe::chosen`), and Blitz where it can't.
+/// tests; otherwise the one chosen in Settings › Reading (`choose`), WPE WebKit unless
+/// Blitz was; and Blitz where WebKit can't run (`wpe::chosen`).
 pub fn engine() -> Engine {
-    pick(asked(), super::wpe::chosen())
+    let chosen = if BLITZ_CHOSEN.load(Ordering::Relaxed) {
+        Engine::Blitz
+    } else {
+        Engine::WebKit
+    };
+    pick(asked().or(Some(chosen)), super::wpe::chosen())
+}
+
+/// Blitz was chosen in Settings (`choose`).
+static BLITZ_CHOSEN: AtomicBool = AtomicBool::new(false);
+
+/// The engine chosen in Settings › Reading: views made from now on are drawn by it.
+pub fn choose(renderer: HtmlRenderer) {
+    BLITZ_CHOSEN.store(renderer == HtmlRenderer::Blitz, Ordering::Relaxed);
+}
+
+/// Whether WebKit can draw emails here: when not, Blitz does, whatever is chosen.
+pub fn webkit_runs() -> bool {
+    super::wpe::chosen()
 }
 
 /// The engine `NIMBRA_HTML` asks for, read once (and said in the log).

@@ -1107,7 +1107,7 @@ impl Nimbra {
         format!("{account}:{thread}")
     }
 
-    /// Whether light emails are given a dark page right now (Settings › Reading).
+    /// Whether light emails are given a dark page right now (Settings › Appearance).
     pub(super) fn darkens_mail(&self) -> bool {
         self.dark && self.settings.dark_emails
     }
