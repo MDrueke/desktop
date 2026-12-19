@@ -20,8 +20,8 @@ use gpui::{
 
 use super::doc::{Pointer, PointerAt};
 use super::{FIRST_ID, Job, VIEWS, run_on, send};
+use crate::webview::menu::{EmailMenu, EmailMenuItem};
 use crate::webview::tiles::Frame;
-use crate::webview::wpe::{EmailMenu, EmailMenuItem};
 use crate::webview::{Bounds as Rect, document_without_fonts};
 
 /// What of the email shows, top and bottom in its own points; `None` when nothing does.

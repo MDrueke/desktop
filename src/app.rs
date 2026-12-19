@@ -1808,7 +1808,7 @@ pub struct Nimbra {
     copy_from: Option<(selection::Place, gpui::AnyWindowHandle)>,
     /// What a right-click in an email offers (`open_email_menu`), while its menu is open.
     #[cfg(target_os = "linux")]
-    email_menu: Option<crate::webview::wpe::EmailMenu>,
+    email_menu: Option<crate::webview::menu::EmailMenu>,
     /// Where the composer's From button is, in its window: left and bottom, for its menu.
     from_anchor: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
     /// Where the Label, Move to and ⋯ buttons are in each window (left, bottom, right), as
@@ -3021,7 +3021,7 @@ impl Nimbra {
         #[cfg(target_os = "linux")]
         {
             let nimbra = cx.weak_entity();
-            crate::webview::wpe::set_menu_handler(move |menu, cx| {
+            crate::webview::menu::set_menu_handler(move |menu, cx| {
                 let nimbra = nimbra.clone();
                 let _ = cx.update_window(menu.window, move |_, window, cx| {
                     nimbra.update(cx, |n, cx| n.open_email_menu(menu, window, cx))

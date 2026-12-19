@@ -299,7 +299,7 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
             }
             Event::Menu(id, link, selected) => {
                 if let Some(view) = shared(id) {
-                    super::wpe::open_menu(view.menu(link, selected), cx);
+                    super::menu::open_menu(view.menu(link, selected), cx);
                 }
             }
             Event::Copied(text) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(text)),

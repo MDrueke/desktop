@@ -27,6 +27,7 @@ use gpui::{
 };
 
 use super::{Event, Sink, VIEWS, fns, loader, run};
+use crate::webview::menu::{EmailMenu, EmailMenuItem};
 use crate::webview::tiles::{Frame, PENDING};
 use crate::webview::{Bounds as Rect, anchor_for, dark_script, document_with, head, mark};
 
@@ -89,58 +90,6 @@ pub(super) struct Shared {
 /// The email's view on Linux through WPE.
 pub struct WpeView {
     shared: Rc<Shared>,
-}
-
-/// What a right-click in an email (or the message editor, `super::editor`) offers: Nimbra
-/// shows it in its own menu (`menus.rs`).
-pub struct EmailMenu {
-    /// The window the email is in, and where in it the menu opens (window points).
-    pub window: gpui::AnyWindowHandle,
-    pub at: gpui::Point<Pixels>,
-    pub items: Vec<EmailMenuItem>,
-    /// Does what an item says, in the view it was opened in.
-    picked: Picked,
-}
-
-/// What picking an item of an `EmailMenu` does.
-type Picked = Box<dyn Fn(&EmailMenuItem, &mut App)>;
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum EmailMenuItem {
-    /// The link under the pointer, to the system's browser (or Nimbra's composer).
-    OpenLink(String),
-    CopyLink(String),
-    /// A spelling suggestion for the word clicked in the editor: its place among the
-    /// suggestions, and the word.
-    Guess(usize, String),
-    /// The editor's: what is selected, and the clipboard.
-    Cut,
-    /// What is selected in the email.
-    Copy,
-    Paste,
-    SelectAll,
-}
-
-impl EmailMenu {
-    /// A menu for the view at `window`, `at`, whose items `picked` does.
-    pub(crate) fn new(
-        window: gpui::AnyWindowHandle,
-        at: gpui::Point<Pixels>,
-        items: Vec<EmailMenuItem>,
-        picked: impl Fn(&EmailMenuItem, &mut App) + 'static,
-    ) -> Self {
-        Self {
-            window,
-            at,
-            items,
-            picked: Box::new(picked),
-        }
-    }
-
-    /// Does what `item` says, as the user picked it.
-    pub fn pick(&self, item: &EmailMenuItem, cx: &mut App) {
-        (self.picked)(item, cx);
-    }
 }
 
 impl Shared {

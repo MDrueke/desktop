@@ -27,7 +27,9 @@ use gpui::AppContext as _;
 
 pub use editor::WpeEditor;
 pub use loader::Fns;
-pub use view::{EmailMenu, EmailMenuItem, WpeView};
+pub use view::WpeView;
+
+use super::menu::open_menu;
 
 /// Whether the app's web views are WPE's: in a build with WPE WebKit (`cfg(nimbra_wpe)`),
 /// where its sandbox can run (`sandbox::check`). Decided once, at the first ask; otherwise
@@ -186,28 +188,6 @@ pub fn install(cx: &mut gpui::App) {
 
 fn installed() -> bool {
     EVENTS.get().is_some()
-}
-
-/// The menu a right-click in an email opens, by the window it is in (`set_menu_handler`).
-type MenuHandler = Box<dyn Fn(EmailMenu, &mut gpui::App)>;
-
-thread_local! {
-    static MENU: RefCell<Option<MenuHandler>> = RefCell::default();
-}
-
-/// Who opens an email's right-click menu: the app, with its own menus.
-pub fn set_menu_handler(handler: impl Fn(EmailMenu, &mut gpui::App) + 'static) {
-    MENU.with(|menu| menu.replace(Some(Box::new(handler))));
-}
-
-/// Opens an email's right-click menu, through the app's handler (`set_menu_handler`): also
-/// a Blitz view's (`super::blitz`).
-pub(crate) fn open_menu(menu: EmailMenu, cx: &mut gpui::App) {
-    MENU.with(|handler| {
-        if let Some(handler) = handler.borrow().as_ref() {
-            handler(menu, cx);
-        }
-    });
 }
 
 fn handle(batch: Vec<Event>, cx: &mut gpui::App) {

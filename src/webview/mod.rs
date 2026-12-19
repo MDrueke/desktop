@@ -563,6 +563,8 @@ pub use linux::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_
 #[cfg(target_os = "linux")]
 pub mod blitz;
 #[cfg(target_os = "linux")]
+pub(crate) mod menu;
+#[cfg(target_os = "linux")]
 pub(crate) mod tiles;
 #[cfg(target_os = "linux")]
 pub mod wpe;

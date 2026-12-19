@@ -4282,7 +4282,7 @@ impl Nimbra {
     #[cfg(target_os = "linux")]
     pub(super) fn open_email_menu(
         &mut self,
-        menu: crate::webview::wpe::EmailMenu,
+        menu: crate::webview::menu::EmailMenu,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -4297,7 +4297,7 @@ impl Nimbra {
     fn email_menu_items(&self, t: &Theme) -> Vec<(&'static str, SharedString, Hsla)> {
         #[cfg(target_os = "linux")]
         if let Some(menu) = &self.email_menu {
-            use crate::webview::wpe::EmailMenuItem;
+            use crate::webview::menu::EmailMenuItem;
             return menu
                 .items
                 .iter()
