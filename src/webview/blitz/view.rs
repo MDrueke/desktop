@@ -5,8 +5,8 @@
 //! - Unlike a WPE view it is laid out at the email's full height and never scrolls: only
 //!   the tiles near what shows are painted, so its frames have no tag.
 //! - Up and down scrolling over the email is the conversation's.
-//! - No scripts at all: `dark_mail.js` does not run, so a darkened email shows as its
-//!   sender made it, on white.
+//! - No scripts at all: a darkened email is darkened in Rust (`super::dark`), by the rules
+//!   of `dark_mail.js`.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -243,10 +243,17 @@ impl BlitzView {
         eprintln!("nimbra: printing is not available with Blitz views");
     }
 
-    /// Makes the email see a light or dark colour scheme, following the app's theme. Light
-    /// emails are not darkened yet (`darken`): that is `dark_mail.js`, which Blitz can't run.
-    pub fn set_dark(&self, dark: bool, _darken: bool) {
-        run_on(self.shared.id, move |doc| doc.set_dark(dark));
+    /// Makes the email see a light or dark colour scheme, following the app's theme; with
+    /// `darken`, light emails get a dark page too. Takes effect at the next `show`.
+    pub fn set_dark(&self, dark: bool, darken: bool) {
+        let surface = crate::theme::Theme::dark_surface().map(f32::from);
+        run_on(self.shared.id, move |doc| {
+            doc.set_look(super::doc::Look {
+                dark,
+                darken,
+                surface,
+            })
+        });
     }
 
     /// The app draws this view (`paint`).

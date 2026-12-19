@@ -19,7 +19,8 @@ pub(crate) const TILE: i32 = 256;
 /// What WebKit drew of a view that the main thread has not taken yet: its size in device
 /// pixels, the tag of the scroll it was drawn at (`nimbra_wpe_view_scroll_to`), and the
 /// newest pixels of each tile changed since (every tile when `full`): its index, its rows,
-/// and its BGRA bytes.
+/// and its BGRA bytes. A frame that is not full keeps the tiles it does not change, also
+/// when only its height changed, except those it lets go of (`dropped`, Blitz's only).
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct Drawn {
     pub width: u32,
@@ -27,22 +28,41 @@ pub(crate) struct Drawn {
     pub tag: f32,
     pub full: bool,
     pub tiles: Vec<(usize, u32, Vec<u8>)>,
+    pub dropped: Vec<usize>,
 }
 
 impl Drawn {
     /// Folds a newer frame in: its tiles replace the same tiles here, and a full one (or one
-    /// of another size) replaces everything. A frame can change other tiles than the one
-    /// before it, so the tiles only this one changed stay.
+    /// of another width) replaces everything. A frame can change other tiles than the one
+    /// before it, so the tiles only this one changed stay, unless it lets them go or they
+    /// are past its height.
     fn merge(&mut self, newer: Drawn) {
-        if newer.full || (newer.width, newer.height) != (self.width, self.height) {
+        if newer.full || newer.width != self.width {
             *self = newer;
             return;
         }
-        self.tiles
-            .retain(|(index, ..)| newer.tiles.iter().all(|(new, ..)| new != index));
+        let count = tiles_in(newer.height);
+        self.tiles.retain(|(index, ..)| {
+            *index < count
+                && !newer.dropped.contains(index)
+                && newer.tiles.iter().all(|(new, ..)| new != index)
+        });
+        self.dropped
+            .retain(|index| newer.tiles.iter().all(|(new, ..)| new != index));
+        for index in newer.dropped {
+            if !self.dropped.contains(&index) {
+                self.dropped.push(index);
+            }
+        }
         self.tiles.extend(newer.tiles);
+        self.height = newer.height;
         self.tag = newer.tag;
     }
+}
+
+/// How many tiles a frame `height` device pixels tall has.
+fn tiles_in(height: u32) -> usize {
+    (height as usize).div_ceil(TILE as usize)
 }
 
 /// The frames waiting for the main thread, one a view, by its id.
@@ -100,12 +120,17 @@ impl Frame {
             tag,
             full,
             tiles,
+            dropped,
         } = drawn;
-        if full || (self.width, self.height) != (width, height) {
+        if full || self.width != width {
             self.tiles.clear();
         }
-        self.tiles
-            .resize((height as usize).div_ceil(TILE as usize), None);
+        self.tiles.resize(tiles_in(height), None);
+        for index in dropped {
+            if let Some(slot) = self.tiles.get_mut(index) {
+                *slot = None;
+            }
+        }
         self.width = width;
         self.height = height;
         self.tag = tag;
@@ -173,6 +198,7 @@ mod tests {
             tag: byte as f32,
             full,
             tiles,
+            dropped: Vec::new(),
         }
     }
 
@@ -245,5 +271,27 @@ mod tests {
         assert_eq!(frame.tiles.len(), 2);
         assert!(old.iter().all(|tile| tile.upgrade().is_none()));
         assert_eq!(frame.tag, 3.);
+    }
+
+    #[test]
+    fn a_frame_only_taller_or_shorter_keeps_its_tiles_but_those_let_go_of() {
+        let pending = Pending::default();
+        pending.post(1, drawn(4, 600, true, &[0, 1, 2], 1));
+        let mut taller = drawn(4, 900, false, &[3], 2);
+        taller.dropped = vec![2];
+        pending.post(1, taller);
+        let taken = pending.take(1).unwrap();
+        assert_eq!(taken.height, 900);
+        assert_eq!(indices(&taken), [(0, 1), (1, 1), (3, 2)]);
+        // On screen too: the frame keeps tile 0 and 1, lets 2 go, and is as tall as told.
+        let mut frame = Frame::default();
+        frame.take(drawn(4, 600, true, &[0, 1, 2], 1));
+        let kept = Arc::downgrade(frame.tiles[0].as_ref().unwrap());
+        let mut shorter = drawn(4, 300, false, &[], 2);
+        shorter.dropped = vec![1];
+        frame.take(shorter);
+        assert_eq!(frame.tiles.len(), 2);
+        assert!(kept.upgrade().is_some());
+        assert!(frame.tiles[1].is_none());
     }
 }

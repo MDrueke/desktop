@@ -416,6 +416,7 @@ extern "C" fn on_frame(
         tag: tag as f32,
         full,
         tiles,
+        dropped: Vec::new(),
     };
     if frames::PENDING.post(sink.id, drawn) {
         tell(Event::Frame(sink.id));

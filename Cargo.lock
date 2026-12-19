@@ -4784,6 +4784,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "stylo",
  "sys-locale",
  "tokio",
  "unic-langid",

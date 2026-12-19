@@ -3,16 +3,28 @@
 //! `TILE` device pixels, only those near what shows, as the WPE view's frames are
 //! (`crate::webview::tiles`).
 //!
+//! Nothing is done twice for nothing:
+//! - What the app hands over in a burst (width, scale, zoom, a page, the pointer) is only
+//!   noted; the document is laid out once after it (`settle`), and not before it has the
+//!   width of its column.
+//! - Each tile's drawing is recorded first, which is cheap, and only a tile whose
+//!   recording changed is painted again (the expensive part) and handed over: hovering a
+//!   link paints the tile it is in, and pictures coming in paint only theirs.
+//! - The tiles that show are painted before those ahead of them (`work`), and one renderer
+//!   paints them all, keeping the pictures it has already converted.
+//!
 //! The document's own viewport is one device pixel tall and never scrolls, except for a
-//! moment while a tile further down is painted: so pointer positions are the email's own
+//! moment while a tile further down is recorded: so pointer positions are the email's own
 //! points, and an email whose page is `height: 100%` is as tall as its content, as in the
 //! web views, whose view is no taller than what they measured.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use anyrender::{AntiAliasing, PaintScene as _, render_to_buffer};
+use anyrender::{AntiAliasing, ImageRenderer as _, PaintScene as _, Scene};
 use anyrender_vello_cpu::VelloCpuImageRenderer;
 use blitz_dom::{BaseDocument, Document as _, DocumentConfig, NodeId, local_name};
 use blitz_html::HtmlDocument;
@@ -22,9 +34,10 @@ use blitz_traits::events::{
 };
 use blitz_traits::shell::{ColorScheme, Viewport};
 use blitz_traits::time::Timestamp;
-use kurbo::Rect;
+use kurbo::{Affine, Rect};
 use peniko::{Color, Fill};
 
+use super::dark::{self, Darkened, Rgb};
 use super::net::{MailNavigation, MailNet, MailShell};
 use super::{Event, PENDING, tell};
 use crate::webview::tiles::Drawn;
@@ -35,8 +48,8 @@ pub(super) const TILE: u32 = crate::webview::tiles::TILE as u32;
 /// Tiles painted ahead of what shows, above and below it.
 const AHEAD: u32 = 2;
 
-/// The most tiles one email keeps painted: past them, only those near what shows are
-/// painted again, and the rest let go of.
+/// The most tiles one email keeps painted: past them, those furthest from what shows are
+/// let go of.
 const KEPT: usize = 24;
 
 /// The biggest email Blitz is given, in bytes of HTML, and the most elements and the
@@ -78,17 +91,39 @@ pub(super) struct PointerAt {
 /// An answer to `measure`: the email's height and where the first found word is (points).
 pub(super) type Measured = Box<dyn FnOnce(f32, Option<f32>) + Send>;
 
+/// A tile on screen: its rows, what was drawn in it, and whether that is known to be
+/// what the email looks like now.
+struct Kept {
+    rows: u32,
+    scene: Scene,
+    checked: bool,
+}
+
+/// How the email is coloured: as the app's theme has it, and whether a light one is
+/// darkened, around which surface.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct Look {
+    pub dark: bool,
+    pub darken: bool,
+    pub surface: Rgb,
+}
+
 pub(super) struct EmailDoc {
     id: u64,
     doc: Option<HtmlDocument>,
     /// Tells the email's remote fetches it is gone.
     gone: Arc<AtomicBool>,
     started: Instant,
-    /// As the view gives them: width (points), scale (device pixels a point), zoom.
-    width: f32,
+    /// As the view gives them: width (points; `None` until known), scale (device pixels a
+    /// point), zoom, and colours.
+    width: Option<f32>,
     scale: f32,
     zoom: f32,
-    dark: bool,
+    look: Look,
+    /// To be laid out before the next paint: the viewport or the document changed. And
+    /// whether the viewport has to be given to the document first.
+    relayout: bool,
+    new_viewport: bool,
     /// Set while a redraw it asked for (`MailShell`) waits on Blitz's thread.
     woken: Arc<AtomicBool>,
     /// What of the email shows, in its own points (top, bottom); `None` when nothing does.
@@ -98,11 +133,18 @@ pub(super) struct EmailDoc {
     css_height: f32,
     found: Option<f32>,
     laid_out: bool,
-    /// The tiles painted since the last full frame, and whether everything painted is out
-    /// of date (laid out again, or restyled).
-    painted: Vec<u32>,
-    stale: bool,
-    /// Measures asked for before the first layout.
+    /// When the page was given, for the log.
+    shown_at: Option<Instant>,
+    /// Darkened: its page's colour and its pictures to check.
+    darkened: Option<Darkened>,
+    /// The tiles on screen, by index, at the frame's size (device pixels); the next frame
+    /// replaces them all (`full`); something may look different (`changed`): every tile is
+    /// recorded again before it shows.
+    tiles: HashMap<u32, Kept>,
+    frame: (u32, u32),
+    full: bool,
+    changed: bool,
+    /// Measures asked for before the next layout.
     waiting: Vec<Measured>,
     /// The link under the pointer, as last told.
     link: Option<String>,
@@ -115,18 +157,28 @@ impl EmailDoc {
             doc: None,
             gone: Arc::new(AtomicBool::new(false)),
             started: Instant::now(),
-            width: 1.,
+            width: None,
             scale: 1.,
             zoom: 1.,
-            dark: false,
+            look: Look {
+                dark: false,
+                darken: false,
+                surface: [0.; 3],
+            },
+            relayout: false,
+            new_viewport: false,
             woken: Arc::new(AtomicBool::new(false)),
             seen: None,
             device: (0, 0),
             css_height: 0.,
             found: None,
             laid_out: false,
-            painted: Vec::new(),
-            stale: true,
+            shown_at: None,
+            darkened: None,
+            tiles: HashMap::new(),
+            frame: (0, 0),
+            full: true,
+            changed: true,
             waiting: Vec::new(),
             link: None,
         }
@@ -141,7 +193,7 @@ impl EmailDoc {
             self.device_width(),
             1,
             self.scale,
-            if self.dark {
+            if self.look.dark {
                 ColorScheme::Dark
             } else {
                 ColorScheme::Light
@@ -152,17 +204,27 @@ impl EmailDoc {
     }
 
     fn device_width(&self) -> u32 {
-        (self.width * self.scale).round().max(1.) as u32
+        (self.width.unwrap_or(1.) * self.scale).round().max(1.) as u32
     }
 
-    /// Loads a page: the email's HTML, already wrapped (`webview::document_with`).
+    /// Notes that the viewport changed: given to the document at the next `settle`.
+    fn viewport_changed(&mut self) {
+        self.new_viewport = true;
+        self.relayout = self.doc.is_some();
+    }
+
+    /// Loads a page: the email's HTML, already wrapped (`webview::document_with`). It is
+    /// laid out (and darkened) at the next `settle`.
     pub(super) fn show(&mut self, html: &str, images: bool) {
         // The fetches of the page before have nothing to go back to.
         self.gone.store(true, Ordering::Relaxed);
         self.gone = Arc::new(AtomicBool::new(false));
         self.doc = None;
+        self.darkened = None;
         self.laid_out = false;
         self.link = None;
+        self.full = true;
+        self.tiles.clear();
         if html.len() > LARGEST {
             tell(Event::Failed(self.id));
             return;
@@ -186,48 +248,97 @@ impl EmailDoc {
             tell(Event::Failed(self.id));
             return;
         }
-        let parsed = parsing.elapsed();
-        self.doc = Some(doc);
-        self.lay_out();
         if debug() {
             eprintln!(
-                "nimbra: blitz {}: {} bytes parsed in {parsed:.1?}, laid out in {:.1?}, {} points tall",
+                "nimbra: blitz {}: {} bytes parsed in {:.1?}",
                 self.id,
                 html.len(),
-                parsing.elapsed() - parsed,
-                self.height_points(),
+                parsing.elapsed()
             );
         }
-        tell(Event::Loaded(self.id));
+        self.doc = Some(doc);
+        self.shown_at = Some(parsing);
+        self.new_viewport = false;
+        self.relayout = true;
     }
 
-    /// Lays the document out again and measures it; true when its height changed.
-    fn lay_out(&mut self) -> bool {
-        let now = self.now();
+    /// Lays the document out if anything asked for it since the last time, darkens it the
+    /// first time when asked, and tells the app when its height changed.
+    pub(super) fn settle(&mut self) {
+        if !self.relayout || self.width.is_none() || self.doc.is_none() {
+            return;
+        }
+        self.relayout = false;
+        let viewport = self.new_viewport.then(|| self.viewport());
+        self.new_viewport = false;
+        let first = !self.laid_out;
+        let laying = Instant::now();
         let Some(doc) = self.doc.as_mut() else {
+            return;
+        };
+        if let Some(viewport) = viewport {
+            doc.set_viewport(viewport);
+        }
+        doc.resolve_frame(Timestamp::from_duration(self.started.elapsed()));
+        let mut recoloured = false;
+        if first && self.look.dark && self.look.darken {
+            let darkening = Instant::now();
+            self.darkened = dark::darken(doc, self.look.surface);
+            recoloured = self.darkened.is_some();
+            if debug() {
+                eprintln!(
+                    "nimbra: blitz {}: darkened in {:.1?}{}",
+                    self.id,
+                    darkening.elapsed(),
+                    if recoloured { "" } else { " (shown as sent)" }
+                );
+            }
+        }
+        if let Some(darkened) = self.darkened.as_mut() {
+            recoloured |= darkened.pictures(doc);
+        }
+        if recoloured {
+            doc.resolve_frame(Timestamp::from_duration(self.started.elapsed()));
+        }
+        let grew = self.measured();
+        if first && debug() {
+            eprintln!(
+                "nimbra: blitz {}: laid out in {:.1?}, {} points tall, {:.1?} after its page came",
+                self.id,
+                laying.elapsed(),
+                self.height_points(),
+                self.shown_at.map_or(Duration::ZERO, |at| at.elapsed()),
+            );
+        }
+        if first || grew {
+            tell(Event::Loaded(self.id));
+        }
+    }
+
+    /// Takes the layout's measures; true when the email's height changed.
+    fn measured(&mut self) -> bool {
+        let Some(doc) = self.doc.as_ref() else {
             return false;
         };
-        doc.resolve_frame(now);
         let css_height = measure(doc);
         let found = doc
             .get_element_by_id("nimbra-found")
             .and_then(|id| doc.get_client_bounding_rect(id))
             .map(|rect| rect.y as f32);
         let scale = doc.viewport().scale();
-        let device = (
+        self.device = (
             self.device_width(),
             ((css_height * scale).ceil() as u32).max(1),
         );
-        let changed = (css_height - self.css_height).abs() > 0.25 || !self.laid_out;
+        let grew = (css_height - self.css_height).abs() > 0.25;
         self.css_height = css_height;
         self.found = found;
-        self.device = device;
         self.laid_out = true;
-        self.stale = true;
+        self.changed = true;
         for answer in std::mem::take(&mut self.waiting) {
             answer(self.height_points(), self.found_points());
         }
-        changed
+        grew
     }
 
     fn height_points(&self) -> f32 {
@@ -241,17 +352,11 @@ impl EmailDoc {
     /// A resource came in, or something else asks for a new frame.
     pub(super) fn wake(&mut self) {
         self.woken.store(false, Ordering::Relaxed);
-        if self.doc.is_none() {
-            return;
-        }
-        // Pictures change how tall the email is: the app measures again.
-        if self.lay_out() {
-            tell(Event::Loaded(self.id));
-        }
+        self.relayout = self.doc.is_some();
     }
 
     pub(super) fn measure(&mut self, answer: Measured) {
-        if self.laid_out {
+        if self.laid_out && !self.relayout {
             answer(self.height_points(), self.found_points());
         } else {
             self.waiting.push(answer);
@@ -261,105 +366,165 @@ impl EmailDoc {
     /// The column's width (points) and what of the email shows.
     pub(super) fn place(&mut self, width: f32, seen: Option<(f32, f32)>) {
         self.seen = seen;
-        if (width - self.width).abs() > 0.25 {
-            self.width = width;
-            self.restyle_viewport();
+        if self.width.is_none_or(|was| (width - was).abs() > 0.25) {
+            self.width = Some(width);
+            self.viewport_changed();
         }
     }
 
     pub(super) fn set_scale(&mut self, scale: f32) {
         if scale > 0. && scale != self.scale {
             self.scale = scale;
-            self.restyle_viewport();
+            self.viewport_changed();
         }
     }
 
     pub(super) fn set_zoom(&mut self, zoom: f32) {
         if zoom > 0. && zoom != self.zoom {
             self.zoom = zoom;
-            self.restyle_viewport();
+            self.viewport_changed();
         }
     }
 
-    pub(super) fn set_dark(&mut self, dark: bool) {
-        if dark != self.dark {
-            self.dark = dark;
-            self.restyle_viewport();
+    /// The colours for the next page shown (the app shows it again after).
+    pub(super) fn set_look(&mut self, look: Look) {
+        if look.dark != self.look.dark {
+            self.viewport_changed();
         }
+        self.look = look;
     }
 
-    fn restyle_viewport(&mut self) {
-        let viewport = self.viewport();
-        if let Some(doc) = self.doc.as_mut() {
-            doc.set_viewport(viewport);
-            if self.lay_out() {
-                tell(Event::Loaded(self.id));
-            }
-        }
-    }
-
-    /// Paints the tiles near what shows that are not painted yet, and hands them over.
-    pub(super) fn paint(&mut self) {
-        let (Some((top, bottom)), true) = (self.seen, self.laid_out) else {
-            return;
+    /// Paints the tiles that show (or, `ahead`, those around them) whose drawing changed,
+    /// and hands them over. True when tiles ahead are left to paint.
+    pub(super) fn paint(&mut self, ahead: bool) -> bool {
+        let (Some((top, bottom)), true, false) = (self.seen, self.laid_out, self.relayout) else {
+            return false;
         };
         let (width, height) = self.device;
         if width == 0 || height == 0 || bottom <= top {
-            return;
-        }
-        let count = height.div_ceil(TILE);
-        let first = ((top * self.scale) as u32 / TILE).saturating_sub(AHEAD);
-        let last = (((bottom * self.scale).ceil() as u32).saturating_sub(1) / TILE + AHEAD)
-            .min(count.saturating_sub(1));
-        let wanted: Vec<u32> = (first..=last).collect();
-        let full = self.stale || self.painted.len() + wanted.len() > KEPT;
-        if full {
-            self.painted.clear();
-        }
-        let todo: Vec<u32> = wanted
-            .into_iter()
-            .filter(|tile| !self.painted.contains(tile))
-            .collect();
-        if todo.is_empty() && !full {
-            return;
+            return false;
         }
         let Some(doc) = self.doc.as_mut() else {
-            return;
+            return false;
         };
         let scale = doc.viewport().scale_f64();
-        let painting = Instant::now();
-        let mut tiles = Vec::with_capacity(todo.len());
-        for &tile in &todo {
-            let from = tile * TILE;
-            let rows = TILE.min(height - from);
-            let mut pixels = paint_tile(doc, width, rows, from, scale);
+        let count = height.div_ceil(TILE);
+        let last_tile = count - 1;
+        let shown = ((top * self.scale) as u32 / TILE).min(last_tile)
+            ..=(((bottom * self.scale).ceil() as u32).saturating_sub(1) / TILE).min(last_tile);
+        let near = shown.start().saturating_sub(AHEAD)..=(shown.end() + AHEAD).min(last_tile);
+        let rows_of = |tile: u32| TILE.min(height - tile * TILE);
+
+        let mut dropped = Vec::new();
+        let full = self.full || self.frame.0 != width;
+        if full {
+            self.full = false;
+            self.tiles.clear();
+        }
+        if std::mem::take(&mut self.changed) {
+            for tile in self.tiles.values_mut() {
+                tile.checked = false;
+            }
+        }
+        let resized = self.frame != (width, height);
+        if resized && !full {
+            // Past the end, cut short, or far off and maybe moved: let go of.
+            self.tiles.retain(|&tile, kept| {
+                let keep = tile < count
+                    && kept.rows == rows_of(tile)
+                    && (kept.checked || near.contains(&tile));
+                if !keep {
+                    dropped.push(tile as usize);
+                }
+                keep
+            });
+        }
+        self.frame = (width, height);
+
+        let todo: Vec<u32> = if ahead {
+            near.clone().filter(|tile| !shown.contains(tile)).collect()
+        } else {
+            shown.clone().collect()
+        };
+        let canvas = self.darkened.as_ref().map_or(Color::WHITE, |dark| {
+            let [r, g, b] = dark.page.map(|v| v.round() as u8);
+            Color::from_rgb8(r, g, b)
+        });
+        let started = Instant::now();
+        let (mut recorded, mut painted) = (0, Duration::ZERO);
+        let mut tiles = Vec::new();
+        for tile in todo {
+            if self.tiles.get(&tile).is_some_and(|kept| kept.checked) {
+                continue;
+            }
+            let rows = rows_of(tile);
+            let scene = record(doc, width, rows, tile * TILE, scale, canvas);
+            recorded += 1;
+            if let Some(kept) = self.tiles.get_mut(&tile)
+                && kept.rows == rows
+                && kept.scene == scene
+            {
+                kept.checked = true;
+                continue;
+            }
+            let painting = Instant::now();
+            let mut pixels = raster(&scene, width, rows);
+            painted += painting.elapsed();
             // BGRA, as GPUI draws.
             for pixel in pixels.as_chunks_mut::<4>().0 {
                 pixel.swap(0, 2);
             }
             tiles.push((tile as usize, rows, pixels));
-        }
-        if debug() {
-            eprintln!(
-                "nimbra: blitz {}: tiles {todo:?} of {} painted in {:.1?}{}",
-                self.id,
-                height.div_ceil(TILE),
-                painting.elapsed(),
-                if full { " (all again)" } else { "" },
+            self.tiles.insert(
+                tile,
+                Kept {
+                    rows,
+                    scene,
+                    checked: true,
+                },
             );
         }
-        self.painted.extend(todo);
-        self.stale = false;
-        let drawn = Drawn {
-            width,
-            height,
-            tag: 0.,
-            full,
-            tiles,
-        };
-        if PENDING.post(self.id, drawn) {
-            tell(Event::Frame(self.id));
+        // At most `KEPT`: the furthest from what shows go.
+        if self.tiles.len() > KEPT {
+            let distance = |tile: u32| {
+                tile.abs_diff(*shown.start())
+                    .min(tile.abs_diff(*shown.end()))
+            };
+            let mut far: Vec<u32> = self.tiles.keys().copied().collect();
+            far.sort_by_key(|&tile| std::cmp::Reverse(distance(tile)));
+            for tile in far.into_iter().take(self.tiles.len() - KEPT) {
+                self.tiles.remove(&tile);
+                dropped.push(tile as usize);
+            }
         }
+        if debug() && recorded > 0 {
+            eprintln!(
+                "nimbra: blitz {}: {} of {recorded} tiles recorded painted ({:?}) in {:.1?}, \
+                 painting {painted:.1?}, at {width}x{height}{}",
+                self.id,
+                tiles.len(),
+                tiles.iter().map(|(tile, ..)| *tile).collect::<Vec<_>>(),
+                started.elapsed(),
+                if full { ", all anew" } else { "" },
+            );
+        }
+        if full || resized || !tiles.is_empty() || !dropped.is_empty() {
+            let drawn = Drawn {
+                width,
+                height,
+                tag: 0.,
+                full,
+                tiles,
+                dropped,
+            };
+            if PENDING.post(self.id, drawn) {
+                tell(Event::Frame(self.id));
+            }
+        }
+        !ahead
+            && near.into_iter().any(|tile| {
+                !shown.contains(&tile) && !self.tiles.get(&tile).is_some_and(|kept| kept.checked)
+            })
     }
 
     /// The pointer, in the email's own points.
@@ -379,7 +544,7 @@ impl EmailDoc {
             return;
         }
         let hovered = doc.get_hover_node_id();
-        let selected = doc.get_text_selection_ranges().len();
+        let selected = doc.get_text_selection_ranges();
         let event = BlitzPointerEvent {
             id: BlitzPointerId::MOUSE,
             is_primary: true,
@@ -408,12 +573,14 @@ impl EmailDoc {
             Pointer::Leave => UiEventData::PointerLeave(event),
         };
         doc.handle_ui_event(UiEvent::new(data, now));
-        doc.resolve_frame(now);
-        // Hovering restyles (`:hover`), and pressing and dragging select: draw again.
-        let changed = hovered != doc.get_hover_node_id()
+        // Hovering restyles (`:hover`), and pressing and dragging select: laid out again
+        // (only what changed, and only the tiles whose drawing changed are painted).
+        if hovered != doc.get_hover_node_id()
             || at.kind != Pointer::Move
-            || at.buttons != 0
-            || selected != doc.get_text_selection_ranges().len();
+            || selected != doc.get_text_selection_ranges()
+        {
+            self.relayout = true;
+        }
         let link = if at.kind == Pointer::Leave {
             None
         } else {
@@ -422,9 +589,6 @@ impl EmailDoc {
         if link != self.link {
             self.link = link.clone();
             tell(Event::Hovered(self.id, link));
-        }
-        if changed {
-            self.stale = true;
         }
     }
 
@@ -443,10 +607,299 @@ impl EmailDoc {
         let roots = inline_roots(doc);
         if let (Some(&(first, _)), Some(&(last, length))) = (roots.first(), roots.last()) {
             doc.set_text_selection(first, 0, last, length);
-            doc.resolve_frame(Timestamp::from_duration(self.started.elapsed()));
-            self.stale = true;
+            self.changed = true;
         }
     }
+}
+
+thread_local! {
+    /// The one renderer of Blitz's thread, and the width it is for: kept, with the
+    /// pictures it has converted, from tile to tile.
+    static RENDERER: RefCell<Option<(u32, VelloCpuImageRenderer)>> = const { RefCell::new(None) };
+}
+
+/// Records what a tile `rows` device pixels tall from row `from` down shows, on `canvas`.
+fn record(
+    doc: &mut BaseDocument,
+    width: u32,
+    rows: u32,
+    from: u32,
+    scale: f64,
+    canvas: Color,
+) -> Scene {
+    // `paint_scene`'s offsets place the page in the surface: the part drawn is the one the
+    // viewport is scrolled to (CSS pixels), for this tile only.
+    doc.set_viewport_scroll(blitz_dom::Point {
+        x: 0.,
+        y: from as f64 / scale,
+    });
+    let bounds = Rect::new(0., 0., width as f64, rows as f64);
+    let mut scene = Scene::new();
+    scene.fill(
+        Fill::NonZero,
+        Affine::IDENTITY,
+        canvas,
+        None,
+        &bounds,
+        AntiAliasing::Enabled,
+    );
+    let mut tile = InTile {
+        scene: &mut scene,
+        bounds: bounds.inflate(2., 2.),
+        layers: Vec::new(),
+    };
+    blitz_paint::paint_scene(&mut tile, doc, 1., width, rows, 0, 0);
+    doc.set_viewport_scroll(blitz_dom::Point { x: 0., y: 0. });
+    scene
+}
+
+/// A tile's recording, kept to what shows in it: a rectangle reaching past the tile (a
+/// page's background, as tall as the page) is cut to it, and what is drawn see-through is
+/// left out. So a tile's recording changes only when what shows in it does: the page
+/// growing below it does not.
+struct InTile<'a> {
+    scene: &'a mut Scene,
+    /// The tile, and a little more for the edges' smoothing (device pixels).
+    bounds: Rect,
+    /// For each layer pushed, whether in it drawing nothing and drawing see-through differ
+    /// (another blend than painting over, or a mask).
+    layers: Vec<bool>,
+}
+
+/// What of a rectangle to draw.
+enum Cut {
+    /// It is not a plain rectangle, or not drawn plainly: as it is.
+    Whole,
+    Part(Rect),
+    Nothing,
+}
+
+impl InTile<'_> {
+    fn cut(&self, transform: Affine, shape: &impl kurbo::Shape) -> Cut {
+        let Some(rect) = shape.as_rect() else {
+            return Cut::Whole;
+        };
+        let [a, b, c, d, e, f] = transform.as_coeffs();
+        if b != 0. || c != 0. || a <= 0. || d <= 0. {
+            return Cut::Whole;
+        }
+        let tile = self.bounds;
+        let local = Rect::new(
+            (tile.x0 - e) / a,
+            (tile.y0 - f) / d,
+            (tile.x1 - e) / a,
+            (tile.y1 - f) / d,
+        );
+        let part = rect.intersect(local);
+        if part.width() <= 0. || part.height() <= 0. {
+            Cut::Nothing
+        } else if part == rect {
+            Cut::Whole
+        } else {
+            Cut::Part(part)
+        }
+    }
+
+    /// Whether drawing `brush` changes nothing here.
+    fn unseen(&self, brush: &anyrender::PaintRef<'_>) -> bool {
+        !self.layers.iter().any(|&special| special)
+            && matches!(brush, anyrender::Paint::Solid(color) if color.components[3] == 0.)
+    }
+}
+
+impl anyrender::RenderContext for InTile<'_> {}
+
+impl anyrender::PaintScene for InTile<'_> {
+    fn reset(&mut self) {
+        self.scene.reset();
+        self.layers.clear();
+    }
+
+    fn push_layer(
+        &mut self,
+        fill: Fill,
+        blend: impl Into<peniko::BlendMode>,
+        alpha: f32,
+        transform: Affine,
+        clip: &impl kurbo::Shape,
+        filter: Option<Arc<anyrender::Filter>>,
+        backdrop_filter: Option<Arc<anyrender::Filter>>,
+    ) {
+        let blend = blend.into();
+        self.layers
+            .push(blend.compose != peniko::Compose::SrcOver || backdrop_filter.is_some());
+        match self.cut(transform, clip) {
+            Cut::Part(rect) => self.scene.push_layer(
+                fill,
+                blend,
+                alpha,
+                transform,
+                &rect,
+                filter,
+                backdrop_filter,
+            ),
+            _ => {
+                self.scene
+                    .push_layer(fill, blend, alpha, transform, clip, filter, backdrop_filter)
+            }
+        }
+    }
+
+    fn push_clip_layer(&mut self, fill: Fill, transform: Affine, clip: &impl kurbo::Shape) {
+        self.layers.push(false);
+        match self.cut(transform, clip) {
+            Cut::Part(rect) => self.scene.push_clip_layer(fill, transform, &rect),
+            _ => self.scene.push_clip_layer(fill, transform, clip),
+        }
+    }
+
+    fn push_mask_layer(
+        &mut self,
+        fill: Fill,
+        mode: anyrender::MaskMode,
+        transform: Affine,
+        clip: &impl kurbo::Shape,
+    ) {
+        self.layers.push(true);
+        self.scene.push_mask_layer(fill, mode, transform, clip);
+    }
+
+    fn pop_layer(&mut self) {
+        self.layers.pop();
+        self.scene.pop_layer();
+    }
+
+    fn stroke<'b>(
+        &mut self,
+        style: &kurbo::Stroke,
+        transform: Affine,
+        brush: impl Into<anyrender::PaintRef<'b>>,
+        brush_transform: Option<Affine>,
+        shape: &impl kurbo::Shape,
+        anti_aliasing: AntiAliasing,
+    ) {
+        let brush = brush.into();
+        if !self.unseen(&brush) {
+            self.scene.stroke(
+                style,
+                transform,
+                brush,
+                brush_transform,
+                shape,
+                anti_aliasing,
+            );
+        }
+    }
+
+    fn fill<'b>(
+        &mut self,
+        style: Fill,
+        transform: Affine,
+        brush: impl Into<anyrender::PaintRef<'b>>,
+        brush_transform: Option<Affine>,
+        shape: &impl kurbo::Shape,
+        anti_aliasing: AntiAliasing,
+    ) {
+        let brush = brush.into();
+        if self.unseen(&brush) {
+            return;
+        }
+        match self.cut(transform, shape) {
+            Cut::Whole => self.scene.fill(
+                style,
+                transform,
+                brush,
+                brush_transform,
+                shape,
+                anti_aliasing,
+            ),
+            Cut::Part(rect) => self.scene.fill(
+                style,
+                transform,
+                brush,
+                brush_transform,
+                &rect,
+                anti_aliasing,
+            ),
+            Cut::Nothing => {}
+        }
+    }
+
+    fn draw_glyphs<'b, 's: 'b>(
+        &'s mut self,
+        font: &'b peniko::FontData,
+        font_size: f32,
+        pixel_snap: anyrender::GlyphPixelSnap,
+        normalized_coords: &'b [anyrender::NormalizedCoord],
+        embolden: kurbo::Vec2,
+        style: impl Into<peniko::StyleRef<'b>>,
+        brush: impl Into<anyrender::PaintRef<'b>>,
+        brush_alpha: f32,
+        transform: Affine,
+        glyph_transform: Option<Affine>,
+        glyphs: impl Iterator<Item = anyrender::Glyph> + Clone,
+        anti_aliasing: AntiAliasing,
+    ) {
+        let brush = brush.into();
+        if self.unseen(&brush) {
+            return;
+        }
+        self.scene.draw_glyphs(
+            font,
+            font_size,
+            pixel_snap,
+            normalized_coords,
+            embolden,
+            style,
+            brush,
+            brush_alpha,
+            transform,
+            glyph_transform,
+            glyphs,
+            anti_aliasing,
+        );
+    }
+
+    fn draw_box_shadow(
+        &mut self,
+        transform: Affine,
+        box_shape: &anyrender::NonUniformRoundedRect,
+        offset: kurbo::Vec2,
+        spread: f64,
+        std_dev: f64,
+        color: Color,
+        kind: anyrender::BoxShadowKind,
+    ) {
+        self.scene
+            .draw_box_shadow(transform, box_shape, offset, spread, std_dev, color, kind);
+    }
+}
+
+/// Paints a recorded tile: RGBA, `width` by `rows`.
+fn raster(scene: &Scene, width: u32, rows: u32) -> Vec<u8> {
+    RENDERER.with_borrow_mut(|renderer| {
+        let renderer = match renderer {
+            Some((was, renderer)) if *was == width => renderer,
+            Some((was, renderer)) => {
+                renderer.resize(width, TILE);
+                *was = width;
+                renderer
+            }
+            None => {
+                &mut renderer
+                    .insert((width, VelloCpuImageRenderer::new(width, TILE)))
+                    .1
+            }
+        };
+        renderer.reset();
+        let mut pixels = Vec::with_capacity((width * TILE * 4) as usize);
+        renderer.render_to_vec(
+            |painter| scene.replay(painter, Affine::IDENTITY),
+            &mut pixels,
+        );
+        pixels.truncate((width * rows * 4) as usize);
+        pixels
+    })
 }
 
 impl Drop for EmailDoc {
@@ -508,33 +961,6 @@ pub(super) fn measure(doc: &BaseDocument) -> f32 {
         .max(html.scroll_height())
 }
 
-/// Paints `rows` device pixels of the document from row `from` down, on white.
-fn paint_tile(doc: &mut BaseDocument, width: u32, rows: u32, from: u32, scale: f64) -> Vec<u8> {
-    // `paint_scene`'s offsets place the page in the surface: the part painted is the one
-    // the viewport is scrolled to (CSS pixels), for this tile only.
-    doc.set_viewport_scroll(blitz_dom::Point {
-        x: 0.,
-        y: from as f64 / scale,
-    });
-    let pixels = render_to_buffer::<VelloCpuImageRenderer, _>(
-        |scene| {
-            scene.fill(
-                Fill::NonZero,
-                Default::default(),
-                Color::WHITE,
-                Default::default(),
-                &Rect::new(0., 0., width as f64, rows as f64),
-                AntiAliasing::Enabled,
-            );
-            blitz_paint::paint_scene(scene, doc, 1., width, rows, 0, 0);
-        },
-        width,
-        rows,
-    );
-    doc.set_viewport_scroll(blitz_dom::Point { x: 0., y: 0. });
-    pixels
-}
-
 /// The link at (`x`, `y`) in CSS pixels: the `href` of the nearest `<a>` around what is
 /// there, when it is a whole URL (mail has no base for a relative one).
 fn link_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
@@ -591,7 +1017,34 @@ mod tests {
         let mut doc = EmailDoc::new(id);
         doc.place(400., None);
         doc.show(html, false);
+        doc.settle();
         doc
+    }
+
+    /// The indices of the tiles a frame has.
+    fn painted(drawn: &Drawn) -> Vec<usize> {
+        drawn.tiles.iter().map(|(index, ..)| *index).collect()
+    }
+
+    #[test]
+    fn nothing_is_laid_out_before_the_width_is_known_and_then_once() {
+        let mut doc = EmailDoc::new(8);
+        doc.set_scale(2.);
+        doc.show("<body><p>Words</p></body>", false);
+        doc.set_zoom(1.5);
+        doc.settle();
+        assert!(!doc.laid_out);
+        let answer = Arc::new(std::sync::Mutex::new(None));
+        let to = answer.clone();
+        doc.measure(Box::new(move |height, _| {
+            *to.lock().unwrap() = Some(height)
+        }));
+        assert!(answer.lock().unwrap().is_none());
+        doc.place(300., None);
+        doc.settle();
+        assert!(doc.laid_out && !doc.relayout);
+        assert_eq!(doc.device.0, 600);
+        assert!(answer.lock().unwrap().is_some());
     }
 
     #[test]
@@ -645,24 +1098,256 @@ mod tests {
             "<body style=\"margin:0\"><div style=\"height:4000px;background:#123456\"></div></body>",
         );
         doc.place(400., Some((0., 100.)));
-        doc.paint();
+        // What shows first, then what is ahead of it.
+        assert!(doc.paint(false));
         let drawn = PENDING.take(id).expect("a frame");
         assert_eq!((drawn.width, drawn.height), (400, 4000));
         assert!(drawn.full);
-        let painted: Vec<usize> = drawn.tiles.iter().map(|(index, ..)| *index).collect();
-        assert_eq!(painted, [0, 1, 2]);
+        assert_eq!(painted(&drawn), [0]);
         // BGRA, the email's own colour.
         assert_eq!(&drawn.tiles[0].2[..4], &[0x56, 0x34, 0x12, 0xff]);
+        assert!(!doc.paint(true));
+        assert_eq!(painted(&PENDING.take(id).expect("a frame")), [1, 2]);
         // Further down, only the new ones.
         doc.place(400., Some((1000., 1100.)));
-        doc.paint();
+        doc.paint(false);
+        doc.paint(true);
         let drawn = PENDING.take(id).expect("a frame");
         assert!(!drawn.full);
-        let painted: Vec<usize> = drawn.tiles.iter().map(|(index, ..)| *index).collect();
-        assert_eq!(painted, [3, 4, 5, 6]);
+        assert_eq!(painted(&drawn), [3, 4, 5, 6]);
         // Nothing new: nothing painted.
-        doc.paint();
+        doc.paint(false);
+        doc.paint(true);
         assert!(PENDING.take(id).is_none());
+        // Laid out again with nothing changed: recorded again, painted not.
+        doc.wake();
+        doc.settle();
+        doc.paint(false);
+        doc.paint(true);
+        assert!(PENDING.take(id).is_none());
+    }
+
+    #[test]
+    fn only_the_tiles_whose_drawing_changed_are_painted_again() {
+        let id = 9;
+        let mut doc = shown(
+            id,
+            "<body style=\"margin:0\"><div style=\"height:600px\"></div>\
+             <p id=\"p\">Words</p><div style=\"height:600px\"></div></body>",
+        );
+        doc.place(400., Some((0., 1300.)));
+        doc.paint(false);
+        assert_eq!(painted(&PENDING.take(id).unwrap()), [0, 1, 2, 3, 4]);
+        // A colour changes in tile 2 (600 px down): only it is painted again.
+        let blitz = doc.doc.as_mut().unwrap();
+        let p = blitz.get_element_by_id("p").unwrap();
+        blitz.mutate().set_style_property(p, "color", "red");
+        doc.wake();
+        doc.settle();
+        doc.paint(false);
+        let drawn = PENDING.take(id).unwrap();
+        assert!(!drawn.full);
+        assert_eq!(painted(&drawn), [2]);
+    }
+
+    #[test]
+    fn a_taller_email_keeps_the_tiles_above_what_grew() {
+        let id = 10;
+        let mut doc = shown(
+            id,
+            "<body style=\"margin:0\"><div style=\"height:600px\"></div>\
+             <div id=\"grows\" style=\"height:100px\"></div></body>",
+        );
+        doc.place(400., Some((0., 700.)));
+        doc.paint(false);
+        assert_eq!(painted(&PENDING.take(id).unwrap()), [0, 1, 2]);
+        let blitz = doc.doc.as_mut().unwrap();
+        let grows = blitz.get_element_by_id("grows").unwrap();
+        blitz.mutate().set_style_property(grows, "height", "400px");
+        doc.wake();
+        doc.settle();
+        doc.place(400., Some((0., 1000.)));
+        doc.paint(false);
+        let drawn = PENDING.take(id).unwrap();
+        assert!(!drawn.full);
+        assert_eq!(drawn.height, 1000);
+        // Tile 2 was cut short (88 rows): painted again with tile 3; 0 and 1 kept.
+        assert_eq!(painted(&drawn), [2, 3]);
+    }
+
+    #[test]
+    fn a_tile_kept_to_what_shows_in_it_paints_the_same_pixels() {
+        for (id, html) in [
+            (
+                11,
+                include_str!("../../../tests/blitz-corpus/cerberus/cerberus-hybrid.html"),
+            ),
+            (
+                12,
+                include_str!("../../../tests/blitz-corpus/postmark/basic-receipt.html"),
+            ),
+            (
+                13,
+                include_str!("../../../tests/blitz-corpus/nimbra-sample/sample.html"),
+            ),
+        ] {
+            let mut doc = EmailDoc::new(id);
+            doc.set_scale(2.);
+            doc.place(375., None);
+            doc.show(html, false);
+            doc.settle();
+            let (width, height) = doc.device;
+            let blitz = doc.doc.as_mut().unwrap();
+            for tile in 0..height.div_ceil(TILE).min(8) {
+                let rows = TILE.min(height - tile * TILE);
+                let kept = record(blitz, width, rows, tile * TILE, 2., Color::WHITE);
+                blitz.set_viewport_scroll(blitz_dom::Point {
+                    x: 0.,
+                    y: (tile * TILE) as f64 / 2.,
+                });
+                let mut whole = Scene::new();
+                whole.fill(
+                    Fill::NonZero,
+                    Affine::IDENTITY,
+                    Color::WHITE,
+                    None,
+                    &Rect::new(0., 0., width as f64, rows as f64),
+                    AntiAliasing::Enabled,
+                );
+                blitz_paint::paint_scene(&mut whole, blitz, 1., width, rows, 0, 0);
+                blitz.set_viewport_scroll(blitz_dom::Point { x: 0., y: 0. });
+                assert!(
+                    raster(&kept, width, rows) == raster(&whole, width, rows),
+                    "email {id}, tile {tile}"
+                );
+            }
+        }
+    }
+
+    /// Times each step over the corpus (release: `cargo test --release --bin nimbra
+    /// blitz_speed -- --ignored --nocapture`).
+    #[test]
+    #[ignore]
+    fn blitz_speed() {
+        let corpus = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/blitz-corpus");
+        let mut files: Vec<_> = walk(&corpus);
+        files.sort();
+        let (mut fresh, mut kept, mut glyphs, mut recording) = (
+            Duration::ZERO,
+            Duration::ZERO,
+            Duration::ZERO,
+            Duration::ZERO,
+        );
+        let (mut threads2, mut threads4) = (Duration::ZERO, Duration::ZERO);
+        let (mut layout, mut darkening, mut tiles) = (Duration::ZERO, Duration::ZERO, 0);
+        for (n, file) in files.iter().enumerate() {
+            let html = std::fs::read_to_string(file).unwrap();
+            let html = crate::webview::document_without_fonts(&html, false);
+            let mut doc = EmailDoc::new(100 + n as u64);
+            doc.set_scale(2.);
+            doc.place(700., None);
+            doc.show(&html, false);
+            let laying = Instant::now();
+            doc.settle();
+            layout += laying.elapsed();
+            let (width, height) = doc.device;
+            let blitz = doc.doc.as_mut().unwrap();
+            let count = height.div_ceil(TILE).min(6);
+            let mut scenes = Vec::new();
+            for tile in 0..count {
+                let rows = TILE.min(height - tile * TILE);
+                let at = Instant::now();
+                scenes.push((
+                    record(blitz, width, rows, tile * TILE, 2., Color::WHITE),
+                    rows,
+                ));
+                recording += at.elapsed();
+            }
+            tiles += count;
+            let at = Instant::now();
+            for (scene, rows) in &scenes {
+                let _ = anyrender::render_to_buffer::<VelloCpuImageRenderer, _>(
+                    |p| scene.replay(p, Affine::IDENTITY),
+                    width,
+                    *rows,
+                );
+            }
+            fresh += at.elapsed();
+            let at = Instant::now();
+            for (scene, rows) in &scenes {
+                raster(scene, width, *rows);
+            }
+            kept += at.elapsed();
+            let mut renderer = VelloCpuImageRenderer::new(width, TILE);
+            renderer.set_glyph_caching(true);
+            let at = Instant::now();
+            for (scene, _) in &scenes {
+                renderer.reset();
+                let mut out = Vec::new();
+                renderer.render_to_vec(|p| scene.replay(p, Affine::IDENTITY), &mut out);
+            }
+            glyphs += at.elapsed();
+            for (threads, total) in [(2, &mut threads2), (4, &mut threads4)] {
+                let at = Instant::now();
+                std::thread::scope(|scope| {
+                    for part in scenes.chunks(scenes.len().div_ceil(threads)) {
+                        scope.spawn(move || {
+                            let mut renderer = VelloCpuImageRenderer::new(width, TILE);
+                            for (scene, _) in part {
+                                renderer.reset();
+                                let mut out = Vec::new();
+                                renderer
+                                    .render_to_vec(|p| scene.replay(p, Affine::IDENTITY), &mut out);
+                            }
+                        });
+                    }
+                });
+                *total += at.elapsed();
+            }
+            // Darkening, from a fresh layout.
+            let mut dark = EmailDoc::new(500 + n as u64);
+            dark.set_scale(2.);
+            dark.place(700., None);
+            dark.set_look(Look {
+                dark: true,
+                darken: true,
+                surface: [14., 14., 20.],
+            });
+            dark.show(&html, false);
+            let at = Instant::now();
+            dark.settle();
+            darkening += at.elapsed();
+        }
+        let per = |d: Duration| d / tiles.max(1);
+        eprintln!(
+            "{} emails, {tiles} tiles at 1400 px wide (scale 2)\n\
+             layout per email {:.2?}; layout + darkening per email {:.2?}\n\
+             per tile: record {:.2?}; paint with a new renderer {:.2?}; with the kept one {:.2?}; \
+             with glyph caching {:.2?}\n\
+             per tile, wall clock: 2 threads {:.2?}, 4 threads {:.2?}",
+            files.len(),
+            layout / files.len() as u32,
+            darkening / files.len() as u32,
+            per(recording),
+            per(fresh),
+            per(kept),
+            per(glyphs),
+            per(threads2),
+            per(threads4),
+        );
+    }
+
+    fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+        let mut out = Vec::new();
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                out.extend(walk(&path));
+            } else if path.extension().is_some_and(|e| e == "html") {
+                out.push(path);
+            }
+        }
+        out
     }
 
     #[test]

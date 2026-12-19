@@ -191,6 +191,7 @@ keyboard-types = "0.8"
 kurbo = "0.13"
 parley = { version = "0.14", default-features = false }
 peniko = "0.6"
+style = { package = "stylo", version = "0.26" }
 
 # The Windows exe's icon and version details (build.rs), compiled with the Windows SDK's
 # resource compiler. Only built when building on Windows.

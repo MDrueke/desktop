@@ -14,6 +14,7 @@
 //! - A panic in Blitz is the email's, not the app's: the email shows in Nimbra's own reader
 //!   instead (`Event::Ended`, as a web view that went away), as does one too big to lay out.
 
+mod dark;
 mod doc;
 mod net;
 mod view;
@@ -65,13 +66,24 @@ fn run_on(id: u64, work: impl FnOnce(&mut EmailDoc) + Send + 'static) {
     send(Job::Run(id, Box::new(work)));
 }
 
-/// Blitz's thread: does the jobs it is handed, a burst at a time, then paints what the
-/// burst changed, once.
+/// Blitz's thread: does the jobs it is handed, a burst at a time, then lays out and paints
+/// what shows of what the burst changed, once. The tiles ahead of what shows are painted
+/// when no job waits.
 fn work(jobs: mpsc::Receiver<Job>) {
     let mut docs: HashMap<u64, EmailDoc> = HashMap::new();
     let mut touched: Vec<u64> = Vec::new();
-    while let Ok(first) = jobs.recv() {
-        let mut next = Some(first);
+    let mut behind: Vec<u64> = Vec::new();
+    loop {
+        let first = if behind.is_empty() {
+            match jobs.recv() {
+                Ok(job) => Some(job),
+                Err(_) => return,
+            }
+        } else {
+            jobs.try_recv().ok()
+        };
+        let idle = first.is_none();
+        let mut next = first;
         while let Some(job) = next.take().or_else(|| jobs.try_recv().ok()) {
             match job {
                 Job::Make(id) => {
@@ -80,6 +92,7 @@ fn work(jobs: mpsc::Receiver<Job>) {
                 Job::Forget(id) => {
                     docs.remove(&id);
                     touched.retain(|&other| other != id);
+                    behind.retain(|&other| other != id);
                 }
                 Job::Run(id, work) => {
                     let Some(doc) = docs.get_mut(&id) else {
@@ -97,8 +110,23 @@ fn work(jobs: mpsc::Receiver<Job>) {
             let Some(doc) = docs.get_mut(&id) else {
                 continue;
             };
-            if catch_unwind(AssertUnwindSafe(|| doc.paint())).is_err() {
-                failed(&mut docs, id);
+            match catch_unwind(AssertUnwindSafe(|| {
+                doc.settle();
+                doc.paint(false)
+            })) {
+                Err(_) => failed(&mut docs, id),
+                Ok(true) if !behind.contains(&id) => behind.push(id),
+                Ok(_) => {}
+            }
+        }
+        if idle {
+            for id in std::mem::take(&mut behind) {
+                let Some(doc) = docs.get_mut(&id) else {
+                    continue;
+                };
+                if catch_unwind(AssertUnwindSafe(|| doc.paint(true))).is_err() {
+                    failed(&mut docs, id);
+                }
             }
         }
     }
