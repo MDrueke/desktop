@@ -1,0 +1,1061 @@
+//! The document the native message editor edits: blocks of text with marks, a selection,
+//! and an undo history.
+//!
+//! Every edit goes through `Editor::replace_blocks`: it swaps a range of blocks for new ones
+//! and records the blocks it took out, which is all undo needs. Typing joins one step until
+//! something else is done.
+
+use std::ops::Range;
+
+/// A colour as red, green, blue, alpha bytes.
+pub type Rgba = [u8; 4];
+
+/// The fonts the toolbar offers. Another font in loaded HTML is taken for the nearest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Family {
+    Sans,
+    Serif,
+    Fixed,
+    Wide,
+    Narrow,
+}
+
+/// The sizes the toolbar offers besides the message's own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Size {
+    Small,
+    Large,
+    Huge,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Align {
+    #[default]
+    Start,
+    Center,
+    End,
+    Justify,
+}
+
+/// A picture the editor shows: `id` names the bytes the app keeps (`nimbra-img:<id>`), or
+/// `src` holds a `data:` address that was loaded with the message.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Image {
+    pub id: Option<String>,
+    pub src: Option<String>,
+    pub alt: String,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Kind {
+    #[default]
+    Paragraph,
+    /// 1 to 3.
+    Heading(u8),
+    Item {
+        ordered: bool,
+        depth: u8,
+    },
+    /// A quote written in this message (`blockquote`), nested `depth` deep, from 1.
+    Quote(u8),
+    Pre,
+    /// A picture on a line of its own.
+    Image(Image),
+}
+
+/// What a stretch of text looks like beyond the block's own look.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Marks {
+    pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
+    pub strike: bool,
+    pub code: bool,
+    pub link: Option<String>,
+    pub color: Option<Rgba>,
+    pub highlight: Option<Rgba>,
+}
+
+impl Marks {
+    pub fn is_plain(&self) -> bool {
+        *self == Marks::default()
+    }
+}
+
+/// A stretch of a block's text with marks. A block lists only its marked stretches, in
+/// order, never overlapping.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Run {
+    pub range: Range<usize>,
+    pub marks: Marks,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Block {
+    pub kind: Kind,
+    pub text: String,
+    pub runs: Vec<Run>,
+    /// How far a paragraph is moved in (`margin-left`), in steps.
+    pub indent: u8,
+    pub align: Align,
+    pub family: Option<Family>,
+    pub size: Option<Size>,
+    /// Part of the signature (the region the app shows its handle above).
+    pub sig: bool,
+    /// Drawn to the right of the picture block before it (a signature's picture beside its
+    /// text): the text blocks that follow a picture block with this set.
+    pub beside: bool,
+}
+
+impl Block {
+    pub fn new(kind: Kind) -> Self {
+        Block {
+            kind,
+            ..Block::default()
+        }
+    }
+
+    pub fn paragraph(text: &str) -> Self {
+        Block {
+            text: text.to_string(),
+            ..Block::default()
+        }
+    }
+
+    pub fn is_text(&self) -> bool {
+        !matches!(self.kind, Kind::Image(_))
+    }
+
+    /// The text covered by `range`'s marks in order, plain stretches included.
+    pub fn segments(&self) -> Vec<(Range<usize>, Marks)> {
+        let mut out = Vec::new();
+        let mut at = 0;
+        for run in &self.runs {
+            if run.range.start > at {
+                out.push((at..run.range.start, Marks::default()));
+            }
+            out.push((run.range.clone(), run.marks.clone()));
+            at = run.range.end;
+        }
+        if at < self.text.len() {
+            out.push((at..self.text.len(), Marks::default()));
+        }
+        out
+    }
+
+    /// Sets the runs from a cover of the text: plain stretches and empty ones are left
+    /// out, neighbours with the same marks are joined.
+    pub fn set_segments(&mut self, segments: Vec<(Range<usize>, Marks)>) {
+        let mut runs: Vec<Run> = Vec::new();
+        for (range, marks) in segments {
+            if range.is_empty() || marks.is_plain() {
+                continue;
+            }
+            match runs.last_mut() {
+                Some(last) if last.range.end == range.start && last.marks == marks => {
+                    last.range.end = range.end;
+                }
+                _ => runs.push(Run { range, marks }),
+            }
+        }
+        self.runs = runs;
+    }
+
+    /// The marks of the character before `offset`, or after it at the start: what typing
+    /// there continues.
+    pub fn marks_at(&self, offset: usize) -> Marks {
+        let probe = if offset > 0 { offset - 1 } else { 0 };
+        self.runs
+            .iter()
+            .find(|run| run.range.contains(&probe))
+            .map(|run| run.marks.clone())
+            .unwrap_or_default()
+    }
+
+    /// Puts `text` in at `offset` with `marks`.
+    pub fn insert(&mut self, offset: usize, text: &str, marks: &Marks) {
+        let mut segments = self.segments();
+        self.text.insert_str(offset, text);
+        let len = text.len();
+        let mut out = Vec::with_capacity(segments.len() + 2);
+        let mut placed = false;
+        for (range, m) in segments.drain(..) {
+            if range.end <= offset {
+                out.push((range, m));
+            } else if range.start >= offset {
+                if !placed {
+                    out.push((offset..offset + len, marks.clone()));
+                    placed = true;
+                }
+                out.push((range.start + len..range.end + len, m));
+            } else {
+                out.push((range.start..offset, m.clone()));
+                out.push((offset..offset + len, marks.clone()));
+                placed = true;
+                out.push((offset + len..range.end + len, m));
+            }
+        }
+        if !placed {
+            out.push((offset..offset + len, marks.clone()));
+        }
+        self.set_segments(out);
+    }
+
+    /// Takes `range` out of the text.
+    pub fn delete(&mut self, range: Range<usize>) {
+        if range.is_empty() {
+            return;
+        }
+        let cut = range.len();
+        let moved = |p: usize| {
+            if p <= range.start {
+                p
+            } else if p >= range.end {
+                p - cut
+            } else {
+                range.start
+            }
+        };
+        let out = self
+            .segments()
+            .into_iter()
+            .map(|(r, m)| (moved(r.start)..moved(r.end), m))
+            .collect();
+        self.text.replace_range(range, "");
+        self.set_segments(out);
+    }
+
+    /// Cuts the block at `offset`: this keeps what is before it, the new block what is
+    /// after it, with its marks.
+    pub fn split_off(&mut self, offset: usize) -> Block {
+        let segments = self.segments();
+        let mut tail = Block {
+            text: self.text.split_off(offset),
+            ..self.clone()
+        };
+        let mut head = Vec::new();
+        let mut rest = Vec::new();
+        for (r, m) in segments {
+            if r.end <= offset {
+                head.push((r, m));
+            } else if r.start >= offset {
+                rest.push((r.start - offset..r.end - offset, m));
+            } else {
+                head.push((r.start..offset, m.clone()));
+                rest.push((0..r.end - offset, m));
+            }
+        }
+        self.set_segments(head);
+        tail.set_segments(rest);
+        tail
+    }
+
+    /// Adds `other`'s text to the end, its marks with it.
+    pub fn append(&mut self, other: &Block) {
+        let shift = self.text.len();
+        self.text.push_str(&other.text);
+        let mut segments = self.segments();
+        segments.extend(
+            other
+                .segments()
+                .into_iter()
+                .map(|(r, m)| (r.start + shift..r.end + shift, m)),
+        );
+        self.set_segments(segments);
+    }
+
+    /// Changes the marks on `range`.
+    pub fn mark(&mut self, range: Range<usize>, change: &dyn Fn(&mut Marks)) {
+        if range.is_empty() {
+            return;
+        }
+        let mut out = Vec::new();
+        for (r, m) in self.segments() {
+            if r.end <= range.start || r.start >= range.end {
+                out.push((r, m));
+                continue;
+            }
+            if r.start < range.start {
+                out.push((r.start..range.start, m.clone()));
+            }
+            let mut inside = m.clone();
+            change(&mut inside);
+            out.push((r.start.max(range.start)..r.end.min(range.end), inside));
+            if r.end > range.end {
+                out.push((range.end..r.end, m));
+            }
+        }
+        self.set_segments(out);
+    }
+}
+
+/// A place in the text: block, then byte offset in the block's text.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Pos {
+    pub block: usize,
+    pub offset: usize,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Selection {
+    pub anchor: Pos,
+    pub head: Pos,
+}
+
+impl Selection {
+    pub fn caret(at: Pos) -> Self {
+        Selection {
+            anchor: at,
+            head: at,
+        }
+    }
+
+    pub fn is_caret(&self) -> bool {
+        self.anchor == self.head
+    }
+
+    /// First and last place, whichever way the selection was made.
+    pub fn ordered(&self) -> (Pos, Pos) {
+        if self.anchor <= self.head {
+            (self.anchor, self.head)
+        } else {
+            (self.head, self.anchor)
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Doc {
+    pub blocks: Vec<Block>,
+}
+
+impl Default for Doc {
+    fn default() -> Self {
+        Doc {
+            blocks: vec![Block::default()],
+        }
+    }
+}
+
+/// One undo step: where `removed` blocks stood, and how many blocks took their place.
+#[derive(Clone, Debug)]
+struct Step {
+    at: usize,
+    removed: Vec<Block>,
+    added: usize,
+    before: Selection,
+    after: Selection,
+    /// A step of typing, which the next typing may join.
+    typing: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct Editor {
+    pub doc: Doc,
+    pub sel: Selection,
+    /// Marks the next typed text takes, after a toolbar toggle with nothing selected.
+    pub pending: Option<Marks>,
+    undo: Vec<Step>,
+    redo: Vec<Step>,
+    /// How many edits have been made, for what wants to know whether the text changed.
+    pub revision: u64,
+}
+
+const HISTORY: usize = 500;
+
+fn prev_char(text: &str, offset: usize) -> usize {
+    text[..offset]
+        .char_indices()
+        .next_back()
+        .map_or(0, |(i, _)| i)
+}
+
+fn next_char(text: &str, offset: usize) -> usize {
+    text[offset..]
+        .chars()
+        .next()
+        .map_or(text.len(), |c| offset + c.len_utf8())
+}
+
+impl Editor {
+    pub fn new(doc: Doc) -> Self {
+        let mut doc = doc;
+        if doc.blocks.is_empty() {
+            doc.blocks.push(Block::default());
+        }
+        Editor {
+            doc,
+            ..Editor::default()
+        }
+    }
+
+    /// Replaces the whole document; the history starts over.
+    pub fn set_doc(&mut self, doc: Doc) {
+        *self = Editor::new(doc);
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    fn clamp(&self, pos: Pos) -> Pos {
+        let block = pos.block.min(self.doc.blocks.len() - 1);
+        let text = &self.doc.blocks[block].text;
+        let mut offset = pos.offset.min(text.len());
+        while !text.is_char_boundary(offset) {
+            offset -= 1;
+        }
+        Pos { block, offset }
+    }
+
+    pub fn select(&mut self, selection: Selection) {
+        self.sel = Selection {
+            anchor: self.clamp(selection.anchor),
+            head: self.clamp(selection.head),
+        };
+        self.pending = None;
+        // A cursor move ends the typing step.
+        if let Some(step) = self.undo.last_mut() {
+            step.typing = false;
+        }
+    }
+
+    /// Swaps `range` of blocks for `blocks`, recording how to undo it.
+    fn replace_blocks(
+        &mut self,
+        range: Range<usize>,
+        mut blocks: Vec<Block>,
+        after: Selection,
+        typing: bool,
+    ) {
+        if blocks.is_empty() && range.len() == self.doc.blocks.len() {
+            blocks.push(Block::default());
+        }
+        let before = self.sel;
+        let added = blocks.len();
+        let at = range.start;
+        let removed: Vec<Block> = self.doc.blocks.splice(range, blocks).collect();
+        self.sel = after;
+        self.revision += 1;
+        self.redo.clear();
+        if typing
+            && let Some(last) = self.undo.last_mut()
+            && last.typing
+            && last.at == at
+            && last.added == 1
+            && removed.len() == 1
+            && added == 1
+        {
+            last.after = after;
+            return;
+        }
+        self.undo.push(Step {
+            at,
+            removed,
+            added,
+            before,
+            after,
+            typing,
+        });
+        if self.undo.len() > HISTORY {
+            self.undo.remove(0);
+        }
+    }
+
+    /// Puts `step`'s blocks back and returns the step that undoes that.
+    fn apply(&mut self, step: Step) -> Step {
+        let count = step.removed.len();
+        let taken: Vec<Block> = self
+            .doc
+            .blocks
+            .splice(step.at..step.at + step.added, step.removed)
+            .collect();
+        if self.doc.blocks.is_empty() {
+            self.doc.blocks.push(Block::default());
+        }
+        self.pending = None;
+        self.revision += 1;
+        Step {
+            at: step.at,
+            removed: taken,
+            added: count,
+            typing: false,
+            ..step
+        }
+    }
+
+    pub fn undo(&mut self) -> bool {
+        let Some(step) = self.undo.pop() else {
+            return false;
+        };
+        let inverse = self.apply(step);
+        self.sel = self.clamp_sel(inverse.before);
+        self.redo.push(inverse);
+        true
+    }
+
+    pub fn redo(&mut self) -> bool {
+        let Some(step) = self.redo.pop() else {
+            return false;
+        };
+        let inverse = self.apply(step);
+        self.sel = self.clamp_sel(inverse.after);
+        self.undo.push(inverse);
+        true
+    }
+
+    fn clamp_sel(&self, sel: Selection) -> Selection {
+        Selection {
+            anchor: self.clamp(sel.anchor),
+            head: self.clamp(sel.head),
+        }
+    }
+
+    /// The marks typing at the caret takes.
+    pub fn typing_marks(&self) -> Marks {
+        if let Some(pending) = &self.pending {
+            return pending.clone();
+        }
+        let (start, _) = self.sel.ordered();
+        let mut marks = self.doc.blocks[start.block].marks_at(start.offset);
+        // Typing at the edge of a link goes on outside it.
+        if marks.link.is_some() {
+            let block = &self.doc.blocks[start.block];
+            let inside = block.runs.iter().any(|r| {
+                r.marks.link == marks.link
+                    && r.range.start < start.offset
+                    && start.offset < r.range.end
+            });
+            if !inside {
+                marks.link = None;
+            }
+        }
+        marks
+    }
+
+    /// Types `text` at the caret, over the selection. A line break starts a new paragraph.
+    pub fn insert_text(&mut self, text: &str) {
+        if text.is_empty() && self.sel.is_caret() {
+            return;
+        }
+        let marks = self.typing_marks();
+        let (start, end) = self.sel.ordered();
+        let mut lines = text.split('\n').map(|l| l.trim_end_matches('\r'));
+        let first = lines.next().unwrap_or("");
+        let rest: Vec<&str> = lines.collect();
+
+        // What is before the selection, and what is after it. A picture block has no text:
+        // the typing replaces it.
+        let text_of = |block: &Block| {
+            if block.is_text() {
+                block.clone()
+            } else {
+                Block::default()
+            }
+        };
+        let mut head = text_of(&self.doc.blocks[start.block]);
+        drop(head.split_off(start.offset.min(head.text.len())));
+        let mut tail = text_of(&self.doc.blocks[end.block]);
+        let tail = tail.split_off(end.offset.min(tail.text.len()));
+
+        head.insert(head.text.len(), first, &marks);
+        let mut blocks = vec![head];
+        for line in &rest {
+            let mut block = Block {
+                kind: next_kind(&blocks[blocks.len() - 1].kind),
+                ..Block::default()
+            };
+            block.insert(0, line, &marks);
+            blocks.push(block);
+        }
+        let last = blocks.len() - 1;
+        let caret = Pos {
+            block: start.block + last,
+            offset: blocks[last].text.len(),
+        };
+        blocks[last].append(&tail);
+        let typing = rest.is_empty() && self.sel.is_caret();
+        self.replace_blocks(
+            start.block..end.block + 1,
+            blocks,
+            Selection::caret(caret),
+            typing,
+        );
+    }
+
+    /// Takes the selection out.
+    pub fn delete_selection(&mut self) -> bool {
+        if self.sel.is_caret() {
+            return false;
+        }
+        self.insert_text("");
+        true
+    }
+
+    /// Backspace.
+    pub fn backspace(&mut self) {
+        if self.delete_selection() {
+            return;
+        }
+        let at = self.sel.head;
+        let block = &self.doc.blocks[at.block];
+        if block.is_text() && at.offset > 0 {
+            let from = prev_char(&block.text, at.offset);
+            self.sel = Selection {
+                anchor: Pos {
+                    block: at.block,
+                    offset: from,
+                },
+                head: at,
+            };
+            self.delete_selection();
+        } else {
+            self.join_back(at.block);
+        }
+    }
+
+    /// Backspace at the start of a block: a list item, heading or quote becomes a
+    /// paragraph first, a paragraph joins the one before it, a picture is taken out.
+    fn join_back(&mut self, index: usize) {
+        let block = self.doc.blocks[index].clone();
+        if block.is_text() && (!matches!(block.kind, Kind::Paragraph) || block.indent > 0) {
+            self.plain_start(index);
+        } else if !block.is_text() {
+            let caret = match index.checked_sub(1).map(|i| &self.doc.blocks[i]) {
+                Some(prev) if prev.is_text() => Pos {
+                    block: index - 1,
+                    offset: prev.text.len(),
+                },
+                _ => Pos {
+                    block: index.saturating_sub(1),
+                    offset: 0,
+                },
+            };
+            self.replace_blocks(index..index + 1, Vec::new(), Selection::caret(caret), false);
+        } else if index > 0 {
+            let prev = self.doc.blocks[index - 1].clone();
+            if prev.is_text() {
+                let mut joined = prev;
+                let offset = joined.text.len();
+                joined.append(&block);
+                let caret = Selection::caret(Pos {
+                    block: index - 1,
+                    offset,
+                });
+                self.replace_blocks(index - 1..index + 1, vec![joined], caret, false);
+            } else {
+                // Backspace after a picture takes the picture out.
+                let caret = Selection::caret(Pos {
+                    block: index - 1,
+                    offset: 0,
+                });
+                self.replace_blocks(index - 1..index, Vec::new(), caret, false);
+            }
+        }
+    }
+
+    fn plain_start(&mut self, index: usize) {
+        let mut block = self.doc.blocks[index].clone();
+        block.kind = Kind::Paragraph;
+        block.indent = 0;
+        let after = Selection::caret(Pos {
+            block: index,
+            offset: 0,
+        });
+        self.replace_blocks(index..index + 1, vec![block], after, false);
+    }
+
+    /// Delete.
+    pub fn delete_forward(&mut self) {
+        if self.delete_selection() {
+            return;
+        }
+        let at = self.sel.head;
+        let block = &self.doc.blocks[at.block];
+        if at.offset < block.text.len() {
+            let to = next_char(&block.text, at.offset);
+            self.sel = Selection {
+                anchor: at,
+                head: Pos {
+                    block: at.block,
+                    offset: to,
+                },
+            };
+            self.delete_selection();
+        } else if at.block + 1 < self.doc.blocks.len() {
+            let next = self.doc.blocks[at.block + 1].clone();
+            if !next.is_text() || !block.is_text() {
+                let after = Selection::caret(at);
+                let gone = if block.is_text() {
+                    at.block + 1
+                } else {
+                    at.block
+                };
+                self.replace_blocks(gone..gone + 1, Vec::new(), after, false);
+                return;
+            }
+            let mut joined = block.clone();
+            joined.append(&next);
+            self.replace_blocks(
+                at.block..at.block + 2,
+                vec![joined],
+                Selection::caret(at),
+                false,
+            );
+        }
+    }
+
+    /// Enter: a new paragraph. At the end of a heading it is a paragraph, on an empty
+    /// list item or quote it ends the list or quote.
+    pub fn enter(&mut self) {
+        self.delete_selection();
+        let at = self.sel.head;
+        let block = self.doc.blocks[at.block].clone();
+        if !block.is_text() {
+            let after = Selection::caret(Pos {
+                block: at.block + 1,
+                offset: 0,
+            });
+            self.replace_blocks(
+                at.block + 1..at.block + 1,
+                vec![Block::default()],
+                after,
+                false,
+            );
+            return;
+        }
+        if block.text.is_empty() {
+            match block.kind {
+                Kind::Item { depth, ordered } if depth > 0 => {
+                    let mut out = block.clone();
+                    out.kind = Kind::Item {
+                        ordered,
+                        depth: depth - 1,
+                    };
+                    self.replace_blocks(
+                        at.block..at.block + 1,
+                        vec![out],
+                        Selection::caret(at),
+                        false,
+                    );
+                    return;
+                }
+                Kind::Item { .. } | Kind::Quote(_) | Kind::Heading(_) | Kind::Pre => {
+                    self.plain_start(at.block);
+                    return;
+                }
+                _ => {}
+            }
+        }
+        let mut head = block;
+        let mut tail = head.split_off(at.offset);
+        tail.kind = next_kind(&head.kind);
+        if at.offset == 0 && !head.text.is_empty() {
+            // Enter at the start keeps the text's block below, an empty one above.
+            head = Block {
+                text: String::new(),
+                runs: Vec::new(),
+                ..head
+            };
+        }
+        let after = Selection::caret(Pos {
+            block: at.block + 1,
+            offset: 0,
+        });
+        self.replace_blocks(at.block..at.block + 1, vec![head, tail], after, false);
+    }
+
+    /// Changes the marks on the selection, or what typing takes if nothing is selected.
+    pub fn mark(&mut self, change: &dyn Fn(&mut Marks)) {
+        if self.sel.is_caret() {
+            let mut marks = self.typing_marks();
+            change(&mut marks);
+            self.pending = Some(marks);
+            return;
+        }
+        let (start, end) = self.sel.ordered();
+        let mut blocks: Vec<Block> = self.doc.blocks[start.block..=end.block].to_vec();
+        let last = blocks.len() - 1;
+        for (i, block) in blocks.iter_mut().enumerate() {
+            if !block.is_text() {
+                continue;
+            }
+            let from = if i == 0 { start.offset } else { 0 };
+            let to = if i == last {
+                end.offset
+            } else {
+                block.text.len()
+            };
+            block.mark(from..to, change);
+        }
+        self.replace_blocks(start.block..end.block + 1, blocks, self.sel, false);
+    }
+
+    /// Changes every block the selection touches.
+    pub fn each_block(&mut self, change: &dyn Fn(&mut Block)) {
+        let (start, end) = self.sel.ordered();
+        let mut blocks: Vec<Block> = self.doc.blocks[start.block..=end.block].to_vec();
+        blocks.iter_mut().for_each(change);
+        if blocks != self.doc.blocks[start.block..=end.block] {
+            self.replace_blocks(start.block..end.block + 1, blocks, self.sel, false);
+        }
+    }
+
+    /// The text of the selection, blocks on lines of their own.
+    pub fn selected_text(&self) -> String {
+        let (start, end) = self.sel.ordered();
+        let mut out = String::new();
+        for index in start.block..=end.block {
+            let block = &self.doc.blocks[index];
+            let from = if index == start.block {
+                start.offset
+            } else {
+                0
+            };
+            let to = if index == end.block {
+                end.offset
+            } else {
+                block.text.len()
+            };
+            if index > start.block {
+                out.push('\n');
+            }
+            out.push_str(&block.text[from..to]);
+        }
+        out
+    }
+}
+
+/// The kind of block Enter starts after one of `kind`.
+fn next_kind(kind: &Kind) -> Kind {
+    match kind {
+        Kind::Heading(_) | Kind::Image(_) => Kind::Paragraph,
+        other => other.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(block: usize, offset: usize) -> Pos {
+        Pos { block, offset }
+    }
+
+    fn texts(editor: &Editor) -> Vec<&str> {
+        editor.doc.blocks.iter().map(|b| b.text.as_str()).collect()
+    }
+
+    fn type_in(editor: &mut Editor, text: &str) {
+        for c in text.chars() {
+            editor.insert_text(&c.to_string());
+        }
+    }
+
+    #[test]
+    fn typing_goes_at_the_caret_and_is_one_undo_step() {
+        let mut editor = Editor::default();
+        type_in(&mut editor, "Hello");
+        assert_eq!(texts(&editor), ["Hello"]);
+        assert_eq!(editor.sel.head, at(0, 5));
+        assert!(editor.undo());
+        assert_eq!(texts(&editor), [""]);
+        assert!(editor.redo());
+        assert_eq!(texts(&editor), ["Hello"]);
+        assert_eq!(editor.sel.head, at(0, 5));
+    }
+
+    #[test]
+    fn a_cursor_move_ends_the_typing_step() {
+        let mut editor = Editor::default();
+        type_in(&mut editor, "ab");
+        editor.select(Selection::caret(at(0, 2)));
+        type_in(&mut editor, "cd");
+        assert!(editor.undo());
+        assert_eq!(texts(&editor), ["ab"]);
+        assert!(editor.undo());
+        assert_eq!(texts(&editor), [""]);
+        assert!(!editor.undo());
+    }
+
+    #[test]
+    fn enter_splits_and_backspace_joins() {
+        let mut editor = Editor::default();
+        type_in(&mut editor, "onetwo");
+        editor.select(Selection::caret(at(0, 3)));
+        editor.enter();
+        assert_eq!(texts(&editor), ["one", "two"]);
+        assert_eq!(editor.sel.head, at(1, 0));
+        editor.backspace();
+        assert_eq!(texts(&editor), ["onetwo"]);
+        assert_eq!(editor.sel.head, at(0, 3));
+        assert!(editor.undo());
+        assert_eq!(texts(&editor), ["one", "two"]);
+        assert!(editor.undo());
+        assert_eq!(texts(&editor), ["onetwo"]);
+    }
+
+    #[test]
+    fn a_selection_across_blocks_is_replaced() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![
+                Block::paragraph("alpha"),
+                Block::paragraph("beta"),
+                Block::paragraph("gamma"),
+            ],
+        });
+        editor.select(Selection {
+            anchor: at(0, 2),
+            head: at(2, 2),
+        });
+        editor.insert_text("X");
+        assert_eq!(texts(&editor), ["alXmma"]);
+        assert!(editor.undo());
+        assert_eq!(texts(&editor), ["alpha", "beta", "gamma"]);
+        assert_eq!(editor.sel.anchor, at(0, 2));
+        assert!(editor.redo());
+        assert_eq!(texts(&editor), ["alXmma"]);
+    }
+
+    #[test]
+    fn pasted_lines_become_paragraphs() {
+        let mut editor = Editor::default();
+        editor.insert_text("a\r\nb\nc");
+        assert_eq!(texts(&editor), ["a", "b", "c"]);
+        assert_eq!(editor.sel.head, at(2, 1));
+    }
+
+    #[test]
+    fn backspace_and_delete_move_by_characters() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("aé€b")],
+        });
+        editor.select(Selection::caret(at(0, 6)));
+        editor.backspace();
+        assert_eq!(texts(&editor), ["aéb"]);
+        editor.select(Selection::caret(at(0, 1)));
+        editor.delete_forward();
+        assert_eq!(texts(&editor), ["ab"]);
+    }
+
+    #[test]
+    fn marks_follow_the_text() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("hello world")],
+        });
+        editor.select(Selection {
+            anchor: at(0, 0),
+            head: at(0, 5),
+        });
+        editor.mark(&|m| m.bold = true);
+        assert_eq!(editor.doc.blocks[0].runs.len(), 1);
+        // Typing after the bold word goes on bold.
+        editor.select(Selection::caret(at(0, 5)));
+        editor.insert_text("!");
+        assert_eq!(editor.doc.blocks[0].runs[0].range, 0..6);
+        // Deleting inside shortens the run.
+        editor.select(Selection {
+            anchor: at(0, 1),
+            head: at(0, 3),
+        });
+        editor.delete_selection();
+        assert_eq!(editor.doc.blocks[0].text, "hlo! world");
+        assert_eq!(editor.doc.blocks[0].runs[0].range, 0..4);
+        // A caret toggle applies to the next typing only.
+        editor.select(Selection::caret(at(0, 10)));
+        editor.mark(&|m| m.italic = true);
+        editor.insert_text("x");
+        let last = editor.doc.blocks[0].runs.last().unwrap();
+        assert_eq!(last.range, 10..11);
+        assert!(last.marks.italic && !last.marks.bold);
+    }
+
+    #[test]
+    fn splitting_keeps_marks_on_both_sides() {
+        let mut block = Block::paragraph("abcdef");
+        block.mark(1..5, &|m| m.underline = true);
+        let tail = block.split_off(3);
+        assert_eq!(block.text, "abc");
+        assert_eq!(block.runs.len(), 1);
+        assert_eq!(block.runs[0].range, 1..3);
+        assert_eq!(tail.text, "def");
+        assert_eq!(tail.runs[0].range, 0..2);
+        let mut joined = block.clone();
+        joined.append(&tail);
+        assert_eq!(joined.runs.len(), 1);
+        assert_eq!(joined.runs[0].range, 1..5);
+    }
+
+    #[test]
+    fn enter_on_an_empty_item_ends_the_list() {
+        let item = |text: &str| Block {
+            kind: Kind::Item {
+                ordered: false,
+                depth: 0,
+            },
+            ..Block::paragraph(text)
+        };
+        let mut editor = Editor::new(Doc {
+            blocks: vec![item("one")],
+        });
+        editor.select(Selection::caret(at(0, 3)));
+        editor.enter();
+        assert_eq!(editor.doc.blocks.len(), 2);
+        assert!(matches!(editor.doc.blocks[1].kind, Kind::Item { .. }));
+        editor.enter();
+        assert_eq!(editor.doc.blocks[1].kind, Kind::Paragraph);
+        // Backspace at the start of an item makes it a paragraph first.
+        editor.select(Selection::caret(at(0, 0)));
+        editor.backspace();
+        assert_eq!(editor.doc.blocks[0].kind, Kind::Paragraph);
+        assert_eq!(editor.doc.blocks.len(), 2);
+    }
+
+    #[test]
+    fn a_heading_is_followed_by_a_paragraph() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block {
+                kind: Kind::Heading(2),
+                ..Block::paragraph("Title")
+            }],
+        });
+        editor.select(Selection::caret(at(0, 5)));
+        editor.enter();
+        assert_eq!(editor.doc.blocks[0].kind, Kind::Heading(2));
+        assert_eq!(editor.doc.blocks[1].kind, Kind::Paragraph);
+    }
+
+    #[test]
+    fn a_picture_goes_with_backspace() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![
+                Block::new(Kind::Image(Image::default())),
+                Block::paragraph("after"),
+            ],
+        });
+        editor.select(Selection::caret(at(1, 0)));
+        editor.backspace();
+        assert_eq!(editor.doc.blocks.len(), 1);
+        assert_eq!(editor.doc.blocks[0].text, "after");
+        assert!(editor.undo());
+        assert_eq!(editor.doc.blocks.len(), 2);
+    }
+
+    #[test]
+    fn the_selected_text_spans_blocks() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("one"), Block::paragraph("two")],
+        });
+        editor.select(Selection {
+            anchor: at(1, 2),
+            head: at(0, 1),
+        });
+        assert_eq!(editor.selected_text(), "ne\ntw");
+    }
+}

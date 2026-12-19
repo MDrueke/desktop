@@ -67,6 +67,7 @@ mod print_linux;
 mod program;
 mod quitting;
 mod quoted;
+mod rich_editor;
 mod saving;
 mod scheduled_box;
 mod scrollbars;
