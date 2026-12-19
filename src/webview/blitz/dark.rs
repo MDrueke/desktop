@@ -140,7 +140,7 @@ fn rgba(color: &AbsoluteColor) -> (Rgb, f32) {
     )
 }
 
-fn background(style: &ComputedValues) -> (Rgb, f32) {
+pub(super) fn background(style: &ComputedValues) -> (Rgb, f32) {
     let current = style.clone_color();
     rgba(
         &style
@@ -196,7 +196,17 @@ pub(super) struct Darkened {
     /// What the page is painted on now (the canvas under it).
     pub page: Rgb,
     /// Pictures on a backdrop that was turned dark: the backdrop as sent and now.
-    pictures: Vec<(NodeId, Rgb, Rgb)>,
+    pictures: Vec<Picture>,
+}
+
+/// A picture on a backdrop that was turned dark, with what its style was made of, to be
+/// made again if it is to have the backdrop it was sent on.
+struct Picture {
+    id: NodeId,
+    was: Rgb,
+    now: Rgb,
+    own: String,
+    set: Vec<(&'static str, String)>,
 }
 
 /// Darkens the laid-out `doc` around the app's dark `surface`: the inline styles are set,
@@ -206,30 +216,40 @@ pub(super) fn darken(doc: &mut BaseDocument, surface: Rgb) -> Option<Darkened> {
     let style = QualName::new(None, ns!(), local_name!("style"));
     let mut mutator = doc.mutate();
     for (id, set, own) in changes {
-        let ours: Vec<String> = set
-            .iter()
-            .map(|(name, colour)| format!("{name}:{colour}!important"))
-            .collect();
-        let value = around(own.as_deref().unwrap_or_default(), &ours.join(";"));
-        mutator.set_attribute(id, style.clone(), &value);
+        mutator.set_attribute(id, style.clone(), &with(&own, &set));
     }
     drop(mutator);
     Some(darkened)
 }
 
-/// An element's own inline style with `ours` (`!important` declarations) set in it, as
-/// `style.setProperty(.., 'important')` sets them: before its own, so they hold when its own
-/// does not parse to the end (an unclosed comment, quote or `url(`, which swallow what
-/// follows), and after it, so they win over its own `!important` ones.
-fn around(own: &str, ours: &str) -> String {
-    if own.trim().is_empty() {
-        return ours.to_string();
+/// An element's own inline style with `set` in it, as `style.setProperty(.., 'important')`
+/// sets them: after its own, so they win over its own `!important` ones.
+fn with(own: &str, set: &[(&str, String)]) -> String {
+    let ours = set
+        .iter()
+        .map(|(name, value)| format!("{name}:{value}!important"))
+        .collect::<Vec<_>>()
+        .join(";");
+    if own.is_empty() {
+        ours
+    } else {
+        format!("{own};{ours}")
     }
-    format!("{ours};{own};{ours}")
+}
+
+/// An element's inline style as Stylo parsed it, written out again: only what holds, and
+/// whole, so what follows it is read (an unclosed comment, quote or `url(` in the attribute
+/// would swallow it).
+fn own_style(doc: &BaseDocument, node: &blitz_dom::Node) -> String {
+    let mut own = String::new();
+    if let Some(block) = node.element_data().and_then(|e| e.style_attribute.as_ref()) {
+        let _ = block.read_with(&doc.guard().read()).to_css(&mut own);
+    }
+    own
 }
 
 /// One element's changes: its id, the properties to set, and its own inline style.
-type Change = (NodeId, Vec<(&'static str, String)>, Option<String>);
+type Change = (NodeId, Vec<(&'static str, String)>, String);
 
 /// Every change to make, worked out before any is made.
 fn plan(doc: &BaseDocument, surface: Rgb) -> Option<(Vec<Change>, Darkened)> {
@@ -426,10 +446,17 @@ fn plan(doc: &BaseDocument, surface: Rgb) -> Option<(Vec<Change>, Darkened)> {
             set.push((name, css(edge, edge_alpha)));
         }
 
+        let own = own_style(doc, node);
         if *tag == local_name!("img") && !kept && contrast(was, now) > 1.5 {
-            pictures.push((id, was, now));
+            pictures.push(Picture {
+                id,
+                was,
+                now,
+                own: own.clone(),
+                set: set.clone(),
+            });
         }
-        changes.push((id, set, node.attr(local_name!("style")).map(str::to_string)));
+        changes.push((id, set, own));
     }
     Some((
         changes,
@@ -475,7 +502,8 @@ impl Darkened {
     /// any (it failed, or is not one Blitz draws), and is no longer looked at.
     pub(super) fn pictures(&mut self, doc: &mut BaseDocument, settled: bool) -> bool {
         let mut lost = Vec::new();
-        self.pictures.retain(|&(id, was, now)| {
+        self.pictures.retain(|picture| {
+            let &Picture { id, was, now, .. } = picture;
             let Some(node) = doc.get_node(id) else {
                 return false;
             };
@@ -487,9 +515,12 @@ impl Darkened {
                         .is_some_and(|e| e.image_data().is_none());
             };
             if hidden_on(image.data.as_ref(), was, now) {
-                let own = node.attr(local_name!("style")).unwrap_or_default();
-                let ours = format!("background-color:{}!important", css(was, 1.));
-                lost.push((id, around(own, &ours)));
+                // Its style made again, with the backdrop it was sent on for the clear one
+                // darkening gave it.
+                let mut set = picture.set.clone();
+                set.retain(|(name, _)| *name != "background-color");
+                set.push(("background-color", css(was, 1.)));
+                lost.push((id, with(&picture.own, &set)));
             }
             false
         });

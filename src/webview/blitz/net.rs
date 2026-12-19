@@ -7,17 +7,20 @@
 //! - Remote pictures load only when the user asked for them, only over HTTPS (an `http:`
 //!   one is asked for at its `https:` address, as `upgrade-insecure-requests` does), and
 //!   only through `rich::fetch_image`: public hosts, a size cap, a timeout.
-//! - Style sheets and `@import` are refused by what they accept (`text/css`). Fonts from
-//!   the web and frames ask as a CSS picture does, so they never get this far: the page
-//!   is made inert first (`inert`).
+//! - Style sheets and `@import` are refused by what they accept (`text/css`). Frames ask
+//!   as a CSS picture does, so the page is made inert first (`inert`). Fonts from the web
+//!   ask so too, but only while the email is parsed: its remote fetches wait until then,
+//!   and those its style sheets name as a font's are refused (`MailNet::release`).
 //! - A form is never sent, by GET or POST: only a clicked link leaves.
 //!
 //! Every request gets an answer, refused ones included: Blitz waits for a style sheet it
 //! never hears back about and paints nothing until then.
 
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
+use blitz_dom::BaseDocument;
 use blitz_traits::navigation::{NavigationOptions, NavigationProvider};
 use blitz_traits::net::{NetHandler, NetProvider, Request};
 use blitz_traits::shell::ShellProvider;
@@ -41,7 +44,12 @@ pub(super) struct MailNet {
     gone: Arc<AtomicBool>,
     /// Its remote fetches not answered yet.
     loading: Arc<AtomicUsize>,
+    /// Until the email is parsed (`release`): its remote fetches, as `fetch` takes them.
+    held: Mutex<Option<Vec<Held>>>,
 }
+
+/// A remote fetch held: the address to fetch, the one the email named, and who to answer.
+type Held = (String, String, Box<dyn NetHandler>);
 
 impl MailNet {
     pub(super) fn new(images: bool, gone: Arc<AtomicBool>, loading: Arc<AtomicUsize>) -> Self {
@@ -50,8 +58,65 @@ impl MailNet {
             asked: AtomicUsize::new(0),
             gone,
             loading,
+            held: Mutex::new(Some(Vec::new())),
         }
     }
+
+    /// Sends the fetches held while the email was parsed, but for those of its fonts
+    /// (`web_fonts`): Blitz asks for the fonts of a style sheet as it takes the sheet in,
+    /// which is while the email is parsed, and asks as for a picture. From now on what is
+    /// asked for is sent at once.
+    pub(super) fn release(&self, fonts: &HashSet<String>) {
+        for (url, named, handler) in self.take_held() {
+            if fonts.contains(&named) {
+                handler.error(named, "no web fonts are loaded in mail".into());
+            } else {
+                fetch(url, named, handler, self.gone.clone(), self.loading.clone());
+            }
+        }
+    }
+
+    /// Refuses the fetches held while the email was parsed: it is not shown.
+    pub(super) fn refuse_held(&self) {
+        for (_, named, handler) in self.take_held() {
+            handler.error(named, "the email is not shown".into());
+        }
+    }
+
+    fn take_held(&self) -> Vec<Held> {
+        self.held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+            .unwrap_or_default()
+    }
+}
+
+/// The addresses the `@font-face` rules of `doc`'s style sheets name, all of each rule's
+/// sources (Blitz asks for one).
+pub(super) fn web_fonts(doc: &BaseDocument) -> HashSet<String> {
+    use style::font_face::Source;
+    use style::stylesheets::{CssRule, StylesheetInDocument as _};
+    let guard = doc.guard().read();
+    let mut fonts = HashSet::new();
+    for sheet in doc.author_stylesheets() {
+        for rule in sheet.0.contents(&guard).rules(&guard).iter() {
+            let CssRule::FontFace(face) = rule else {
+                continue;
+            };
+            let Some(sources) = face.read_with(&guard).descriptors.src.as_ref() else {
+                continue;
+            };
+            for source in &sources.0 {
+                if let Source::Url(source) = source
+                    && let Some(url) = source.url.url()
+                {
+                    fonts.insert(url.to_string());
+                }
+            }
+        }
+    }
+    fonts
 }
 
 /// Whether a request is for a style sheet (`<link>`, `@import`): what it accepts says so.
@@ -81,6 +146,14 @@ impl NetProvider for MailNet {
                 if https.scheme() == "http" && https.set_scheme("https").is_err() {
                     return handler.error(url, "no https address".into());
                 }
+                let mut held = self
+                    .held
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if let Some(held) = held.as_mut() {
+                    return held.push((https.to_string(), url, handler));
+                }
+                drop(held);
                 fetch(
                     https.to_string(),
                     url,
@@ -103,32 +176,27 @@ pub(super) fn decode_picture(url: &str) -> Option<Vec<u8>> {
     data.decode_to_vec().ok().map(|(bytes, _)| bytes)
 }
 
-/// The page as Blitz is to have it: what the web views' policy keeps from loading
-/// (`default-src 'none'`, `font-src data:`) never asks, as Blitz's requests for a frame or
-/// a font are not told from a CSS picture's. Frames are no frames (`<iframe` is another
-/// tag, its content shown as text), and `@font-face` rules are rules no one knows, so
-/// they are left out (fonts in `data:` with them: mail seldom has them).
+/// The page as Blitz is to have it: a frame, which the web views' policy keeps from
+/// loading (`default-src 'none'`), never asks, as Blitz's request for one is not told from
+/// a CSS picture's. Frames are no frames: `<iframe` is another tag (a tag's name has no
+/// other spelling), its content shown as text.
 pub(super) fn inert(html: &str) -> String {
+    const WORD: &[u8] = b"iframe";
     let mut out = String::with_capacity(html.len());
     let bytes = html.as_bytes();
     let mut done = 0;
     let mut at = 0;
-    while let Some(found) = html[at..].find(['<', '@']).map(|i| at + i) {
+    while let Some(found) = html[at..].find('<').map(|i| at + i) {
         let rest = &bytes[found + 1..];
-        let (word, now): (&[u8], &str) = if bytes[found] == b'<' {
-            (b"iframe", "<nimbra-frame")
-        } else {
-            (b"font-face", "@nimbra-font-face")
-        };
-        let ends =
-            |next: Option<&u8>| !next.is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'-');
-        if rest.len() >= word.len()
-            && rest[..word.len()].eq_ignore_ascii_case(word)
-            && ends(rest.get(word.len()))
+        if rest.len() >= WORD.len()
+            && rest[..WORD.len()].eq_ignore_ascii_case(WORD)
+            && !rest
+                .get(WORD.len())
+                .is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'-')
         {
             out.push_str(&html[done..found]);
-            out.push_str(now);
-            done = found + 1 + word.len();
+            out.push_str("<nimbra-frame");
+            done = found + 1 + WORD.len();
         }
         at = found + 1;
     }
@@ -268,16 +336,66 @@ mod tests {
     }
 
     #[test]
-    fn frames_and_web_fonts_are_made_inert_and_nothing_else() {
+    fn frames_are_made_inert_and_nothing_else() {
         assert_eq!(
             inert("<IFRAME src=x></iframe><iframes><p>@font-face</p>"),
-            "<nimbra-frame src=x></iframe><iframes><p>@nimbra-font-face</p>"
-        );
-        assert_eq!(
-            inert("<style>@Font-Face{src:url(https://a/f.woff)}@font-feature-values x{}</style>"),
-            "<style>@nimbra-font-face{src:url(https://a/f.woff)}@font-feature-values x{}</style>"
+            "<nimbra-frame src=x></iframe><iframes><p>@font-face</p>"
         );
         assert_eq!(inert("a < b @ c"), "a < b @ c");
+    }
+
+    #[test]
+    fn web_fonts_are_told_from_pictures_however_they_are_written() {
+        const HTML: &str = "<style>@\\66ont-face{font-family:a;src:url(https://f.example/a.ttf)}\
+            @media all{@font-face{font-family:b;src:url(https://f.example/b.ttf)}}\
+            p{background:url(https://p.example/bg.png)}</style>\
+            <svg><style>@f&#111;nt-face{font-family:c;\
+            src:url(https://f.example/c.ttf)}</style></svg>\
+            <img src=\"https://p.example/i.png\"><p>@font-face</p>";
+        let net = Arc::new(MailNet::new(true, Arc::default(), Arc::default()));
+        let doc = blitz_html::HtmlDocument::from_html(
+            HTML,
+            blitz_dom::DocumentConfig {
+                net_provider: Some(net.clone()),
+                ..Default::default()
+            },
+        );
+        let fonts = web_fonts(&doc);
+        for font in ["https://f.example/a.ttf", "https://f.example/c.ttf"] {
+            assert!(fonts.contains(font), "{font} in {fonts:?}");
+        }
+        let held: Vec<String> = net
+            .take_held()
+            .into_iter()
+            .map(|(_, named, _)| named)
+            .collect();
+        assert!(
+            held.iter().any(|named| named == "https://f.example/a.ttf"),
+            "{held:?}"
+        );
+        // What was asked for while it was parsed is a picture, or a font that is known.
+        for named in &held {
+            assert!(
+                named == "https://p.example/i.png" || fonts.contains(named),
+                "{named} in {held:?}"
+            );
+        }
+        // The email's words are its own.
+        assert!(doc.query_selector("p").unwrap().is_some());
+    }
+
+    #[test]
+    fn a_held_font_is_refused_and_answered() {
+        let net = MailNet::new(true, Arc::default(), Arc::default());
+        let answers = Answers::default();
+        net.fetch(
+            0,
+            Request::get("https://f.example/a.woff2".parse().unwrap()),
+            Box::new(answers.clone()),
+        );
+        assert!(answers.0.lock().unwrap().is_empty(), "held");
+        net.release(&HashSet::from(["https://f.example/a.woff2".to_string()]));
+        assert!(matches!(answers.0.lock().unwrap()[..], [Err(_)]));
     }
 
     /// Answers kept for a test: what was refused, and the bytes given.

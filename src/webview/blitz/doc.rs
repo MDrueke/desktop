@@ -243,15 +243,16 @@ impl EmailDoc {
             return;
         }
         let parsing = Instant::now();
+        let net = Arc::new(MailNet::new(
+            images,
+            self.gone.clone(),
+            self.loading.clone(),
+        ));
         let doc = HtmlDocument::from_html(
             html,
             DocumentConfig {
                 viewport: Some(self.viewport()),
-                net_provider: Some(Arc::new(MailNet::new(
-                    images,
-                    self.gone.clone(),
-                    self.loading.clone(),
-                ))),
+                net_provider: Some(net.clone()),
                 navigation_provider: Some(Arc::new(MailNavigation { id: self.id })),
                 shell_provider: Some(Arc::new(MailShell {
                     id: self.id,
@@ -262,9 +263,11 @@ impl EmailDoc {
             },
         );
         if too_big(&doc) {
+            net.refuse_held();
             tell(Event::Failed(self.id));
             return;
         }
+        net.release(&super::net::web_fonts(&doc));
         if debug() {
             eprintln!(
                 "nimbra: blitz {}: {} bytes parsed in {:.1?}",
@@ -313,9 +316,9 @@ impl EmailDoc {
                 );
             }
         }
-        // One not darkened that asks to be dark: what WebKit's dark canvas and text give it
-        // (Blitz paints neither).
-        if first && self.darkened.is_none() && asks_dark(doc, self.look.dark) {
+        // One that asks to be dark, where darkening is not chosen: what WebKit's dark canvas
+        // and text give it (Blitz paints neither). One darkening gave up on is shown as sent.
+        if first && !(self.look.dark && self.look.darken) && asks_dark(doc, self.look.dark) {
             doc.add_user_agent_stylesheet(blitz_dom::UserAgentStylesheet::parse(OWN_DARK));
             self.own_dark = true;
             recoloured = true;
@@ -1043,8 +1046,9 @@ pub(super) fn content_width(doc: &BaseDocument) -> f32 {
 /// as the dark canvas's (`CanvasText`, `LinkText`) are in WebKit.
 const OWN_DARK: &str = ":root{color:#e8e8ea}:link{color:#8ab4f8}:visited{color:#c58af9}";
 
-/// Whether the email asks to be shown dark: its root's `color-scheme`, or a
-/// `<meta name="color-scheme">`, names dark, and the app is dark or it names dark alone.
+/// Whether the email asks to be shown dark: its root's `color-scheme`, or its first
+/// `<meta name="color-scheme">` (or `supported-color-schemes`), names dark, and the app is
+/// dark or it names dark alone.
 fn asks_dark(doc: &BaseDocument, dark: bool) -> bool {
     use style::values::specified::color::ColorSchemeFlags;
     let mut schemes = doc
@@ -1053,11 +1057,15 @@ fn asks_dark(doc: &BaseDocument, dark: bool) -> bool {
         .map_or(ColorSchemeFlags::empty(), |style| {
             style.get_inherited_ui().color_scheme.bits
         });
-    if let Ok(Some(meta)) = doc
-        .query_selector("meta[name=\"color-scheme\" i], meta[name=\"supported-color-schemes\" i]")
-        && let Some(content) = doc
-            .get_node(meta)
-            .and_then(|meta| meta.attr(local_name!("content")))
+    // The first of each name counts, as for the page's (HTML) `color-scheme`; Apple Mail's
+    // older name stands beside it in many emails.
+    for content in ["color-scheme", "supported-color-schemes"]
+        .into_iter()
+        .filter_map(|name| {
+            doc.query_selector(&format!("meta[name=\"{name}\" i]"))
+                .ok()?
+        })
+        .filter_map(|meta| doc.get_node(meta)?.attr(local_name!("content")))
     {
         for word in content.split_ascii_whitespace() {
             match word.to_ascii_lowercase().as_str() {
@@ -1292,23 +1300,43 @@ mod tests {
     fn an_email_dark_by_its_own_wish_is_drawn_dark_without_darkening() {
         use blitz_dom::CopyStyleGetters as _;
         let surface = [30., 30., 34.];
-        for (id, html, dark) in [
+        // Id, email, darkening chosen, drawn dark.
+        for (id, html, darken, dark) in [
             (
                 51,
                 "<meta name=\"color-scheme\" content=\"light dark\"><p id=\"p\">Hi</p>",
+                false,
                 true,
             ),
             (
                 52,
                 "<style>:root{color-scheme:dark}</style><p id=\"p\">Hi</p>",
+                false,
                 true,
             ),
-            (53, "<p id=\"p\">Hi</p>", false),
+            (53, "<p id=\"p\">Hi</p>", false, false),
+            // Darkening gives up on a page with a background picture: shown as sent.
+            (
+                54,
+                "<meta name=\"color-scheme\" content=\"light dark\">\
+                 <body style=\"background-image:url(data:image/png;base64,AA==)\">\
+                 <p id=\"p\">Hi</p></body>",
+                true,
+                false,
+            ),
+            // The first such meta counts.
+            (
+                55,
+                "<meta name=\"color-scheme\" content=\"light\">\
+                 <meta name=\"color-scheme\" content=\"dark\"><p id=\"p\">Hi</p>",
+                false,
+                false,
+            ),
         ] {
             let mut doc = EmailDoc::new(id);
             doc.set_look(Look {
                 dark: true,
-                darken: false,
+                darken,
                 surface,
             });
             doc.place(400., Some((0., 100.)));
@@ -1334,6 +1362,64 @@ mod tests {
                 assert_eq!(corner, &[255, 255, 255, 255], "email {id}");
                 assert!(text < 0.2, "email {id}: text {text}");
             }
+        }
+    }
+
+    #[test]
+    fn a_dark_logo_gets_back_its_light_backdrop_whatever_its_own_style_holds() {
+        use base64::Engine as _;
+        // Half clear, half near-black ink: lost on the dark page.
+        let mut logo = image::RgbaImage::new(40, 40);
+        for (x, _, pixel) in logo.enumerate_pixels_mut() {
+            *pixel = if x % 2 == 0 {
+                image::Rgba([20, 20, 20, 255])
+            } else {
+                image::Rgba([0, 0, 0, 0])
+            };
+        }
+        let mut png = std::io::Cursor::new(Vec::new());
+        logo.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let src = base64::engine::general_purpose::STANDARD.encode(png.into_inner());
+        // Its own style whole, unclosed, or unclosed after an `!important` one.
+        for (id, own) in [
+            (71, "width:40px"),
+            (72, "width:40px /*"),
+            (73, "color:#222!important;font-family:'Arial"),
+        ] {
+            let mut doc = EmailDoc::new(id);
+            doc.set_look(Look {
+                dark: true,
+                darken: true,
+                surface: [30., 30., 34.],
+            });
+            doc.place(400., Some((0., 100.)));
+            doc.show(
+                &format!(
+                    "<body style=\"background:#fff\"><img id=\"logo\" \
+                     src=\"data:image/png;base64,{src}\" style=\"{own}\"></body>"
+                ),
+                false,
+            );
+            doc.settle();
+            assert!(doc.darkened.is_some(), "email {id} darkened");
+            let blitz = doc.doc.as_ref().unwrap();
+            let style = blitz
+                .get_node(blitz.get_element_by_id("logo").unwrap())
+                .unwrap()
+                .primary_styles()
+                .unwrap();
+            let (back, alpha) = super::dark::background(&style);
+            assert_eq!((back, alpha), ([255., 255., 255.], 1.), "email {id}");
+            let value = blitz
+                .get_node(blitz.get_element_by_id("logo").unwrap())
+                .unwrap()
+                .attr(local_name!("style"))
+                .unwrap();
+            assert_eq!(
+                value.matches("background-color").count(),
+                1,
+                "email {id}: {value}"
+            );
         }
     }
 
