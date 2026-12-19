@@ -884,6 +884,7 @@ impl Shared {
             .hits
             .borrow()
             .iter()
+            .rev() // later entries sit on top of earlier ones
             .find(|(b, _)| b.contains(&event.position))
             .map(|(_, a)| a.clone());
         if let Some(action) = hit {
@@ -966,11 +967,13 @@ impl Shared {
             Some("Geist Mono")
         } else {
             family.map(|f| match f {
-                Family::Sans => "Arial",
-                Family::Serif => "Times New Roman",
-                Family::Fixed => "Courier New",
-                Family::Wide => "Arial Black",
-                Family::Narrow => "Arial Narrow",
+                // Metric-compatible stand-ins: Arial, Times New Roman and Courier New are
+                // rarely installed on Linux (an unknown family only logs a warning).
+                Family::Sans => "Liberation Sans",
+                Family::Serif => "Liberation Serif",
+                Family::Fixed => "Liberation Mono",
+                Family::Wide => "Noto Sans",
+                Family::Narrow => "Liberation Sans",
             })
         };
         if let Some(name) = name {
