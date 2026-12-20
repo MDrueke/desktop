@@ -38,6 +38,9 @@ pub struct Layout {
     /// where there is none (content coordinates).
     pub signature: Option<Bounds<Pixels>>,
     pub add_row: Option<Bounds<Pixels>>,
+    /// The quoted message below the text: its button row and the page itself.
+    pub quote_bar: Option<Bounds<Pixels>>,
+    pub quote: Option<Bounds<Pixels>>,
 }
 
 /// The rows a wrapped line is drawn in, as byte ranges of its text.

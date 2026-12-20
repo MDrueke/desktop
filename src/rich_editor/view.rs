@@ -26,6 +26,7 @@ use super::html;
 use super::layout::{BlockLayout, Layout, rows};
 use super::model::{Align, Block, Editor, Family, Image, Kind, Marks, Pos, Selection, Size};
 use super::popup::{self, Action, MenuKind, Popup};
+use super::quote::Quote;
 use crate::editor::EditorEvent;
 
 /// The message's text, as the page sets it: 15 px on a 1.6 line.
@@ -277,6 +278,12 @@ struct State {
     sig_html: String,
     /// The app has told about a signature (even an empty one): the row that adds one shows.
     sig_known: bool,
+    /// The quoted message (HTML), its view once made, where the pointer reaches it, and
+    /// whether it was taken out.
+    quote_html: String,
+    quote: Option<Quote>,
+    quote_hit: Option<Hitbox>,
+    quote_gone: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
     pictures: HashMap<String, Option<Picture>>,
     /// A menu item or swatch the button is held down on: it acts when released over it.
@@ -327,6 +334,10 @@ impl State {
             sig_edited: false,
             sig_html: String::new(),
             sig_known: false,
+            quote_html: String::new(),
+            quote: None,
+            quote_hit: None,
+            quote_gone: false,
             pictures: HashMap::new(),
             last_click: None,
             pressed: None,
@@ -1366,6 +1377,19 @@ impl Shared {
         } else {
             None
         };
+        // The quoted message: a row with its button, then the page.
+        let (mut quote_bar, mut quote) = (None, None);
+        if let Some(q) = &s.quote {
+            y += px(20.);
+            quote_bar = Some(Bounds::new(point(text_left, y), size(px(120.), px(22.))));
+            y += px(26.);
+            let height = px(q.height());
+            quote = Some(Bounds::new(
+                point(text_left, y),
+                size(text_right - text_left, height),
+            ));
+            y += height;
+        }
         y += px(28.);
         s.layout = Layout {
             blocks,
@@ -1373,6 +1397,8 @@ impl Shared {
             width,
             signature,
             add_row,
+            quote_bar,
+            quote,
         };
     }
 
@@ -1434,6 +1460,8 @@ impl Shared {
                         s.ed.insert_blocks(vec![block]);
                         self.changed(&mut s, true);
                     }
+                } else if let Some(dy) = line.strip_prefix("scroll ") {
+                    s.scroll = px(dy.trim().parse().unwrap_or(0.));
                 } else if let Some(text) = line.strip_prefix("type ") {
                     s.ed.insert_text(text);
                     self.changed(&mut s, true);
@@ -1448,6 +1476,17 @@ impl Shared {
                 window.focus(focus, cx);
             }
             let width = placed.size.width;
+            if s.quote.is_none() && !s.quote_html.is_empty() && !s.quote_gone {
+                let handle = self.window;
+                let dark = s.theme.bg.l < 0.5;
+                s.quote = Quote::new(window, cx, &s.quote_html, dark, move |cx| {
+                    let _ = handle.update(cx, |_, w, _| w.refresh());
+                });
+                // Not tried again where no view can be made.
+                if s.quote.is_none() {
+                    s.quote_gone = true;
+                }
+            }
             self.build_layout(&mut s, width, window);
             // Keep the cursor in view after what moved it.
             let viewport = placed.size.height;
@@ -1485,6 +1524,7 @@ impl Shared {
             let s = self.state.borrow();
             if s.opaque || true {
                 self.draw(&s, placed, focused, window, cx);
+                self.draw_quote(&s, placed, window, cx);
                 self.draw_popups(&s, placed, focused, window, cx);
             }
         }
@@ -1524,6 +1564,21 @@ impl Shared {
             }
         })
         .detach();
+    }
+
+    /// The quoted message's page, where its box is, cut to the editor.
+    fn draw_quote(&self, s: &State, placed: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+        let (Some(q), Some(b)) = (&s.quote, s.layout.quote) else {
+            return;
+        };
+        let full = Bounds::new(placed.origin + b.origin - point(px(0.), s.scroll), b.size);
+        q.paint(
+            full,
+            full.intersect(&placed),
+            s.quote_hit.clone(),
+            window,
+            cx,
+        );
     }
 
     fn draw(
@@ -1813,7 +1868,14 @@ impl Shared {
         });
         let (me, over) = (self.clone(), hitbox);
         window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
-            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+            // Over the quoted message too: it gives up and down to the text.
+            let over_quote = me
+                .state
+                .borrow()
+                .quote_hit
+                .as_ref()
+                .is_some_and(|hit| hit.is_hovered(window));
+            if phase != DispatchPhase::Bubble || !(over.is_hovered(window) || over_quote) {
                 return;
             }
             let dy = match event.delta {
@@ -1865,7 +1927,7 @@ impl Shared {
     fn act(&self, s: &mut State, action: Action) {
         let keep = matches!(
             action,
-            Action::Keep | Action::LinkChange | Action::Signatures { .. }
+            Action::Keep | Action::LinkChange | Action::Signatures { .. } | Action::RemoveQuote
         );
         match action {
             Action::Font(family) => s.ed.each_block(&|b| b.family = Some(family)),
@@ -1884,6 +1946,17 @@ impl Shared {
                 s.popup = Some(Popup::Link { text, cursor });
             }
             Action::Keep => {}
+            Action::RemoveQuote => {
+                s.quote = None;
+                s.quote_hit = None;
+                s.quote_html.clear();
+                s.quote_gone = true;
+                self.send(EditorEvent::Quoted {
+                    session: s.session,
+                    html: String::new(),
+                    text: String::new(),
+                });
+            }
             Action::Signatures { at } => {
                 s.popup = None;
                 self.send(EditorEvent::SignatureMenu {
@@ -1920,6 +1993,38 @@ impl Shared {
         s.sig_known = true;
         s.sig_html = html::emit(&s.ed.doc.blocks[s.ed.boundary()..], false);
         self.selection_changed(s);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    /// The quoted message's button.
+    fn draw_quote_bar(
+        &self,
+        s: &State,
+        placed: Bounds<Pixels>,
+        mouse: Point<Pixels>,
+        base: &Font,
+        hits: &mut Vec<(Bounds<Pixels>, Action)>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let theme = &s.theme;
+        let origin = placed.origin - point(px(0.), s.scroll);
+        if let (Some(bar), Some(_)) = (s.layout.quote_bar, &s.quote) {
+            let bar = Bounds::new(origin + bar.origin, bar.size);
+            let hot = bar.contains(&mouse);
+            let color = if hot { theme.text } else { theme.dim };
+            let label = crate::i18n::lookup("compose-editor-quote-remove", None).to_string();
+            let line = shape(window, &label, 12., color, base.clone());
+            let _ = line.paint(
+                point(bar.left(), bar.top() + px(3.)),
+                px(16.),
+                TextAlign::Left,
+                None,
+                window,
+                cx,
+            );
+            hits.push((bar, Action::RemoveQuote));
+        }
     }
 
     /// The signature's chip (on hover, or with the caret in it), or the row that adds a
@@ -2138,6 +2243,7 @@ impl Shared {
         // Inside the editor only: scrolled out of it, they go with the text.
         window.with_content_mask(Some(ContentMask { bounds: placed }), |window| {
             self.draw_signature_controls(s, placed, focused, mouse, &base, &mut hits, window, cx);
+            self.draw_quote_bar(s, placed, mouse, &base, &mut hits, window, cx);
         });
         hits.retain(|(b, _)| placed.intersects(b));
         let (family, size_now, align_now, marks) = self.current(s);
@@ -2753,9 +2859,14 @@ impl NativeEditor {
         r
     }
 
-    pub fn load(&self, session: u64, html: &str, _quoted: &str, focus: bool) {
+    pub fn load(&self, session: u64, html: &str, quoted: &str, focus: bool) {
         self.with(|sh, s| {
             s.session = session;
+            s.quote_html = quoted.trim().to_string();
+            sh.trace(format_args!("quote html {} bytes", s.quote_html.len()));
+            s.quote = None;
+            s.quote_hit = None;
+            s.quote_gone = false;
             s.chords = Chords::from_json(&crate::shortcuts::editor_keys());
             let known = |id: &str| s.images.contains_key(id);
             let options = html::Options {
@@ -2929,8 +3040,19 @@ impl NativeEditor {
         self.shared.state.borrow_mut().opaque = opaque;
     }
 
-    pub fn prepaint(&self, window: &mut Window) -> Option<Hitbox> {
-        let bounds = self.shared.state.borrow().placed?;
+    pub fn prepaint(&self, window: &mut Window, cx: &mut App) -> Option<Hitbox> {
+        let mut s = self.shared.state.borrow_mut();
+        let bounds = s.placed?;
+        // The quote sits where the last frame's layout put it: it takes the pointer over it.
+        s.quote_hit = match (&s.quote, s.layout.quote) {
+            (Some(q), Some(b)) => {
+                let full = Bounds::new(bounds.origin + b.origin - point(px(0.), s.scroll), b.size);
+                let seen = full.intersect(&bounds);
+                (seen.size.height > px(0.) && seen.size.width > px(0.))
+                    .then(|| q.prepaint(seen, window, cx))
+            }
+            _ => None,
+        };
         Some(window.insert_hitbox(bounds, HitboxBehavior::Normal))
     }
 

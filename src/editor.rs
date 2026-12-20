@@ -792,7 +792,7 @@ mod platform {
         }
 
         /// A native view draws itself: nothing for the app to draw (`EditorView::paint`).
-        pub fn prepaint(&self, _: &mut gpui::Window) -> Option<gpui::Hitbox> {
+        pub fn prepaint(&self, _: &mut gpui::Window, _: &mut gpui::App) -> Option<gpui::Hitbox> {
             None
         }
         pub fn paint(
@@ -853,7 +853,7 @@ mod platform {
         pub fn set_notches(&self, _: &[(f32, f32, f32, f32)]) {}
         pub fn set_visible(&self, _: bool) {}
         pub fn set_opaque(&self, _: bool) {}
-        pub fn prepaint(&self, _: &mut gpui::Window) -> Option<gpui::Hitbox> {
+        pub fn prepaint(&self, _: &mut gpui::Window, _: &mut gpui::App) -> Option<gpui::Hitbox> {
             None
         }
         pub fn paint(
@@ -1072,7 +1072,11 @@ mod drawn {
             self.view.set_opaque(opaque);
         }
 
-        pub fn prepaint(&self, window: &mut gpui::Window) -> Option<gpui::Hitbox> {
+        pub fn prepaint(
+            &self,
+            window: &mut gpui::Window,
+            _: &mut gpui::App,
+        ) -> Option<gpui::Hitbox> {
             self.view.prepaint(window)
         }
 
@@ -1214,8 +1218,12 @@ mod drawn {
         pub fn set_opaque(&self, opaque: bool) {
             each!(self, e => e.set_opaque(opaque))
         }
-        pub fn prepaint(&self, window: &mut gpui::Window) -> Option<gpui::Hitbox> {
-            each!(self, e => e.prepaint(window))
+        pub fn prepaint(
+            &self,
+            window: &mut gpui::Window,
+            cx: &mut gpui::App,
+        ) -> Option<gpui::Hitbox> {
+            each!(self, e => e.prepaint(window, cx))
         }
         pub fn paint(
             &self,

@@ -119,6 +119,7 @@ compose-forwarded-gone = The forwarded message is no longer on the server, so it
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Paste or write the signature's HTML
 compose-editor-signature-tip = Choose a signature
+compose-editor-quote-remove = Remove quote
 compose-editor-signature-add = Add signature
 compose-editor-signature-edited = Edited
 compose-editor-quote-tip = Show the quoted message

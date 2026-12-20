@@ -45,6 +45,8 @@ pub enum Action {
     Keep,
     /// The signature's chip, or the row that adds one: the app's menu of signatures opens
     /// under `at` (view coordinates).
+    /// Takes the quoted message out of the reply.
+    RemoveQuote,
     Signatures {
         at: (f32, f32),
     },

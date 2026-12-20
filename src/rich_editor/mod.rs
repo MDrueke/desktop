@@ -7,4 +7,5 @@ pub mod html;
 pub mod layout;
 pub mod model;
 pub mod popup;
+pub mod quote;
 pub mod view;

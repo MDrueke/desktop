@@ -7190,7 +7190,7 @@ impl Nimbra {
                         .track_focus(&self.editor_focus)
                         .child(
                             gpui::canvas(
-                                move |bounds, window, _| {
+                                move |bounds, window, cx| {
                                     // Floating, the editor (a native view) leaves the card's
                                     // side edges free for resizing.
                                     let inset = if full { 0. } else { 6. };
@@ -7224,7 +7224,7 @@ impl Nimbra {
                                             (bottom - top).max(1.),
                                         );
                                         editor.set_notches(&notches);
-                                        editor.prepaint(window)
+                                        editor.prepaint(window, cx)
                                     } else {
                                         None
                                     }

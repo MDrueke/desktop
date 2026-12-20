@@ -1,0 +1,127 @@
+//! The message a reply or forward quotes: not editable, drawn below the text by the same
+//! view that draws received mail (Blitz or WebKit, `webview::HtmlView`), so it looks as it
+//! does in the reader: tables, pictures and all.
+//!
+//! The editor lays the quote out as a box of its own, as tall as the view says it is, and
+//! each frame puts the view there (`place`), cut to what of the editor is on screen.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use futures::StreamExt as _;
+use futures::channel::mpsc::unbounded;
+use gpui::{App, Bounds, Hitbox, Pixels, Window};
+
+use crate::webview::HtmlView;
+
+enum Message {
+    /// The page has loaded: it can be measured.
+    Loaded,
+    /// How tall the page is.
+    Height(f32),
+}
+
+pub struct Quote {
+    view: Rc<HtmlView>,
+    /// The page's height in points; 0 until measured.
+    height: Rc<Cell<f32>>,
+}
+
+impl Quote {
+    /// A view showing `html`; `wake` asks for a frame once its height is known.
+    pub fn new(
+        window: &Window,
+        cx: &mut App,
+        html: &str,
+        dark: bool,
+        wake: impl Fn(&mut App) + 'static,
+    ) -> Option<Quote> {
+        let (tx, mut rx) = unbounded::<Message>();
+        let loaded = tx.clone();
+        let view = HtmlView::with_events(
+            window,
+            move || {
+                let _ = loaded.unbounded_send(Message::Loaded);
+            },
+            || {},
+            |_| {},
+        )?;
+        view.set_dark(dark, false);
+        view.show(html, false, None);
+        let (view, height) = (Rc::new(view), Rc::new(Cell::new(0.)));
+        let (weak, seen) = (Rc::downgrade(&view), height.clone());
+        cx.spawn(async move |cx| {
+            while let Some(message) = rx.next().await {
+                if std::env::var_os("NIMBRA_EDITOR_DEBUG").is_some() {
+                    eprintln!(
+                        "quote: {}",
+                        match &message {
+                            Message::Loaded => "loaded".to_string(),
+                            Message::Height(h) => format!("height {h}"),
+                        }
+                    );
+                }
+                match message {
+                    Message::Loaded => {
+                        let Some(view) = weak.upgrade() else {
+                            return;
+                        };
+                        let tx = tx.clone();
+                        view.measure(move |height, _| {
+                            let _ = tx.unbounded_send(Message::Height(height));
+                        });
+                    }
+                    Message::Height(now) => {
+                        if (seen.replace(now) - now).abs() > 0.5 {
+                            cx.update(|cx| wake(cx));
+                        }
+                    }
+                }
+            }
+        })
+        .detach();
+        Some(Quote { view, height })
+    }
+
+    /// The page's height, once it is known.
+    pub fn height(&self) -> f32 {
+        self.height.get()
+    }
+
+    /// Where the pointer reaches it: `area` (window points), the part of it on screen.
+    pub fn prepaint(&self, area: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Hitbox {
+        self.view.prepaint(area, window, cx)
+    }
+
+    /// Puts the page at `full` (window points), `clip` of it showing, and draws it.
+    pub fn paint(
+        &self,
+        full: Bounds<Pixels>,
+        clip: Bounds<Pixels>,
+        hitbox: Option<Hitbox>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let rect = |b: Bounds<Pixels>| {
+            (
+                f32::from(b.origin.x),
+                f32::from(b.origin.y),
+                f32::from(b.size.width),
+                f32::from(b.size.height),
+            )
+        };
+        self.view.set_scale(window.scale_factor());
+        let shown = hitbox.is_some() && clip.size.height > gpui::px(0.);
+        self.view.set_visible(shown);
+        self.view.place(rect(full), rect(clip));
+        if let Some(hitbox) = hitbox.filter(|_| shown) {
+            window.with_content_mask(Some(gpui::ContentMask { bounds: clip }), |window| {
+                self.view.paint(hitbox, window, cx);
+            });
+        }
+    }
+
+    pub fn hide(&self) {
+        self.view.set_visible(false);
+    }
+}

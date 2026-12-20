@@ -9082,7 +9082,7 @@ impl SettingsWindow {
                     .h(dp(SIG_EDITOR_HEIGHT))
                     .child(
                         gpui::canvas(
-                            move |bounds, window, _| {
+                            move |bounds, window, cx| {
                                 if let Some(editor) = &editor {
                                     editor.set_scale(window.scale_factor());
                                     // Inset past the frame's rounded corners (radius 10:
@@ -9097,7 +9097,7 @@ impl SettingsWindow {
                                         f32::from(bounds.size.width) - 2. * inset,
                                         f32::from(bounds.size.height) - 2. * inset,
                                     );
-                                    editor.prepaint(window)
+                                    editor.prepaint(window, cx)
                                 } else {
                                     None
                                 }
