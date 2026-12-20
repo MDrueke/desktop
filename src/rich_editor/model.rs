@@ -867,6 +867,20 @@ impl Editor {
         }
     }
 
+    /// Gives the picture in block `index` a size (points), as one undoable change.
+    pub fn set_image_size(&mut self, index: usize, width: u32, height: u32) {
+        let Some(block) = self.doc.blocks.get(index) else {
+            return;
+        };
+        let mut block = block.clone();
+        let Kind::Image(image) = &mut block.kind else {
+            return;
+        };
+        image.width = Some(width);
+        image.height = Some(height);
+        self.replace_blocks(index..index + 1, vec![block], self.sel, false);
+    }
+
     /// Shift+Enter: a line break inside the block.
     pub fn insert_break(&mut self) {
         let marks = self.typing_marks();
@@ -1477,6 +1491,24 @@ mod tests {
         let marks = editor.doc.blocks[0].marks_at(3);
         assert_eq!(marks.highlight, Some([255, 255, 0, 255]));
         assert_eq!(marks.color, Some([0, 0, 255, 255]));
+    }
+
+    #[test]
+    fn a_pictures_size_is_one_undoable_change() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![
+                Block::new(Kind::Image(Image::default())),
+                Block::paragraph("x"),
+            ],
+        });
+        e.set_image_size(0, 120, 80);
+        let size = |e: &Editor| match &e.doc.blocks[0].kind {
+            Kind::Image(i) => (i.width, i.height),
+            _ => (None, None),
+        };
+        assert_eq!(size(&e), (Some(120), Some(80)));
+        assert!(e.undo());
+        assert_eq!(size(&e), (None, None));
     }
 
     #[test]

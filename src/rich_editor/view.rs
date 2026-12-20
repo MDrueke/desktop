@@ -271,6 +271,9 @@ struct State {
     /// The block and text being composed by the input method.
     marked: Option<(usize, Range<usize>)>,
     selecting: bool,
+    /// A picture's corner being dragged: the block, which side, where the pointer and the
+    /// width were at the start, height per width, and the size now.
+    resize: Option<Resize>,
     /// The signature in the message: its name in the menu, whether it was edited here, and
     /// its HTML as last told to the app.
     sig_name: String,
@@ -298,6 +301,38 @@ struct State {
     painted: bool,
     pointer: Option<CursorStyle>,
     popup: Option<Popup>,
+}
+
+#[derive(Clone, Copy)]
+struct Resize {
+    block: usize,
+    /// Dragged from a left corner: moving left makes it wider.
+    left: bool,
+    x0: Pixels,
+    w0: f32,
+    aspect: f32,
+    now: (f32, f32),
+}
+
+/// The squares a picture's corners take a drag on, and which are on its left.
+const HANDLE: f32 = 9.;
+
+fn handles(picture: Bounds<Pixels>) -> [(Bounds<Pixels>, bool); 4] {
+    let at = |x: Pixels, y: Pixels, left: bool| {
+        (
+            Bounds::new(
+                point(x - px(HANDLE / 2.), y - px(HANDLE / 2.)),
+                size(px(HANDLE), px(HANDLE)),
+            ),
+            left,
+        )
+    };
+    [
+        at(picture.left(), picture.top(), true),
+        at(picture.right(), picture.top(), false),
+        at(picture.left(), picture.bottom(), true),
+        at(picture.right(), picture.bottom(), false),
+    ]
 }
 
 pub struct Shared {
@@ -330,6 +365,7 @@ impl State {
             goal_x: None,
             marked: None,
             selecting: false,
+            resize: None,
             sig_name: String::new(),
             sig_edited: false,
             sig_html: String::new(),
@@ -1014,6 +1050,39 @@ impl Shared {
             s.pressed = (!matches!(action, Action::Keep)).then_some((bounds, action));
             return;
         }
+        // A corner of a picture: dragged to resize it.
+        if let Some(placed) = s.placed {
+            let origin = placed.origin - point(px(0.), s.scroll);
+            let found = s.layout.blocks.iter().enumerate().find_map(|(i, b)| {
+                let picture = b.picture?;
+                let picture = Bounds::new(origin + picture.origin, picture.size);
+                handles(picture)
+                    .iter()
+                    .any(|(h, _)| h.contains(&event.position))
+                    .then(|| {
+                        let left = handles(picture)
+                            .iter()
+                            .find(|(h, _)| h.contains(&event.position))
+                            .is_some_and(|(_, left)| *left);
+                        (i, left, picture)
+                    })
+            });
+            if let Some((block, left, picture)) = found {
+                let w0 = f32::from(picture.size.width);
+                let h0 = f32::from(picture.size.height);
+                s.resize = Some(Resize {
+                    block,
+                    left,
+                    x0: event.position.x,
+                    w0,
+                    aspect: h0 / w0.max(1.),
+                    now: (w0, h0),
+                });
+                s.popup = None;
+                self.set_selection(s, Selection::caret(Pos { block, offset: 0 }), false);
+                return;
+            }
+        }
         // A click anywhere else puts a menu away, and goes on to the text.
         s.popup = None;
         let Some(at) = self.content_point(s, event.position) else {
@@ -1063,6 +1132,16 @@ impl Shared {
     }
 
     fn mouse_move(&self, s: &mut State, at: Point<Pixels>) {
+        if let Some(r) = s.resize {
+            let dx = f32::from(at.x - r.x0) * if r.left { -1. } else { 1. };
+            let room = f32::from(s.layout.width) - 2. * s.theme.side;
+            let w = (r.w0 + dx).clamp(24., room.max(24.));
+            s.resize = Some(Resize {
+                now: (w, w * r.aspect),
+                ..r
+            });
+            return;
+        }
         if !s.selecting {
             return;
         }
@@ -1296,7 +1375,10 @@ impl Shared {
                     h *= room / w;
                     w = room;
                 }
-                let (w, h) = (w.max(16.), h.max(16.));
+                let (w, h) = match s.resize {
+                    Some(r) if r.block == index => r.now,
+                    _ => (w.max(16.), h.max(16.)),
+                };
                 item.height = px(h);
                 let x = match align {
                     Align::Center => left + (wrap - px(w)).max(px(0.)) / 2.,
@@ -1510,8 +1592,22 @@ impl Shared {
             let at = window.mouse_position();
             self.hits.borrow().iter().any(|(b, _)| b.contains(&at))
         };
+        let on_corner = {
+            let s = self.state.borrow();
+            let at = window.mouse_position();
+            let origin = placed.origin - point(px(0.), s.scroll);
+            s.resize.is_some()
+                || s.layout.blocks.iter().any(|b| {
+                    b.picture.is_some_and(|p| {
+                        let p = Bounds::new(origin + p.origin, p.size);
+                        handles(p).iter().any(|(h, _)| h.contains(&at))
+                    })
+                })
+        };
         window.set_cursor_style(
-            if over_popup {
+            if on_corner {
+                CursorStyle::Crosshair
+            } else if over_popup {
                 CursorStyle::Arrow
             } else {
                 CursorStyle::IBeam
@@ -1659,11 +1755,23 @@ impl Shared {
                         None => window.paint_quad(fill(b, theme.line.opacity(0.3))),
                     }
                     // Chosen: the caret is on it, or it is within the selection.
-                    if index >= sel_start.block && index <= sel_end.block {
+                    let chosen = index >= sel_start.block && index <= sel_end.block;
+                    if chosen {
                         window.paint_quad(
                             gpui::outline(b, theme.accent, gpui::BorderStyle::Solid)
                                 .corner_radii(px(3.)),
                         );
+                    }
+                    // Its corners take a drag, once it is chosen or the pointer is on it.
+                    let near = b.dilate(px(HANDLE / 2.)).contains(&window.mouse_position());
+                    if chosen || near || s.resize.is_some_and(|r| r.block == index) {
+                        for (h, _) in handles(b) {
+                            window.paint_quad(fill(h, theme.bg));
+                            window.paint_quad(
+                                gpui::outline(h, theme.accent, gpui::BorderStyle::Solid)
+                                    .corner_radii(px(2.)),
+                            );
+                        }
                     }
                     continue;
                 }
@@ -1844,10 +1952,16 @@ impl Shared {
                 // The release was missed.
                 s.selecting = false;
             }
-            if s.selecting {
+            if s.resize.is_some() && event.pressed_button != Some(MouseButton::Left) {
+                s.resize = None;
+            }
+            if s.selecting || s.resize.is_some() {
                 me.mouse_move(&mut s, event.position);
                 window.refresh();
-            } else if s.popup.is_some() || !me.hits.borrow().is_empty() {
+            } else if s.popup.is_some()
+                || !me.hits.borrow().is_empty()
+                || s.layout.blocks.iter().any(|b| b.picture.is_some())
+            {
                 // Menu items light up under the pointer.
                 window.refresh();
             }
@@ -1858,6 +1972,11 @@ impl Shared {
                 me.trace(format_args!("up"));
                 let mut s = me.state.borrow_mut();
                 s.selecting = false;
+                if let Some(r) = s.resize.take() {
+                    s.ed.set_image_size(r.block, r.now.0.round() as u32, r.now.1.round() as u32);
+                    me.changed(&mut s, true);
+                    window.refresh();
+                }
                 if let Some((bounds, action)) = s.pressed.take() {
                     if bounds.contains(&event.position) {
                         me.act(&mut s, action);
