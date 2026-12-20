@@ -94,7 +94,7 @@ fn its_files_and_source_come_from_its_own_bytes() {
     let key = "file:/tmp/files-test.eml";
     let mail = mail_of(RAW.as_bytes(), key).unwrap();
     assert!(attachment(key, "0").is_none(), "nothing before it is kept");
-    keep(key, Arc::new(RAW.as_bytes().to_vec()));
+    keep(key, Arc::from(RAW.as_bytes()));
     let id = &mail.header.attachments[0].attachment_id;
     assert_eq!(attachment(key, id).as_deref(), Some(&b"Soup"[..]));
     assert_eq!(

@@ -24,7 +24,7 @@ pub(super) enum SourceTab {
 /// handle to the text instead of copying up to `PREVIEW_LIMIT` bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct RawMessage {
-    pub(super) bytes: Arc<Vec<u8>>,
+    pub(super) bytes: Arc<[u8]>,
     /// Byte offset where the header block ends (before `\r\n\r\n` or `\n\n`).
     pub(super) header_end: usize,
     pub(super) full_preview: SharedString,
@@ -40,7 +40,7 @@ impl RawMessage {
         let (headers_preview, headers_truncated) =
             preview_slice(&bytes[..header_end], PREVIEW_LIMIT);
         Self {
-            bytes: Arc::new(bytes),
+            bytes: Arc::from(bytes),
             header_end,
             full_preview: full_preview.into(),
             full_truncated,

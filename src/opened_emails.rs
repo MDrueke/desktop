@@ -102,7 +102,7 @@ impl Nimbra {
     fn show_opened(&mut self, opened: Opened, name: &str, cx: &mut Context<Self>) {
         match opened {
             Ok((raw, mail, key)) => {
-                eml_files::keep(&key, Arc::new(raw));
+                eml_files::keep(&key, Arc::from(raw));
                 self.open_mail_window(mail, cx);
             }
             Err(Unread::TooBig) => self.tell(t!("system-eml-too-big", name = name)),

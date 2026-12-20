@@ -30,8 +30,8 @@ pub const MOST_BYTES: u64 = 64 * 1024 * 1024;
 const PATH_MOST: usize = 4096;
 
 /// The bytes of each message open from a file, by its key.
-fn kept() -> &'static Mutex<HashMap<String, Arc<Vec<u8>>>> {
-    static KEPT: std::sync::OnceLock<Mutex<HashMap<String, Arc<Vec<u8>>>>> =
+fn kept() -> &'static Mutex<HashMap<String, Arc<[u8]>>> {
+    static KEPT: std::sync::OnceLock<Mutex<HashMap<String, Arc<[u8]>>>> =
         std::sync::OnceLock::new();
     KEPT.get_or_init(Default::default)
 }
@@ -155,7 +155,7 @@ pub fn mail_of(raw: &[u8], key: &str) -> Option<Mail> {
 }
 
 /// Keeps the bytes of the message known by `key`, for its attachments and its source.
-pub fn keep(key: &str, raw: Arc<Vec<u8>>) {
+pub fn keep(key: &str, raw: Arc<[u8]>) {
     if let Ok(mut kept) = kept().lock() {
         kept.insert(key.to_string(), raw);
     }
@@ -169,7 +169,7 @@ pub fn forget(key: &str) {
 }
 
 /// The bytes of the message known by `key`, while it is kept.
-pub fn raw_of(key: &str) -> Option<Arc<Vec<u8>>> {
+pub fn raw_of(key: &str) -> Option<Arc<[u8]>> {
     kept().lock().ok()?.get(key).cloned()
 }
 
