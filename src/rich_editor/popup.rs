@@ -47,6 +47,8 @@ pub enum Action {
     /// under `at` (view coordinates).
     /// Takes the quoted message out of the reply.
     RemoveQuote,
+    /// Shows or folds the quoted message.
+    ToggleQuote,
     Signatures {
         at: (f32, f32),
     },

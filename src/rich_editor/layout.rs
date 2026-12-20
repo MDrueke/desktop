@@ -39,6 +39,7 @@ pub struct Layout {
     pub signature: Option<Bounds<Pixels>>,
     pub add_row: Option<Bounds<Pixels>>,
     /// The quoted message below the text: its button row and the page itself.
+    pub quote_toggle: Option<Bounds<Pixels>>,
     pub quote_bar: Option<Bounds<Pixels>>,
     pub quote: Option<Bounds<Pixels>>,
 }

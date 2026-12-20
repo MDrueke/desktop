@@ -291,6 +291,8 @@ struct State {
     quote: Option<Quote>,
     quote_hit: Option<Hitbox>,
     quote_gone: bool,
+    /// The quoted message is shown (else only its button row).
+    quote_open: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
     pictures: HashMap<String, Option<Picture>>,
     /// A menu item or swatch the button is held down on: it acts when released over it.
@@ -312,33 +314,56 @@ struct State {
 #[derive(Clone, Copy)]
 struct Resize {
     block: usize,
-    /// Dragged from a left corner: moving left makes it wider.
-    left: bool,
+    /// Which side is held: -1 left or top, 1 right or bottom, 0 neither. Pulling a left
+    /// or top side outwards makes the picture larger.
+    sx: f32,
+    sy: f32,
     x0: Pixels,
+    y0: Pixels,
     w0: f32,
     aspect: f32,
     now: (f32, f32),
 }
 
-/// The squares a picture's corners take a drag on, and which are on its left.
+/// The squares a picture's corners and sides take a drag on, each with the side it holds
+/// (`sx`, `sy`: -1 left or top, 1 right or bottom, 0 neither).
 const HANDLE: f32 = 9.;
 
-fn handles(picture: Bounds<Pixels>) -> [(Bounds<Pixels>, bool); 4] {
-    let at = |x: Pixels, y: Pixels, left: bool| {
+fn handles(picture: Bounds<Pixels>) -> [(Bounds<Pixels>, f32, f32); 8] {
+    let at = |x: Pixels, y: Pixels, sx: f32, sy: f32| {
         (
             Bounds::new(
                 point(x - px(HANDLE / 2.), y - px(HANDLE / 2.)),
                 size(px(HANDLE), px(HANDLE)),
             ),
-            left,
+            sx,
+            sy,
         )
     };
+    let (mx, my) = (
+        picture.left() + picture.size.width / 2.,
+        picture.top() + picture.size.height / 2.,
+    );
+    // Corners first: where they meet a side, they win.
     [
-        at(picture.left(), picture.top(), true),
-        at(picture.right(), picture.top(), false),
-        at(picture.left(), picture.bottom(), true),
-        at(picture.right(), picture.bottom(), false),
+        at(picture.left(), picture.top(), -1., -1.),
+        at(picture.right(), picture.top(), 1., -1.),
+        at(picture.left(), picture.bottom(), -1., 1.),
+        at(picture.right(), picture.bottom(), 1., 1.),
+        at(mx, picture.top(), 0., -1.),
+        at(mx, picture.bottom(), 0., 1.),
+        at(picture.left(), my, -1., 0.),
+        at(picture.right(), my, 1., 0.),
     ]
+}
+
+fn resize_cursor(sx: f32, sy: f32) -> CursorStyle {
+    match (sx != 0., sy != 0.) {
+        (true, true) if sx == sy => CursorStyle::ResizeUpLeftDownRight,
+        (true, true) => CursorStyle::ResizeUpRightDownLeft,
+        (true, false) => CursorStyle::ResizeLeftRight,
+        _ => CursorStyle::ResizeUpDown,
+    }
 }
 
 pub struct Shared {
@@ -382,6 +407,7 @@ impl State {
             quote: None,
             quote_hit: None,
             quote_gone: false,
+            quote_open: true,
             pictures: HashMap::new(),
             last_click: None,
             pressed: None,
@@ -1085,28 +1111,26 @@ impl Shared {
                 let picture = Bounds::new(origin + picture.origin, picture.size);
                 handles(picture)
                     .iter()
-                    .any(|(h, _)| h.contains(&event.position))
-                    .then(|| {
-                        let left = handles(picture)
-                            .iter()
-                            .find(|(h, _)| h.contains(&event.position))
-                            .is_some_and(|(_, left)| *left);
-                        (i, left, picture)
-                    })
+                    .find(|(h, ..)| h.contains(&event.position))
+                    .map(|(_, sx, sy)| (i, *sx, *sy, picture))
             });
-            if let Some((block, left, picture)) = found {
+            if let Some((block, sx, sy, picture)) = found {
                 let w0 = f32::from(picture.size.width);
                 let h0 = f32::from(picture.size.height);
                 s.resize = Some(Resize {
                     block,
-                    left,
+                    sx,
+                    sy,
                     x0: event.position.x,
+                    y0: event.position.y,
                     w0,
                     aspect: h0 / w0.max(1.),
                     now: (w0, h0),
                 });
                 s.popup = None;
                 self.set_selection(s, Selection::caret(Pos { block, offset: 0 }), false);
+                // The view stays where it is: a tall picture's caret is at its top.
+                s.reveal = false;
                 return;
             }
         }
@@ -1160,9 +1184,24 @@ impl Shared {
 
     fn mouse_move(&self, s: &mut State, at: Point<Pixels>) {
         if let Some(r) = s.resize {
-            let dx = f32::from(at.x - r.x0) * if r.left { -1. } else { 1. };
             let room = f32::from(s.layout.width) - 2. * s.theme.side;
-            let w = (r.w0 + dx).clamp(24., room.max(24.));
+            let h0 = r.w0 * r.aspect;
+            // The scale each held side asks for; a corner follows the one that moved more.
+            let by_x = (r.sx != 0.).then(|| (r.w0 + r.sx * f32::from(at.x - r.x0)) / r.w0.max(1.));
+            let by_y = (r.sy != 0.).then(|| (h0 + r.sy * f32::from(at.y - r.y0)) / h0.max(1.));
+            let scale = match (by_x, by_y) {
+                (Some(a), Some(b)) => {
+                    if (a - 1.).abs() >= (b - 1.).abs() {
+                        a
+                    } else {
+                        b
+                    }
+                }
+                (Some(a), None) => a,
+                (None, Some(b)) => b,
+                (None, None) => 1.,
+            };
+            let w = (r.w0 * scale).clamp(24., room.max(24.));
             s.resize = Some(Resize {
                 now: (w, w * r.aspect),
                 ..r
@@ -1510,17 +1549,23 @@ impl Shared {
             None
         };
         // The quoted message: a row with its button, then the page.
-        let (mut quote_bar, mut quote) = (None, None);
+        let (mut quote_toggle, mut quote_bar, mut quote) = (None, None, None);
         if let Some(q) = &s.quote {
             y += px(20.);
-            quote_bar = Some(Bounds::new(point(text_left, y), size(px(120.), px(22.))));
-            y += px(26.);
-            let height = px(q.height());
-            quote = Some(Bounds::new(
-                point(text_left, y),
-                size(text_right - text_left, height),
+            quote_toggle = Some(Bounds::new(point(text_left, y), size(px(34.), px(22.))));
+            quote_bar = Some(Bounds::new(
+                point(text_left + px(42.), y),
+                size(px(100.), px(22.)),
             ));
-            y += height;
+            y += px(26.);
+            if s.quote_open {
+                let height = px(q.height());
+                quote = Some(Bounds::new(
+                    point(text_left, y),
+                    size(text_right - text_left, height),
+                ));
+                y += height;
+            }
         }
         y += px(28.);
         s.layout = Layout {
@@ -1529,6 +1574,7 @@ impl Shared {
             width,
             signature,
             add_row,
+            quote_toggle,
             quote_bar,
             quote,
         };
@@ -1638,27 +1684,41 @@ impl Shared {
             !std::mem::replace(&mut s.painted, true)
         };
         // An arrow over a menu or the link bar, the text cursor elsewhere.
-        let over_popup = {
+        // The topmost menu item or button under the pointer, if any.
+        let over_hit = {
             let at = window.mouse_position();
-            self.hits.borrow().iter().any(|(b, _)| b.contains(&at))
+            self.hits
+                .borrow()
+                .iter()
+                .rev()
+                .find(|(b, _)| b.contains(&at))
+                .map(|(_, a)| !matches!(a, Action::Keep))
         };
-        let on_corner = {
+        let on_handle = {
             let s = self.state.borrow();
             let at = window.mouse_position();
             let origin = placed.origin - point(px(0.), s.scroll);
-            s.resize.is_some()
-                || s.layout.blocks.iter().any(|b| {
-                    b.picture.is_some_and(|p| {
-                        let p = Bounds::new(origin + p.origin, p.size);
-                        handles(p).iter().any(|(h, _)| h.contains(&at))
-                    })
-                })
+            match s.resize {
+                Some(r) => Some(resize_cursor(r.sx, r.sy)),
+                None => s.layout.blocks.iter().find_map(|b| {
+                    let p = b.picture?;
+                    let p = Bounds::new(origin + p.origin, p.size);
+                    handles(p)
+                        .iter()
+                        .find(|(h, ..)| h.contains(&at))
+                        .map(|(_, sx, sy)| resize_cursor(*sx, *sy))
+                }),
+            }
         };
         window.set_cursor_style(
-            if on_corner {
-                CursorStyle::Crosshair
-            } else if over_popup {
-                CursorStyle::Arrow
+            if let Some(style) = on_handle {
+                style
+            } else if let Some(clickable) = over_hit {
+                if clickable {
+                    CursorStyle::PointingHand
+                } else {
+                    CursorStyle::Arrow
+                }
             } else {
                 CursorStyle::IBeam
             },
@@ -1715,6 +1775,10 @@ impl Shared {
     /// The quoted message's page, where its box is, cut to the editor.
     fn draw_quote(&self, s: &State, placed: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         let (Some(q), Some(b)) = (&s.quote, s.layout.quote) else {
+            // Folded: its page is not shown.
+            if let Some(q) = &s.quote {
+                q.hide();
+            }
             return;
         };
         let full = Bounds::new(placed.origin + b.origin - point(px(0.), s.scroll), b.size);
@@ -1815,7 +1879,7 @@ impl Shared {
                     // Its corners take a drag, once it is chosen or the pointer is on it.
                     let near = b.dilate(px(HANDLE / 2.)).contains(&window.mouse_position());
                     if chosen || near || s.resize.is_some_and(|r| r.block == index) {
-                        for (h, _) in handles(b) {
+                        for (h, ..) in handles(b) {
                             window.paint_quad(fill(h, theme.bg));
                             window.paint_quad(
                                 gpui::outline(h, theme.accent, gpui::BorderStyle::Solid)
@@ -2025,6 +2089,7 @@ impl Shared {
                 if let Some(r) = s.resize.take() {
                     s.ed.set_image_size(r.block, r.now.0.round() as u32, r.now.1.round() as u32);
                     me.changed(&mut s, true);
+                    s.reveal = false;
                     window.refresh();
                 }
                 if let Some((bounds, action)) = s.pressed.take() {
@@ -2096,7 +2161,11 @@ impl Shared {
     fn act(&self, s: &mut State, action: Action) {
         let keep = matches!(
             action,
-            Action::Keep | Action::LinkChange | Action::Signatures { .. } | Action::RemoveQuote
+            Action::Keep
+                | Action::LinkChange
+                | Action::Signatures { .. }
+                | Action::RemoveQuote
+                | Action::ToggleQuote
         );
         match action {
             Action::Font(family) => s.ed.each_block(&|b| b.family = Some(family)),
@@ -2115,6 +2184,7 @@ impl Shared {
                 s.popup = Some(Popup::Link { text, cursor });
             }
             Action::Keep => {}
+            Action::ToggleQuote => s.quote_open = !s.quote_open,
             Action::RemoveQuote => {
                 s.quote = None;
                 s.quote_hit = None;
@@ -2178,6 +2248,35 @@ impl Shared {
     ) {
         let theme = &s.theme;
         let origin = placed.origin - point(px(0.), s.scroll);
+        if let (Some(toggle), Some(_)) = (s.layout.quote_toggle, &s.quote) {
+            let toggle = Bounds::new(origin + toggle.origin, toggle.size);
+            let hot = toggle.contains(&mouse);
+            let held = s.pressed.as_ref().is_some_and(|(b, _)| *b == toggle);
+            let on = if hot || held || s.quote_open {
+                theme.text
+            } else {
+                theme.dim
+            };
+            if hot || held {
+                window.paint_quad(
+                    fill(toggle, theme.text.opacity(if held { 0.14 } else { 0.07 }))
+                        .corner_radii(px(6.)),
+                );
+            }
+            window.paint_quad(
+                gpui::outline(toggle, theme.line, gpui::BorderStyle::Solid).corner_radii(px(6.)),
+            );
+            let line = shape(window, "•••", 12., on, base.clone());
+            let _ = line.paint(
+                point(toggle.left() + px(7.), toggle.top() + px(3.)),
+                px(16.),
+                TextAlign::Left,
+                None,
+                window,
+                cx,
+            );
+            hits.push((toggle, Action::ToggleQuote));
+        }
         if let (Some(bar), Some(_)) = (s.layout.quote_bar, &s.quote) {
             let bar = Bounds::new(origin + bar.origin, bar.size);
             let hot = bar.contains(&mouse);
@@ -3036,6 +3135,7 @@ impl NativeEditor {
             s.quote = None;
             s.quote_hit = None;
             s.quote_gone = false;
+            s.quote_open = true;
             s.chords = Chords::from_json(&crate::shortcuts::editor_keys());
             s.source = None;
             s.ed.read_only = false;
