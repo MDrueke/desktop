@@ -202,6 +202,8 @@ struct State {
     /// The block and text being composed by the input method.
     marked: Option<(usize, Range<usize>)>,
     selecting: bool,
+    /// A menu item or swatch the button is held down on: it acts when released over it.
+    pressed: Option<(Bounds<Pixels>, Action)>,
     last_click: Option<(Instant, Point<Pixels>, usize)>,
     activity: Instant,
     allow_images: bool,
@@ -245,6 +247,7 @@ impl State {
             marked: None,
             selecting: false,
             last_click: None,
+            pressed: None,
             activity: Instant::now(),
             allow_images: false,
             tab_leaves: false,
@@ -898,10 +901,11 @@ impl Shared {
             .iter()
             .rev() // later entries sit on top of earlier ones
             .find(|(b, _)| b.contains(&event.position))
-            .map(|(_, a)| a.clone());
-        if let Some(action) = hit {
+            .map(|(b, a)| (*b, a.clone()));
+        if let Some((bounds, action)) = hit {
             self.trace(format_args!("down {:?} hit {action:?}", event.position));
-            self.act(s, action);
+            // Shown pressed now, done when the button is let go over it.
+            s.pressed = (!matches!(action, Action::Keep)).then_some((bounds, action));
             return;
         }
         // A click anywhere else puts a menu away, and goes on to the text.
@@ -1595,10 +1599,17 @@ impl Shared {
             }
         });
         let me = self.clone();
-        window.on_mouse_event(move |_: &MouseUpEvent, phase, _, _| {
+        window.on_mouse_event(move |event: &MouseUpEvent, phase, window, _| {
             if phase == DispatchPhase::Bubble {
                 me.trace(format_args!("up"));
-                me.state.borrow_mut().selecting = false;
+                let mut s = me.state.borrow_mut();
+                s.selecting = false;
+                if let Some((bounds, action)) = s.pressed.take() {
+                    if bounds.contains(&event.position) {
+                        me.act(&mut s, action);
+                    }
+                    window.refresh();
+                }
             }
         });
         let (me, over) = (self.clone(), hitbox);
@@ -1799,8 +1810,10 @@ impl Shared {
                         point(b.left() + px(6.), b.top() + px(6.) + row * i),
                         size(width - px(12.), row),
                     );
-                    if hover(mouse, r) {
-                        window.paint_quad(fill(r, theme.text.opacity(0.08)).corner_radii(px(6.)));
+                    let held = s.pressed.as_ref().is_some_and(|(b, _)| *b == r);
+                    if held || hover(mouse, r) {
+                        let shade = if held { 0.16 } else { 0.08 };
+                        window.paint_quad(fill(r, theme.text.opacity(shade)).corner_radii(px(6.)));
                     }
                     if on {
                         let tick = shape(window, "✓", 13., theme.text, base.clone());
@@ -1925,19 +1938,14 @@ impl Shared {
                                     ),
                                     size(px(16.), px(16.)),
                                 );
+                                // Outlined as chosen as soon as the button goes down.
+                                let chosen = *current == Some(rgba)
+                                    || s.pressed.as_ref().is_some_and(|(b, _)| *b == sw);
                                 window.paint_quad(
                                     fill(sw, rgba_color(rgba))
                                         .corner_radii(px(3.))
-                                        .border_widths(if *current == Some(rgba) {
-                                            px(2.)
-                                        } else {
-                                            px(0.5)
-                                        })
-                                        .border_color(if *current == Some(rgba) {
-                                            theme.text
-                                        } else {
-                                            theme.line
-                                        }),
+                                        .border_widths(if chosen { px(2.) } else { px(0.5) })
+                                        .border_color(if chosen { theme.text } else { theme.line }),
                                 );
                                 hits.push((
                                     sw,
