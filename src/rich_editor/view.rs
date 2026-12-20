@@ -349,6 +349,11 @@ impl Shared {
                 .is_some_and(|b| range.end <= b.text.len())
         });
         let blocks = &s.ed.doc.blocks;
+        self.trace(format_args!(
+            "changed: pending {:?} html {}",
+            s.ed.pending,
+            html::emit(blocks, true)
+        ));
         self.send(EditorEvent::Content {
             session: s.session,
             html: html::emit(blocks, true),
@@ -1032,8 +1037,9 @@ impl Shared {
             let linked = marks.link.is_some();
             let mut run_color = marks.color.map_or(color, rgba_color);
             let mut background = marks.highlight.map(rgba_color);
-            if background.is_some() {
-                // Highlighted text reads dark on its colour, as it does for who gets it.
+            if background.is_some() && marks.color.is_none() {
+                // Highlighted text reads dark on its colour, as it does for who gets it; a
+                // colour chosen for the text stays.
                 run_color = Hsla {
                     h: 0.,
                     s: 0.,

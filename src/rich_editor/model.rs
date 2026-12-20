@@ -1399,6 +1399,20 @@ mod tests {
     }
 
     #[test]
+    fn colour_and_highlight_chosen_before_typing_both_apply() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("ab")],
+        });
+        editor.select(Selection::caret(at(0, 2)));
+        editor.mark(&|m| m.highlight = Some([255, 255, 0, 255]));
+        editor.mark(&|m| m.color = Some([0, 0, 255, 255]));
+        editor.insert_text("c");
+        let marks = editor.doc.blocks[0].marks_at(3);
+        assert_eq!(marks.highlight, Some([255, 255, 0, 255]));
+        assert_eq!(marks.color, Some([0, 0, 255, 255]));
+    }
+
+    #[test]
     fn links_are_set_read_and_removed() {
         let mut editor = Editor::new(Doc {
             blocks: vec![Block::paragraph("see here now")],
