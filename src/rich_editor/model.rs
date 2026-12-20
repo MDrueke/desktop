@@ -396,6 +396,56 @@ impl Editor {
         *self = Editor::new(doc);
     }
 
+    /// Where the signature starts: the first of its blocks (they come last), or the number
+    /// of blocks when there is none.
+    pub fn boundary(&self) -> usize {
+        self.doc
+            .blocks
+            .iter()
+            .position(|b| b.sig)
+            .unwrap_or(self.doc.blocks.len())
+    }
+
+    /// Puts `blocks` in as the signature, in place of the one there was. It is not an edit
+    /// of the message: the history starts over.
+    pub fn set_signature(&mut self, mut blocks: Vec<Block>) {
+        let boundary = self.boundary();
+        self.doc.blocks.truncate(boundary);
+        if self.doc.blocks.is_empty() {
+            self.doc.blocks.push(Block::default());
+        }
+        for block in &mut blocks {
+            block.sig = true;
+        }
+        self.doc.blocks.extend(blocks);
+        self.undo.clear();
+        self.redo.clear();
+        self.pending = None;
+        self.revision += 1;
+        self.sel = Selection {
+            anchor: self.clamp(self.sel.anchor),
+            head: self.clamp(self.sel.head),
+        };
+    }
+
+    /// A selection reaching from the text into the signature (or back) stops at the edge:
+    /// an edit over it never joins the two.
+    fn keep_to_region(&mut self) {
+        let (start, end) = self.sel.ordered();
+        if self.doc.blocks[start.block].sig == self.doc.blocks[end.block].sig {
+            return;
+        }
+        let boundary = self.boundary();
+        let edge = Pos {
+            block: boundary - 1,
+            offset: self.doc.blocks[boundary - 1].text.len(),
+        };
+        self.sel = Selection {
+            anchor: start,
+            head: edge,
+        };
+    }
+
     pub fn can_undo(&self) -> bool {
         !self.undo.is_empty()
     }
@@ -544,8 +594,10 @@ impl Editor {
         if text.is_empty() && self.sel.is_caret() {
             return;
         }
+        self.keep_to_region();
         let marks = self.typing_marks();
         let (start, end) = self.sel.ordered();
+        let in_signature = self.doc.blocks[start.block].sig;
         let mut lines = text.split('\n').map(|l| l.trim_end_matches('\r'));
         let first = lines.next().unwrap_or("");
         let rest: Vec<&str> = lines.collect();
@@ -564,11 +616,13 @@ impl Editor {
         let mut tail = text_of(&self.doc.blocks[end.block]);
         let tail = tail.split_off(end.offset.min(tail.text.len()));
 
+        head.sig = in_signature;
         head.insert(head.text.len(), first, &marks);
         let mut blocks = vec![head];
         for line in &rest {
             let mut block = Block {
                 kind: next_kind(&blocks[blocks.len() - 1].kind),
+                sig: in_signature,
                 ..Block::default()
             };
             block.insert(0, line, &marks);
@@ -624,6 +678,10 @@ impl Editor {
     /// paragraph first, a paragraph joins the one before it, a picture is taken out.
     fn join_back(&mut self, index: usize) {
         let block = self.doc.blocks[index].clone();
+        // The signature keeps to itself: Backspace at its start doesn't pull it into the text.
+        if block.sig && index > 0 && !self.doc.blocks[index - 1].sig {
+            return;
+        }
         if block.is_text() && (!matches!(block.kind, Kind::Paragraph) || block.indent > 0) {
             self.plain_start(index);
         } else if !block.is_text() {
@@ -688,7 +746,9 @@ impl Editor {
                 },
             };
             self.delete_selection();
-        } else if at.block + 1 < self.doc.blocks.len() {
+        } else if at.block + 1 < self.doc.blocks.len()
+            && self.doc.blocks[at.block + 1].sig == block.sig
+        {
             let next = self.doc.blocks[at.block + 1].clone();
             if !next.is_text() || !block.is_text() {
                 let after = Selection::caret(at);
@@ -977,12 +1037,16 @@ impl Editor {
     /// Puts `blocks` in at the caret, over the selection: the first block's text goes on
     /// at the caret's line and the last one's goes on into what followed it.
     pub fn insert_blocks(&mut self, mut blocks: Vec<Block>) {
+        self.keep_to_region();
         self.delete_selection();
         if blocks.is_empty() {
             return;
         }
         let at = self.sel.head;
         let current = self.doc.blocks[at.block].clone();
+        for block in &mut blocks {
+            block.sig = current.sig;
+        }
         let (mut head, tail) = if current.is_text() {
             let mut head = current;
             let tail = head.split_off(at.offset);
@@ -996,7 +1060,10 @@ impl Editor {
             head.append(&first);
             out.push(head);
         } else {
-            out.push(head);
+            // An empty line the picture goes on is the picture's.
+            if !head.text.is_empty() || !matches!(head.kind, Kind::Paragraph) {
+                out.push(head);
+            }
             out.push(first);
         }
         out.extend(blocks);
@@ -1015,7 +1082,7 @@ impl Editor {
             rest.kind = Kind::Paragraph;
             out.push(rest);
             Pos {
-                block: at.block + last + 1,
+                block: at.block + out.len() - 1,
                 offset: 0,
             }
         };
@@ -1410,6 +1477,37 @@ mod tests {
         let marks = editor.doc.blocks[0].marks_at(3);
         assert_eq!(marks.highlight, Some([255, 255, 0, 255]));
         assert_eq!(marks.color, Some([0, 0, 255, 255]));
+    }
+
+    #[test]
+    fn the_signature_keeps_to_its_region() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("hello")],
+        });
+        editor.set_signature(vec![Block::paragraph("-- "), Block::paragraph("Luan")]);
+        assert_eq!(editor.boundary(), 1);
+        assert!(editor.doc.blocks[1].sig && editor.doc.blocks[2].sig);
+        // Select everything and type: only the text goes.
+        editor.select(Selection {
+            anchor: at(0, 0),
+            head: at(2, 4),
+        });
+        editor.insert_text("new");
+        let texts: Vec<_> = editor.doc.blocks.iter().map(|b| b.text.as_str()).collect();
+        assert_eq!(texts, ["new", "-- ", "Luan"]);
+        assert_eq!(editor.boundary(), 1);
+        // Backspace at the signature's start, and Delete at the text's end, join nothing.
+        editor.select(Selection::caret(at(1, 0)));
+        editor.backspace();
+        editor.select(Selection::caret(at(0, 3)));
+        editor.delete_forward();
+        assert_eq!(editor.doc.blocks.len(), 3);
+        // Typing in the signature stays in it, and so does Enter.
+        editor.select(Selection::caret(at(2, 4)));
+        editor.enter();
+        editor.insert_text("x");
+        assert_eq!(editor.boundary(), 1);
+        assert!(editor.doc.blocks[1..].iter().all(|b| b.sig));
     }
 
     #[test]

@@ -34,6 +34,10 @@ pub struct Layout {
     pub blocks: Vec<BlockLayout>,
     pub height: Pixels,
     pub width: Pixels,
+    /// The signature's blocks as one box, where there is one; and the row that adds one
+    /// where there is none (content coordinates).
+    pub signature: Option<Bounds<Pixels>>,
+    pub add_row: Option<Bounds<Pixels>>,
 }
 
 /// The rows a wrapped line is drawn in, as byte ranges of its text.

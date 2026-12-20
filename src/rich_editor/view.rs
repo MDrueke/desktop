@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use futures::channel::mpsc::UnboundedSender;
@@ -16,14 +17,14 @@ use gpui::{
     AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, ClipboardItem, ContentMask,
     CursorStyle, DispatchPhase, FocusHandle, Font, FontStyle, FontWeight, Hitbox, HitboxBehavior,
     Hsla, KeystrokeEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
-    Rgba, ScrollDelta, ScrollEvent, SharedString, StrikethroughStyle, Subscription, TextAlign,
-    TextRun, UTF16Selection, UnderlineStyle, Window, fill, point, px, size,
+    RenderImage, Rgba, ScrollDelta, ScrollEvent, SharedString, StrikethroughStyle, Subscription,
+    TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window, fill, point, px, size,
 };
 use unicode_segmentation::UnicodeSegmentation as _;
 
 use super::html;
 use super::layout::{BlockLayout, Layout, rows};
-use super::model::{Align, Block, Editor, Family, Kind, Marks, Pos, Selection, Size};
+use super::model::{Align, Block, Editor, Family, Image, Kind, Marks, Pos, Selection, Size};
 use super::popup::{self, Action, MenuKind, Popup};
 use crate::editor::EditorEvent;
 
@@ -32,6 +33,73 @@ const BASE: f32 = 15.;
 const LEADING: f32 = 1.6;
 /// How long the caret stays on, and off, as it blinks.
 const BLINK: Duration = Duration::from_millis(530);
+
+/// A picture decoded, ready to draw.
+#[derive(Clone)]
+struct Picture {
+    data: Arc<RenderImage>,
+    width: u32,
+    height: u32,
+}
+
+/// The picture a block shows, decoded once: from its `data:` address, or the copy the app
+/// gave under its id.
+fn picture_of(s: &mut State, image: &Image) -> Option<Picture> {
+    let key = match (&image.id, &image.src) {
+        (Some(id), _) => format!("id:{id}"),
+        (None, Some(src)) => {
+            use std::hash::{Hash as _, Hasher as _};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            src.hash(&mut hasher);
+            format!("src:{:x}", hasher.finish())
+        }
+        _ => return None,
+    };
+    if let Some(found) = s.pictures.get(&key) {
+        return found.clone();
+    }
+    let uri = match &image.id {
+        Some(id) => s.images.get(id).cloned(),
+        None => image.src.clone(),
+    };
+    let decoded = uri.as_deref().and_then(decode_picture);
+    s.pictures.insert(key, decoded.clone());
+    decoded
+}
+
+fn decode_picture(uri: &str) -> Option<Picture> {
+    use base64::Engine as _;
+    let data = uri.split_once(";base64,")?.1;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data.trim())
+        .ok()?;
+    let mut pixels = image::load_from_memory(&bytes).ok()?.into_rgba8();
+    let (width, height) = pixels.dimensions();
+    // GPUI draws BGRA.
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    Some(Picture {
+        data: Arc::new(RenderImage::new([image::Frame::new(pixels)])),
+        width,
+        height,
+    })
+}
+
+/// The picture already decoded (`picture_of` ran when the layout was built).
+fn picture_cached(s: &State, image: &Image) -> Option<Picture> {
+    let key = match (&image.id, &image.src) {
+        (Some(id), _) => format!("id:{id}"),
+        (None, Some(src)) => {
+            use std::hash::{Hash as _, Hasher as _};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            src.hash(&mut hasher);
+            format!("src:{:x}", hasher.finish())
+        }
+        _ => return None,
+    };
+    s.pictures.get(&key).cloned().flatten()
+}
 
 /// The page's colours and room (`theme`).
 #[derive(Clone)]
@@ -202,6 +270,15 @@ struct State {
     /// The block and text being composed by the input method.
     marked: Option<(usize, Range<usize>)>,
     selecting: bool,
+    /// The signature in the message: its name in the menu, whether it was edited here, and
+    /// its HTML as last told to the app.
+    sig_name: String,
+    sig_edited: bool,
+    sig_html: String,
+    /// The app has told about a signature (even an empty one): the row that adds one shows.
+    sig_known: bool,
+    /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
+    pictures: HashMap<String, Option<Picture>>,
     /// A menu item or swatch the button is held down on: it acts when released over it.
     pressed: Option<(Bounds<Pixels>, Action)>,
     last_click: Option<(Instant, Point<Pixels>, usize)>,
@@ -246,6 +323,11 @@ impl State {
             goal_x: None,
             marked: None,
             selecting: false,
+            sig_name: String::new(),
+            sig_edited: false,
+            sig_html: String::new(),
+            sig_known: false,
+            pictures: HashMap::new(),
             last_click: None,
             pressed: None,
             activity: Instant::now(),
@@ -351,7 +433,8 @@ impl Shared {
                 .get(*block)
                 .is_some_and(|b| range.end <= b.text.len())
         });
-        let blocks = &s.ed.doc.blocks;
+        let boundary = s.ed.boundary();
+        let blocks = &s.ed.doc.blocks[..boundary];
         self.trace(format_args!(
             "changed: pending {:?} html {}",
             s.ed.pending,
@@ -363,6 +446,18 @@ impl Shared {
             text: html::plain_text(blocks),
             edited,
         });
+        // The signature, as edited in this message (what was shown is not an edit).
+        let signature = html::emit(&s.ed.doc.blocks[boundary..], false);
+        if signature != s.sig_html {
+            s.sig_html = signature.clone();
+            if edited {
+                s.sig_edited = true;
+                self.send(EditorEvent::SignatureEdited {
+                    session: s.session,
+                    html: signature,
+                });
+            }
+        }
         self.selection_changed(s);
     }
 
@@ -1095,6 +1190,19 @@ impl Shared {
         let mut y = px(theme.pad);
         let mut blocks: Vec<BlockLayout> = Vec::with_capacity(s.ed.doc.blocks.len());
         let mut counters: Vec<u32> = Vec::new();
+        // Pictures are decoded first, once each.
+        let images: Vec<Image> =
+            s.ed.doc
+                .blocks
+                .iter()
+                .filter_map(|b| match &b.kind {
+                    Kind::Image(image) => Some(image.clone()),
+                    _ => None,
+                })
+                .collect();
+        for image in &images {
+            picture_of(s, image);
+        }
         let count = s.ed.doc.blocks.len();
         for index in 0..count {
             let block = &s.ed.doc.blocks[index];
@@ -1145,6 +1253,9 @@ impl Shared {
                 }
             }
             let wrap = (text_right - left).max(px(40.));
+            if block.sig && (index == 0 || !s.ed.doc.blocks[index - 1].sig) {
+                y += px(16.);
+            }
             let mut item = BlockLayout {
                 top: y,
                 height: line_height,
@@ -1158,10 +1269,30 @@ impl Shared {
                 align: block.align,
             };
             if let Kind::Image(image) = &block.kind {
-                let w = image.width.map_or(240., |w| w as f32).min(f32::from(wrap));
-                let h = image.height.map_or(w * 0.6, |h| h as f32);
-                item.height = px(h.max(24.));
-                item.picture = Some(Bounds::new(point(left, y), size(px(w), px(h.max(24.)))));
+                let align = block.align;
+                // The size the message gives it, else the picture's own, never wider than
+                // the column; a missing side keeps the proportions.
+                let natural = picture_cached(s, image).map(|p| (p.width as f32, p.height as f32));
+                let (nw, nh) = natural.unwrap_or((240., 144.));
+                let (mut w, mut h) = match (image.width, image.height) {
+                    (Some(w), Some(h)) => (w as f32, h as f32),
+                    (Some(w), None) => (w as f32, w as f32 * nh / nw),
+                    (None, Some(h)) => (h as f32 * nw / nh, h as f32),
+                    (None, None) => (nw, nh),
+                };
+                let room = f32::from(wrap).max(40.);
+                if w > room {
+                    h *= room / w;
+                    w = room;
+                }
+                let (w, h) = (w.max(16.), h.max(16.));
+                item.height = px(h);
+                let x = match align {
+                    Align::Center => left + (wrap - px(w)).max(px(0.)) / 2.,
+                    Align::End => left + (wrap - px(w)).max(px(0.)),
+                    _ => left,
+                };
+                item.picture = Some(Bounds::new(point(x, y), size(px(w), px(h))));
             } else {
                 let color = match block.kind {
                     Kind::Quote(_) => theme.dim,
@@ -1210,11 +1341,38 @@ impl Shared {
             }
             blocks.push(item);
         }
+        // The signature's box, or the row that adds one.
+        let mut signature: Option<Bounds<Pixels>> = None;
+        for (item, block) in blocks.iter().zip(&s.ed.doc.blocks) {
+            if block.sig {
+                let b = Bounds::new(
+                    point(text_left, item.top),
+                    size(text_right - text_left, item.height),
+                );
+                signature = Some(match signature {
+                    Some(first) => Bounds::new(
+                        first.origin,
+                        size(first.size.width, b.bottom() - first.origin.y),
+                    ),
+                    None => b,
+                });
+            }
+        }
+        let add_row = if signature.is_none() && s.sig_known {
+            y += px(14.);
+            let b = Bounds::new(point(text_left, y), size(px(150.), px(24.)));
+            y += px(24.);
+            Some(b)
+        } else {
+            None
+        };
         y += px(28.);
         s.layout = Layout {
             blocks,
             height: y,
             width,
+            signature,
+            add_row,
         };
     }
 
@@ -1258,6 +1416,23 @@ impl Shared {
                         .and_then(|n| self.hits.borrow().get(n).map(|(_, a)| a.clone()));
                     if let Some(action) = action {
                         self.act(&mut s, action);
+                    }
+                } else if let Some(html) = line.strip_prefix("sig ") {
+                    self.put_signature(&mut s, html, "Work", false);
+                } else if let Some(path) = line.strip_prefix("image ") {
+                    use base64::Engine as _;
+                    if let Ok(bytes) = std::fs::read(path.trim()) {
+                        let uri = format!(
+                            "data:image/png;base64,{}",
+                            base64::engine::general_purpose::STANDARD.encode(bytes)
+                        );
+                        s.images.insert("t1".into(), uri);
+                        let block = Block::new(Kind::Image(Image {
+                            id: Some("t1".into()),
+                            ..Image::default()
+                        }));
+                        s.ed.insert_blocks(vec![block]);
+                        self.changed(&mut s, true);
                     }
                 } else if let Some(text) = line.strip_prefix("type ") {
                     s.ed.insert_text(text);
@@ -1365,7 +1540,8 @@ impl Shared {
             let origin = placed.origin - point(px(0.), s.scroll);
             let (sel_start, sel_end) = s.ed.sel.ordered();
             let selection_color = theme.accent.opacity(0.35);
-            let empty = s.ed.doc.blocks.len() == 1 && s.ed.doc.blocks[0].text.is_empty();
+            let body = s.ed.boundary();
+            let empty = body == 1 && s.ed.doc.blocks[0].text.is_empty();
             for (index, block) in s.layout.blocks.iter().enumerate() {
                 let top = origin.y + block.top;
                 if top > placed.bottom() || top + block.height < placed.top() {
@@ -1410,7 +1586,30 @@ impl Shared {
                 }
                 if let Some(picture) = block.picture {
                     let b = Bounds::new(origin + picture.origin, picture.size);
-                    window.paint_quad(fill(b, theme.line.opacity(0.3)));
+                    let shown = match &doc_block.kind {
+                        Kind::Image(image) => picture_cached(s, image),
+                        _ => None,
+                    };
+                    match shown {
+                        Some(shown) => {
+                            let _ = window.paint_image(
+                                b,
+                                b,
+                                gpui::Corners::all(px(3.)),
+                                shown.data,
+                                0,
+                                false,
+                            );
+                        }
+                        None => window.paint_quad(fill(b, theme.line.opacity(0.3))),
+                    }
+                    // Chosen: the caret is on it, or it is within the selection.
+                    if index >= sel_start.block && index <= sel_end.block {
+                        window.paint_quad(
+                            gpui::outline(b, theme.accent, gpui::BorderStyle::Solid)
+                                .corner_radii(px(3.)),
+                        );
+                    }
                     continue;
                 }
                 // Selection.
@@ -1664,7 +1863,10 @@ fn shape(
 
 impl Shared {
     fn act(&self, s: &mut State, action: Action) {
-        let keep = matches!(action, Action::Keep | Action::LinkChange);
+        let keep = matches!(
+            action,
+            Action::Keep | Action::LinkChange | Action::Signatures { .. }
+        );
         match action {
             Action::Font(family) => s.ed.each_block(&|b| b.family = Some(family)),
             Action::Size(size) => s.ed.each_block(&|b| b.size = size),
@@ -1682,10 +1884,171 @@ impl Shared {
                 s.popup = Some(Popup::Link { text, cursor });
             }
             Action::Keep => {}
+            Action::Signatures { at } => {
+                s.popup = None;
+                self.send(EditorEvent::SignatureMenu {
+                    session: s.session,
+                    at,
+                });
+            }
         }
         if !keep {
             s.popup = None;
             self.changed(s, true);
+        }
+    }
+
+    /// Shows `html` as the message's signature.
+    fn put_signature(&self, s: &mut State, html: &str, name: &str, edited: bool) {
+        let known = |_: &str| false;
+        let options = html::Options {
+            allow_images: true,
+            signature_pictures: true,
+            known_image: &known,
+        };
+        let mut blocks = html::parse(html, &options);
+        // Nothing but empty lines is no signature.
+        if blocks
+            .iter()
+            .all(|b| b.is_text() && b.text.trim().is_empty())
+        {
+            blocks.clear();
+        }
+        s.ed.set_signature(blocks);
+        s.sig_name = name.to_string();
+        s.sig_edited = edited;
+        s.sig_known = true;
+        s.sig_html = html::emit(&s.ed.doc.blocks[s.ed.boundary()..], false);
+        self.selection_changed(s);
+    }
+
+    /// The signature's chip (on hover, or with the caret in it), or the row that adds a
+    /// signature when the message has none.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_signature_controls(
+        &self,
+        s: &State,
+        placed: Bounds<Pixels>,
+        focused: bool,
+        mouse: Point<Pixels>,
+        base: &Font,
+        hits: &mut Vec<(Bounds<Pixels>, Action)>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if !s.sig_known {
+            return;
+        }
+        let theme = &s.theme;
+        let origin = placed.origin - point(px(0.), s.scroll);
+        let view_at = |b: Bounds<Pixels>| {
+            (
+                f32::from(b.left() - placed.left()),
+                f32::from(b.bottom() - placed.top()),
+            )
+        };
+        let chevron = |window: &mut Window, cx: &mut App, at: Point<Pixels>, color: Hsla| {
+            let line = shape(window, "⌄", 13., color, base.clone());
+            let _ = line.paint(at, px(14.), TextAlign::Left, None, window, cx);
+        };
+        if let Some(region) = s.layout.signature {
+            let region = Bounds::new(origin + region.origin, region.size);
+            let (start, end) = s.ed.sel.ordered();
+            let inside =
+                focused && s.ed.doc.blocks[start.block].sig && s.ed.doc.blocks[end.block].sig;
+            if !(region.contains(&mouse) || inside) {
+                return;
+            }
+            let name = if s.sig_name.is_empty() {
+                crate::i18n::lookup("compose-editor-signature-tip", None).to_string()
+            } else {
+                s.sig_name.clone()
+            };
+            let name: String = if name.chars().count() > 26 {
+                name.chars().take(25).collect::<String>() + "…"
+            } else {
+                name
+            };
+            let label = shape(window, &name, 12., theme.dim, base.clone());
+            let edited = s
+                .sig_edited
+                .then(|| crate::i18n::lookup("compose-editor-signature-edited", None).to_string())
+                .map(|t| shape(window, &t, 12., theme.dim.opacity(0.75), base.clone()));
+            let width = label.width
+                + edited.as_ref().map_or(px(0.), |e| e.width + px(6.))
+                + px(8. + 6. + 14.);
+            let chip = Bounds::new(
+                point(region.right() - width - px(6.), region.top() + px(2.)),
+                size(width, px(22.)),
+            );
+            let hot = chip.contains(&mouse);
+            window.paint_quad(
+                fill(chip, theme.bg)
+                    .corner_radii(px(6.))
+                    .border_widths(px(1.))
+                    .border_color(if hot {
+                        theme.text.opacity(0.28)
+                    } else {
+                        theme.line
+                    }),
+            );
+            let mut x = chip.left() + px(8.);
+            let _ = label.paint(
+                point(x, chip.top() + px(3.)),
+                px(16.),
+                TextAlign::Left,
+                None,
+                window,
+                cx,
+            );
+            x += label.width + px(6.);
+            if let Some(edited) = edited {
+                let w = edited.width;
+                let _ = edited.paint(
+                    point(x, chip.top() + px(3.)),
+                    px(16.),
+                    TextAlign::Left,
+                    None,
+                    window,
+                    cx,
+                );
+                x += w + px(6.);
+            }
+            chevron(
+                window,
+                cx,
+                point(x, chip.top() + px(1.)),
+                if hot { theme.text } else { theme.dim },
+            );
+            hits.push((chip, Action::Signatures { at: view_at(chip) }));
+        } else if let Some(row) = s.layout.add_row {
+            let row = Bounds::new(origin + row.origin, row.size);
+            let hot = row.contains(&mouse);
+            let color = if hot { theme.text } else { theme.dim };
+            window.paint_quad(fill(
+                Bounds::new(
+                    point(row.left(), row.top() + px(12.)),
+                    size(px(22.), px(1.)),
+                ),
+                theme.line,
+            ));
+            chevron(
+                window,
+                cx,
+                point(row.left() + px(28.), row.top() + px(3.)),
+                color,
+            );
+            let label = crate::i18n::lookup("compose-editor-signature-add", None).to_string();
+            let line = shape(window, &label, 12., color, base.clone());
+            let _ = line.paint(
+                point(row.left() + px(46.), row.top() + px(4.)),
+                px(16.),
+                TextAlign::Left,
+                None,
+                window,
+                cx,
+            );
+            hits.push((row, Action::Signatures { at: view_at(row) }));
         }
     }
 
@@ -1772,6 +2135,7 @@ impl Shared {
         };
         let hover = |at: Point<Pixels>, b: Bounds<Pixels>| b.contains(&at);
         let mouse = window.mouse_position();
+        self.draw_signature_controls(s, placed, focused, mouse, &base, &mut hits, window, cx);
         let (family, size_now, align_now, marks) = self.current(s);
         match &s.popup {
             Some(Popup::Menu { kind, x }) => {
@@ -2401,6 +2765,8 @@ impl NativeEditor {
             s.marked = None;
             s.last_format = None;
             s.last_selected.clear();
+            s.sig_html.clear();
+            s.sig_edited = false;
             sh.changed(s, false);
             if focus {
                 s.want_focus = true;
@@ -2408,7 +2774,9 @@ impl NativeEditor {
         });
     }
 
-    pub fn signature(&self, _html: &str, _name: &str, _edited: bool) {}
+    pub fn signature(&self, html: &str, name: &str, edited: bool) {
+        self.with(|sh, s| sh.put_signature(s, html, name, edited));
+    }
     pub fn preview(&self, _html: &str) {}
     pub fn reveal(&self) {
         self.with(|_, s| s.reveal = true);
@@ -2466,11 +2834,30 @@ impl NativeEditor {
     }
     pub fn insert_image(
         &self,
-        _id: &str,
-        _data_uri: &str,
-        _at: Option<(f32, f32)>,
-        _name: Option<&str>,
+        id: &str,
+        data_uri: &str,
+        at: Option<(f32, f32)>,
+        name: Option<&str>,
     ) {
+        self.with(|sh, s| {
+            s.images.insert(id.to_string(), data_uri.to_string());
+            if let Some((x, y)) = at
+                && let Some(content) = sh.content_point(s, point(px(x), px(y)))
+            {
+                let pos = s.layout.position_at(content);
+                s.ed.select(Selection::caret(pos));
+            }
+            let block = Block::new(Kind::Image(Image {
+                id: Some(id.to_string()),
+                src: None,
+                alt: name.unwrap_or_default().to_string(),
+                width: None,
+                height: None,
+            }));
+            s.ed.insert_blocks(vec![block]);
+            s.want_focus = true;
+            sh.changed(s, true);
+        });
     }
 
     pub fn page_point(&self, at: (f32, f32)) -> (f32, f32) {

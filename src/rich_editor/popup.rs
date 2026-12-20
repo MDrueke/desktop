@@ -43,6 +43,11 @@ pub enum Action {
     LinkRemove,
     /// A click inside a popup that does nothing but keep it open.
     Keep,
+    /// The signature's chip, or the row that adds one: the app's menu of signatures opens
+    /// under `at` (view coordinates).
+    Signatures {
+        at: (f32, f32),
+    },
 }
 
 pub const FAMILIES: [(Family, &str); 5] = [
