@@ -402,6 +402,11 @@ pub struct Shared {
     focus: RefCell<Option<FocusHandle>>,
     keys: RefCell<Option<Subscription>>,
     blinking: Cell<bool>,
+    /// Whether its window was in front when last drawn (`input::window_in_front`): only
+    /// there is the caret drawn, and only there does it blink.
+    front: Cell<bool>,
+    /// The view it is drawn in: a blink draws that view again, not the whole window.
+    drawn_in: Cell<Option<gpui::EntityId>>,
     /// What the popups drawn last answer to a click.
     hits: RefCell<Vec<(Bounds<Pixels>, Action)>>,
     /// The misspelled words of each text checked, by text.
@@ -1878,6 +1883,8 @@ impl Shared {
             return;
         };
         let focused = focus.is_focused(window);
+        self.front.set(crate::input::window_in_front(window, cx));
+        self.drawn_in.set(Some(window.current_view()));
         // Debug builds: lines in the file NIMBRA_EDITOR_SCRIPT names are run once (`exec
         // <command>`, `hit <n>` for the n-th place a click would land, `type <text>`), for
         // tests where no pointer reaches the window.
@@ -2072,7 +2079,9 @@ impl Shared {
         if first {
             self.send(EditorEvent::Painted);
         }
-        if focused && !self.blinking.replace(true) {
+        // In the background or out of sight there is no caret, so no blink: the window's
+        // activation draws it again, which starts one.
+        if focused && self.front.get() && !self.blinking.replace(true) {
             self.blink(cx);
         }
     }
@@ -2086,18 +2095,22 @@ impl Shared {
                     return;
                 };
                 let alive = cx.update(|app| {
-                    let focused = shared.focus.borrow().as_ref().is_some_and(|f| {
+                    let shown = shared.focus.borrow().as_ref().is_some_and(|f| {
                         shared
                             .window
-                            .update(app, |_, w, _| f.is_focused(w))
+                            .update(app, |_, w, app| {
+                                f.is_focused(w) && crate::input::window_in_front(w, app)
+                            })
                             .unwrap_or(false)
                     });
-                    if focused {
-                        let _ = shared.window.update(app, |_, w, _| w.refresh());
-                    } else {
+                    if !shown {
                         shared.blinking.set(false);
+                    } else if let Some(view) = shared.drawn_in.get() {
+                        app.notify(view);
+                    } else {
+                        let _ = shared.window.update(app, |_, w, _| w.refresh());
                     }
-                    focused
+                    shown
                 });
                 if !alive {
                     return;
@@ -2333,6 +2346,7 @@ impl Shared {
             // The caret.
             let blink_on = (s.activity.elapsed().as_millis() / BLINK.as_millis()).is_multiple_of(2);
             if focused
+                && self.front.get()
                 && s.ed.sel.is_caret()
                 && blink_on
                 && let Some((at, height)) = s.layout.caret(s.ed.sel.head)
@@ -3234,7 +3248,7 @@ impl Shared {
                         ));
                     }
                     let _ = line.paint(origin, px(20.), TextAlign::Left, None, window, cx);
-                    if focused && blink_on {
+                    if focused && self.front.get() && blink_on {
                         window.paint_quad(fill(
                             Bounds::new(
                                 point(origin.x + caret_x, origin.y),
@@ -3810,6 +3824,8 @@ impl NativeEditor {
             focus: RefCell::new(None),
             keys: RefCell::new(None),
             blinking: Cell::new(false),
+            front: Cell::new(true),
+            drawn_in: Cell::new(None),
             hits: RefCell::default(),
             spell: RefCell::default(),
             a11y_rows: RefCell::default(),
