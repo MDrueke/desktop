@@ -48,6 +48,28 @@ pub struct Image {
     pub height: Option<u32>,
     /// As wide as the message (`width="100%"`, whatever width it is read at).
     pub full: bool,
+    /// The key of the decoded picture (`key`): a `data:` address can be megabytes, so it is
+    /// hashed once. `src` and `id` are not changed once the picture is made.
+    pub(super) key: std::sync::OnceLock<Option<String>>,
+}
+
+impl Image {
+    /// A picture's name for caches: its id, else a hash of its `data:` address. `None` for
+    /// a picture with neither.
+    pub fn key(&self) -> Option<&str> {
+        self.key
+            .get_or_init(|| match (&self.id, &self.src) {
+                (Some(id), _) => Some(format!("id:{id}")),
+                (None, Some(src)) => {
+                    use std::hash::{Hash as _, Hasher as _};
+                    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                    src.hash(&mut hasher);
+                    Some(format!("src:{:x}", hasher.finish()))
+                }
+                _ => None,
+            })
+            .as_deref()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -1273,6 +1295,27 @@ mod tests {
         for c in text.chars() {
             editor.insert_text(&c.to_string());
         }
+    }
+
+    #[test]
+    fn a_picture_is_named_by_its_id_else_by_its_address() {
+        let by_id = Image {
+            id: Some("a".into()),
+            src: Some("data:image/png;base64,AAAA".into()),
+            ..Image::default()
+        };
+        assert_eq!(by_id.key(), Some("id:a"));
+        let one = Image {
+            src: Some("data:image/png;base64,AAAA".into()),
+            ..Image::default()
+        };
+        let other = Image {
+            src: Some("data:image/png;base64,AAAB".into()),
+            ..Image::default()
+        };
+        assert_eq!(one.key(), one.clone().key());
+        assert_ne!(one.key(), other.key());
+        assert_eq!(Image::default().key(), None);
     }
 
     #[test]

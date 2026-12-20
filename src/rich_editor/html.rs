@@ -428,6 +428,7 @@ impl Reader<'_> {
                 width: number("width"),
                 height: number("height"),
                 full,
+                ..Image::default()
             }),
             align: ctx.align,
             sig: ctx.sig,

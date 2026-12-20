@@ -19,6 +19,23 @@ const DIRECTORIES: &[&str] = &[
 /// The dictionary, once read (`None` inside: there is none to read).
 static LOADED: OnceLock<Option<Dictionary>> = OnceLock::new();
 static STARTED: std::sync::Once = std::sync::Once::new();
+/// What waits for the dictionary to be read (`when_read`).
+static WAITING: std::sync::Mutex<Vec<Box<dyn FnOnce() + Send>>> = std::sync::Mutex::new(Vec::new());
+
+/// Runs `then` once the dictionary is read (or found missing): at once if it is. From the
+/// reading thread, so it only hands the news on.
+pub fn when_read(then: impl FnOnce() + Send + 'static) {
+    state();
+    let mut waiting = WAITING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if LOADED.get().is_some() {
+        drop(waiting);
+        then();
+    } else {
+        waiting.push(Box::new(then));
+    }
+}
 
 /// Where the dictionary stands: still being read, missing, or ready.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -36,6 +53,14 @@ pub fn state() -> State {
             // The app's language first, then the system's, then English.
             let found = locales().iter().find_map(|l| find(l)).or_else(english);
             let _ = LOADED.set(found.and_then(|(aff, dic)| read(&aff, &dic)));
+            let waiting = std::mem::take(
+                &mut *WAITING
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+            );
+            for then in waiting {
+                then();
+            }
         });
     });
     match LOADED.get() {

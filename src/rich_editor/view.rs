@@ -49,16 +49,7 @@ struct Picture {
 /// The picture a block shows, decoded once: from its `data:` address, or the copy the app
 /// gave under its id.
 fn picture_of(s: &mut State, image: &Image) -> Option<Picture> {
-    let key = match (&image.id, &image.src) {
-        (Some(id), _) => format!("id:{id}"),
-        (None, Some(src)) => {
-            use std::hash::{Hash as _, Hasher as _};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
-            src.hash(&mut hasher);
-            format!("src:{:x}", hasher.finish())
-        }
-        _ => return None,
-    };
+    let key = image.key()?.to_string();
     if let Some(found) = s.pictures.get(&key) {
         return found.clone();
     }
@@ -92,17 +83,8 @@ fn decode_picture(uri: &str) -> Option<Picture> {
 
 /// The picture already decoded (`picture_of` ran when the layout was built).
 fn picture_cached(s: &State, image: &Image) -> Option<Picture> {
-    let key = match (&image.id, &image.src) {
-        (Some(id), _) => format!("id:{id}"),
-        (None, Some(src)) => {
-            use std::hash::{Hash as _, Hasher as _};
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
-            src.hash(&mut hasher);
-            format!("src:{:x}", hasher.finish())
-        }
-        _ => return None,
-    };
-    s.pictures.get(&key).cloned().flatten()
+    let key = image.key()?;
+    s.pictures.get(key).cloned().flatten()
 }
 
 /// The page's colours and room (`theme`).
@@ -269,10 +251,25 @@ struct LayoutKey {
     resize: Option<(usize, (f32, f32))>,
     quote: (bool, u32),
     dictionary: u8,
-    /// The caret, which the word being typed is not marked wrong at.
-    caret: Option<Pos>,
+    /// The caret where a word could end, which the word being typed is not marked wrong at
+    /// (`typing_at`): other moves of the caret change nothing in the layout.
+    typing: Option<Pos>,
     flags: (bool, bool, bool),
     pictures: (usize, usize),
+}
+
+/// The caret, when a word may end there: text before it that is no space, and no letter or
+/// digit after it. Only there can the caret change which words the layout marks wrong
+/// (`NativeEditor::misspelled`); wherever else it goes the layout stays.
+fn typing_at(ed: &Editor) -> Option<Pos> {
+    if !ed.sel.is_caret() {
+        return None;
+    }
+    let at = ed.sel.head;
+    let text = &ed.doc.blocks.get(at.block)?.text;
+    let before = text.get(..at.offset)?.chars().next_back()?;
+    let after = text.get(at.offset..)?.chars().next();
+    (!before.is_whitespace() && !after.is_some_and(char::is_alphanumeric)).then_some(at)
 }
 
 struct State {
@@ -323,6 +320,8 @@ struct State {
     quote_look: (bool, [u8; 3]),
     /// Whether the last layout had room for the quote (the page is placed a frame later).
     quote_laid: bool,
+    /// Whether a frame is already asked for when the dictionary is read.
+    dictionary_awaited: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
     pictures: HashMap<String, Option<Picture>>,
     /// A menu item or swatch the button is held down on: it acts when released over it.
@@ -449,6 +448,7 @@ impl State {
             quote_darken: true,
             quote_look: (false, [0; 3]),
             quote_laid: false,
+            dictionary_awaited: false,
             pictures: HashMap::new(),
             pressed: None,
             activity: Instant::now(),
@@ -526,6 +526,15 @@ enum Move {
 impl Shared {
     fn send(&self, event: EditorEvent) {
         let _ = self.events.unbounded_send(event);
+    }
+
+    /// Draws what the editor changed: the view it is drawn in, not the whole window (every
+    /// pane would be built again, the cached ones too).
+    fn redraw(&self, window: &mut Window, cx: &mut App) {
+        match self.drawn_in.get() {
+            Some(view) => cx.notify(view),
+            None => window.refresh(),
+        }
     }
 
     /// Asks for a frame, from where no window is at hand.
@@ -1617,16 +1626,20 @@ impl Shared {
         let mut blocks: Vec<BlockLayout> = Vec::with_capacity(s.ed.doc.blocks.len());
         let mut counters: Vec<u32> = Vec::new();
         // Pictures are decoded first, once each.
-        let images: Vec<Image> =
-            s.ed.doc
-                .blocks
-                .iter()
-                .filter_map(|b| match &b.kind {
-                    Kind::Image(image) => Some(image.clone()),
-                    _ => None,
-                })
-                .collect();
-        for image in &images {
+        // (Only a new one is cloned: a `data:` address can be megabytes.)
+        let new: Vec<Image> = s
+            .ed
+            .doc
+            .blocks
+            .iter()
+            .filter_map(|b| match &b.kind {
+                Kind::Image(image) if image.key().is_some_and(|k| !s.pictures.contains_key(k)) => {
+                    Some(image.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        for image in &new {
             picture_of(s, image);
         }
         let count = s.ed.doc.blocks.len();
@@ -1964,9 +1977,20 @@ impl Shared {
                     s.quote_gone = true;
                 }
             }
-            // The dictionary is read in the background: draw again until it is there.
-            if spelling::state() == spelling::State::Loading {
-                window.request_animation_frame();
+            // The dictionary is read in the background: one frame when it is there.
+            if spelling::state() == spelling::State::Loading && !s.dictionary_awaited {
+                s.dictionary_awaited = true;
+                let (send, read) = futures::channel::oneshot::channel::<()>();
+                spelling::when_read(move || {
+                    let _ = send.send(());
+                });
+                window
+                    .spawn(cx, async move |cx| {
+                        if read.await.is_ok() {
+                            cx.update(|window, _| window.refresh()).ok();
+                        }
+                    })
+                    .detach();
             }
             let began = Instant::now();
             let key = LayoutKey {
@@ -1986,7 +2010,7 @@ impl Shared {
                     spelling::State::Missing => 1,
                     spelling::State::Ready => 2,
                 },
-                caret: s.ed.sel.is_caret().then_some(s.ed.sel.head),
+                typing: typing_at(&s.ed),
                 flags: (s.ed.read_only, s.source.is_some(), s.sig_known),
                 pictures: (s.images.len(), s.pictures.len()),
             };
@@ -2390,7 +2414,7 @@ impl Shared {
             if shared.key(&mut s, event, window.modifiers().shift, cx) {
                 cx.stop_propagation();
                 drop(s);
-                window.refresh();
+                shared.redraw(window, cx);
             }
         });
         self.keys.replace(Some(keys));
@@ -2408,7 +2432,7 @@ impl Shared {
                     window.focus(focus, cx);
                 }
                 me.context_menu(event.position, cx);
-                window.refresh();
+                me.redraw(window, cx);
                 cx.stop_propagation();
                 return;
             }
@@ -2422,11 +2446,11 @@ impl Shared {
                 window.focus(focus, cx);
             }
             me.mouse_down(&mut me.state.borrow_mut(), event);
-            window.refresh();
+            me.redraw(window, cx);
             cx.stop_propagation();
         });
         let me = self.clone();
-        window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, _| {
+        window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
             if phase != DispatchPhase::Bubble {
                 return;
             }
@@ -2440,17 +2464,17 @@ impl Shared {
             }
             if s.selecting || s.resize.is_some() {
                 me.mouse_move(&mut s, event.position);
-                window.refresh();
+                me.redraw(window, cx);
             } else if s.popup.is_some()
                 || !me.hits.borrow().is_empty()
                 || s.layout.blocks.iter().any(|b| b.picture.is_some())
             {
                 // Menu items light up under the pointer.
-                window.refresh();
+                me.redraw(window, cx);
             }
         });
         let me = self.clone();
-        window.on_mouse_event(move |_: &MouseUpEvent, phase, window, _| {
+        window.on_mouse_event(move |_: &MouseUpEvent, phase, window, cx| {
             if phase == DispatchPhase::Bubble {
                 me.trace(format_args!("up"));
                 let mut s = me.state.borrow_mut();
@@ -2459,10 +2483,10 @@ impl Shared {
                     s.ed.set_image_size(r.block, r.now.0.round() as u32, r.now.1.round() as u32);
                     me.changed(&mut s, true);
                     s.reveal = false;
-                    window.refresh();
+                    me.redraw(window, cx);
                 }
                 if s.pressed.take().is_some() {
-                    window.refresh();
+                    me.redraw(window, cx);
                 }
             }
         });
@@ -2500,7 +2524,7 @@ impl Shared {
                 return;
             }
             s.scroll = wanted.clamp(px(0.), max);
-            window.refresh();
+            me.redraw(window, cx);
             cx.stop_propagation();
         });
     }
@@ -3554,7 +3578,7 @@ impl gpui::InputHandler for Input {
         range: Option<Range<usize>>,
         text: &str,
         window: &mut Window,
-        _: &mut App,
+        cx: &mut App,
     ) {
         let shared = self.0.clone();
         let mut s = shared.state.borrow_mut();
@@ -3589,7 +3613,7 @@ impl gpui::InputHandler for Input {
             }
             field.insert_str(*cursor, &typed);
             *cursor += typed.len();
-            window.refresh();
+            shared.redraw(window, cx);
             return;
         }
         let block = s.ed.sel.head.block;
@@ -3640,7 +3664,7 @@ impl gpui::InputHandler for Input {
         s.marked = None;
         s.ed.insert_text(text);
         shared.changed(s, true);
-        window.refresh();
+        shared.redraw(window, cx);
     }
 
     fn replace_and_mark_text_in_range(
@@ -3649,7 +3673,7 @@ impl gpui::InputHandler for Input {
         text: &str,
         selected: Option<Range<usize>>,
         window: &mut Window,
-        _: &mut App,
+        cx: &mut App,
     ) {
         let shared = self.0.clone();
         let mut s = shared.state.borrow_mut();
@@ -3684,7 +3708,7 @@ impl gpui::InputHandler for Input {
                 *marked = Some(*cursor..*cursor + typed.len());
             }
             *cursor += typed.len();
-            window.refresh();
+            shared.redraw(window, cx);
             return;
         }
         let block = s.ed.sel.head.block;
@@ -3744,7 +3768,7 @@ impl gpui::InputHandler for Input {
         if text.contains('\n') {
             s.marked = None;
             shared.changed(s, true);
-            window.refresh();
+            shared.redraw(window, cx);
             return;
         }
         let start = range.start;
@@ -3764,7 +3788,7 @@ impl gpui::InputHandler for Input {
             },
         };
         shared.changed(s, true);
-        window.refresh();
+        shared.redraw(window, cx);
     }
 
     fn unmark_text(&mut self, _: &mut Window, _: &mut App) {
@@ -4007,6 +4031,7 @@ impl NativeEditor {
                 width: None,
                 height: None,
                 full: false,
+                ..Image::default()
             }));
             s.ed.insert_blocks(vec![block]);
             s.want_focus = true;
@@ -4118,5 +4143,41 @@ impl NativeEditor {
         cx: &mut App,
     ) {
         self.shared.paint(hitbox, focus, window, cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn caret_at(text: &str, offset: usize) -> Editor {
+        let mut ed = Editor::default();
+        ed.insert_text(text);
+        ed.select(Selection::caret(Pos { block: 0, offset }));
+        ed
+    }
+
+    #[test]
+    fn the_layout_only_follows_the_caret_where_a_word_may_end() {
+        // After "teh": the word being typed.
+        let at = Pos {
+            block: 0,
+            offset: 3,
+        };
+        assert_eq!(typing_at(&caret_at("teh cat", 3)), Some(at));
+        // Inside a word, before a space, at the start, after a space: nothing to follow.
+        assert_eq!(typing_at(&caret_at("teh cat", 1)), None);
+        assert_eq!(typing_at(&caret_at("teh cat", 0)), None);
+        assert_eq!(typing_at(&caret_at("teh cat", 4)), None);
+        // A selection is no typing.
+        let mut ed = caret_at("teh cat", 3);
+        ed.select(Selection {
+            anchor: Pos {
+                block: 0,
+                offset: 0,
+            },
+            head: at,
+        });
+        assert_eq!(typing_at(&ed), None);
     }
 }
