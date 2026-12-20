@@ -291,7 +291,7 @@ struct State {
     quote: Option<Quote>,
     quote_hit: Option<Hitbox>,
     quote_gone: bool,
-    /// The quoted message is shown (else only its button row).
+    /// The quoted message is shown (else only its button row; folded at first, as in WebKit).
     quote_open: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
     pictures: HashMap<String, Option<Picture>>,
@@ -407,7 +407,7 @@ impl State {
             quote: None,
             quote_hit: None,
             quote_gone: false,
-            quote_open: true,
+            quote_open: false,
             pictures: HashMap::new(),
             last_click: None,
             pressed: None,
@@ -3135,7 +3135,7 @@ impl NativeEditor {
             s.quote = None;
             s.quote_hit = None;
             s.quote_gone = false;
-            s.quote_open = true;
+            s.quote_open = false;
             s.chords = Chords::from_json(&crate::shortcuts::editor_keys());
             s.source = None;
             s.ed.read_only = false;
