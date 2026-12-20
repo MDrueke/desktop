@@ -361,6 +361,8 @@ pub struct Editor {
     redo: Vec<Step>,
     /// How many edits have been made, for what wants to know whether the text changed.
     pub revision: u64,
+    /// Shown, not edited (Settings' signature preview): every change is refused.
+    pub read_only: bool,
 }
 
 const HISTORY: usize = 500;
@@ -484,6 +486,9 @@ impl Editor {
         after: Selection,
         typing: bool,
     ) {
+        if self.read_only {
+            return;
+        }
         if blocks.is_empty() && range.len() == self.doc.blocks.len() {
             blocks.push(Block::default());
         }
@@ -1133,6 +1138,54 @@ impl Editor {
     /// The text of the selection, blocks on lines of their own.
     pub fn selected_text(&self) -> String {
         let (start, end) = self.sel.ordered();
+        self.text_between(start, end)
+    }
+
+    /// What is selected of the message's own text: none of the signature.
+    pub fn selected_body_text(&self) -> String {
+        let (start, mut end) = self.sel.ordered();
+        let boundary = self.boundary();
+        if start.block >= boundary {
+            return String::new();
+        }
+        if end.block >= boundary {
+            end = Pos {
+                block: boundary - 1,
+                offset: self.doc.blocks[boundary - 1].text.len(),
+            };
+        }
+        self.text_between(start, end)
+    }
+
+    /// Puts `blocks` in place of the message's text, as one change to undo; the signature
+    /// stays.
+    pub fn replace_body(&mut self, mut blocks: Vec<Block>) {
+        let boundary = self.boundary();
+        if blocks.is_empty() {
+            blocks.push(Block::default());
+        }
+        for block in &mut blocks {
+            block.sig = false;
+        }
+        let end = Pos {
+            block: blocks.len() - 1,
+            offset: blocks.last().map_or(0, |b| b.text.len()),
+        };
+        self.replace_blocks(0..boundary, blocks, Selection::caret(end), false);
+    }
+
+    /// Whether `sel` still lies inside the text.
+    pub fn holds(&self, sel: Selection) -> bool {
+        let ok = |p: Pos| {
+            self.doc
+                .blocks
+                .get(p.block)
+                .is_some_and(|b| p.offset <= b.text.len() && b.text.is_char_boundary(p.offset))
+        };
+        ok(sel.anchor) && ok(sel.head)
+    }
+
+    fn text_between(&self, start: Pos, end: Pos) -> String {
         let mut out = String::new();
         for (index, block) in self
             .doc
@@ -1509,6 +1562,49 @@ mod tests {
         assert_eq!(size(&e), (Some(120), Some(80)));
         assert!(e.undo());
         assert_eq!(size(&e), (None, None));
+    }
+
+    #[test]
+    fn replacing_the_body_keeps_the_signature_and_can_be_undone() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![Block::paragraph("old")],
+        });
+        let mut sig = Block::paragraph("-- me");
+        sig.sig = true;
+        e.set_signature(vec![sig]);
+        e.replace_body(vec![Block::paragraph("new one"), Block::paragraph("two")]);
+        let texts = |e: &Editor| {
+            e.doc
+                .blocks
+                .iter()
+                .map(|b| b.text.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(texts(&e), ["new one", "two", "-- me"]);
+        assert_eq!(e.boundary(), 2);
+        assert!(e.undo());
+        assert_eq!(texts(&e), ["old", "-- me"]);
+    }
+
+    #[test]
+    fn the_selection_for_writing_help_excludes_the_signature() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![Block::paragraph("hello")],
+        });
+        let mut sig = Block::paragraph("sig");
+        sig.sig = true;
+        e.set_signature(vec![sig]);
+        e.sel = Selection {
+            anchor: Pos {
+                block: 0,
+                offset: 2,
+            },
+            head: Pos {
+                block: 1,
+                offset: 2,
+            },
+        };
+        assert_eq!(e.selected_body_text(), "llo");
     }
 
     #[test]

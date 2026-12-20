@@ -274,6 +274,10 @@ struct State {
     /// A picture's corner being dragged: the block, which side, where the pointer and the
     /// width were at the start, height per width, and the size now.
     resize: Option<Resize>,
+    /// Showing the message's HTML as text, for this session (Settings' signature editor).
+    source: Option<u64>,
+    /// A signature's pictures: centred, and one may stand beside the text.
+    sig_pictures: bool,
     /// The signature in the message: its name in the menu, whether it was edited here, and
     /// its HTML as last told to the app.
     sig_name: String,
@@ -298,6 +302,8 @@ struct State {
     images: HashMap<String, String>,
     last_format: Option<[bool; 8]>,
     last_selected: String,
+    /// The selection writing help works on, with its text: kept while its menu is open.
+    pinned: Option<(Selection, String)>,
     painted: bool,
     pointer: Option<CursorStyle>,
     popup: Option<Popup>,
@@ -366,6 +372,8 @@ impl State {
             marked: None,
             selecting: false,
             resize: None,
+            source: None,
+            sig_pictures: false,
             sig_name: String::new(),
             sig_edited: false,
             sig_html: String::new(),
@@ -383,6 +391,7 @@ impl State {
             images: HashMap::new(),
             last_format: None,
             last_selected: String::new(),
+            pinned: None,
             painted: false,
             pointer: None,
             popup: None,
@@ -480,6 +489,20 @@ impl Shared {
                 .get(*block)
                 .is_some_and(|b| range.end <= b.text.len())
         });
+        if let Some(session) = s.source {
+            let text =
+                s.ed.doc
+                    .blocks
+                    .iter()
+                    .map(|b| b.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+            if edited {
+                self.send(EditorEvent::Source { session, text });
+            }
+            self.selection_changed(s);
+            return;
+        }
         let boundary = s.ed.boundary();
         let blocks = &s.ed.doc.blocks[..boundary];
         self.trace(format_args!(
@@ -539,7 +562,7 @@ impl Shared {
         let selected = if s.ed.sel.is_caret() {
             String::new()
         } else {
-            s.ed.selected_text()
+            s.ed.selected_body_text()
         };
         if selected != s.last_selected {
             s.last_selected = selected.clone();
@@ -857,7 +880,7 @@ impl Shared {
                 }
             }
             ("enter", false, false) => {
-                if shift {
+                if shift || s.source.is_some() {
                     s.ed.insert_break();
                 } else {
                     s.ed.enter();
@@ -953,6 +976,10 @@ impl Shared {
         }
         if command != "link" {
             s.popup = None;
+        }
+        // Source is plain text: no formatting, only undo and redo.
+        if s.source.is_some() && !matches!(command, "undo" | "redo") {
+            return;
         }
         match command {
             "link" => {
@@ -1294,8 +1321,16 @@ impl Shared {
             picture_of(s, image);
         }
         let count = s.ed.doc.blocks.len();
+        // A picture beside the text (a signature's): how far the text is moved in, and where
+        // the picture ends.
+        let mut beside: Option<(Pixels, Pixels)> = None;
         for index in 0..count {
             let block = &s.ed.doc.blocks[index];
+            if !block.beside
+                && let Some((_, bottom)) = beside.take()
+            {
+                y = y.max(bottom);
+            }
             let prev_item =
                 index > 0 && matches!(s.ed.doc.blocks[index - 1].kind, Kind::Item { .. });
             let next_item =
@@ -1341,6 +1376,12 @@ impl Shared {
                         left = text_left + px(14. * f32::from(*depth) + 2.);
                     }
                 }
+            }
+            if block.beside
+                && !matches!(block.kind, Kind::Image(_))
+                && let Some((off, _)) = beside
+            {
+                left += off;
             }
             let wrap = (text_right - left).max(px(40.));
             if block.sig && (index == 0 || !s.ed.doc.blocks[index - 1].sig) {
@@ -1428,11 +1469,20 @@ impl Shared {
                 }
                 item.height = total.max(line_height);
             }
-            y += item.height;
+            if block.beside && matches!(block.kind, Kind::Image(_)) {
+                // The text that follows starts at the picture's top.
+                let width = item.picture.map_or(px(0.), |p| p.size.width);
+                beside = Some((width + px(16.), y + item.height));
+            } else {
+                y += item.height;
+            }
             if matches!(block.kind, Kind::Item { .. }) && !next_item {
                 y += px(4.);
             }
             blocks.push(item);
+        }
+        if let Some((_, bottom)) = beside {
+            y = y.max(bottom);
         }
         // The signature's box, or the row that adds one.
         let mut signature: Option<Bounds<Pixels>> = None;
@@ -2987,10 +3037,12 @@ impl NativeEditor {
             s.quote_hit = None;
             s.quote_gone = false;
             s.chords = Chords::from_json(&crate::shortcuts::editor_keys());
+            s.source = None;
+            s.ed.read_only = false;
             let known = |id: &str| s.images.contains_key(id);
             let options = html::Options {
                 allow_images: s.allow_images,
-                signature_pictures: false,
+                signature_pictures: s.sig_pictures,
                 known_image: &known,
             };
             let blocks = html::parse(html, &options);
@@ -3011,19 +3063,70 @@ impl NativeEditor {
     pub fn signature(&self, html: &str, name: &str, edited: bool) {
         self.with(|sh, s| sh.put_signature(s, html, name, edited));
     }
-    pub fn preview(&self, _html: &str) {}
+    /// `html` as it is sent, alone and not editable, until `load` or `source`.
+    pub fn preview(&self, html: &str) {
+        self.with(|sh, s| {
+            s.source = None;
+            s.ed.read_only = false;
+            let known = |id: &str| s.images.contains_key(id);
+            let options = html::Options {
+                allow_images: true,
+                signature_pictures: true,
+                known_image: &known,
+            };
+            let blocks = html::parse(html, &options);
+            s.ed.set_doc(super::model::Doc { blocks });
+            s.ed.read_only = true;
+            s.scroll = px(0.);
+            s.marked = None;
+            sh.selection_changed(s);
+        });
+    }
     pub fn reveal(&self) {
         self.with(|_, s| s.reveal = true);
     }
-    pub fn source(&self, _session: u64, _text: &str) {}
+    /// `text` as editable plain text in a monospace block; each change comes back as
+    /// `EditorEvent::Source`.
+    pub fn source(&self, session: u64, text: &str) {
+        self.with(|sh, s| {
+            s.ed.read_only = false;
+            let mut block = Block::paragraph(text);
+            block.kind = Kind::Pre;
+            s.ed.set_doc(super::model::Doc {
+                blocks: vec![block],
+            });
+            s.source = Some(session);
+            s.session = session;
+            s.scroll = px(0.);
+            s.marked = None;
+            s.want_focus = false;
+            sh.selection_changed(s);
+        });
+    }
 
     pub fn placeholder(&self, text: &str) {
         self.with(|_, s| s.placeholder = text.to_string());
     }
 
-    pub fn pin_selection(&self) {}
+    pub fn pin_selection(&self) {
+        self.with(|_, s| {
+            s.pinned = Some((s.ed.sel, s.ed.selected_body_text()));
+        });
+    }
     pub fn replace_selection(&self, html: &str) {
         self.with(|sh, s| {
+            // The text writing help worked on, where it was; nothing changes if it is gone.
+            if let Some((sel, text)) = s.pinned.take() {
+                if !s.ed.holds(sel) {
+                    return;
+                }
+                let now = s.ed.sel;
+                s.ed.sel = sel;
+                if s.ed.selected_body_text() != text {
+                    s.ed.sel = now;
+                    return;
+                }
+            }
             let known = |id: &str| s.images.contains_key(id);
             let options = html::Options {
                 known_image: &known,
@@ -3042,7 +3145,7 @@ impl NativeEditor {
                 ..html::Options::default()
             };
             let blocks = html::parse(html, &options);
-            s.ed.set_doc(super::model::Doc { blocks });
+            s.ed.replace_body(blocks);
             sh.changed(s, true);
         });
     }
@@ -3057,7 +3160,9 @@ impl NativeEditor {
     pub fn allow_images(&self, on: bool) {
         self.with(|_, s| s.allow_images = on);
     }
-    pub fn signature_pictures(&self, _on: bool) {}
+    pub fn signature_pictures(&self, on: bool) {
+        self.with(|_, s| s.sig_pictures = on);
+    }
     pub fn clear_images(&self) {
         self.with(|_, s| s.images.clear());
     }
