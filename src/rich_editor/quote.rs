@@ -35,6 +35,7 @@ impl Quote {
         html: &str,
         dark: bool,
         darken: bool,
+        surface: [u8; 3],
         wake: impl Fn(&mut App) + 'static,
     ) -> Option<Quote> {
         let (tx, mut rx) = unbounded::<Message>();
@@ -47,7 +48,7 @@ impl Quote {
             || {},
             |_| {},
         )?;
-        view.set_dark(dark, dark && darken);
+        view.set_dark_over(dark, dark && darken, surface);
         view.show(html, false, None);
         let (view, height) = (Rc::new(view), Rc::new(Cell::new(0.)));
         let (weak, seen) = (Rc::downgrade(&view), height.clone());

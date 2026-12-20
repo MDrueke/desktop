@@ -299,7 +299,7 @@ struct State {
     /// The quote's light page is darkened in a dark theme.
     quote_darken: bool,
     /// Whether the quote was made for a dark theme.
-    quote_dark: bool,
+    quote_look: (bool, [u8; 3]),
     /// Whether the last layout had room for the quote (the page is placed a frame later).
     quote_laid: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
@@ -422,7 +422,7 @@ impl State {
             quote_gone: false,
             quote_open: false,
             quote_darken: true,
-            quote_dark: false,
+            quote_look: (false, [0; 3]),
             quote_laid: false,
             pictures: HashMap::new(),
             last_click: None,
@@ -1272,6 +1272,11 @@ impl Shared {
             .map(|(b, a)| (*b, a.clone()));
         if let Some((bounds, action)) = hit {
             self.trace(format_args!("down {:?} hit {action:?}", event.position));
+            // The fold button works at once (the page takes a moment to come).
+            if matches!(action, Action::ToggleQuote) {
+                self.act(s, action);
+                return;
+            }
             // Shown pressed now, done when the button is let go over it.
             s.pressed = (!matches!(action, Action::Keep)).then_some((bounds, action));
             return;
@@ -1890,17 +1895,25 @@ impl Shared {
             }
             let width = placed.size.width;
             // Another theme: the quote is made again for it.
-            if s.quote.is_some() && s.quote_dark != (s.theme.bg.l < 0.5) {
+            if s.quote.is_some() && s.quote_look != quote_look(&s.theme) {
                 s.quote = None;
                 s.quote_hit = None;
             }
             if s.quote.is_none() && !s.quote_html.is_empty() && !s.quote_gone {
                 let handle = self.window;
-                let dark = s.theme.bg.l < 0.5;
-                s.quote_dark = dark;
-                s.quote = Quote::new(window, cx, &s.quote_html, dark, s.quote_darken, move |cx| {
-                    let _ = handle.update(cx, |_, w, _| w.refresh());
-                });
+                s.quote_look = quote_look(&s.theme);
+                let (dark, surface) = s.quote_look;
+                s.quote = Quote::new(
+                    window,
+                    cx,
+                    &s.quote_html,
+                    dark,
+                    s.quote_darken,
+                    surface,
+                    move |cx| {
+                        let _ = handle.update(cx, |_, w, _| w.refresh());
+                    },
+                );
                 // Not tried again where no view can be made.
                 if s.quote.is_none() {
                     s.quote_gone = true;
@@ -3333,6 +3346,14 @@ fn alt_written(alt: &str) -> bool {
     .iter()
     .any(|ext| alt.ends_with(ext));
     !alt.is_empty() && !file_name
+}
+
+/// What the quote is made for: whether the theme is dark, and the colour the editor is
+/// drawn on, which the quote's page is darkened to.
+fn quote_look(theme: &Theme) -> (bool, [u8; 3]) {
+    let c = gpui::Rgba::from(theme.bg);
+    let byte = |v: f32| (v.clamp(0., 1.) * 255.).round() as u8;
+    (theme.bg.l < 0.5, [byte(c.r), byte(c.g), byte(c.b)])
 }
 
 fn rgba_color(c: [u8; 4]) -> Hsla {

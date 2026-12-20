@@ -246,6 +246,12 @@ impl HtmlView {
         either!(self, view => view.set_dark(dark, darken))
     }
 
+    /// As `set_dark`, with a darkened page made around `surface` (the colour it stands on)
+    /// instead of the app's.
+    pub fn set_dark_over(&self, dark: bool, darken: bool, surface: [u8; 3]) {
+        either!(self, view => view.set_dark_over(dark, darken, Some(surface)))
+    }
+
     pub fn prepaint(
         &self,
         bounds: gpui::Bounds<gpui::Pixels>,

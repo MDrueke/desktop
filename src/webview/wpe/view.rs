@@ -454,9 +454,20 @@ impl WpeView {
     /// Makes the page see a light or dark colour scheme, following the app's theme; with
     /// `darken`, light emails get a dark page too. Takes effect at the next `show`.
     pub fn set_dark(&self, dark: bool, darken: bool) {
+        self.set_dark_over(dark, darken, None);
+    }
+
+    /// As `set_dark`, on `surface` where one is given.
+    pub fn set_dark_over(&self, dark: bool, darken: bool, surface: Option<[u8; 3]>) {
         let darkened = dark && darken;
         self.shared.darkened.set(darkened);
-        let (r, g, b) = if darkened {
+        let (r, g, b) = if let (true, Some([r, g, b])) = (darkened, surface) {
+            (
+                f64::from(r) / 255.,
+                f64::from(g) / 255.,
+                f64::from(b) / 255.,
+            )
+        } else if darkened {
             dark_surface()
         } else {
             (1., 1., 1.)

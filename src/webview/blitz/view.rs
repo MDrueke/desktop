@@ -294,7 +294,14 @@ impl BlitzView {
     /// Makes the email see a light or dark colour scheme, following the app's theme; with
     /// `darken`, light emails get a dark page too. Takes effect at the next `show`.
     pub fn set_dark(&self, dark: bool, darken: bool) {
-        let surface = crate::theme::Theme::dark_surface().map(f32::from);
+        self.set_dark_over(dark, darken, None);
+    }
+
+    /// As `set_dark`, on `surface` where one is given.
+    pub fn set_dark_over(&self, dark: bool, darken: bool, surface: Option<[u8; 3]>) {
+        let surface = surface
+            .unwrap_or_else(crate::theme::Theme::dark_surface)
+            .map(f32::from);
         run_on(self.shared.id, move |doc| {
             doc.set_look(super::doc::Look {
                 dark,
