@@ -342,11 +342,11 @@ impl Nimbra {
 
     /// Puts a record in its keeper's list, in memory and in the store. Blocking work is off
     /// the main thread.
-    fn put_waiting(&mut self, keeper: String, item: Scheduled, cx: &mut Context<Self>) {
+    fn put_waiting(&mut self, keeper: &str, item: Scheduled, cx: &mut Context<Self>) {
         let list = if keeper == self.account_id {
             Some(&mut self.scheduled)
         } else {
-            self.scheduled_away.get_mut(&keeper)
+            self.scheduled_away.get_mut(keeper)
         };
         if let Some(list) = list {
             list.retain(|kept| kept.draft_id != item.draft_id);
@@ -468,7 +468,7 @@ impl Nimbra {
             let mut record = Self::record_of(&w, w.item.at_ms);
             record.draft_id = now.to_string();
             self.drop_schedule(&w, cx);
-            self.put_waiting(w.keeper.clone(), record, cx);
+            self.put_waiting(&w.keeper, record, cx);
         }
         // Its edits show in Scheduled.
         let key = (account.to_string(), now.to_string());
@@ -491,7 +491,7 @@ impl Nimbra {
         let Some((keeper, item)) = self.undo_unscheduled.take() else {
             return false;
         };
-        self.put_waiting(keeper, item, cx);
+        self.put_waiting(&keeper, item, cx);
         true
     }
 
@@ -571,7 +571,7 @@ impl Nimbra {
             return;
         }
         let record = Self::record_of(&w, at);
-        self.put_waiting(w.keeper, record, cx);
+        self.put_waiting(&w.keeper, record, cx);
         self.notice = Some(t!("scheduling-rescheduled", when = long_date(at)));
         cx.notify();
     }

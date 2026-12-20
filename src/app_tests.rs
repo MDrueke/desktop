@@ -1341,13 +1341,13 @@ fn all_inboxes_entered_after_an_account_is_turned_on_lists_its_new_mail() {
         listed
     };
     assert_eq!(all_inboxes(&nimbra, cx), ["h", "p", "w"]);
-    nimbra.update(cx, |nimbra, cx| nimbra.turn_account_off(ids[2].clone(), cx));
+    nimbra.update(cx, |nimbra, cx| nimbra.turn_account_off(&ids[2], cx));
     cx.run_until_parked();
     assert_eq!(all_inboxes(&nimbra, cx), ["h", "w"]);
     // Mail for it while it is off, and back on from the Inbox.
     play.add(Fake::thread("p2", &["INBOX"], now - 60_000));
     play.changes.lock().unwrap().threads = vec!["p2".to_string()];
-    nimbra.update(cx, |nimbra, cx| nimbra.turn_account_on(ids[2].clone(), cx));
+    nimbra.update(cx, |nimbra, cx| nimbra.turn_account_on(&ids[2], cx));
     cx.run_until_parked();
     assert_eq!(all_inboxes(&nimbra, cx), ["h", "p", "p2", "w"]);
 }
@@ -1591,7 +1591,7 @@ fn an_account_turned_off_leaves_the_window_and_comes_back_when_on() {
     let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work, home]);
     // Settings › Accounts › its switch, for the account shown: the other one takes its place.
     let work_id = ids[0].clone();
-    nimbra.update(cx, |n, cx| n.turn_account_off(work_id.clone(), cx));
+    nimbra.update(cx, |n, cx| n.turn_account_off(&work_id, cx));
     cx.run_until_parked();
     let (shown, connected) = nimbra.read_with(cx, |n, _| {
         (n.account_id.clone(), n.others.contains_key(&work_id))
@@ -1607,11 +1607,11 @@ fn an_account_turned_off_leaves_the_window_and_comes_back_when_on() {
     assert_eq!(saved_off(), std::slice::from_ref(&work_id));
     // The last account on stays on.
     let home_id = ids[1].clone();
-    nimbra.update(cx, |n, cx| n.turn_account_off(home_id, cx));
+    nimbra.update(cx, |n, cx| n.turn_account_off(&home_id, cx));
     cx.run_until_parked();
     assert_eq!(saved_off(), std::slice::from_ref(&work_id));
     // On again, it is connected, as at launch.
-    nimbra.update(cx, |n, cx| n.turn_account_on(work_id.clone(), cx));
+    nimbra.update(cx, |n, cx| n.turn_account_on(&work_id, cx));
     cx.run_until_parked();
     assert!(saved_off().is_empty());
     assert!(nimbra.read_with(cx, |n, _| n.others.contains_key(&work_id)));
@@ -1627,7 +1627,7 @@ fn an_account_not_shown_turned_off_in_all_inboxes_leaves_the_one_shown() {
     let (_one, ids, nimbra, cx) =
         launched_after(&mut app, &[work, home], |ids| left_on_all_inboxes(&ids[0]));
     let home_id = ids[1].clone();
-    nimbra.update(cx, |n, cx| n.turn_account_off(home_id.clone(), cx));
+    nimbra.update(cx, |n, cx| n.turn_account_off(&home_id, cx));
     cx.run_until_parked();
     // With one account on, there is no All inboxes: its inbox instead.
     let (shown, mailbox, every, connected) = nimbra.read_with(cx, |n, _| {
@@ -1653,7 +1653,7 @@ fn signing_out_of_the_last_account_on_turns_another_on_and_shows_it() {
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work, home]);
     let home_id = ids[1].clone();
-    nimbra.update(cx, |n, cx| n.turn_account_off(home_id, cx));
+    nimbra.update(cx, |n, cx| n.turn_account_off(&home_id, cx));
     cx.run_until_parked();
     // Settings › Accounts › Sign out, for the one account on: not Welcome, the other one.
     nimbra.update(cx, |n, cx| n.sign_out(cx));
@@ -1686,14 +1686,14 @@ fn an_account_with_a_message_on_its_way_is_not_turned_off() {
     let job = Job::new(home_id.clone(), 1, client, None, mail).unwrap();
     nimbra.update(cx, |n, cx| {
         n.sends.push(job);
-        n.turn_account_off(home_id.clone(), cx);
+        n.turn_account_off(&home_id, cx);
     });
     assert_eq!(notice(&nimbra, cx), Some(t!("accounts-still-sending-off")));
     assert!(saved_off().is_empty());
     // Once it is sent.
     nimbra.update(cx, |n, cx| {
         n.sends.clear();
-        n.turn_account_off(home_id.clone(), cx);
+        n.turn_account_off(&home_id, cx);
     });
     assert_eq!(saved_off(), [home_id]);
 }

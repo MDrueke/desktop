@@ -118,7 +118,7 @@ impl Item {
 
     /// The token for the click that comes next, from a tray that makes one (KDE's): what
     /// lets the window come forward on Wayland (`activation`).
-    fn provide_xdg_activation_token(&self, token: String) {
+    fn provide_xdg_activation_token(&self, token: &str) {
         crate::activation::offer(&token);
     }
 

@@ -3310,9 +3310,9 @@ impl SettingsWindow {
                                             let id = flip_for.clone();
                                             this.owner.update(cx, |n, cx| {
                                                 if on {
-                                                    n.turn_account_off(id, cx)
+                                                    n.turn_account_off(&id, cx)
                                                 } else {
-                                                    n.turn_account_on(id, cx)
+                                                    n.turn_account_on(&id, cx)
                                                 }
                                             });
                                         }))
@@ -5789,7 +5789,7 @@ impl SettingsWindow {
             .on_click(cx.listener(move |this, _, _, cx| {
                 if this.arm("clear-account", cx) {
                     let id = id.clone();
-                    this.owner.update(cx, |n, cx| n.clear_account_mail(id, cx));
+                    this.owner.update(cx, |n, cx| n.clear_account_mail(&id, cx));
                     this.forget_usage();
                 }
             })),

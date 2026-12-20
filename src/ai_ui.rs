@@ -98,7 +98,7 @@ impl Nimbra {
 
     /// The newest message in `language`, picked from the list or typed, in the window the
     /// list was opened in.
-    pub(super) fn ai_translate_message_to(&mut self, language: String, cx: &mut Context<Self>) {
+    pub(super) fn ai_translate_message_to(&mut self, language: &str, cx: &mut Context<Self>) {
         let language = language.trim().to_string();
         if language.is_empty() {
             return;

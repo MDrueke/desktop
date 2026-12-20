@@ -391,7 +391,7 @@ fn an_account_turned_off_leaves_every_space_s_saved_lists() {
             .any(|(_, mails)| mails.iter().any(|m| m.account.as_deref() == Some(account)))
     };
     nimbra.read_with(cx, |n, _| assert!(has(n, &ids[0])));
-    nimbra.update(cx, |n, cx| n.turn_account_off(ids[0].clone(), cx));
+    nimbra.update(cx, |n, cx| n.turn_account_off(&ids[0], cx));
     cx.run_until_parked();
     nimbra.read_with(cx, |n, _| {
         assert!(!has(n, &ids[0]));

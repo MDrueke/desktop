@@ -1746,7 +1746,7 @@ impl Nimbra {
     /// Settings › Accounts › an account › Clear: forgets the mail kept on this Mac for
     /// `account` alone. It stays signed in; the other accounts, the senders' pictures and
     /// Apple Contacts are left as they are.
-    pub(super) fn clear_account_mail(&mut self, account: String, cx: &mut Context<Self>) {
+    pub(super) fn clear_account_mail(&mut self, account: &str, cx: &mut Context<Self>) {
         self.clear_kept_of(&account);
         if account == self.account_id {
             self.mail_cleared(cx);
@@ -1834,7 +1834,7 @@ impl Nimbra {
     /// Settings › Accounts › an account's switch, off: it is no longer checked and leaves
     /// the main window. Its sign-in, kept mail and settings stay for when it is on again.
     /// The last account on stays on.
-    pub(super) fn turn_account_off(&mut self, account: String, cx: &mut Context<Self>) {
+    pub(super) fn turn_account_off(&mut self, account: &str, cx: &mut Context<Self>) {
         // Shown next: another of its Space's, else any.
         let Some(next) = self
             .settings
@@ -1887,7 +1887,7 @@ impl Nimbra {
 
     /// Settings › Accounts › an account's switch, on: back in the main window, connected
     /// and checked again, so what changed on its server meanwhile comes in.
-    pub(super) fn turn_account_on(&mut self, account: String, cx: &mut Context<Self>) {
+    pub(super) fn turn_account_on(&mut self, account: &str, cx: &mut Context<Self>) {
         if !nimbra_core::accounts::turn_on(&mut self.settings, &account) {
             return;
         }

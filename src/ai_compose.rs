@@ -328,7 +328,7 @@ impl Nimbra {
             AiChoice::Page(page) => self.open_ai_page(page, cx),
             AiChoice::Run(action) => self.start_review(action, cx),
             AiChoice::Ask(what) => self.show_review_card(None, ReviewState::Words(what), cx),
-            AiChoice::TranslateMessage(language) => self.ai_translate_message_to(language, cx),
+            AiChoice::TranslateMessage(language) => self.ai_translate_message_to(&language, cx),
             AiChoice::Typed(of) => {
                 let Some(language) = typed_language(&std::mem::take(&mut self.ai_typed)) else {
                     return;
@@ -339,7 +339,7 @@ impl Nimbra {
                         ai_settings::change(|s| s.last_language = last);
                         self.start_review(Action::Translate { language }, cx);
                     }
-                    TranslateFor::Message => self.ai_translate_message_to(language, cx),
+                    TranslateFor::Message => self.ai_translate_message_to(&language, cx),
                 }
             }
         }
