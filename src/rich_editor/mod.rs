@@ -8,4 +8,5 @@ pub mod layout;
 pub mod model;
 pub mod popup;
 pub mod quote;
+pub mod spelling;
 pub mod view;

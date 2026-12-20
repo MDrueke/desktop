@@ -27,6 +27,7 @@ use super::layout::{BlockLayout, Layout, rows};
 use super::model::{Align, Block, Editor, Family, Image, Kind, Marks, Pos, Selection, Size};
 use super::popup::{self, Action, MenuKind, Popup};
 use super::quote::Quote;
+use super::spelling;
 use crate::editor::EditorEvent;
 
 /// The message's text, as the page sets it: 15 px on a 1.6 line.
@@ -376,6 +377,8 @@ pub struct Shared {
     blinking: Cell<bool>,
     /// What the popups drawn last answer to a click.
     hits: RefCell<Vec<(Bounds<Pixels>, Action)>>,
+    /// The misspelled words of each text checked, by text.
+    spell: RefCell<HashMap<String, Vec<Range<usize>>>>,
 }
 
 impl State {
@@ -769,6 +772,22 @@ impl Shared {
         self.changed(s, true);
     }
 
+    fn select_all(&self, s: &mut State) {
+        let last = s.ed.doc.blocks.len() - 1;
+        let end = Pos {
+            block: last,
+            offset: s.ed.doc.blocks[last].text.len(),
+        };
+        self.set_selection(
+            s,
+            Selection {
+                anchor: Pos::default(),
+                head: end,
+            },
+            false,
+        );
+    }
+
     fn copy_item(&self, s: &State) -> Option<ClipboardItem> {
         if s.ed.sel.is_caret() {
             return None;
@@ -933,21 +952,7 @@ impl Shared {
                 }
             }
             ("escape", false, false) => self.send(EditorEvent::Escape),
-            ("a", true, false) => {
-                let last = s.ed.doc.blocks.len() - 1;
-                let end = Pos {
-                    block: last,
-                    offset: s.ed.doc.blocks[last].text.len(),
-                };
-                self.set_selection(
-                    s,
-                    Selection {
-                        anchor: Pos::default(),
-                        head: end,
-                    },
-                    false,
-                );
-            }
+            ("a", true, false) => self.select_all(s),
             ("7" | "&", true, false) if shift => self.exec_in(s, "insertOrderedList"),
             ("8" | "*", true, false) if shift => self.exec_in(s, "insertUnorderedList"),
             ("z", true, false) => {
@@ -1087,6 +1092,117 @@ impl Shared {
         if std::env::var_os("NIMBRA_EDITOR_DEBUG").is_some() {
             eprintln!("editor: {what}");
         }
+    }
+
+    /// The right-click menu: the spelling suggestions for the word under the pointer, then
+    /// Cut, Copy and Paste where they apply, and Select all.
+    fn context_menu(self: &Rc<Self>, at: Point<Pixels>, cx: &mut App) {
+        use crate::webview::menu::{EmailMenu, EmailMenuItem};
+        let mut s = self.state.borrow_mut();
+        if s.source.is_none() && s.ed.read_only {
+            return;
+        }
+        s.popup = None;
+        // A right click outside the selection puts the caret there.
+        let Some(point) = self.content_point(&s, at) else {
+            return;
+        };
+        let pos = s.layout.position_at(point);
+        let (start, end) = s.ed.sel.ordered();
+        let inside = !s.ed.sel.is_caret() && (start..=end).contains(&pos);
+        if !inside {
+            self.set_selection(&mut s, Selection::caret(pos), false);
+        }
+        // A misspelled word under the pointer.
+        let mut word = None;
+        if !inside {
+            let block = &s.ed.doc.blocks[pos.block];
+            if let Some(range) = self
+                .misspelled(&s, usize::MAX, block)
+                .into_iter()
+                .find(|r| r.start <= pos.offset && pos.offset <= r.end)
+            {
+                word = Some((pos.block, range));
+            }
+        }
+        let mut items = Vec::new();
+        let mut target = None;
+        if let Some((block, range)) = word {
+            let text = s.ed.doc.blocks[block].text[range.clone()].to_string();
+            for (i, guess) in spelling::suggestions(&text, 5).into_iter().enumerate() {
+                items.push(EmailMenuItem::Guess(i, guess));
+            }
+            target = Some((block, range, text));
+        }
+        let selection = !s.ed.sel.is_caret();
+        if selection {
+            items.push(EmailMenuItem::Cut);
+            items.push(EmailMenuItem::Copy);
+        }
+        items.push(EmailMenuItem::Paste);
+        items.push(EmailMenuItem::SelectAll);
+        drop(s);
+        let me = Rc::downgrade(self);
+        let menu = EmailMenu::new(self.window, at, items, move |item, cx| {
+            if let Some(me) = me.upgrade() {
+                me.pick(item, target.as_ref(), cx);
+            }
+        });
+        // The app's menu is opened in this window, which is being updated: when it is done.
+        cx.defer(move |cx| crate::webview::menu::open_menu(menu, cx));
+    }
+
+    /// What an item of the right-click menu does; `target` is the misspelled word it was
+    /// opened on (its block, range and text).
+    fn pick(
+        &self,
+        item: &crate::webview::menu::EmailMenuItem,
+        target: Option<&(usize, Range<usize>, String)>,
+        cx: &mut App,
+    ) {
+        use crate::webview::menu::EmailMenuItem;
+        let mut s = self.state.borrow_mut();
+        match item {
+            EmailMenuItem::Guess(_, guess) => {
+                if let Some((block, range, word)) = target {
+                    // Only where the word still stands.
+                    let same =
+                        s.ed.doc
+                            .blocks
+                            .get(*block)
+                            .and_then(|b| b.text.get(range.clone()))
+                            == Some(word.as_str());
+                    if same {
+                        let (a, b) = (
+                            Pos {
+                                block: *block,
+                                offset: range.start,
+                            },
+                            Pos {
+                                block: *block,
+                                offset: range.end,
+                            },
+                        );
+                        s.ed.select(Selection { anchor: a, head: b });
+                        s.ed.insert_text(guess);
+                        self.changed(&mut s, true);
+                    }
+                }
+            }
+            EmailMenuItem::Cut | EmailMenuItem::Copy => {
+                if let Some(copied) = self.copy_item(&s) {
+                    cx.write_to_clipboard(copied);
+                    if matches!(item, EmailMenuItem::Cut) {
+                        s.ed.delete_selection();
+                        self.changed(&mut s, true);
+                    }
+                }
+            }
+            EmailMenuItem::Paste => self.send(EditorEvent::Paste { session: s.session }),
+            EmailMenuItem::SelectAll => self.select_all(&mut s),
+            EmailMenuItem::OpenLink(_) | EmailMenuItem::CopyLink(_) => {}
+        }
+        s.want_focus = true;
     }
 
     fn mouse_down(&self, s: &mut State, event: &MouseDownEvent) {
@@ -1251,6 +1367,42 @@ impl Shared {
         font
     }
 
+    /// The misspelled words of a block of the message (not the signature, code or a picture),
+    /// leaving out the word the caret ends, which is still being typed.
+    fn misspelled(&self, s: &State, index: usize, block: &Block) -> Vec<Range<usize>> {
+        if s.ed.read_only
+            || s.source.is_some()
+            || block.sig
+            || !block.is_text()
+            || matches!(block.kind, Kind::Pre)
+            || block.text.is_empty()
+        {
+            return Vec::new();
+        }
+        let mut cache = self.spell.borrow_mut();
+        if cache.len() > 4000 {
+            cache.clear();
+        }
+        let words = match cache.get(&block.text) {
+            Some(words) => words.clone(),
+            None => {
+                let words = spelling::misspelled(&block.text);
+                // Not kept before the dictionary is read.
+                if spelling::state() == spelling::State::Ready {
+                    cache.insert(block.text.clone(), words.clone());
+                }
+                words
+            }
+        };
+        let caret = s.ed.sel.is_caret().then_some(s.ed.sel.head);
+        words
+            .into_iter()
+            .filter(|r| {
+                !caret.is_some_and(|c| c.block == index && c.offset > r.start && c.offset == r.end)
+            })
+            .collect()
+    }
+
     fn runs(
         &self,
         s: &State,
@@ -1274,6 +1426,11 @@ impl Shared {
         if let Some(range) = &marked {
             cuts.push(range.start.min(block.text.len()));
             cuts.push(range.end.min(block.text.len()));
+        }
+        let wrong = self.misspelled(s, index, block);
+        for range in &wrong {
+            cuts.push(range.start);
+            cuts.push(range.end);
         }
         cuts.sort_unstable();
         cuts.dedup();
@@ -1308,14 +1465,29 @@ impl Shared {
             if marks.code && background.is_none() {
                 background = Some(theme.line.opacity(0.35));
             }
-            let underline = (marks.underline
-                || linked
-                || marked.as_ref().is_some_and(|m| m.start <= a && b <= m.end))
-            .then_some(UnderlineStyle {
-                color: Some(run_color),
-                thickness: px(1.),
-                wavy: false,
-            });
+            let misspelled =
+                !linked && !marks.code && wrong.iter().any(|r| r.start <= a && b <= r.end);
+            let underline = if misspelled {
+                Some(UnderlineStyle {
+                    color: Some(Hsla {
+                        h: 0.,
+                        s: 0.8,
+                        l: 0.5,
+                        a: 1.,
+                    }),
+                    thickness: px(1.),
+                    wavy: true,
+                })
+            } else {
+                (marks.underline
+                    || linked
+                    || marked.as_ref().is_some_and(|m| m.start <= a && b <= m.end))
+                .then_some(UnderlineStyle {
+                    color: Some(run_color),
+                    thickness: px(1.),
+                    wavy: false,
+                })
+            };
             out.push(TextRun {
                 len: b - a,
                 font: Self::font_for(base, &marks, block.family, bold),
@@ -1664,6 +1836,10 @@ impl Shared {
                 if s.quote.is_none() {
                     s.quote_gone = true;
                 }
+            }
+            // The dictionary is read in the background: draw again until it is there.
+            if spelling::state() == spelling::State::Loading {
+                window.request_animation_frame();
             }
             self.build_layout(&mut s, width, window);
             // Keep the cursor in view after what moved it.
@@ -2043,6 +2219,18 @@ impl Shared {
         let me = self.clone();
         let over = hitbox.clone();
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+            if phase == DispatchPhase::Bubble
+                && event.button == MouseButton::Right
+                && over.is_hovered(window)
+            {
+                if let Some(focus) = me.focus.borrow().as_ref() {
+                    window.focus(focus, cx);
+                }
+                me.context_menu(event.position, cx);
+                window.refresh();
+                cx.stop_propagation();
+                return;
+            }
             if phase != DispatchPhase::Bubble
                 || event.button != MouseButton::Left
                 || !over.is_hovered(window)
@@ -3115,6 +3303,7 @@ impl NativeEditor {
             keys: RefCell::new(None),
             blinking: Cell::new(false),
             hits: RefCell::default(),
+            spell: RefCell::default(),
         });
         shared.state.borrow_mut().placeholder = t!("compose-body-placeholder").to_string();
         shared.send(EditorEvent::Ready);

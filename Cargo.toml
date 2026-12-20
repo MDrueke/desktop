@@ -57,6 +57,8 @@ scraper = "0.29.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.2"
+# Checks the native editor's spelling with the system's Hunspell dictionaries (`src/rich_editor/spelling.rs`).
+spellbook = "0.4"
 unicode-segmentation = "1.13.3"
 # Accent-insensitive search in the menus' pickers (labels, languages).
 unicode-normalization = "0.1.26"
