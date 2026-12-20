@@ -123,6 +123,7 @@ compose-editor-quote-remove = Remove quote
 compose-editor-signature-add = Add signature
 compose-editor-signature-edited = Edited
 compose-editor-quote-tip = Show the quoted message
+compose-editor-label = Message
 compose-editor-link-placeholder = Paste or type a link, then press Return
 compose-smime-sign = Sign with your certificate
 compose-smime-signed = Signed with your certificate

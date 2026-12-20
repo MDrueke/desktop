@@ -28,6 +28,8 @@ use super::model::{Align, Block, Editor, Family, Image, Kind, Marks, Pos, Select
 use super::popup::{self, Action, MenuKind, Popup};
 use super::quote::Quote;
 use super::spelling;
+
+mod access;
 use crate::editor::EditorEvent;
 
 /// The message's text, as the page sets it: 15 px on a 1.6 line.
@@ -379,6 +381,8 @@ pub struct Shared {
     hits: RefCell<Vec<(Bounds<Pixels>, Action)>>,
     /// The misspelled words of each text checked, by text.
     spell: RefCell<HashMap<String, Vec<Range<usize>>>>,
+    /// The text rows a screen reader was told about last (`access.rs`).
+    a11y_rows: RefCell<Vec<access::Row>>,
 }
 
 impl State {
@@ -772,6 +776,45 @@ impl Shared {
         self.changed(s, true);
     }
 
+    /// The picture the selection is on (the whole selection being that one picture).
+    fn picture(&self, s: &State) -> Option<usize> {
+        let sel = s.ed.sel;
+        let block = s.ed.doc.blocks.get(sel.head.block)?;
+        (sel.anchor.block == sel.head.block && matches!(block.kind, Kind::Image(_)))
+            .then_some(sel.head.block)
+    }
+
+    /// Sizes the picture as one of the picture bar's sizes.
+    fn size_picture(&self, s: &mut State, size: popup::PictureSize) {
+        let Some(index) = self.picture(s) else {
+            return;
+        };
+        let Kind::Image(image) = &s.ed.doc.blocks[index].kind else {
+            return;
+        };
+        let natural = picture_cached(s, image).map(|p| (p.width as f32, p.height as f32));
+        let (nw, nh) = natural.unwrap_or((240., 144.));
+        let room = s
+            .layout
+            .blocks
+            .get(index)
+            .map_or(nw, |b| f32::from(b.wrap).max(40.));
+        match popup::picture_width(size, nw, room) {
+            Some(w) => {
+                let w = w.max(16.).round();
+                let h = (w * nh / nw).round().max(1.);
+                s.ed.set_image_size(index, w as u32, h as u32);
+            }
+            None => s.ed.update_picture(index, |b| {
+                if let Kind::Image(image) = &mut b.kind {
+                    image.full = true;
+                    image.width = None;
+                    image.height = None;
+                }
+            }),
+        }
+    }
+
     fn select_all(&self, s: &mut State) {
         let last = s.ed.doc.blocks.len() - 1;
         let end = Pos {
@@ -1020,7 +1063,11 @@ impl Shared {
                     _ => String::new(),
                 };
                 let cursor = text.len();
-                s.popup = Some(Popup::Link { text, cursor });
+                s.popup = Some(Popup::Link {
+                    text,
+                    cursor,
+                    alt: None,
+                });
             }
             "blockquote" => {
                 s.ed.toggle_quote();
@@ -1617,6 +1664,10 @@ impl Shared {
                 let natural = picture_cached(s, image).map(|p| (p.width as f32, p.height as f32));
                 let (nw, nh) = natural.unwrap_or((240., 144.));
                 let (mut w, mut h) = match (image.width, image.height) {
+                    _ if image.full => {
+                        let w = f32::from(wrap).max(40.);
+                        (w, w * nh / nw)
+                    }
                     (Some(w), Some(h)) => (w as f32, h as f32),
                     (Some(w), None) => (w as f32, w as f32 * nh / nw),
                     (None, Some(h)) => (h as f32 * nw / nh, h as f32),
@@ -1841,7 +1892,15 @@ impl Shared {
             if spelling::state() == spelling::State::Loading {
                 window.request_animation_frame();
             }
+            let began = Instant::now();
             self.build_layout(&mut s, width, window);
+            if std::env::var_os("NIMBRA_EDITOR_DEBUG").is_some() {
+                self.trace(format_args!(
+                    "layout of {} blocks took {:?}",
+                    s.ed.doc.blocks.len(),
+                    began.elapsed()
+                ));
+            }
             // Keep the cursor in view after what moved it.
             let viewport = placed.size.height;
             let max_scroll = (s.layout.height - viewport).max(px(0.));
@@ -2354,6 +2413,7 @@ impl Shared {
                 | Action::Signatures { .. }
                 | Action::RemoveQuote
                 | Action::ToggleQuote
+                | Action::PictureAlt
         );
         match action {
             Action::Font(family) => s.ed.each_block(&|b| b.family = Some(family)),
@@ -2369,10 +2429,39 @@ impl Shared {
                         .map(|(_, href)| href)
                         .unwrap_or_default();
                 let cursor = text.len();
-                s.popup = Some(Popup::Link { text, cursor });
+                s.popup = Some(Popup::Link {
+                    text,
+                    cursor,
+                    alt: None,
+                });
             }
             Action::Keep => {}
             Action::ToggleQuote => s.quote_open = !s.quote_open,
+            Action::PictureSize(size) => self.size_picture(s, size),
+            Action::PictureBeside => {
+                if let Some(block) = self.picture(s) {
+                    s.ed.update_picture(block, |b| b.beside = !b.beside);
+                }
+            }
+            Action::PictureAlt => {
+                if let Some(block) = self.picture(s) {
+                    let text = match &s.ed.doc.blocks[block].kind {
+                        Kind::Image(image) => image.alt.clone(),
+                        _ => String::new(),
+                    };
+                    let cursor = text.len();
+                    s.popup = Some(Popup::Link {
+                        text,
+                        cursor,
+                        alt: Some(block),
+                    });
+                }
+            }
+            Action::PictureRemove => {
+                if self.picture(s).is_some() {
+                    s.ed.backspace();
+                }
+            }
             Action::RemoveQuote => {
                 s.quote = None;
                 s.quote_hit = None;
@@ -2618,7 +2707,7 @@ impl Shared {
         let k = &event.keystroke;
         let key = k.key.as_str();
         let ctrl = k.modifiers.control;
-        let Some(Popup::Link { text, cursor }) = &mut s.popup else {
+        let Some(Popup::Link { text, cursor, alt }) = &mut s.popup else {
             // A menu goes away at Escape, or at any other key (which then does its work).
             let escape = key == "escape";
             s.popup = None;
@@ -2626,6 +2715,16 @@ impl Shared {
         };
         match key {
             "escape" => s.popup = None,
+            "enter" if alt.is_some() => {
+                let (block, typed) = (alt.unwrap_or(0), text.trim().to_string());
+                s.popup = None;
+                s.ed.update_picture(block, |b| {
+                    if let Kind::Image(image) = &mut b.kind {
+                        image.alt = typed;
+                    }
+                });
+                self.changed(s, true);
+            }
             "enter" => {
                 let typed = text.clone();
                 match popup::link_target(&typed) {
@@ -2890,15 +2989,22 @@ impl Shared {
                     }
                 }
             }
-            Some(Popup::Link { text, cursor }) => {
-                let at = s
-                    .layout
-                    .caret(s.ed.sel.head)
-                    .map(|(p, h)| {
+            Some(Popup::Link { text, cursor, alt }) => {
+                let at = (*alt)
+                    .and_then(|block| s.layout.blocks.get(block)?.picture)
+                    .map(|pic| {
                         point(
-                            placed.left() + p.x,
-                            placed.top() + p.y - s.scroll + h + px(4.),
+                            placed.left() + pic.left(),
+                            placed.top() + pic.bottom() - s.scroll + px(6.),
                         )
+                    })
+                    .or_else(|| {
+                        s.layout.caret(s.ed.sel.head).map(|(p, h)| {
+                            point(
+                                placed.left() + p.x,
+                                placed.top() + p.y - s.scroll + h + px(4.),
+                            )
+                        })
                     })
                     .unwrap_or(point(placed.left() + px(20.), placed.top() + px(40.)));
                 let width = px(340.);
@@ -2914,7 +3020,15 @@ impl Shared {
                 hits.push((b, Action::Keep));
                 let (shown, color) = if text.is_empty() {
                     (
-                        crate::i18n::lookup("compose-editor-link-placeholder", None).to_string(),
+                        crate::i18n::lookup(
+                            if alt.is_some() {
+                                "compose-image-alt-placeholder"
+                            } else {
+                                "compose-editor-link-placeholder"
+                            },
+                            None,
+                        )
+                        .to_string(),
                         theme.dim,
                     )
                 } else {
@@ -3022,8 +3136,125 @@ impl Shared {
                 }
             }
         }
+        // A picture that is chosen: its sizes, place, alt text and Remove, under it.
+        if s.popup.is_none()
+            && focused
+            && let Some(index) = self.picture(s)
+            && let Kind::Image(image) = &s.ed.doc.blocks[index].kind
+            && let Some(pic) = s.layout.blocks.get(index).and_then(|b| b.picture)
+        {
+            let origin = placed.origin - point(px(0.), s.scroll);
+            let pic = Bounds::new(origin + pic.origin, pic.size);
+            if pic.bottom() > placed.top() && pic.top() < placed.bottom() {
+                let (nw, _) = picture_cached(s, image)
+                    .map_or((240., 144.), |p| (p.width as f32, p.height as f32));
+                let room = s
+                    .layout
+                    .blocks
+                    .get(index)
+                    .map_or(nw, |b| f32::from(b.wrap).max(40.));
+                let now = f32::from(pic.size.width);
+                let is = |size| match popup::picture_width(size, nw, room) {
+                    Some(w) => !image.full && (w - now).abs() <= 1.,
+                    None => image.full,
+                };
+                let word = |key: &str| crate::i18n::lookup(key, None).to_string();
+                let mut parts: Vec<(String, Option<Action>, Hsla)> = Vec::new();
+                let button = |parts: &mut Vec<_>, text: String, action: Action, on: bool| {
+                    if !parts.is_empty() {
+                        parts.push(("|".into(), None, theme.line));
+                    }
+                    parts.push((text, Some(action), if on { theme.text } else { theme.link }));
+                };
+                use popup::PictureSize::{Fit, Full, Original, Small};
+                for (size, key) in [
+                    (Small, "compose-image-small"),
+                    (Fit, "compose-image-fit"),
+                    (Original, "compose-image-original"),
+                    (Full, "compose-image-full"),
+                ] {
+                    button(&mut parts, word(key), Action::PictureSize(size), is(size));
+                }
+                if s.sig_pictures {
+                    let key = if s.ed.doc.blocks[index].beside {
+                        "compose-image-inline"
+                    } else {
+                        "compose-image-beside"
+                    };
+                    button(&mut parts, word(key), Action::PictureBeside, false);
+                }
+                let key = if !alt_written(&image.alt) {
+                    "compose-image-alt"
+                } else {
+                    "compose-image-alt-edit"
+                };
+                button(&mut parts, word(key), Action::PictureAlt, false);
+                button(
+                    &mut parts,
+                    word("compose-image-remove"),
+                    Action::PictureRemove,
+                    false,
+                );
+                let shaped: Vec<_> = parts
+                    .into_iter()
+                    .map(|(t, a, c)| (shape(window, &t, 13., c, base.clone()), a))
+                    .collect();
+                let total: Pixels = shaped
+                    .iter()
+                    .map(|(l, _)| l.width + px(10.))
+                    .fold(px(0.), |a, b| a + b)
+                    + px(14.);
+                let below = pic.bottom() + px(6.);
+                let top = if below + px(28.) <= placed.bottom() {
+                    below
+                } else {
+                    (pic.top() - px(6.) - px(28.)).max(placed.top() + px(4.))
+                };
+                let left = pic
+                    .left()
+                    .min(placed.right() - total - px(4.))
+                    .max(placed.left() + px(4.));
+                let b = Bounds::new(point(left, top), size(total, px(28.)));
+                panel(window, b);
+                hits.push((b, Action::Keep));
+                let mut x = b.left() + px(12.);
+                for (line, action) in shaped {
+                    let w = line.width;
+                    let _ = line.paint(
+                        point(x, b.top() + px(5.)),
+                        px(18.),
+                        TextAlign::Left,
+                        None,
+                        window,
+                        cx,
+                    );
+                    if let Some(action) = action {
+                        hits.push((
+                            Bounds::new(
+                                point(x - px(2.), b.top()),
+                                size(w + px(4.), b.size.height),
+                            ),
+                            action,
+                        ));
+                    }
+                    x += w + px(10.);
+                }
+            }
+        }
         self.hits.replace(hits);
     }
+}
+
+/// Is this alt text something somebody wrote: not empty, and not the file's name, which a
+/// picture is given when it is put in.
+fn alt_written(alt: &str) -> bool {
+    let alt = alt.trim().to_ascii_lowercase();
+    let file_name = [
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".heic",
+    ]
+    .iter()
+    .any(|ext| alt.ends_with(ext));
+    !alt.is_empty() && !file_name
 }
 
 fn rgba_color(c: [u8; 4]) -> Hsla {
@@ -3108,9 +3339,14 @@ impl gpui::InputHandler for Input {
     ) {
         let shared = self.0.clone();
         let mut s = shared.state.borrow_mut();
+        shared.trace(format_args!(
+            "typed {text:?} (popup: {})",
+            s.popup.is_some()
+        ));
         if let Some(Popup::Link {
             text: field,
             cursor,
+            ..
         }) = &mut s.popup
         {
             let typed: String = text.chars().filter(|c| !c.is_control()).collect();
@@ -3175,6 +3411,7 @@ impl gpui::InputHandler for Input {
         if let Some(Popup::Link {
             text: field,
             cursor,
+            ..
         }) = &mut s.popup
         {
             let typed: String = text.chars().filter(|c| !c.is_control()).collect();
@@ -3304,6 +3541,7 @@ impl NativeEditor {
             blinking: Cell::new(false),
             hits: RefCell::default(),
             spell: RefCell::default(),
+            a11y_rows: RefCell::default(),
         });
         shared.state.borrow_mut().placeholder = t!("compose-body-placeholder").to_string();
         shared.send(EditorEvent::Ready);
@@ -3481,6 +3719,7 @@ impl NativeEditor {
                 alt: name.unwrap_or_default().to_string(),
                 width: None,
                 height: None,
+                full: false,
             }));
             s.ed.insert_blocks(vec![block]);
             s.want_focus = true;

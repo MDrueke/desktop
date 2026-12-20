@@ -46,6 +46,8 @@ pub struct Image {
     pub alt: String,
     pub width: Option<u32>,
     pub height: Option<u32>,
+    /// As wide as the message (`width="100%"`, whatever width it is read at).
+    pub full: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -883,7 +885,24 @@ impl Editor {
         };
         image.width = Some(width);
         image.height = Some(height);
+        image.full = false;
         self.replace_blocks(index..index + 1, vec![block], self.sel, false);
+    }
+
+    /// Changes the picture at block `index` (its size, alt text or place) as one step Undo
+    /// takes back.
+    pub fn update_picture(&mut self, index: usize, change: impl FnOnce(&mut Block)) {
+        let Some(block) = self.doc.blocks.get(index) else {
+            return;
+        };
+        if !matches!(block.kind, Kind::Image(_)) {
+            return;
+        }
+        let mut block = block.clone();
+        change(&mut block);
+        if block != self.doc.blocks[index] {
+            self.replace_blocks(index..index + 1, vec![block], self.sel, false);
+        }
     }
 
     /// Shift+Enter: a line break inside the block.
@@ -1562,6 +1581,34 @@ mod tests {
         assert_eq!(size(&e), (Some(120), Some(80)));
         assert!(e.undo());
         assert_eq!(size(&e), (None, None));
+    }
+
+    #[test]
+    fn a_picture_changes_in_one_undoable_step_and_only_if_it_changes() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![
+                Block::new(Kind::Image(Image::default())),
+                Block::paragraph("x"),
+            ],
+        });
+        let alt = |e: &Editor| match &e.doc.blocks[0].kind {
+            Kind::Image(i) => i.alt.clone(),
+            _ => String::new(),
+        };
+        let set = |b: &mut Block| {
+            if let Kind::Image(i) = &mut b.kind {
+                i.alt = "a cat".into();
+            }
+        };
+        e.update_picture(0, set);
+        assert_eq!(alt(&e), "a cat");
+        // The same change again is no step; the text block is no picture.
+        e.update_picture(0, set);
+        e.update_picture(1, |b| b.beside = true);
+        assert!(!e.doc.blocks[1].beside);
+        assert!(e.undo());
+        assert_eq!(alt(&e), "");
+        assert!(!e.undo());
     }
 
     #[test]

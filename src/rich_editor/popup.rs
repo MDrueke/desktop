@@ -26,8 +26,13 @@ impl MenuKind {
 pub enum Popup {
     /// A menu, its left edge `x` points from the editor's.
     Menu { kind: MenuKind, x: f32 },
-    /// The bar that takes a link's address: what is typed, and where the cursor is in it.
-    Link { text: String, cursor: usize },
+    /// The bar that takes a link's address, or a picture's alt text (`alt`: the picture's
+    /// block): what is typed, and where the cursor is in it.
+    Link {
+        text: String,
+        cursor: usize,
+        alt: Option<usize>,
+    },
 }
 
 /// What a click on something in a popup does.
@@ -49,9 +54,38 @@ pub enum Action {
     RemoveQuote,
     /// Shows or folds the quoted message.
     ToggleQuote,
+    /// The picture bar: a width, a place in the signature, the alt text, taking it out.
+    PictureSize(PictureSize),
+    PictureBeside,
+    PictureAlt,
+    PictureRemove,
     Signatures {
         at: (f32, f32),
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PictureSize {
+    Small,
+    Fit,
+    Original,
+    Full,
+}
+
+/// The widest a picture goes in at: the width most mail is laid out to.
+pub const BEST_FIT: f32 = 600.;
+
+/// A picture's width at each size, for one `natural` width in a column `room` wide:
+/// Original is its own, Best fit no wider than that, 600 or the message, Small a third of
+/// Best fit. `None` for Full width, which follows the message.
+pub fn picture_width(size: PictureSize, natural: f32, room: f32) -> Option<f32> {
+    let fit = natural.min(BEST_FIT).min(room);
+    match size {
+        PictureSize::Original => Some(natural),
+        PictureSize::Fit => Some(fit),
+        PictureSize::Small => Some(natural.min((fit / 3.).round().max(64.))),
+        PictureSize::Full => None,
+    }
 }
 
 pub const FAMILIES: [(Family, &str); 5] = [

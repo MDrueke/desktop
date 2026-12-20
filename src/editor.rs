@@ -873,6 +873,38 @@ pub use platform::NativeEditor as EditorView;
 #[cfg(target_os = "linux")]
 pub use drawn::EditorView;
 
+/// Tells screen readers that `element` (the one the message editor is drawn in) is a
+/// multi-line text field, and what is in it. Only the app's own editor can: WebKit's page
+/// has an accessibility tree of its own.
+#[cfg(target_os = "linux")]
+pub fn accessible<E: gpui::StatefulInteractiveElement>(
+    element: E,
+    editor: &Option<std::rc::Rc<EditorView>>,
+) -> E {
+    use gpui::accesskit::ActionData;
+    let Some(editor) = editor.clone().filter(|e| e.is_native()) else {
+        return element;
+    };
+    let (describe, select) = (editor.clone(), editor);
+    element
+        .role(gpui::Role::MultilineTextInput)
+        .aria_label(crate::i18n::lookup("compose-editor-label", None))
+        .a11y_synthetic_children(move |tree| describe.a11y(tree))
+        .on_a11y_action(
+            gpui::AccessibleAction::SetTextSelection,
+            move |data, _, _| {
+                if let Some(ActionData::SetTextSelection(selection)) = data {
+                    select.a11y_select(*selection);
+                }
+            },
+        )
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn accessible<E>(element: E, _: &Option<std::rc::Rc<EditorView>>) -> E {
+    element
+}
+
 /// The editor drawn by the app through WPE WebKit, on Linux: the same page, calls and
 /// events as the native one, and the same rules (the module's header).
 #[cfg(target_os = "linux")]
@@ -1129,6 +1161,19 @@ mod drawn {
 
         pub fn is_native(&self) -> bool {
             matches!(self, EditorView::Native(_))
+        }
+
+        /// What a screen reader is told of the text (the app's own editor only).
+        pub fn a11y(&self, tree: &mut gpui::A11ySubtreeBuilder) {
+            if let EditorView::Native(e) = self {
+                e.a11y(tree);
+            }
+        }
+
+        pub fn a11y_select(&self, selection: gpui::accesskit::TextSelection) {
+            if let EditorView::Native(e) = self {
+                e.a11y_select(selection);
+            }
         }
 
         pub fn load(&self, session: u64, html: &str, quoted: &str, focus: bool) {

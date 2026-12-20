@@ -6827,6 +6827,7 @@ impl Nimbra {
                 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
                 let hosted: Option<(SharedString, bool)> = None;
                 let in_place = hosted.as_ref().is_some_and(|(_, read)| *read);
+                let native_editor = self.editor.as_ref().is_some_and(|e| e.is_native());
                 let origin = self.editor_origin.clone();
                 // The notices the main window draws over it (window points), cut out of it.
                 let zoom = crate::ui::zoom();
@@ -7125,34 +7126,42 @@ impl Nimbra {
                 .child(
                     div()
                         .id("compose-body")
-                        // For a screen reader, the message's text field, with its text (the
-                        // editor's own page may not reach it: on Linux it is drawn by the
-                        // app; on Windows it is a pane beside the app's tree, not here).
-                        // Focused from there, the editor takes the keyboard.
-                        .role(if in_place {
-                            gpui::Role::Group
-                        } else {
-                            gpui::Role::MultilineTextInput
-                        })
-                        .aria_label(t!("compose-body-a11y"))
-                        .when(listening && !in_place, |d| {
-                            let text = composer
-                                .spoken
-                                .borrow_mut()
-                                .get_or_insert_with(|| SharedString::from(composer.text.clone()))
-                                .clone();
-                            // A copy of the editor's text: read, not typed into here.
-                            // Its text runs are what Orca reads on Linux.
-                            let runs = text.clone();
-                            d.aria_value(text).aria_readonly(true).a11y_synthetic_children(
-                                move |builder| {
-                                    crate::input::text_runs(builder, &runs, 0..0, false, false)
-                                },
+                        .map(|d| {
+                            // Nimbra's own editor tells a screen reader its text itself
+                            // (`editor::accessible`): characters, words, lines and the caret.
+                            if native_editor {
+                                return crate::editor::accessible(d, &self.editor);
+                            }
+                            d
+                            // For a screen reader, the message's text field, with its text (the
+                            // editor's own page may not reach it: on Linux it is drawn by the
+                            // app; on Windows it is a pane beside the app's tree, not here).
+                            // Focused from there, the editor takes the keyboard.
+                            .role(if in_place {
+                                gpui::Role::Group
+                            } else {
+                                gpui::Role::MultilineTextInput
+                            })
+                            .aria_label(t!("compose-body-a11y"))
+                            .when(listening && !in_place, |d| {
+                                let text = composer
+                                    .spoken
+                                    .borrow_mut()
+                                    .get_or_insert_with(|| SharedString::from(composer.text.clone()))
+                                    .clone();
+                                // A copy of the editor's text: read, not typed into here.
+                                // Its text runs are what Orca reads on Linux.
+                                let runs = text.clone();
+                                d.aria_value(text).aria_readonly(true).a11y_synthetic_children(
+                                    move |builder| {
+                                        crate::input::text_runs(builder, &runs, 0..0, false, false)
+                                    },
+                                )
+                            })
+                            .accessibility_id(
+                                hosted.map_or_else(|| "compose-body".into(), |(author, _)| author),
                             )
                         })
-                        .accessibility_id(
-                            hosted.map_or_else(|| "compose-body".into(), |(author, _)| author),
-                        )
                         .on_a11y_action(gpui::AccessibleAction::Focus, {
                             let this = cx.weak_entity();
                             move |_, _, cx| {

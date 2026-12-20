@@ -386,6 +386,7 @@ impl Reader<'_> {
         }
         self.flush();
         let number = |name: &str| el.attr(name).and_then(|v| v.trim().parse::<u32>().ok());
+        let full = el.attr("width").is_some_and(|v| v.trim() == "100%");
         self.blocks.push(Block {
             kind: Kind::Image(Image {
                 id: reference,
@@ -393,6 +394,7 @@ impl Reader<'_> {
                 alt: el.attr("alt").unwrap_or("").to_string(),
                 width: number("width"),
                 height: number("height"),
+                full,
             }),
             align: ctx.align,
             sig: ctx.sig,
@@ -900,9 +902,14 @@ pub fn emit(blocks: &[Block], refs: bool) -> String {
                             escape(&image.alt, &mut out);
                             out.push('"');
                         }
-                        for (name, value) in [("width", image.width), ("height", image.height)] {
-                            if let Some(value) = value {
-                                out.push_str(&format!(" {name}=\"{value}\""));
+                        if image.full {
+                            out.push_str(" width=\"100%\"");
+                        } else {
+                            for (name, value) in [("width", image.width), ("height", image.height)]
+                            {
+                                if let Some(value) = value {
+                                    out.push_str(&format!(" {name}=\"{value}\""));
+                                }
                             }
                         }
                         out.push_str("></div>");
@@ -1181,6 +1188,27 @@ mod tests {
         );
         // Without permission no picture comes in.
         assert_eq!(parse(html, &Options::default()).len(), 1);
+    }
+
+    #[test]
+    fn a_full_width_picture_keeps_its_hundred_percent() {
+        let known = |_: &str| true;
+        let options = Options {
+            allow_images: true,
+            signature_pictures: false,
+            known_image: &known,
+        };
+        let blocks = parse(
+            "<div><img src=\"nimbra-img:p1\" width=\"100%\" height=\"50\"></div>",
+            &options,
+        );
+        match &blocks[0].kind {
+            Kind::Image(image) => assert!(image.full && image.width.is_none()),
+            other => panic!("{other:?}"),
+        }
+        let html = emit(&blocks, false);
+        assert!(html.contains("width=\"100%\""), "{html}");
+        assert!(!html.contains("height"), "{html}");
     }
 
     #[test]
