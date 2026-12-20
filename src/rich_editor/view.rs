@@ -1281,7 +1281,19 @@ impl Shared {
             s.scroll = s.scroll.clamp(px(0.), max_scroll);
             !std::mem::replace(&mut s.painted, true)
         };
-        window.set_cursor_style(CursorStyle::IBeam, &hitbox);
+        // An arrow over a menu or the link bar, the text cursor elsewhere.
+        let over_popup = {
+            let at = window.mouse_position();
+            self.hits.borrow().iter().any(|(b, _)| b.contains(&at))
+        };
+        window.set_cursor_style(
+            if over_popup {
+                CursorStyle::Arrow
+            } else {
+                CursorStyle::IBeam
+            },
+            &hitbox,
+        );
         window.handle_input(focus, Input(self.clone()), cx);
         self.listen(hitbox, window);
         {
@@ -1372,8 +1384,13 @@ impl Shared {
                         &[run],
                         None,
                     );
+                    // Beside the first row's text, wherever alignment puts it.
+                    let shift = block
+                        .lines
+                        .first()
+                        .map_or(px(0.), |(_, line)| block.row_offset(line, 0));
                     let _ = shaped.paint(
-                        point(origin.x + block.left - px(8.) - shaped.width, top),
+                        point(origin.x + block.left + shift - px(8.) - shaped.width, top),
                         block.line_height,
                         TextAlign::Left,
                         None,
@@ -1518,6 +1535,12 @@ impl Shared {
                 return;
             }
             let mut s = shared.state.borrow_mut();
+            shared.trace(format_args!(
+                "key {:?} shift {} marked {}",
+                event.keystroke,
+                window.modifiers().shift,
+                s.marked.is_some()
+            ));
             if !s.visible || s.marked.is_some() {
                 return;
             }
