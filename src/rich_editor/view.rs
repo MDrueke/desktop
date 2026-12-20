@@ -296,6 +296,8 @@ struct State {
     quote_gone: bool,
     /// The quoted message is shown (else only its button row; folded at first, as in WebKit).
     quote_open: bool,
+    /// Whether the last layout had room for the quote (the page is placed a frame later).
+    quote_laid: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
     pictures: HashMap<String, Option<Picture>>,
     /// A menu item or swatch the button is held down on: it acts when released over it.
@@ -415,6 +417,7 @@ impl State {
             quote_hit: None,
             quote_gone: false,
             quote_open: false,
+            quote_laid: false,
             pictures: HashMap::new(),
             last_click: None,
             pressed: None,
@@ -1067,6 +1070,7 @@ impl Shared {
                     text,
                     cursor,
                     alt: None,
+                    all: false,
                 });
             }
             "blockquote" => {
@@ -1901,6 +1905,12 @@ impl Shared {
                     began.elapsed()
                 ));
             }
+            // The quote's pointer area is made from the last layout: it needs one more frame
+            // where the quote has just come or gone.
+            let laid = s.layout.quote.is_some();
+            if std::mem::replace(&mut s.quote_laid, laid) != laid {
+                window.request_animation_frame();
+            }
             // Keep the cursor in view after what moved it.
             let viewport = placed.size.height;
             let max_scroll = (s.layout.height - viewport).max(px(0.));
@@ -2433,6 +2443,7 @@ impl Shared {
                     text,
                     cursor,
                     alt: None,
+                    all: false,
                 });
             }
             Action::Keep => {}
@@ -2454,6 +2465,7 @@ impl Shared {
                         text,
                         cursor,
                         alt: Some(block),
+                        all: false,
                     });
                 }
             }
@@ -2707,12 +2719,50 @@ impl Shared {
         let k = &event.keystroke;
         let key = k.key.as_str();
         let ctrl = k.modifiers.control;
-        let Some(Popup::Link { text, cursor, alt }) = &mut s.popup else {
+        let Some(Popup::Link {
+            text,
+            cursor,
+            alt,
+            all,
+        }) = &mut s.popup
+        else {
             // A menu goes away at Escape, or at any other key (which then does its work).
             let escape = key == "escape";
             s.popup = None;
             return escape;
         };
+        // Everything selected: Ctrl+A selects it, and what is typed, deleted or pasted next
+        // replaces it.
+        if key == "a" && ctrl {
+            *all = true;
+            return true;
+        }
+        if *all {
+            match key {
+                "backspace" | "delete" => {
+                    text.clear();
+                    *cursor = 0;
+                    *all = false;
+                    return true;
+                }
+                "left" | "home" => {
+                    *cursor = 0;
+                    *all = false;
+                    return true;
+                }
+                "right" | "end" => {
+                    *cursor = text.len();
+                    *all = false;
+                    return true;
+                }
+                "v" if ctrl => {
+                    text.clear();
+                    *cursor = 0;
+                    *all = false;
+                }
+                _ => {}
+            }
+        }
         match key {
             "escape" => s.popup = None,
             "enter" if alt.is_some() => {
@@ -2989,7 +3039,12 @@ impl Shared {
                     }
                 }
             }
-            Some(Popup::Link { text, cursor, alt }) => {
+            Some(Popup::Link {
+                text,
+                cursor,
+                alt,
+                all,
+            }) => {
                 let at = (*alt)
                     .and_then(|block| s.layout.blocks.get(block)?.picture)
                     .map(|pic| {
@@ -3036,6 +3091,12 @@ impl Shared {
                 };
                 let line = shape(window, &shown, 14., color, base.clone());
                 let origin = point(b.left() + px(12.), b.top() + px(8.));
+                if *all && !text.is_empty() {
+                    window.paint_quad(fill(
+                        Bounds::new(origin, size(line.width, px(20.))),
+                        theme.accent.opacity(0.35),
+                    ));
+                }
                 let _ = line.paint(origin, px(20.), TextAlign::Left, None, window, cx);
                 let blink_on =
                     (s.activity.elapsed().as_millis() / BLINK.as_millis()).is_multiple_of(2);
@@ -3346,9 +3407,14 @@ impl gpui::InputHandler for Input {
         if let Some(Popup::Link {
             text: field,
             cursor,
+            all,
             ..
         }) = &mut s.popup
         {
+            if std::mem::take(all) {
+                field.clear();
+                *cursor = 0;
+            }
             let typed: String = text.chars().filter(|c| !c.is_control()).collect();
             field.insert_str(*cursor, &typed);
             *cursor += typed.len();
@@ -3411,9 +3477,14 @@ impl gpui::InputHandler for Input {
         if let Some(Popup::Link {
             text: field,
             cursor,
+            all,
             ..
         }) = &mut s.popup
         {
+            if std::mem::take(all) {
+                field.clear();
+                *cursor = 0;
+            }
             let typed: String = text.chars().filter(|c| !c.is_control()).collect();
             field.insert_str(*cursor, &typed);
             *cursor += typed.len();

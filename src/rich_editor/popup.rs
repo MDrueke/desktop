@@ -32,6 +32,8 @@ pub enum Popup {
         text: String,
         cursor: usize,
         alt: Option<usize>,
+        /// Everything typed is selected (Ctrl+A): the next typing or Delete replaces it.
+        all: bool,
     },
 }
 
