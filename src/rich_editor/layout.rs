@@ -42,6 +42,8 @@ pub struct Layout {
     pub quote_toggle: Option<Bounds<Pixels>>,
     pub quote_bar: Option<Bounds<Pixels>>,
     pub quote: Option<Bounds<Pixels>>,
+    /// Where the quote would be while it is folded (it is drawn in the background).
+    pub quote_folded: Option<Bounds<Pixels>>,
 }
 
 /// The rows a wrapped line is drawn in, as byte ranges of its text.

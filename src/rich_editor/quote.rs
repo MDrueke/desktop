@@ -34,6 +34,7 @@ impl Quote {
         cx: &mut App,
         html: &str,
         dark: bool,
+        darken: bool,
         wake: impl Fn(&mut App) + 'static,
     ) -> Option<Quote> {
         let (tx, mut rx) = unbounded::<Message>();
@@ -46,7 +47,7 @@ impl Quote {
             || {},
             |_| {},
         )?;
-        view.set_dark(dark, false);
+        view.set_dark(dark, dark && darken);
         view.show(html, false, None);
         let (view, height) = (Rc::new(view), Rc::new(Cell::new(0.)));
         let (weak, seen) = (Rc::downgrade(&view), height.clone());
@@ -119,6 +120,25 @@ impl Quote {
                 self.view.paint(hitbox, window, cx);
             });
         }
+    }
+
+    /// Has the page laid out and drawn for `full` without showing it (a folded quote), so
+    /// that unfolding it has nothing left to do. Only what is near its top is drawn.
+    pub fn warm(&self, full: Bounds<Pixels>) {
+        let rect = |b: Bounds<Pixels>| {
+            (
+                f32::from(b.origin.x),
+                f32::from(b.origin.y),
+                f32::from(b.size.width),
+                f32::from(b.size.height),
+            )
+        };
+        let first = Bounds::new(
+            full.origin,
+            gpui::size(full.size.width, full.size.height.min(gpui::px(700.))),
+        );
+        self.view.place(rect(full), rect(first));
+        self.view.set_visible(true);
     }
 
     pub fn hide(&self) {

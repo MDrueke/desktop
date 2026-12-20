@@ -6829,6 +6829,8 @@ impl Nimbra {
                 let in_place = hosted.as_ref().is_some_and(|(_, read)| *read);
                 let native_editor = self.editor.as_ref().is_some_and(|e| e.is_native());
                 let origin = self.editor_origin.clone();
+                // Light mail gets a dark page in the dark theme, as in the reader.
+                let darken = self.darkens_mail();
                 // The notices the main window draws over it (window points), cut out of it.
                 let zoom = crate::ui::zoom();
                 // On a message window's desk, the menu drawn in that window.
@@ -7209,6 +7211,7 @@ impl Nimbra {
                                     ));
                                     if let Some(editor) = &editor {
                                         editor.set_scale(window.scale_factor());
+                                        editor.set_dark_mail(darken);
                                         // In whole points, rounded inward: resizing leaves
                                         // the space a fraction (the edge follows the
                                         // mouse), and a native view rounded outward covers

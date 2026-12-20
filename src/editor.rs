@@ -736,6 +736,9 @@ mod platform {
             to_view(at, self.zoom.get())
         }
 
+        /// Whether light mail is given a dark page (only the app's own editor shows any).
+        pub fn set_dark_mail(&self, _: bool) {}
+
         /// The system scales the view with its window; Windows' drops are in pixels
         /// (`page_point`).
         pub fn set_scale(&self, _scale: f32) {
@@ -848,6 +851,7 @@ mod platform {
         pub fn focus(&self) {}
         pub fn blur(&self) {}
         pub fn set_scale(&self, _: f32) {}
+        pub fn set_dark_mail(&self, _: bool) {}
         pub fn set_bounds(&self, _: f32, _: f32, _: f32, _: f32) {}
         pub fn set_clip(&self, _: f32, _: f32) {}
         pub fn set_notches(&self, _: &[(f32, f32, f32, f32)]) {}
@@ -1086,6 +1090,8 @@ mod drawn {
             to_view(at, self.zoom.get())
         }
 
+        pub fn set_dark_mail(&self, _: bool) {}
+
         pub fn set_bounds(&self, x: f32, y: f32, width: f32, height: f32) {
             self.view.set_bounds(x, y, width, height);
         }
@@ -1250,6 +1256,9 @@ mod drawn {
         }
         pub fn set_scale(&self, scale: f32) {
             each!(self, e => e.set_scale(scale))
+        }
+        pub fn set_dark_mail(&self, darken: bool) {
+            each!(self, e => e.set_dark_mail(darken))
         }
         pub fn set_bounds(&self, x: f32, y: f32, width: f32, height: f32) {
             each!(self, e => e.set_bounds(x, y, width, height))

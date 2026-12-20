@@ -296,6 +296,10 @@ struct State {
     quote_gone: bool,
     /// The quoted message is shown (else only its button row; folded at first, as in WebKit).
     quote_open: bool,
+    /// The quote's light page is darkened in a dark theme.
+    quote_darken: bool,
+    /// Whether the quote was made for a dark theme.
+    quote_dark: bool,
     /// Whether the last layout had room for the quote (the page is placed a frame later).
     quote_laid: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
@@ -417,6 +421,8 @@ impl State {
             quote_hit: None,
             quote_gone: false,
             quote_open: false,
+            quote_darken: true,
+            quote_dark: false,
             quote_laid: false,
             pictures: HashMap::new(),
             last_click: None,
@@ -1777,6 +1783,7 @@ impl Shared {
         };
         // The quoted message: a row with its button, then the page.
         let (mut quote_toggle, mut quote_bar, mut quote) = (None, None, None);
+        let mut quote_folded = None;
         if let Some(q) = &s.quote {
             y += px(20.);
             quote_toggle = Some(Bounds::new(point(text_left, y), size(px(34.), px(22.))));
@@ -1785,13 +1792,13 @@ impl Shared {
                 size(px(100.), px(22.)),
             ));
             y += px(26.);
+            let height = px(q.height());
+            let page = Bounds::new(point(text_left, y), size(text_right - text_left, height));
             if s.quote_open {
-                let height = px(q.height());
-                quote = Some(Bounds::new(
-                    point(text_left, y),
-                    size(text_right - text_left, height),
-                ));
+                quote = Some(page);
                 y += height;
+            } else {
+                quote_folded = Some(page);
             }
         }
         y += px(28.);
@@ -1804,6 +1811,7 @@ impl Shared {
             quote_toggle,
             quote_bar,
             quote,
+            quote_folded,
         };
     }
 
@@ -1881,10 +1889,16 @@ impl Shared {
                 window.focus(focus, cx);
             }
             let width = placed.size.width;
+            // Another theme: the quote is made again for it.
+            if s.quote.is_some() && s.quote_dark != (s.theme.bg.l < 0.5) {
+                s.quote = None;
+                s.quote_hit = None;
+            }
             if s.quote.is_none() && !s.quote_html.is_empty() && !s.quote_gone {
                 let handle = self.window;
                 let dark = s.theme.bg.l < 0.5;
-                s.quote = Quote::new(window, cx, &s.quote_html, dark, move |cx| {
+                s.quote_dark = dark;
+                s.quote = Quote::new(window, cx, &s.quote_html, dark, s.quote_darken, move |cx| {
                     let _ = handle.update(cx, |_, w, _| w.refresh());
                 });
                 // Not tried again where no view can be made.
@@ -2020,8 +2034,11 @@ impl Shared {
     /// The quoted message's page, where its box is, cut to the editor.
     fn draw_quote(&self, s: &State, placed: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         let (Some(q), Some(b)) = (&s.quote, s.layout.quote) else {
-            // Folded: its page is not shown.
-            if let Some(q) = &s.quote {
+            // Folded: its page is not shown, but it is drawn off screen all the same, so it is
+            // there when unfolded.
+            if let (Some(q), Some(b)) = (&s.quote, s.layout.quote_folded) {
+                q.warm(Bounds::new(placed.origin + b.origin, b.size));
+            } else if let Some(q) = &s.quote {
                 q.hide();
             }
             return;
@@ -3844,6 +3861,17 @@ impl NativeEditor {
     }
 
     pub fn set_scale(&self, _scale: f32) {}
+
+    /// Whether the quoted message's light page is darkened in a dark theme (Settings ›
+    /// Appearance); a change loads the quote again.
+    pub fn set_dark_mail(&self, darken: bool) {
+        let mut s = self.shared.state.borrow_mut();
+        if s.quote_darken != darken {
+            s.quote_darken = darken;
+            s.quote = None;
+            s.quote_hit = None;
+        }
+    }
 
     pub fn set_bounds(&self, x: f32, y: f32, width: f32, height: f32) {
         let mut s = self.shared.state.borrow_mut();
