@@ -2135,7 +2135,11 @@ impl Shared {
         };
         let hover = |at: Point<Pixels>, b: Bounds<Pixels>| b.contains(&at);
         let mouse = window.mouse_position();
-        self.draw_signature_controls(s, placed, focused, mouse, &base, &mut hits, window, cx);
+        // Inside the editor only: scrolled out of it, they go with the text.
+        window.with_content_mask(Some(ContentMask { bounds: placed }), |window| {
+            self.draw_signature_controls(s, placed, focused, mouse, &base, &mut hits, window, cx);
+        });
+        hits.retain(|(b, _)| placed.intersects(b));
         let (family, size_now, align_now, marks) = self.current(s);
         match &s.popup {
             Some(Popup::Menu { kind, x }) => {

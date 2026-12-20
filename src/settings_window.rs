@@ -9412,8 +9412,9 @@ impl SettingsWindow {
         };
         if self.sig_editor.is_none() && !self.sig_editor_failed {
             let (events, mut incoming) = futures::channel::mpsc::unbounded();
-            let native = self.owner.read(cx).settings.composer_editor
-                == nimbra_core::settings::ComposerEditor::Native;
+            // The signature editor (source, preview, pictures beside the text) is not
+            // written for the native editor yet: it stays the page's.
+            let native = false;
             match crate::editor::EditorView::new(window, events, native) {
                 Some(view) => {
                     self.sig_editor = Some(std::rc::Rc::new(view));
