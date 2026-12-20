@@ -59,6 +59,8 @@ serde_json = "1.0.157"
 sha2 = "0.11.2"
 # Checks the native editor's spelling with the system's Hunspell dictionaries (`src/rich_editor/spelling.rs`).
 spellbook = "0.4"
+# Already in the tree: reads the Hunspell dictionaries that are not UTF-8.
+encoding_rs = "0.8"
 unicode-segmentation = "1.13.3"
 # Accent-insensitive search in the menus' pickers (labels, languages).
 unicode-normalization = "0.1.26"

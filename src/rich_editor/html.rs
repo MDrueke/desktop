@@ -44,21 +44,39 @@ pub fn safe_href(href: &str) -> Option<String> {
     ["http:", "https:", "mailto:"]
         .iter()
         .any(|scheme| lower.starts_with(scheme))
-        .then(|| value.to_string())
+        // And one that reads as an address.
+        .then_some(())
+        .filter(|()| url::Url::parse(value).is_ok())
+        .map(|()| value.to_string())
 }
 
-fn data_image(src: &str) -> bool {
+/// The most a picture pasted in as a `data:` link may be (as base64): a bigger one is
+/// dropped, not copied into every step of the history.
+const MAX_DATA_IMAGE: usize = 12 * 1024 * 1024;
+
+/// A `data:` picture the editor keeps, with the line breaks a mail client may have folded
+/// its base64 into taken out.
+fn data_image(src: &str) -> Option<String> {
+    if src.len() > MAX_DATA_IMAGE + 64 {
+        return None;
+    }
     let lower = src.to_ascii_lowercase();
-    ["png", "jpeg", "jpg", "gif", "webp"].iter().any(|kind| {
-        lower
-            .strip_prefix(&format!("data:image/{kind};base64,"))
-            .is_some_and(|data| {
-                !data.is_empty()
-                    && data
-                        .bytes()
-                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
-            })
-    })
+    ["png", "jpeg", "jpg", "gif", "webp"]
+        .iter()
+        .find_map(|kind| {
+            let head = format!("data:image/{kind};base64,");
+            let data = lower.strip_prefix(&head)?;
+            let clean: String = src[head.len()..]
+                .chars()
+                .filter(|c| !c.is_ascii_whitespace())
+                .collect();
+            (!data.trim().is_empty()
+                && clean.len() <= MAX_DATA_IMAGE
+                && clean
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=')))
+            .then(|| format!("{}{clean}", &src[..head.len()]))
+        })
 }
 
 fn image_id(text: &str) -> Option<&str> {
@@ -138,17 +156,32 @@ pub fn parse_color(css: &str) -> Option<Rgba> {
         .or_else(|| css.strip_prefix("rgb("))
         .and_then(|rest| rest.strip_suffix(')'))
     {
-        let parts: Vec<f32> = inner
+        // Each part is a number or a percentage: of 255 for a colour, of 1 for the alpha.
+        let parts: Vec<(f32, bool)> = inner
             .split([',', ' ', '/'])
             .filter(|p| !p.is_empty())
-            .map(|p| p.trim_end_matches('%').parse::<f32>().ok())
+            .map(|p| {
+                let percent = p.ends_with('%');
+                p.trim_end_matches('%')
+                    .parse::<f32>()
+                    .ok()
+                    .map(|v| (v, percent))
+            })
             .collect::<Option<_>>()?;
         if parts.len() != 3 && parts.len() != 4 {
             return None;
         }
         let byte = |v: f32| v.round().clamp(0., 255.) as u8;
-        let alpha = parts.get(3).map_or(255, |a| byte(a * 255.));
-        return Some([byte(parts[0]), byte(parts[1]), byte(parts[2]), alpha]);
+        let channel = |(v, percent): (f32, bool)| byte(if percent { v * 2.55 } else { v });
+        let alpha = parts.get(3).map_or(255, |&(a, percent)| {
+            byte(if percent { a / 100. } else { a } * 255.)
+        });
+        return Some([
+            channel(parts[0]),
+            channel(parts[1]),
+            channel(parts[2]),
+            alpha,
+        ]);
     }
     NAMED.iter().find(|(n, _)| *n == css).map(|(_, c)| *c)
 }
@@ -164,7 +197,7 @@ pub fn family_of(css: &str) -> Option<Family> {
         Some(Family::Fixed)
     } else if has("narrow") {
         Some(Family::Narrow)
-    } else if has("black") || has("impact") {
+    } else if has("arial black") || has("impact") {
         Some(Family::Wide)
     } else if (has("serif") && !has("sans")) || has("times") || has("georgia") || has("garamond") {
         Some(Family::Serif)
@@ -380,7 +413,7 @@ impl Reader<'_> {
             })
             .and_then(|id| image_id(&id).map(str::to_string))
             .filter(|id| (self.options.known_image)(id));
-        let data = data_image(src).then(|| src.to_string());
+        let data = data_image(src);
         if reference.is_none() && data.is_none() {
             return;
         }
@@ -485,7 +518,9 @@ impl Reader<'_> {
         for (property, value) in element.attr("style").map(declarations).unwrap_or_default() {
             match property.as_str() {
                 "color" => ctx.marks.color = parse_color(&value).or(ctx.marks.color),
-                "background-color" => {
+                // A paragraph's or a cell's background (a pasted page) is no highlight
+                // of its text.
+                "background-color" if !block_level => {
                     ctx.marks.highlight = parse_color(&value).filter(|c| c[3] > 0);
                 }
                 "font-weight" => {
@@ -497,8 +532,13 @@ impl Reader<'_> {
                 }
                 "font-style" => ctx.marks.italic = value == "italic" || value == "oblique",
                 "text-decoration" | "text-decoration-line" => {
-                    ctx.marks.underline |= value.contains("underline");
-                    ctx.marks.strike |= value.contains("line-through");
+                    if value.trim() == "none" {
+                        ctx.marks.underline = false;
+                        ctx.marks.strike = false;
+                    } else {
+                        ctx.marks.underline |= value.contains("underline");
+                        ctx.marks.strike |= value.contains("line-through");
+                    }
                 }
                 "font-family" => {
                     if block_level {
@@ -797,6 +837,31 @@ fn inline(block: &Block, out: &mut String) {
 
 /// The HTML for `blocks` as a message sends it. With `refs`, pictures the app holds are
 /// written as `nimbra-img:<id>`, as the page does for the text it sends back.
+/// Which blocks are laid out beside a picture: a run of them that has no picture (it was
+/// deleted) is no table, its text goes on as it is.
+fn effective_beside(blocks: &[Block]) -> Vec<bool> {
+    let mut out = vec![false; blocks.len()];
+    let mut start = 0;
+    while start < blocks.len() {
+        if !blocks[start].beside {
+            start += 1;
+            continue;
+        }
+        let end = blocks[start..]
+            .iter()
+            .position(|b| !b.beside)
+            .map_or(blocks.len(), |n| start + n);
+        if blocks[start..end]
+            .iter()
+            .any(|b| matches!(b.kind, Kind::Image(_)))
+        {
+            out[start..end].fill(true);
+        }
+        start = end;
+    }
+    out
+}
+
 pub fn emit(blocks: &[Block], refs: bool) -> String {
     let mut out = String::new();
     // Open lists (whether numbered), each with its item open; quotes open.
@@ -810,14 +875,16 @@ pub fn emit(blocks: &[Block], refs: bool) -> String {
     };
     // A picture beside text: false while in the picture's cell, true in the text's.
     let mut side: Option<bool> = None;
-    for block in blocks {
-        let switch = (block.beside && side.is_none())
-            || (block.beside && block.is_text() && side == Some(false))
-            || (!block.beside && side.is_some());
+    let beside = effective_beside(blocks);
+    for (index, block) in blocks.iter().enumerate() {
+        let here = beside[index];
+        let switch = (here && side.is_none())
+            || (here && block.is_text() && side == Some(false))
+            || (!here && side.is_some());
         if switch {
             close_lists(&mut lists, 0, &mut out);
             close_quotes(&mut quotes, 0, &mut out);
-            match (block.beside, side) {
+            match (here, side) {
                 (true, None) => {
                     out.push_str(
                         "<table border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tbody><tr>\
@@ -1288,5 +1355,62 @@ mod tests {
         assert_eq!(parse_color("Navy"), Some([0, 0, 128, 255]));
         assert_eq!(parse_color("#12"), None);
         assert_eq!(parse_color("var(--x)"), None);
+    }
+
+    #[test]
+    fn percentages_in_colours_are_scaled() {
+        assert_eq!(parse_color("rgb(100%, 0%, 50%)"), Some([255, 0, 128, 255]));
+        assert_eq!(parse_color("rgba(1, 2, 3, 50%)"), Some([1, 2, 3, 128]));
+        assert_eq!(parse_color("rgba(1, 2, 3, 0.5)"), Some([1, 2, 3, 128]));
+    }
+
+    #[test]
+    fn a_pasted_blocks_background_is_no_highlight() {
+        let blocks = read("<div style=\"background-color:#fff\">white</div>");
+        assert!(blocks[0].runs.iter().all(|r| r.marks.highlight.is_none()));
+        let inline = read("<div><span style=\"background-color:#ff0\">mark</span></div>");
+        assert!(inline[0].runs.iter().any(|r| r.marks.highlight.is_some()));
+    }
+
+    #[test]
+    fn no_text_decoration_takes_the_underline_off() {
+        let blocks = read("<u>a<span style=\"text-decoration:none\">b</span></u>");
+        let at = |i: usize| blocks[0].marks_at(i);
+        assert!(at(1).underline);
+        assert!(!at(2).underline);
+    }
+
+    #[test]
+    fn fonts_with_black_in_their_name_are_not_the_wide_one() {
+        assert_eq!(
+            family_of("'Source Sans Black', sans-serif"),
+            Some(Family::Sans)
+        );
+        assert_eq!(family_of("'Arial Black'"), Some(Family::Wide));
+    }
+
+    #[test]
+    fn a_data_picture_is_kept_unfolded_and_not_when_huge() {
+        let folded = "data:image/png;base64,iVBOR\nw0KGgo=";
+        assert_eq!(
+            data_image(folded).as_deref(),
+            Some("data:image/png;base64,iVBORw0KGgo=")
+        );
+        let huge = format!("data:image/png;base64,{}", "A".repeat(MAX_DATA_IMAGE + 4));
+        assert_eq!(data_image(&huge), None);
+        assert_eq!(data_image("data:image/svg+xml;base64,AAAA"), None);
+    }
+
+    #[test]
+    fn two_line_breaks_at_the_end_of_a_block_make_an_empty_line() {
+        let blocks = read("<div>one<br><br></div>");
+        assert_eq!(texts(&blocks), ["one\n"]);
+    }
+
+    #[test]
+    fn text_left_beside_a_deleted_picture_is_no_table() {
+        let mut blocks = read("<div>a</div>");
+        blocks[0].beside = true;
+        assert_eq!(emit(&blocks, true), "<div>a</div>");
     }
 }

@@ -6162,11 +6162,26 @@ impl SettingsWindow {
         use nimbra_core::settings::ComposerEditor;
         let chosen = self.owner.read(cx).settings.composer_editor;
         let label = t!("settings-editor");
+        // Where WebKit can't run there is nothing to choose: Nimbra's own editor writes.
+        if !crate::webview::wpe::chosen() {
+            let only = div().text_size(dp(13.)).text_color(t.text2).child("Nimbra");
+            return row(
+                t,
+                &label,
+                &t!("settings-editor-no-webkit"),
+                only.into_any_element(),
+            );
+        }
+        let detail = match crate::editor::forced() {
+            Some(true) => t!("settings-editor-forced", editor = "Nimbra"),
+            Some(false) => t!("settings-editor-forced", editor = "WebKit"),
+            None => t!("settings-editor-detail"),
+        };
         let options = ["WebKit", "Nimbra"];
         row(
             t,
             &label,
-            &t!("settings-editor-detail"),
+            &detail,
             self.choice(
                 t,
                 "editor",

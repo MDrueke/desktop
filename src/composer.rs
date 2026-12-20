@@ -5789,7 +5789,7 @@ impl Nimbra {
                                         .group_hover(crate::ui::TARGET_GROUP, move |s| s.bg(hover))
                                         .child(crate::ui::icon("x", 10., t.text3)),
                                 )
-                                .on_click(cx.listener(move |this, _, _, cx| {
+                                .on_press(cx.listener(move |this, _, _, cx| {
                                     if let Some(composer) = &mut this.compose
                                         && i < composer.chips[slot].len()
                                     {
@@ -5836,7 +5836,7 @@ impl Nimbra {
                 .on_action(cx.listener(|this, _: &PillPrev, _, cx| {
                     this.step_stop(Stop::ShowCc, -1, true, cx)
                 }))
-                .on_click(cx.listener(|this, _, _, cx| this.open_cc(cx)))
+                .on_press(cx.listener(|this, _, _, cx| this.open_cc(cx)))
                 // A recipient dropped on it opens Cc and Bcc and goes in Cc.
                 .drag_over::<DraggedRecipient>(move |s, _, _, _| {
                     s.border_color(accent).text_color(bright)
@@ -6003,7 +6003,7 @@ impl Nimbra {
                                 ),
                         ),
                 )
-                .on_click(cx.listener(|this, _, _, cx| {
+                .on_press(cx.listener(|this, _, _, cx| {
                     if let Some(composer) = &mut this.compose {
                         composer.show_cc = false;
                         let to = composer.to.clone();
@@ -6880,7 +6880,7 @@ impl Nimbra {
                                 gpui::Toggled::False
                             })
                         })
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .on_press(cx.listener(move |this, _, _, cx| {
                             if let Some(editor) = &this.editor {
                                 editor.exec(command);
                             }
@@ -6910,30 +6910,31 @@ impl Nimbra {
                             .hover(move |s| s.bg(hover))
                             .child(icon(name, 15., t.text2))
                             .child(icon("down", 10., t.text3))
-                            // Its menu is the page's, under it.
                             .role(gpui::Role::Button)
                             .labelled_tip(t.dark, crate::i18n::lookup(label, None), "")
-                            .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
-                                // Window points, as the page's are; a little left of the
-                                // pointer, about where the button starts (a key: its left).
-                                let keys = matches!(event, gpui::ClickEvent::Keyboard(_));
-                                let x = f32::from(event.position().x)
-                                    - origin.get().0
-                                    - if keys { 0. } else { 12. };
-                                if let Some(editor) = &this.editor {
-                                    // Opened by a key, the menu takes the keys (`toggleMenu`).
-                                    let keys = if keys { ":keys" } else { "" };
-                                    editor.exec(&format!(
-                                        "menu:{menu}:{}{keys}",
-                                        x.max(0.).round()
-                                    ));
-                                    if !keys.is_empty() {
-                                        editor.focus();
+                            .on_press(cx.listener(
+                                move |this, event: &gpui::MouseDownEvent, _, cx| {
+                                    // Window points, as the page's are; a little left of the
+                                    // pointer, about where the button starts (a key: its left).
+                                    let keys = crate::ui::pressed_by_key(event);
+                                    let x = f32::from(event.position.x)
+                                        - origin.get().0
+                                        - if keys { 0. } else { 12. };
+                                    if let Some(editor) = &this.editor {
+                                        // Opened by a key, the menu takes the keys (`toggleMenu`).
+                                        let keys = if keys { ":keys" } else { "" };
+                                        editor.exec(&format!(
+                                            "menu:{menu}:{}{keys}",
+                                            x.max(0.).round()
+                                        ));
+                                        if !keys.is_empty() {
+                                            editor.focus();
+                                        }
                                     }
-                                }
-                                this.pending_focus = Some(this.editor_focus.clone());
-                                cx.notify();
-                            }))
+                                    this.pending_focus = Some(this.editor_focus.clone());
+                                    cx.notify();
+                                },
+                            ))
                     };
                 let f = composer.format;
                 let gap = || div().w(dp(1.)).h(dp(16.)).mx(dp(4.)).bg(t.border);
@@ -7106,9 +7107,9 @@ impl Nimbra {
                                                 t!("ai-compose-tip"),
                                                 crate::shortcuts::label("ai-compose"),
                                             )
-                                            .on_click(cx.listener(
-                                                |this, event: &gpui::ClickEvent, window, cx| {
-                                                    let at = event.position();
+                                            .on_press(cx.listener(
+                                                |this, event: &gpui::MouseDownEvent, window, cx| {
+                                                    let at = event.position;
                                                     this.menu_at = (
                                                         from_screen(at.x) - 12.,
                                                         from_screen(at.y) + 18.,
@@ -7293,7 +7294,7 @@ impl Nimbra {
                                                         .border_color(t.border_strong)
                                                 })
                                                 .child("•••")
-                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                .on_press(cx.listener(|this, _, _, cx| {
                                                     if let Some(composer) = &mut this.compose {
                                                         composer.show_quoted =
                                                             !composer.show_quoted;
@@ -7506,7 +7507,7 @@ impl Nimbra {
                     )
                     .aria_expanded(open)
                     .child(fold_arrow(turn, t.text3))
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .on_press(cx.listener(move |this, _, _, cx| {
                         if let Some(c) = &mut this.compose {
                             let closing = c.files_open;
                             c.files_open = !closing;
@@ -7700,7 +7701,7 @@ impl Nimbra {
                                         t!("compose-attach-files"),
                                         crate::shortcuts::label("attach-files"),
                                     )
-                                    .on_click(cx.listener(|this, _, _, cx| this.pick_files(cx))),
+                                    .on_press(cx.listener(|this, _, _, cx| this.pick_files(cx))),
                             )
                             .children(switches)
                             .child(
@@ -7765,7 +7766,7 @@ impl Nimbra {
                                 })
                                 .press_soft()
                                 .tooltip(tip(t.dark, t!("compose-send-later-tip"), ""))
-                                .on_click(cx.listener(
+                                .on_press(cx.listener(
                                     |this, _, window, cx| this.open_send_later_menu(window, cx),
                                 )),
                             )

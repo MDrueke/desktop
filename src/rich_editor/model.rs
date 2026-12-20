@@ -389,6 +389,10 @@ impl Editor {
         if doc.blocks.is_empty() {
             doc.blocks.push(Block::default());
         }
+        // The signature is the last blocks: marks on earlier ones (a loaded page that is
+        // not as `emit` writes it) are not a region of their own.
+        let from = doc.blocks.iter().rposition(|b| !b.sig).map_or(0, |i| i + 1);
+        doc.blocks[..from].iter_mut().for_each(|b| b.sig = false);
         Editor {
             doc,
             ..Editor::default()
@@ -440,6 +444,9 @@ impl Editor {
             return;
         }
         let boundary = self.boundary();
+        if boundary == 0 {
+            return;
+        }
         let edge = Pos {
             block: boundary - 1,
             offset: self.doc.blocks[boundary - 1].text.len(),
@@ -789,12 +796,12 @@ impl Editor {
                 block: at.block + 1,
                 offset: 0,
             });
-            self.replace_blocks(
-                at.block + 1..at.block + 1,
-                vec![Block::default()],
-                after,
-                false,
-            );
+            // Under a picture of the signature it is the signature's.
+            let line = Block {
+                sig: block.sig,
+                ..Block::default()
+            };
+            self.replace_blocks(at.block + 1..at.block + 1, vec![line], after, false);
             return;
         }
         if block.text.is_empty() {
@@ -846,6 +853,7 @@ impl Editor {
             self.pending = Some(marks);
             return;
         }
+        self.keep_to_region();
         let (start, end) = self.sel.ordered();
         let mut blocks: Vec<Block> = self.doc.blocks[start.block..=end.block].to_vec();
         let last = blocks.len() - 1;
@@ -866,6 +874,7 @@ impl Editor {
 
     /// Changes every block the selection touches.
     pub fn each_block(&mut self, change: &dyn Fn(&mut Block)) {
+        self.keep_to_region();
         let (start, end) = self.sel.ordered();
         let mut blocks: Vec<Block> = self.doc.blocks[start.block..=end.block].to_vec();
         blocks.iter_mut().for_each(change);
@@ -908,14 +917,13 @@ impl Editor {
     /// Shift+Enter: a line break inside the block.
     pub fn insert_break(&mut self) {
         let marks = self.typing_marks();
-        let _ = marks;
         self.delete_selection();
         let at = self.sel.head;
         let mut block = self.doc.blocks[at.block].clone();
         if !block.is_text() {
             return;
         }
-        block.insert(at.offset, "\n", &Marks::default());
+        block.insert(at.offset, "\n", &marks);
         let caret = Selection::caret(Pos {
             block: at.block,
             offset: at.offset + 1,
@@ -1082,15 +1090,22 @@ impl Editor {
         }
         let at = self.sel.head;
         let current = self.doc.blocks[at.block].clone();
+        let in_signature = current.sig;
         for block in &mut blocks {
-            block.sig = current.sig;
+            block.sig = in_signature;
         }
         let (mut head, tail) = if current.is_text() {
             let mut head = current;
             let tail = head.split_off(at.offset);
             (head, Some(tail))
         } else {
-            (Block::default(), None)
+            (
+                Block {
+                    sig: in_signature,
+                    ..Block::default()
+                },
+                None,
+            )
         };
         let mut out = Vec::new();
         let first = blocks.remove(0);
@@ -1118,6 +1133,7 @@ impl Editor {
         } else {
             let mut rest = tail.unwrap_or_default();
             rest.kind = Kind::Paragraph;
+            rest.sig = in_signature;
             out.push(rest);
             Pos {
                 block: at.block + out.len() - 1,
@@ -1734,5 +1750,93 @@ mod tests {
         assert_eq!(editor.doc.blocks[0].kind, Kind::Quote(1));
         editor.toggle_quote();
         assert_eq!(editor.doc.blocks[0].kind, Kind::Paragraph);
+    }
+
+    fn sig_block(text: &str) -> Block {
+        let mut block = Block::paragraph(text);
+        block.sig = true;
+        block
+    }
+
+    #[test]
+    fn a_loaded_page_with_the_signature_first_cannot_panic_or_lose_its_text() {
+        // A signature mark on a block that text follows is no region.
+        let mut e = Editor::new(Doc {
+            blocks: vec![sig_block("-- "), Block::paragraph("body")],
+        });
+        assert_eq!(e.boundary(), 2);
+        e.select(Selection {
+            anchor: at(0, 0),
+            head: at(1, 2),
+        });
+        e.mark(&|m| m.bold = true);
+        e.set_signature(vec![sig_block("me")]);
+        assert_eq!(e.doc.blocks.len(), 3);
+        assert_eq!(e.doc.blocks[1].text, "body");
+        // All of it the signature (a signature on its own): nothing to cut at.
+        let mut only = Editor::new(Doc {
+            blocks: vec![sig_block("a"), sig_block("b")],
+        });
+        only.select(Selection {
+            anchor: at(0, 0),
+            head: at(1, 1),
+        });
+        only.insert_text("x");
+        assert_eq!(only.boundary(), 0);
+    }
+
+    #[test]
+    fn a_picture_of_the_signature_keeps_its_line_in_the_signature() {
+        let mut picture = Block::new(Kind::Image(Image::default()));
+        picture.sig = true;
+        let mut e = Editor::new(Doc {
+            blocks: vec![Block::paragraph("hi"), sig_block("-- "), picture],
+        });
+        e.select(Selection::caret(at(2, 0)));
+        e.enter();
+        assert_eq!(e.boundary(), 1);
+        assert!(e.doc.blocks[3].sig);
+        // Pasting where a picture is chosen, too.
+        e.select(Selection::caret(at(2, 0)));
+        e.insert_blocks(vec![Block::paragraph("x")]);
+        assert_eq!(e.boundary(), 1);
+    }
+
+    #[test]
+    fn formatting_a_selection_over_the_signature_leaves_the_signature_alone() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![Block::paragraph("hello")],
+        });
+        e.set_signature(vec![Block::paragraph("-- ")]);
+        e.select(Selection {
+            anchor: at(0, 0),
+            head: at(1, 3),
+        });
+        e.mark(&|m| m.bold = true);
+        e.each_block(&|b| b.align = Align::Center);
+        assert_eq!(e.doc.blocks[1].align, Align::Start);
+        assert!(e.doc.blocks[1].runs.iter().all(|r| !r.marks.bold));
+        assert!(e.doc.blocks[0].runs.iter().any(|r| r.marks.bold));
+    }
+
+    #[test]
+    fn a_line_break_keeps_the_formatting_and_the_link() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![Block::paragraph("")],
+        });
+        e.mark(&|m| {
+            m.bold = true;
+            m.link = Some("https://example.com".into());
+        });
+        e.insert_text("ab");
+        e.insert_break();
+        e.insert_text("cd");
+        let block = &e.doc.blocks[0];
+        assert_eq!(block.text, "ab\ncd");
+        assert!(block.runs.iter().all(|r| r.marks.bold));
+        assert_eq!(
+            block.marks_at(4).link.as_deref(),
+            Some("https://example.com")
+        );
     }
 }

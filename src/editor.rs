@@ -877,6 +877,26 @@ pub use platform::NativeEditor as EditorView;
 #[cfg(target_os = "linux")]
 pub use drawn::EditorView;
 
+/// The editor `NIMBRA_EDITOR` (`native` or `wpe`, in any case) sets for this run, whatever
+/// is chosen in Settings: `Some(true)` for Nimbra's own. A value that is neither is said
+/// once and ignored.
+#[cfg(target_os = "linux")]
+pub fn forced() -> Option<bool> {
+    static FORCED: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+    *FORCED.get_or_init(|| {
+        let value = std::env::var("NIMBRA_EDITOR").ok()?;
+        match value.trim().to_ascii_lowercase().as_str() {
+            "native" => Some(true),
+            "wpe" => Some(false),
+            "" => None,
+            other => {
+                eprintln!("nimbra: NIMBRA_EDITOR={other} is not native or wpe: ignored");
+                None
+            }
+        }
+    })
+}
+
 /// Tells screen readers that `element` (the one the message editor is drawn in) is a
 /// multi-line text field, and what is in it. Only the app's own editor can: WebKit's page
 /// has an accessibility tree of its own.
@@ -1153,11 +1173,7 @@ mod drawn {
             events: UnboundedSender<EditorEvent>,
             native: bool,
         ) -> Option<Self> {
-            let wanted = match std::env::var("NIMBRA_EDITOR").as_deref() {
-                Ok("native") => true,
-                Ok("wpe") => false,
-                _ => native,
-            };
+            let wanted = super::forced().unwrap_or(native);
             if wanted || !crate::webview::wpe::chosen() {
                 return crate::rich_editor::view::NativeEditor::new(window, events)
                     .map(EditorView::Native);

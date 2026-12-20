@@ -5071,6 +5071,7 @@ dependencies = [
  "cursor-icon",
  "data-url",
  "ego-tree",
+ "encoding_rs",
  "flate2",
  "fluent-bundle",
  "fluent-syntax",

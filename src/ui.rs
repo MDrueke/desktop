@@ -784,6 +784,42 @@ pub trait OwnPress: InteractiveElement + Sized {
 
 impl<E: InteractiveElement> OwnPress for E {}
 
+/// A button that acts the moment it is pressed, not when the press is let go. It keeps the
+/// press to itself (as `own_press`), and still works from the keyboard (Tab, then Enter or
+/// Space), which arrives as a click: as a press with no click count (`pressed_by_key`).
+pub trait OnPress: StatefulInteractiveElement + Sized {
+    fn on_press(
+        self,
+        listener: impl Fn(&gpui::MouseDownEvent, &mut Window, &mut gpui::App) + 'static,
+    ) -> Self {
+        let listener = std::rc::Rc::new(listener);
+        let keyed = listener.clone();
+        self.on_mouse_down(gpui::MouseButton::Left, move |event, window, cx| {
+            cx.stop_propagation();
+            listener(event, window, cx);
+        })
+        .on_click(move |event, window, cx| {
+            if event.is_keyboard() {
+                let event = gpui::MouseDownEvent {
+                    button: gpui::MouseButton::Left,
+                    position: event.position(),
+                    modifiers: event.modifiers(),
+                    click_count: 0,
+                    first_mouse: false,
+                };
+                keyed(&event, window, cx);
+            }
+        })
+    }
+}
+
+impl<E: StatefulInteractiveElement> OnPress for E {}
+
+/// Whether a press `on_press` passed on came from a key (Enter or Space), not the pointer.
+pub fn pressed_by_key(event: &gpui::MouseDownEvent) -> bool {
+    event.click_count == 0
+}
+
 /// The pressed look for anything clickable, so a click is felt the moment it lands.
 pub trait Press {
     /// Icon buttons, rows and menu items: a firmer background while held.

@@ -55,6 +55,29 @@ impl Row {
     }
 }
 
+/// The most characters one text run holds: its word starts are bytes.
+const RUN: usize = 200;
+
+/// `range` of `text`, cut into pieces of at most `RUN` characters.
+fn chunks(text: &str, range: std::ops::Range<usize>) -> Vec<std::ops::Range<usize>> {
+    let Some(row) = text.get(range.clone()) else {
+        return vec![range];
+    };
+    let mut out = Vec::new();
+    let mut from = range.start;
+    let mut count = 0;
+    for (i, _) in row.char_indices() {
+        if count == RUN {
+            out.push(from..range.start + i);
+            from = range.start + i;
+            count = 0;
+        }
+        count += 1;
+    }
+    out.push(from..range.end);
+    out
+}
+
 /// The character index each word of `text` starts at, the space after a word counted with
 /// it.
 fn word_starts(text: &str) -> Box<[u8]> {
@@ -144,76 +167,85 @@ impl NativeEditor {
             for (li, (line_start, line)) in lay.lines.iter().enumerate() {
                 let ranges = super::rows(line);
                 let line_top = lay.line_top(li);
-                for (ri, range) in ranges.iter().enumerate() {
-                    let terminal = ri + 1 == ranges.len();
-                    let Some(shown) = line.text.get(range.clone()) else {
-                        continue;
-                    };
-                    let breaks = terminal && (li + 1 < lay.lines.len() || more);
-                    let value = if breaks {
-                        format!("{shown}\n")
-                    } else {
-                        shown.to_string()
-                    };
-                    // Each character's left edge and width, from the row's left.
-                    let x_at = |byte: usize| {
-                        line.position_for_index(range.start + byte, lay.line_height)
-                            .map_or(0., |p| f32::from(p.x))
-                    };
-                    let x0 = x_at(0);
-                    let end = shown.len();
-                    let mut lengths = Vec::new();
-                    let mut positions = Vec::new();
-                    let mut widths = Vec::new();
-                    let ends: Vec<usize> = shown
-                        .char_indices()
-                        .map(|(i, c)| i + c.len_utf8())
-                        .collect();
-                    for ((i, c), next) in shown.char_indices().zip(&ends) {
-                        lengths.push(c.len_utf8() as u8);
-                        let left = x_at(i) - x0;
-                        positions.push(left);
-                        // The row's last character ends where the row does.
-                        let right = if *next >= end && !terminal {
-                            left + f32::from(lay.line_height) * 0.5
-                        } else {
-                            (x_at(*next) - x0).max(left)
+                for (ri, row_range) in ranges.iter().enumerate() {
+                    let row_x0 = line
+                        .position_for_index(row_range.start, lay.line_height)
+                        .map_or(0., |p| f32::from(p.x));
+                    // A row longer than a node can describe (its offsets are bytes) is
+                    // told in pieces.
+                    let pieces = chunks(&line.text, row_range.clone());
+                    let count = pieces.len();
+                    for (ci, range) in pieces.into_iter().enumerate() {
+                        let terminal = ri + 1 == ranges.len() && ci + 1 == count;
+                        let Some(shown) = line.text.get(range.clone()) else {
+                            continue;
                         };
-                        widths.push(right - left);
+                        let breaks = terminal && (li + 1 < lay.lines.len() || more);
+                        let value = if breaks {
+                            format!("{shown}\n")
+                        } else {
+                            shown.to_string()
+                        };
+                        // Each character's left edge and width, from the row's left.
+                        let x_at = |byte: usize| {
+                            line.position_for_index(range.start + byte, lay.line_height)
+                                .map_or(0., |p| f32::from(p.x))
+                        };
+                        let x0 = x_at(0);
+                        let end = shown.len();
+                        let mut lengths = Vec::new();
+                        let mut positions = Vec::new();
+                        let mut widths = Vec::new();
+                        let ends: Vec<usize> = shown
+                            .char_indices()
+                            .map(|(i, c)| i + c.len_utf8())
+                            .collect();
+                        for ((i, c), next) in shown.char_indices().zip(&ends) {
+                            lengths.push(c.len_utf8() as u8);
+                            let left = x_at(i) - x0;
+                            positions.push(left);
+                            // The row's last character ends where the row does.
+                            let right = if *next >= end && !terminal {
+                                left + f32::from(lay.line_height) * 0.5
+                            } else {
+                                (x_at(*next) - x0).max(left)
+                            };
+                            widths.push(right - left);
+                        }
+                        let width = positions
+                            .last()
+                            .zip(widths.last())
+                            .map_or(0., |(p, w)| p + w);
+                        if breaks {
+                            lengths.push(1);
+                            positions.push(width);
+                            widths.push(0.);
+                        }
+                        let left = origin.x + lay.left + lay.row_offset(line, ri) + px(x0 - row_x0);
+                        let top = origin.y + lay.top + line_top + lay.line_height * ri as f32;
+                        let mut node = Node::new(Role::TextRun);
+                        node.set_word_starts(word_starts(&value));
+                        node.set_value(value);
+                        node.set_text_direction(TextDirection::LeftToRight);
+                        node.set_character_lengths(lengths);
+                        node.set_character_positions(positions);
+                        node.set_character_widths(widths);
+                        node.set_bounds(Rect {
+                            x0: f32::from(left) as f64,
+                            y0: f32::from(top) as f64,
+                            x1: f32::from(left) as f64 + width as f64,
+                            y1: f32::from(top + lay.line_height) as f64,
+                        });
+                        let id = tree.synthetic_node_id(("run", i, li, ri, ci));
+                        tree.push_child(id, node);
+                        table.push(Row {
+                            id,
+                            block: i,
+                            start: line_start + range.start,
+                            text: shown.to_string(),
+                            terminal,
+                        });
                     }
-                    let width = positions
-                        .last()
-                        .zip(widths.last())
-                        .map_or(0., |(p, w)| p + w);
-                    if breaks {
-                        lengths.push(1);
-                        positions.push(width);
-                        widths.push(0.);
-                    }
-                    let left = origin.x + lay.left + lay.row_offset(line, ri);
-                    let top = origin.y + lay.top + line_top + lay.line_height * ri as f32;
-                    let mut node = Node::new(Role::TextRun);
-                    node.set_word_starts(word_starts(&value));
-                    node.set_value(value);
-                    node.set_text_direction(TextDirection::LeftToRight);
-                    node.set_character_lengths(lengths);
-                    node.set_character_positions(positions);
-                    node.set_character_widths(widths);
-                    node.set_bounds(Rect {
-                        x0: f32::from(left) as f64,
-                        y0: f32::from(top) as f64,
-                        x1: f32::from(left) as f64 + width as f64,
-                        y1: f32::from(top + lay.line_height) as f64,
-                    });
-                    let id = tree.synthetic_node_id(("run", i, li, ri));
-                    tree.push_child(id, node);
-                    table.push(Row {
-                        id,
-                        block: i,
-                        start: line_start + range.start,
-                        text: shown.to_string(),
-                        terminal,
-                    });
                 }
             }
         }
@@ -303,5 +335,19 @@ mod tests {
             }),
             None
         );
+    }
+
+    #[test]
+    fn a_long_row_is_told_in_pieces_a_run_can_hold() {
+        let text = "é".repeat(450);
+        let pieces = chunks(&text, 0..text.len());
+        assert_eq!(pieces.len(), 3);
+        assert!(
+            pieces
+                .iter()
+                .all(|r| text[r.clone()].chars().count() <= RUN)
+        );
+        assert_eq!(pieces.last().map(|r| r.end), Some(text.len()));
+        assert_eq!(chunks("short", 0..5), vec![0..5]);
     }
 }

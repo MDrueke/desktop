@@ -40,13 +40,14 @@ impl Quote {
     ) -> Option<Quote> {
         let (tx, mut rx) = unbounded::<Message>();
         let loaded = tx.clone();
-        let view = HtmlView::with_events(
+        let view = HtmlView::with_events_over(
             window,
             move || {
                 let _ = loaded.unbounded_send(Message::Loaded);
             },
             || {},
             |_| {},
+            Some(surface),
         )?;
         view.set_dark_over(dark, dark && darken, surface);
         view.show(html, false, None);
@@ -54,7 +55,7 @@ impl Quote {
         let (weak, seen) = (Rc::downgrade(&view), height.clone());
         cx.spawn(async move |cx| {
             while let Some(message) = rx.next().await {
-                if std::env::var_os("NIMBRA_EDITOR_DEBUG").is_some() {
+                if super::debugging() {
                     eprintln!(
                         "quote: {}",
                         match &message {
@@ -123,9 +124,25 @@ impl Quote {
         }
     }
 
+    /// Whether the page is drawn into the app's own frame (Blitz's is; a WebKit view is a
+    /// window of its own, which would show wherever it is put).
+    fn draws_in_frame(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            matches!(&*self.view, HtmlView::Blitz(_))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            false
+        }
+    }
+
     /// Has the page laid out and drawn for `full` without showing it (a folded quote), so
     /// that unfolding it has nothing left to do. Only what is near its top is drawn.
-    pub fn warm(&self, full: Bounds<Pixels>) {
+    pub fn warm(&self, full: Bounds<Pixels>, scale: f32) {
+        if !self.draws_in_frame() {
+            return;
+        }
         let rect = |b: Bounds<Pixels>| {
             (
                 f32::from(b.origin.x),
@@ -138,6 +155,7 @@ impl Quote {
             full.origin,
             gpui::size(full.size.width, full.size.height.min(gpui::px(700.))),
         );
+        self.view.set_scale(scale);
         self.view.place(rect(full), rect(first));
         self.view.set_visible(true);
     }

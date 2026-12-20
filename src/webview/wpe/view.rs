@@ -29,7 +29,7 @@ use gpui::{
 use super::{Event, Sink, VIEWS, fns, loader, run};
 use crate::webview::menu::{EmailMenu, EmailMenuItem};
 use crate::webview::tiles::{Frame, PENDING};
-use crate::webview::{Bounds as Rect, anchor_for, dark_script, document_with, head, mark};
+use crate::webview::{Bounds as Rect, anchor_for, dark_script_over, document_with, head, mark};
 
 /// The tallest the view is made, in points, and in device pixels: taller emails are shown
 /// through it, scrolled.
@@ -183,6 +183,17 @@ impl WpeView {
         // The app draws the page: its window's own presses reach the app.
         _pressed: impl Fn() + 'static,
     ) -> Option<Self> {
+        Self::with_events_over(window, loaded, ended, hovered, None)
+    }
+
+    /// As `with_events`, its darkening script made around `surface`.
+    pub fn with_events_over(
+        window: &gpui::Window,
+        loaded: impl Fn() + 'static,
+        ended: impl Fn() + 'static,
+        hovered: impl Fn(Option<String>) + 'static,
+        surface: Option<[u8; 3]>,
+    ) -> Option<Self> {
         if !super::installed() {
             return None;
         }
@@ -190,7 +201,7 @@ impl WpeView {
         let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let scale = super::page_scale(window.scale_factor());
         let mark = mark();
-        let script = c_string(&dark_script(&mark));
+        let script = c_string(&dark_script_over(&mark, surface));
         let made = run(move || {
             let Some(fns) = fns() else {
                 return;

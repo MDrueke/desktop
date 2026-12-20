@@ -33,7 +33,8 @@ pub enum State {
 pub fn state() -> State {
     STARTED.call_once(|| {
         std::thread::spawn(|| {
-            let found = find(&locale());
+            // The app's language first, then the system's, then English.
+            let found = locales().iter().find_map(|l| find(l)).or_else(english);
             let _ = LOADED.set(found.and_then(|(aff, dic)| read(&aff, &dic)));
         });
     });
@@ -45,17 +46,23 @@ pub fn state() -> State {
 }
 
 /// The locale as the system names it, as `en_US`.
-fn locale() -> String {
+fn system_locale() -> Option<String> {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .filter_map(|name| std::env::var(name).ok())
         .find(|v| !v.is_empty() && v != "C" && v != "POSIX")
         .map(|v| v.split(['.', '@']).next().unwrap_or("").to_string())
-        .unwrap_or_else(|| "en_US".to_string())
+}
+
+/// The locales to look a dictionary for: the app's language (Settings), then the system's.
+fn locales() -> Vec<String> {
+    let mut out = vec![crate::i18n::language().tag().to_string().replace('-', "_")];
+    out.extend(system_locale().filter(|l| !out.contains(l)));
+    out
 }
 
 /// The dictionary files for `locale` (`de_AT`): its own, else another region of its
-/// language, else American English.
+/// language.
 fn find(locale: &str) -> Option<(PathBuf, PathBuf)> {
     let language = locale.split('_').next().unwrap_or("en");
     for dir in DIRECTORIES {
@@ -88,6 +95,11 @@ fn find(locale: &str) -> Option<(PathBuf, PathBuf)> {
             return Some(found);
         }
     }
+    None
+}
+
+/// American English, where nothing else is found.
+fn english() -> Option<(PathBuf, PathBuf)> {
     DIRECTORIES.iter().find_map(|dir| {
         let dir = Path::new(dir);
         let (aff, dic) = (dir.join("en_US.aff"), dir.join("en_US.dic"));
@@ -96,11 +108,37 @@ fn find(locale: &str) -> Option<(PathBuf, PathBuf)> {
 }
 
 fn read(aff: &Path, dic: &Path) -> Option<Dictionary> {
-    let (aff, dic) = (
-        std::fs::read_to_string(aff).ok()?,
-        std::fs::read_to_string(dic).ok()?,
-    );
+    let (aff, dic) = decode(&std::fs::read(aff).ok()?, &std::fs::read(dic).ok()?)?;
     Dictionary::new(&aff, &dic).ok()
+}
+
+/// The two files as UTF-8. Several distributions still ship dictionaries in ISO-8859-1,
+/// -15 or Windows-1252: their `.aff` names the encoding (`SET`), and is made to say UTF-8
+/// once the text has been converted.
+fn decode(aff: &[u8], dic: &[u8]) -> Option<(String, String)> {
+    if let (Ok(aff), Ok(dic)) = (std::str::from_utf8(aff), std::str::from_utf8(dic)) {
+        return Some((aff.to_string(), dic.to_string()));
+    }
+    let head = String::from_utf8_lossy(aff);
+    let name = head
+        .lines()
+        .find_map(|l| l.strip_prefix("SET "))
+        .map(|n| n.trim().trim_start_matches("microsoft-").to_string())?;
+    let encoding = encoding_rs::Encoding::for_label(name.as_bytes())?;
+    let (aff, _, _) = encoding.decode(aff);
+    let (dic, _, _) = encoding.decode(dic);
+    let aff: String = aff
+        .lines()
+        .map(|l| {
+            if l.starts_with("SET ") {
+                "SET UTF-8"
+            } else {
+                l
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some((aff, dic.into_owned()))
 }
 
 fn dictionary() -> Option<&'static Dictionary> {
@@ -215,6 +253,20 @@ mod tests {
             let (_, dic) = find("en_GB").unwrap();
             assert!(dic.to_string_lossy().contains("en_"));
         }
-        assert!(locale().len() >= 2);
+        assert!(locales().iter().all(|l| l.len() >= 2));
+    }
+
+    #[test]
+    fn a_latin_1_dictionary_is_read_as_utf_8() {
+        let aff = b"SET ISO8859-1\nTRY e\n";
+        // "caf\xe9" in ISO 8859-1.
+        let dic = b"1\ncaf\xe9\n";
+        let (aff, dic) = decode(aff, dic).expect("decoded");
+        assert!(aff.contains("SET UTF-8"));
+        assert!(dic.contains("café"));
+        // What is UTF-8 already is left as it is.
+        assert!(decode("SET UTF-8\n".as_bytes(), "1\ncafé\n".as_bytes()).is_some());
+        // An encoding that is not known is no dictionary.
+        assert!(decode(b"SET NOPE-1\n", b"1\ncaf\xe9\n").is_none());
     }
 }

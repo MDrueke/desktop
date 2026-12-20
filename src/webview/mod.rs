@@ -344,9 +344,15 @@ fn head(mark: &str, darkened: bool) -> String {
 }
 
 /// `dark_mail.js`, made to darken only a page with `mark`.
-#[cfg(any(target_os = "windows", target_os = "linux", test))]
+#[cfg(any(target_os = "windows", test))]
 fn dark_script(mark: &str) -> String {
-    dark_mail().replacen(
+    dark_script_over(mark, None)
+}
+
+/// `dark_script` around `surface` (a page that stands on a colour of its own).
+#[cfg(any(target_os = "windows", target_os = "linux", test))]
+fn dark_script_over(mark: &str, surface: Option<[u8; 3]>) -> String {
+    dark_mail_over(surface).replacen(
         "const ONLY_WITH = null;",
         &format!("const ONLY_WITH = '{mark}';"),
         1,
@@ -354,9 +360,14 @@ fn dark_script(mark: &str) -> String {
 }
 
 /// `dark_mail.js` with the dark surface of the colours chosen.
-#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
+#[cfg(target_os = "macos")]
 fn dark_mail() -> String {
-    let [r, g, b] = crate::theme::Theme::dark_surface();
+    dark_mail_over(None)
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
+fn dark_mail_over(surface: Option<[u8; 3]>) -> String {
+    let [r, g, b] = surface.unwrap_or_else(crate::theme::Theme::dark_surface);
     DARK_MAIL.replacen(
         "const SURFACE = [14, 14, 20];",
         &format!("const SURFACE = [{r}, {g}, {b}];"),
@@ -579,6 +590,25 @@ mod other;
     not(any(target_os = "macos", target_os = "windows", target_os = "linux"))
 ))]
 pub use other::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
+
+/// Where a view stands on a colour of its own (the composer's quote), only Linux's
+/// views take it into account.
+#[cfg(not(target_os = "linux"))]
+impl HtmlView {
+    pub fn with_events_over(
+        window: &gpui::Window,
+        loaded: impl Fn() + 'static,
+        ended: impl Fn() + 'static,
+        hovered: impl Fn(Option<String>) + 'static,
+        _surface: Option<[u8; 3]>,
+    ) -> Option<Self> {
+        Self::with_events(window, loaded, ended, hovered, || {})
+    }
+
+    pub fn set_dark_over(&self, dark: bool, darken: bool, _surface: [u8; 3]) {
+        self.set_dark(dark, darken);
+    }
+}
 
 #[cfg(test)]
 mod tests {

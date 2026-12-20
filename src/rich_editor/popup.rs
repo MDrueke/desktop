@@ -143,12 +143,27 @@ pub fn link_target(typed: &str) -> Option<String> {
         typed.to_string()
     } else if typed.contains('@') && !typed.contains('/') {
         format!("mailto:{typed}")
-    } else if lower.contains(':') && !lower.contains('.') {
+    } else if lower.contains(':') && !host_and_port(&lower) {
+        // Another scheme (`javascript:`, `file:`).
         return None;
     } else {
         format!("https://{typed}")
     };
     super::html::safe_href(&full)
+}
+
+/// `host:port`, with a path after it or not (`localhost:8080`, `example.com:443/x`).
+fn host_and_port(typed: &str) -> bool {
+    let Some((host, rest)) = typed.split_once(':') else {
+        return false;
+    };
+    let port = rest.split(['/', '?', '#']).next().unwrap_or("");
+    !host.is_empty()
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.'))
+        && !port.is_empty()
+        && port.bytes().all(|b| b.is_ascii_digit())
 }
 
 #[cfg(test)]
@@ -174,6 +189,15 @@ mod tests {
             Some("mailto:me@example.com")
         );
         assert_eq!(link_target("javascript:alert(1)"), None);
+        assert_eq!(link_target("javascript:alert(document.cookie)"), None);
+        assert_eq!(
+            link_target("localhost:8080").as_deref(),
+            Some("https://localhost:8080")
+        );
+        assert_eq!(
+            link_target("example.com:443/x").as_deref(),
+            Some("https://example.com:443/x")
+        );
         assert_eq!(link_target("two words"), None);
         assert_eq!(link_target(""), None);
         assert_eq!(swatch("ff9900"), [255, 153, 0, 255]);

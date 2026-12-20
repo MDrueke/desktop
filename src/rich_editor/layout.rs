@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use gpui::{Bounds, Pixels, Point, WrappedLine, point, px, size};
+use gpui::{Bounds, Pixels, Point, WrappedLine, point, px};
 
 use super::model::{Align, Pos};
 
@@ -200,10 +200,5 @@ impl Layout {
             .map_or(last, |(i, _)| i);
         let r = &all[row];
         Some(start + r.start..start + r.end)
-    }
-
-    /// The x of byte `index` (in the block) from the block's own left edge.
-    pub fn size(&self) -> gpui::Size<Pixels> {
-        size(self.width, self.height)
     }
 }

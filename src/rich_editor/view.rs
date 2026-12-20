@@ -106,7 +106,7 @@ fn picture_cached(s: &State, image: &Image) -> Option<Picture> {
 }
 
 /// The page's colours and room (`theme`).
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Theme {
     bg: Hsla,
     text: Hsla,
@@ -236,7 +236,7 @@ impl Chords {
 
 /// Whether `keystroke` is the key spelled `spelled` ("cmd-shift-f"): off a Mac, ⌘ and ⌃
 /// are the same key.
-fn is_chord(spelled: &str, keystroke: &gpui::Keystroke) -> bool {
+fn is_chord(spelled: &str, keystroke: &gpui::Keystroke, shift_held: bool) -> bool {
     let mut parts: Vec<&str> = spelled.split('-').collect();
     let mut key = parts.pop().unwrap_or("");
     if key.is_empty() && parts.last() == Some(&"") {
@@ -247,16 +247,36 @@ fn is_chord(spelled: &str, keystroke: &gpui::Keystroke) -> bool {
     let m = &keystroke.modifiers;
     has(&["cmd", "ctrl"]) == m.control
         && has(&["alt"]) == m.alt
-        && has(&["shift"]) == m.shift
+        && has(&["shift"]) == (m.shift || shift_held)
         && !m.platform
         && keystroke.key.eq_ignore_ascii_case(key)
 }
 
-fn any_chord(spelled: &[String], keystroke: &gpui::Keystroke) -> bool {
-    spelled.iter().any(|s| is_chord(s, keystroke))
+fn any_chord(spelled: &[String], keystroke: &gpui::Keystroke, shift_held: bool) -> bool {
+    spelled.iter().any(|s| is_chord(s, keystroke, shift_held))
+}
+
+/// Everything the layout is made from: while it is the same, the shaped lines are too (a
+/// caret blinking, the view scrolling and the pointer moving make no new ones).
+#[derive(Clone, PartialEq)]
+struct LayoutKey {
+    revision: u64,
+    width: Pixels,
+    scale: f32,
+    rem: Pixels,
+    theme: Theme,
+    marked: Option<(usize, Range<usize>)>,
+    resize: Option<(usize, (f32, f32))>,
+    quote: (bool, u32),
+    dictionary: u8,
+    /// The caret, which the word being typed is not marked wrong at.
+    caret: Option<Pos>,
+    flags: (bool, bool, bool),
+    pictures: (usize, usize),
 }
 
 struct State {
+    layout_key: Option<LayoutKey>,
     ed: Editor,
     session: u64,
     theme: Theme,
@@ -265,7 +285,6 @@ struct State {
     /// The page's bounds in the window, where the app last put it.
     placed: Option<Bounds<Pixels>>,
     visible: bool,
-    opaque: bool,
     want_focus: bool,
     layout: Layout,
     scroll: Pixels,
@@ -273,6 +292,8 @@ struct State {
     goal_x: Option<Pixels>,
     /// The block and text being composed by the input method.
     marked: Option<(usize, Range<usize>)>,
+    /// The text being composed in the link or alt text field (bytes of it).
+    popup_marked: Option<Range<usize>>,
     selecting: bool,
     /// A picture's corner being dragged: the block, which side, where the pointer and the
     /// width were at the start, height per width, and the size now.
@@ -306,7 +327,6 @@ struct State {
     pictures: HashMap<String, Option<Picture>>,
     /// A menu item or swatch the button is held down on: it acts when released over it.
     pressed: Option<(Bounds<Pixels>, Action)>,
-    last_click: Option<(Instant, Point<Pixels>, usize)>,
     activity: Instant,
     allow_images: bool,
     tab_leaves: bool,
@@ -316,7 +336,6 @@ struct State {
     /// The selection writing help works on, with its text: kept while its menu is open.
     pinned: Option<(Selection, String)>,
     painted: bool,
-    pointer: Option<CursorStyle>,
     popup: Option<Popup>,
 }
 
@@ -401,13 +420,14 @@ impl State {
             placeholder: String::new(),
             placed: None,
             visible: false,
-            opaque: false,
             want_focus: false,
             layout: Layout::default(),
+            layout_key: None,
             scroll: px(0.),
             reveal: false,
             goal_x: None,
             marked: None,
+            popup_marked: None,
             selecting: false,
             resize: None,
             source: None,
@@ -425,7 +445,6 @@ impl State {
             quote_look: (false, [0; 3]),
             quote_laid: false,
             pictures: HashMap::new(),
-            last_click: None,
             pressed: None,
             activity: Instant::now(),
             allow_images: false,
@@ -435,7 +454,6 @@ impl State {
             last_selected: String::new(),
             pinned: None,
             painted: false,
-            pointer: None,
             popup: None,
         }
     }
@@ -526,10 +544,12 @@ impl Shared {
     /// cursor, and what is selected.
     fn changed(&self, s: &mut State, edited: bool) {
         s.marked = s.marked.take().filter(|(block, range)| {
-            s.ed.doc
-                .blocks
-                .get(*block)
-                .is_some_and(|b| range.end <= b.text.len())
+            s.ed.doc.blocks.get(*block).is_some_and(|b| {
+                range.start <= range.end
+                    && range.end <= b.text.len()
+                    && b.text.is_char_boundary(range.start)
+                    && b.text.is_char_boundary(range.end)
+            })
         });
         if let Some(session) = s.source {
             let text =
@@ -889,19 +909,19 @@ impl Shared {
         // The app's own shortcuts.
         let c = &s.chords;
         let plain = |e: EditorEvent| Some(e);
-        let app_event = if any_chord(&c.send, k) {
+        let app_event = if any_chord(&c.send, k, shift_held) {
             plain(EditorEvent::Send)
-        } else if any_chord(&c.save, k) {
+        } else if any_chord(&c.save, k, shift_held) {
             plain(EditorEvent::Save)
-        } else if any_chord(&c.later, k) {
+        } else if any_chord(&c.later, k, shift_held) {
             plain(EditorEvent::SendLater)
-        } else if any_chord(&c.attach, k) {
+        } else if any_chord(&c.attach, k, shift_held) {
             plain(EditorEvent::Attach)
-        } else if any_chord(&c.full, k) {
+        } else if any_chord(&c.full, k, shift_held) {
             plain(EditorEvent::ToggleFull)
-        } else if any_chord(&c.plain, k) {
+        } else if any_chord(&c.plain, k, shift_held) {
             plain(EditorEvent::PastePlain)
-        } else if any_chord(&c.ai, k) {
+        } else if any_chord(&c.ai, k, shift_held) {
             plain(EditorEvent::Ai)
         } else {
             None
@@ -910,27 +930,28 @@ impl Shared {
             self.send(app_event);
             return true;
         }
-        if any_chord(&c.link, k) {
+        if any_chord(&c.link, k, shift_held) {
             self.exec_in(s, "link");
             return true;
         }
-        if any_chord(&c.bold, k) {
+        if any_chord(&c.bold, k, shift_held) {
             self.exec_in(s, "bold");
             return true;
         }
-        if any_chord(&c.italic, k) {
+        if any_chord(&c.italic, k, shift_held) {
             self.exec_in(s, "italic");
             return true;
         }
-        if any_chord(&c.underline, k) {
+        if any_chord(&c.underline, k, shift_held) {
             self.exec_in(s, "underline");
             return true;
         }
         let key = k.key.as_str();
-        let mods = ctrl || alt;
         match (key, ctrl, alt) {
-            ("left", ..) => self.do_move(s, if ctrl { Move::WordLeft } else { Move::Left }, shift),
-            ("right", ..) => {
+            ("left", _, false) => {
+                self.do_move(s, if ctrl { Move::WordLeft } else { Move::Left }, shift)
+            }
+            ("right", _, false) => {
                 self.do_move(s, if ctrl { Move::WordRight } else { Move::Right }, shift)
             }
             ("up", false, false) => {
@@ -948,7 +969,7 @@ impl Shared {
                 }
             }
             ("down", false, false) => self.do_move(s, Move::Down, shift),
-            ("home", ..) => self.do_move(
+            ("home", _, false) => self.do_move(
                 s,
                 if ctrl {
                     Move::DocStart
@@ -957,10 +978,12 @@ impl Shared {
                 },
                 shift,
             ),
-            ("end", ..) => self.do_move(s, if ctrl { Move::DocEnd } else { Move::LineEnd }, shift),
+            ("end", _, false) => {
+                self.do_move(s, if ctrl { Move::DocEnd } else { Move::LineEnd }, shift)
+            }
             ("pageup", false, false) => self.do_move(s, Move::PageUp, shift),
             ("pagedown", false, false) => self.do_move(s, Move::PageDown, shift),
-            ("backspace", ..) => {
+            ("backspace", _, false) => {
                 if ctrl {
                     self.delete_by(s, Move::WordLeft);
                 } else {
@@ -968,7 +991,7 @@ impl Shared {
                     self.changed(s, true);
                 }
             }
-            ("delete", ..) => {
+            ("delete", _, false) => {
                 if ctrl {
                     self.delete_by(s, Move::WordRight);
                 } else {
@@ -1018,7 +1041,7 @@ impl Shared {
                     self.changed(s, true);
                 }
             }
-            ("c", true, false) | ("x", true, false) => {
+            ("c", true, false) | ("x", true, false) if !shift => {
                 if let Some(item) = self.copy_item(s) {
                     cx.write_to_clipboard(item);
                     if key == "x" {
@@ -1035,9 +1058,9 @@ impl Shared {
                 self.send(EditorEvent::Paste { session: s.session });
             }
             _ => {
-                // Anything else with Ctrl or Alt is no text; plain keys type through the
-                // input method.
-                return mods && key.len() == 1 && ctrl;
+                // Anything else is not the editor's: plain keys type through the input
+                // method, and a shortcut of the app's (Ctrl+W, Ctrl+N …) goes on to it.
+                return false;
             }
         }
         self.mark_activity(s);
@@ -1146,7 +1169,7 @@ impl Shared {
 
     /// With NIMBRA_EDITOR_DEBUG set, what the editor does with the mouse, on stderr.
     fn trace(&self, what: std::fmt::Arguments) {
-        if std::env::var_os("NIMBRA_EDITOR_DEBUG").is_some() {
+        if super::debugging() {
             eprintln!("editor: {what}");
         }
     }
@@ -1272,17 +1295,15 @@ impl Shared {
             .map(|(b, a)| (*b, a.clone()));
         if let Some((bounds, action)) = hit {
             self.trace(format_args!("down {:?} hit {action:?}", event.position));
-            // The fold button works at once (the page takes a moment to come).
-            if matches!(action, Action::ToggleQuote) {
+            // Done at once, as the press lands; shown pressed until it is let go.
+            if !matches!(action, Action::Keep) {
+                s.pressed = Some((bounds, action.clone()));
                 self.act(s, action);
-                return;
             }
-            // Shown pressed now, done when the button is let go over it.
-            s.pressed = (!matches!(action, Action::Keep)).then_some((bounds, action));
             return;
         }
         // A corner of a picture: dragged to resize it.
-        if let Some(placed) = s.placed {
+        if let (Some(placed), false) = (s.placed, s.ed.read_only) {
             let origin = placed.origin - point(px(0.), s.scroll);
             let found = s.layout.blocks.iter().enumerate().find_map(|(i, b)| {
                 let picture = b.picture?;
@@ -1320,7 +1341,6 @@ impl Shared {
         let pos = s.layout.position_at(at);
         // The system counts the clicks (a slow frame must not make a double click two).
         let count = event.click_count.clamp(1, 3);
-        s.last_click = None;
         self.trace(format_args!(
             "down {:?} count {count} -> {pos:?}",
             event.position
@@ -1457,10 +1477,21 @@ impl Shared {
             }
         };
         let caret = s.ed.sel.is_caret().then_some(s.ed.sel.head);
+        // Links and code are not prose.
+        let segments = if words.is_empty() {
+            Vec::new()
+        } else {
+            block.segments()
+        };
         words
             .into_iter()
             .filter(|r| {
                 !caret.is_some_and(|c| c.block == index && c.offset > r.start && c.offset == r.end)
+                    && !segments.iter().any(|(range, marks)| {
+                        (marks.link.is_some() || marks.code)
+                            && range.start < r.end
+                            && r.start < range.end
+                    })
             })
             .collect()
     }
@@ -1600,6 +1631,13 @@ impl Shared {
         for index in 0..count {
             let block = &s.ed.doc.blocks[index];
             if !block.beside
+                && let Some((_, bottom)) = beside.take()
+            {
+                y = y.max(bottom);
+            }
+            // A second picture beside the text goes under the first, as any picture does.
+            if block.beside
+                && matches!(block.kind, Kind::Image(_))
                 && let Some((_, bottom)) = beside.take()
             {
                 y = y.max(bottom);
@@ -1924,8 +1962,33 @@ impl Shared {
                 window.request_animation_frame();
             }
             let began = Instant::now();
-            self.build_layout(&mut s, width, window);
-            if std::env::var_os("NIMBRA_EDITOR_DEBUG").is_some() {
+            let key = LayoutKey {
+                revision: s.ed.revision,
+                width,
+                scale: window.scale_factor(),
+                rem: window.rem_size(),
+                theme: s.theme.clone(),
+                marked: s.marked.clone(),
+                resize: s.resize.as_ref().map(|r| (r.block, r.now)),
+                quote: (
+                    s.quote_open,
+                    s.quote.as_ref().map_or(0, |q| q.height().to_bits()),
+                ),
+                dictionary: match spelling::state() {
+                    spelling::State::Loading => 0,
+                    spelling::State::Missing => 1,
+                    spelling::State::Ready => 2,
+                },
+                caret: s.ed.sel.is_caret().then_some(s.ed.sel.head),
+                flags: (s.ed.read_only, s.source.is_some(), s.sig_known),
+                pictures: (s.images.len(), s.pictures.len()),
+            };
+            let fresh = s.layout_key.as_ref() == Some(&key);
+            if !fresh {
+                self.build_layout(&mut s, width, window);
+                s.layout_key = Some(key);
+            }
+            if !fresh && super::debugging() {
                 self.trace(format_args!(
                     "layout of {} blocks took {:?}",
                     s.ed.doc.blocks.len(),
@@ -1972,6 +2035,8 @@ impl Shared {
             let origin = placed.origin - point(px(0.), s.scroll);
             match s.resize {
                 Some(r) => Some(resize_cursor(r.sx, r.sy)),
+                // Nothing to resize in a preview, or under a menu.
+                None if s.ed.read_only || over_hit.is_some() => None,
                 None => s.layout.blocks.iter().find_map(|b| {
                     let p = b.picture?;
                     let p = Bounds::new(origin + p.origin, p.size);
@@ -2000,11 +2065,9 @@ impl Shared {
         self.listen(hitbox, window);
         {
             let s = self.state.borrow();
-            if s.opaque || true {
-                self.draw(&s, placed, focused, window, cx);
-                self.draw_quote(&s, placed, window, cx);
-                self.draw_popups(&s, placed, focused, window, cx);
-            }
+            self.draw(&s, placed, focused, window, cx);
+            self.draw_quote(&s, placed, window, cx);
+            self.draw_popups(&s, placed, focused, window, cx);
         }
         if first {
             self.send(EditorEvent::Painted);
@@ -2050,7 +2113,10 @@ impl Shared {
             // Folded: its page is not shown, but it is drawn off screen all the same, so it is
             // there when unfolded.
             if let (Some(q), Some(b)) = (&s.quote, s.layout.quote_folded) {
-                q.warm(Bounds::new(placed.origin + b.origin, b.size));
+                q.warm(
+                    Bounds::new(placed.origin + b.origin, b.size),
+                    window.scale_factor(),
+                );
             } else if let Some(q) = &s.quote {
                 q.hide();
             }
@@ -2153,7 +2219,9 @@ impl Shared {
                     }
                     // Its corners take a drag, once it is chosen or the pointer is on it.
                     let near = b.dilate(px(HANDLE / 2.)).contains(&window.mouse_position());
-                    if chosen || near || s.resize.is_some_and(|r| r.block == index) {
+                    if !s.ed.read_only
+                        && (chosen || near || s.resize.is_some_and(|r| r.block == index))
+                    {
                         for (h, ..) in handles(b) {
                             window.paint_quad(fill(h, theme.bg));
                             window.paint_quad(
@@ -2188,7 +2256,7 @@ impl Shared {
                             if a > b || (a == b && !(covers_end && last_row)) {
                                 continue;
                             }
-                            if from > start + range.end && !(from == start + range.end && false) {
+                            if from > start + range.end {
                                 continue;
                             }
                             let x_of = |i: usize| {
@@ -2368,7 +2436,7 @@ impl Shared {
             }
         });
         let me = self.clone();
-        window.on_mouse_event(move |event: &MouseUpEvent, phase, window, _| {
+        window.on_mouse_event(move |_: &MouseUpEvent, phase, window, _| {
             if phase == DispatchPhase::Bubble {
                 me.trace(format_args!("up"));
                 let mut s = me.state.borrow_mut();
@@ -2379,10 +2447,7 @@ impl Shared {
                     s.reveal = false;
                     window.refresh();
                 }
-                if let Some((bounds, action)) = s.pressed.take() {
-                    if bounds.contains(&event.position) {
-                        me.act(&mut s, action);
-                    }
+                if s.pressed.take().is_some() {
                     window.refresh();
                 }
             }
@@ -2403,6 +2468,14 @@ impl Shared {
                 ScrollDelta::Pixels(d) => d.y,
                 ScrollDelta::Lines(d) => px(d.y * 40.),
             };
+            // A sideways scroll is the quote's, a wide table in it (not the editor's).
+            let dx = match event.delta {
+                ScrollDelta::Pixels(d) => d.x,
+                ScrollDelta::Lines(d) => px(d.x * 40.),
+            };
+            if dx.abs() > dy.abs() {
+                return;
+            }
             let mut s = me.state.borrow_mut();
             let viewport = s.placed.map_or(px(0.), |b| b.size.height);
             let max = (s.layout.height - viewport).max(px(0.));
@@ -2790,6 +2863,20 @@ impl Shared {
                     *cursor = 0;
                     *all = false;
                 }
+                "insert" if k.modifiers.shift => {
+                    text.clear();
+                    *cursor = 0;
+                    *all = false;
+                }
+                "c" | "x" if ctrl => {
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.clone()));
+                    if key == "x" {
+                        text.clear();
+                        *cursor = 0;
+                        *all = false;
+                    }
+                    return true;
+                }
                 _ => {}
             }
         }
@@ -2834,15 +2921,19 @@ impl Shared {
             "right" => *cursor = grapheme_after(text, *cursor),
             "home" => *cursor = 0,
             "end" => *cursor = text.len(),
-            "v" if ctrl => {
-                if let Some(pasted) = cx.read_from_clipboard().and_then(|i| i.text()) {
-                    let line: String = pasted.lines().next().unwrap_or("").trim().into();
-                    text.insert_str(*cursor, &line);
-                    *cursor += line.len();
-                }
-            }
+            "v" if ctrl => paste_line(text, cursor, cx),
+            "insert" if k.modifiers.shift => paste_line(text, cursor, cx),
             "backspace" | "delete" => {}
-            _ => return false,
+            // Typing goes on to the text input; every other key is the field's own, and
+            // none of them reaches the message behind it.
+            _ if !ctrl
+                && !k.modifiers.alt
+                && !k.modifiers.platform
+                && (key.chars().count() == 1 || key == "space") =>
+            {
+                return false;
+            }
+            _ => {}
         }
         true
     }
@@ -3120,27 +3211,39 @@ impl Shared {
                     (text.clone(), theme.text)
                 };
                 let line = shape(window, &shown, 14., color, base.clone());
-                let origin = point(b.left() + px(12.), b.top() + px(8.));
-                if *all && !text.is_empty() {
-                    window.paint_quad(fill(
-                        Bounds::new(origin, size(line.width, px(20.))),
-                        theme.accent.opacity(0.35),
-                    ));
-                }
-                let _ = line.paint(origin, px(20.), TextAlign::Left, None, window, cx);
+                // A long text goes by under the panel's edges, the caret kept in view.
+                let inner = Bounds::new(
+                    point(b.left() + px(12.), b.top()),
+                    size(width - px(24.), b.size.height),
+                );
+                let caret_x = if text.is_empty() {
+                    px(0.)
+                } else {
+                    let at = (*cursor).min(text.len());
+                    shape(window, &text[..at], 14., theme.text, base.clone()).width
+                };
+                let pan = (caret_x - inner.size.width + px(4.)).max(px(0.));
+                let origin = point(inner.left() - pan, b.top() + px(8.));
                 let blink_on =
                     (s.activity.elapsed().as_millis() / BLINK.as_millis()).is_multiple_of(2);
-                if focused && blink_on {
-                    let x = if text.is_empty() {
-                        px(0.)
-                    } else {
-                        shape(window, &text[..*cursor], 14., theme.text, base.clone()).width
-                    };
-                    window.paint_quad(fill(
-                        Bounds::new(point(origin.x + x, origin.y), size(px(1.5), px(20.))),
-                        theme.accent,
-                    ));
-                }
+                window.with_content_mask(Some(ContentMask { bounds: inner }), |window| {
+                    if *all && !text.is_empty() {
+                        window.paint_quad(fill(
+                            Bounds::new(origin, size(line.width, px(20.))),
+                            theme.accent.opacity(0.35),
+                        ));
+                    }
+                    let _ = line.paint(origin, px(20.), TextAlign::Left, None, window, cx);
+                    if focused && blink_on {
+                        window.paint_quad(fill(
+                            Bounds::new(
+                                point(origin.x + caret_x, origin.y),
+                                size(px(1.5), px(20.)),
+                            ),
+                            theme.accent,
+                        ));
+                    }
+                });
             }
             None => {
                 // The caret is in a link: where it goes, and Change and Remove.
@@ -3188,8 +3291,9 @@ impl Shared {
                     panel(window, b);
                     hits.push((b, Action::Keep));
                     let mut x = b.left() + px(12.);
+                    // The first label ("Open") is no button.
                     let actions = [
-                        Some(Action::LinkGo(href.clone())),
+                        None,
                         Some(Action::LinkGo(href.clone())),
                         None,
                         Some(Action::LinkChange),
@@ -3216,13 +3320,6 @@ impl Shared {
                             ));
                         }
                         x += w + px(10.);
-                    }
-                    // The first label is no button.
-                    if let Some(first) = hits
-                        .iter()
-                        .position(|(_, a)| matches!(a, Action::LinkGo(_)))
-                    {
-                        hits.remove(first);
                     }
                 }
             }
@@ -3356,6 +3453,15 @@ fn quote_look(theme: &Theme) -> (bool, [u8; 3]) {
     (theme.bg.l < 0.5, [byte(c.r), byte(c.g), byte(c.b)])
 }
 
+/// The first line of the clipboard's text, put in at `cursor`.
+fn paste_line(text: &mut String, cursor: &mut usize, cx: &mut App) {
+    if let Some(pasted) = cx.read_from_clipboard().and_then(|i| i.text()) {
+        let line: String = pasted.lines().next().unwrap_or("").trim().into();
+        text.insert_str(*cursor, &line);
+        *cursor += line.len();
+    }
+}
+
 fn rgba_color(c: [u8; 4]) -> Hsla {
     Rgba {
         r: f32::from(c[0]) / 255.,
@@ -3442,6 +3548,8 @@ impl gpui::InputHandler for Input {
             "typed {text:?} (popup: {})",
             s.popup.is_some()
         ));
+        let s = &mut *s;
+        let marked = &mut s.popup_marked;
         if let Some(Popup::Link {
             text: field,
             cursor,
@@ -3452,8 +3560,19 @@ impl gpui::InputHandler for Input {
             if std::mem::take(all) {
                 field.clear();
                 *cursor = 0;
+                *marked = None;
             }
             let typed: String = text.chars().filter(|c| !c.is_control()).collect();
+            // What was being composed is what this replaces.
+            if let Some(r) = marked.take()
+                && r.start <= r.end
+                && r.end <= field.len()
+                && field.is_char_boundary(r.start)
+                && field.is_char_boundary(r.end)
+            {
+                field.replace_range(r.clone(), "");
+                *cursor = r.start;
+            }
             field.insert_str(*cursor, &typed);
             *cursor += typed.len();
             window.refresh();
@@ -3490,15 +3609,23 @@ impl gpui::InputHandler for Input {
         if let Some((b, r)) = s.marked.clone()
             && b == block
             && r.end > r.start
-            && s.ed.sel.ordered().0.offset == r.start
-            && s.ed.sel.ordered().1.offset == r.end
+            && s.ed.sel.ordered().0
+                == (Pos {
+                    block,
+                    offset: r.start,
+                })
+            && s.ed.sel.ordered().1
+                == (Pos {
+                    block,
+                    offset: r.end,
+                })
         {
             let marks = s.ed.doc.blocks[block].marks_at(r.end);
             s.ed.pending = Some(marks);
         }
         s.marked = None;
         s.ed.insert_text(text);
-        shared.changed(&mut s, true);
+        shared.changed(s, true);
         window.refresh();
     }
 
@@ -3512,6 +3639,8 @@ impl gpui::InputHandler for Input {
     ) {
         let shared = self.0.clone();
         let mut s = shared.state.borrow_mut();
+        let s = &mut *s;
+        let marked = &mut s.popup_marked;
         if let Some(Popup::Link {
             text: field,
             cursor,
@@ -3522,9 +3651,24 @@ impl gpui::InputHandler for Input {
             if std::mem::take(all) {
                 field.clear();
                 *cursor = 0;
+                *marked = None;
             }
             let typed: String = text.chars().filter(|c| !c.is_control()).collect();
+            // What was being composed is what this replaces.
+            if let Some(r) = marked.take()
+                && r.start <= r.end
+                && r.end <= field.len()
+                && field.is_char_boundary(r.start)
+                && field.is_char_boundary(r.end)
+            {
+                field.replace_range(r.clone(), "");
+                *cursor = r.start;
+            }
             field.insert_str(*cursor, &typed);
+            // Still composing: what is typed so far is replaced at the next step.
+            if !typed.is_empty() {
+                *marked = Some(*cursor..*cursor + typed.len());
+            }
             *cursor += typed.len();
             window.refresh();
             return;
@@ -3565,14 +3709,30 @@ impl gpui::InputHandler for Input {
         if let Some((b, r)) = s.marked.clone()
             && b == block
             && r.end > r.start
-            && s.ed.sel.ordered().0.offset == r.start
-            && s.ed.sel.ordered().1.offset == r.end
+            && s.ed.sel.ordered().0
+                == (Pos {
+                    block,
+                    offset: r.start,
+                })
+            && s.ed.sel.ordered().1
+                == (Pos {
+                    block,
+                    offset: r.end,
+                })
         {
             let marks = s.ed.doc.blocks[block].marks_at(r.end);
             s.ed.pending = Some(marks);
         }
         s.marked = None;
         s.ed.insert_text(text);
+        // Several lines (a commit that carries a line break) are not a composition: the
+        // text is in, and the caret is where `insert_text` left it.
+        if text.contains('\n') {
+            s.marked = None;
+            shared.changed(s, true);
+            window.refresh();
+            return;
+        }
         let start = range.start;
         let new_len = text.len();
         s.marked = (!text.is_empty()).then_some((block, start..start + new_len));
@@ -3589,12 +3749,14 @@ impl gpui::InputHandler for Input {
                 offset: start + inner.end,
             },
         };
-        shared.changed(&mut s, true);
+        shared.changed(s, true);
         window.refresh();
     }
 
     fn unmark_text(&mut self, _: &mut Window, _: &mut App) {
-        self.0.state.borrow_mut().marked = None;
+        let mut s = self.0.state.borrow_mut();
+        s.marked = None;
+        s.popup_marked = None;
     }
 
     fn bounds_for_range(
@@ -3905,12 +4067,16 @@ impl NativeEditor {
     pub fn set_notches(&self, _: &[(f32, f32, f32, f32)]) {}
 
     pub fn set_visible(&self, visible: bool) {
-        self.shared.state.borrow_mut().visible = visible;
+        let mut s = self.shared.state.borrow_mut();
+        s.visible = visible;
+        // Hidden with it (a WebKit quote is a window of its own), and not drawing for nobody.
+        if !visible && let Some(q) = &s.quote {
+            q.hide();
+        }
     }
 
-    pub fn set_opaque(&self, opaque: bool) {
-        self.shared.state.borrow_mut().opaque = opaque;
-    }
+    /// The editor always paints its own background: nothing to do.
+    pub fn set_opaque(&self, _opaque: bool) {}
 
     pub fn prepaint(&self, window: &mut Window, cx: &mut App) -> Option<Hitbox> {
         let mut s = self.shared.state.borrow_mut();

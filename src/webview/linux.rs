@@ -116,14 +116,27 @@ impl HtmlView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
-        pressed: impl Fn() + 'static,
+        // The app draws the page: its window's own presses reach the app.
+        _pressed: impl Fn() + 'static,
+    ) -> Option<Self> {
+        Self::with_events_over(window, loaded, ended, hovered, None)
+    }
+
+    /// As `with_events`, for a page that stands on `surface` where it is dark (WebKit's
+    /// darkening script is made around it once; Blitz's takes it at `set_dark_over`).
+    pub fn with_events_over(
+        window: &gpui::Window,
+        loaded: impl Fn() + 'static,
+        ended: impl Fn() + 'static,
+        hovered: impl Fn(Option<String>) + 'static,
+        surface: Option<[u8; 3]>,
     ) -> Option<Self> {
         match engine() {
             Engine::WebKit => {
-                WpeView::with_events(window, loaded, ended, hovered, pressed).map(Self::Wpe)
+                WpeView::with_events_over(window, loaded, ended, hovered, surface).map(Self::Wpe)
             }
             Engine::Blitz => {
-                BlitzView::with_events(window, loaded, ended, hovered, pressed).map(Self::Blitz)
+                BlitzView::with_events(window, loaded, ended, hovered, || {}).map(Self::Blitz)
             }
         }
     }
