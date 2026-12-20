@@ -178,12 +178,12 @@ impl Block {
 
     /// Puts `text` in at `offset` with `marks`.
     pub fn insert(&mut self, offset: usize, text: &str, marks: &Marks) {
-        let mut segments = self.segments();
+        let segments = self.segments();
         self.text.insert_str(offset, text);
         let len = text.len();
         let mut out = Vec::with_capacity(segments.len() + 2);
         let mut placed = false;
-        for (range, m) in segments.drain(..) {
+        for (range, m) in segments {
             if range.end <= offset {
                 out.push((range, m));
             } else if range.start >= offset {

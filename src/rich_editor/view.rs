@@ -3278,7 +3278,7 @@ impl Shared {
                     } else {
                         href.clone()
                     };
-                    let mut parts = [
+                    let parts = [
                         (go, theme.dim),
                         (shown, theme.link),
                         ("|".into(), theme.line),
@@ -3314,7 +3314,7 @@ impl Shared {
                         None,
                         Some(Action::LinkRemove),
                     ];
-                    for ((line, _), action) in parts.drain(..).zip(actions) {
+                    for ((line, _), action) in parts.into_iter().zip(actions) {
                         let w = line.width;
                         let _ = line.paint(
                             point(x, b.top() + px(5.)),
