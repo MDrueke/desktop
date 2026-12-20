@@ -584,7 +584,7 @@ impl Nimbra {
             if let Some(first) = all.first_mut()
                 && !address.is_empty()
             {
-                first.hint = address.clone();
+                first.hint = address;
             }
             rows.extend(all);
         } else {

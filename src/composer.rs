@@ -3164,7 +3164,7 @@ impl Nimbra {
                             draft_id,
                             at_ms: at,
                             subject,
-                            account: composer.account.clone(),
+                            account: composer.account,
                         };
                         self.add_scheduled(item, cx);
                     }
@@ -3315,7 +3315,7 @@ impl Nimbra {
             self.notice = Some(t!(
                 "compose-needs-attention",
                 subject = short(&subject, 40),
-                error = composer.error.clone().unwrap_or_default()
+                error = composer.error.unwrap_or_default()
             ));
             return;
         }
@@ -3809,7 +3809,7 @@ impl Nimbra {
                 .iter()
                 .any(|c| c.eq_ignore_ascii_case(&person.address))
         {
-            composer.chips[slot].push(person.address.clone());
+            composer.chips[slot].push(person.address);
         }
         composer.sync_placeholder(suggest.field, cx);
         self.pending_focus = Some(input.read(cx).focus_handle(cx));

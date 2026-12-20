@@ -964,8 +964,8 @@ impl Nimbra {
     ) {
         match self.settings.accounts.iter_mut().find(|a| a.id == id) {
             Some(entry) => {
-                entry.email = email.clone();
-                entry.servers = Some(servers.clone());
+                entry.email = email;
+                entry.servers = Some(servers);
                 entry.oauth = oauth;
             }
             None => {
@@ -976,9 +976,9 @@ impl Nimbra {
                     nickname: String::new(),
                     color: None,
                     id: id.clone(),
-                    email: email.clone(),
+                    email,
                     name: String::new(),
-                    servers: Some(servers.clone()),
+                    servers: Some(servers),
                     oauth,
                     aliases: Vec::new(),
                     jmap: None,

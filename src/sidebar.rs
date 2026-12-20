@@ -1522,8 +1522,7 @@ impl Nimbra {
                             account.email.clone(),
                             self.photos.get(&account.id).cloned(),
                         );
-                        let (initial, count, name) =
-                            (initial.clone(), count.clone(), shown_name.clone());
+                        let (initial, count, name) = (initial, count, shown_name);
                         let color = account.color.clone();
                         std::rc::Rc::new(move || {
                             let t = Theme::of(dark).with_account_color(color.as_deref());
@@ -2227,7 +2226,6 @@ impl Nimbra {
             gpui::canvas(
                 |bounds, _, _| bounds,
                 move |_, bounds, window, _| {
-                    let nimbra = nimbra.clone();
                     window.on_mouse_event(move |event: &gpui::ScrollEvent, phase, _, cx| {
                         if phase != gpui::DispatchPhase::Capture
                             || !bounds.contains(&event.position)

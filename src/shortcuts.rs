@@ -747,7 +747,7 @@ pub fn compact(keys: &[String]) -> Vec<String> {
         if key.contains(' ') || !k.modifiers.control || k.modifiers.platform {
             return None;
         }
-        let mut cmd = k.clone();
+        let mut cmd = k;
         cmd.modifiers.control = false;
         cmd.modifiers.platform = true;
         Some(cmd.unparse(crate::shortcuts::OS))

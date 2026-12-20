@@ -502,7 +502,7 @@ impl Nimbra {
                     if composer.draft_id.is_some()
                         && let Some(id) = composer.listed_as.clone()
                     {
-                        let account = composer.account.clone();
+                        let account = composer.account;
                         self.show_draft_row(account.clone(), &id, false, cx);
                         let account = account.unwrap_or_else(|| self.account_id.clone());
                         if let Some(deleted) = self.hidden_drafts.get_mut(&(id, account)) {
@@ -1605,7 +1605,7 @@ impl Nimbra {
             super::composer::assistant_sent_as(&self.settings.accounts, &send.account, &send.draft);
         if let Err(not_ready) = crate::outbox::ready(&outgoing) {
             return answer(match not_ready {
-                crate::outbox::NotReady::Recipients(error) => error.to_string(),
+                crate::outbox::NotReady::Recipients(error) => error,
                 crate::outbox::NotReady::Empty => "the message is empty".into(),
                 crate::outbox::NotReady::TooLarge => "the message is too large to send".into(),
             });

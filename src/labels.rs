@@ -1967,7 +1967,7 @@ impl Nimbra {
                     }
                     // In the queue as the move it is, not as Done.
                     self.jobs.naming = Some(super::queue::Kind::Move {
-                        label: label_id.clone(),
+                        label: label_id,
                         name,
                     });
                     self.gather_after(Some(after), cx, move |this, cx| match aside {

@@ -136,7 +136,7 @@ impl Nimbra {
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(t.text)
                             .truncate()
-                            .child(space.name.clone()),
+                            .child(space.name),
                     )
                     .child(meta(t!("spaces-empty-sidebar"), t.text3)),
             );

@@ -489,7 +489,7 @@ impl Nimbra {
                         moved.update(cx, |this, cx| this.mouse_swipe_move(event, window, cx));
                     }
                 });
-                let released = entity.clone();
+                let released = entity;
                 window.on_mouse_event(move |event: &gpui::MouseUpEvent, phase, window, cx| {
                     if phase == gpui::DispatchPhase::Capture && event.button == MouseButton::Left {
                         released.update(cx, |this, cx| {

@@ -967,7 +967,7 @@ impl Nimbra {
     /// Finishes the search word being typed with `word` (a person's address after its key,
     /// or a place's own word), ready for the next.
     fn complete_with(&mut self, word: String, cx: &mut Context<Self>) {
-        let typed = self.finder.read(cx).text().to_string();
+        let typed = self.finder.read(cx).text();
         let Some((start, ..)) = last_word(&typed) else {
             return;
         };
@@ -2347,7 +2347,7 @@ impl Nimbra {
             // The panel shows the newest few; the rest are in the full results.
             if let Some(label) = self.see_all_row() {
                 let i = self.finder_hits.len() + 1 + people;
-                let q = searched.clone();
+                let q = searched;
                 rows.push(
                     row_base(i, self.finder_sel == i)
                         .child(

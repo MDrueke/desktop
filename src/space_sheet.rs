@@ -191,7 +191,7 @@ impl Nimbra {
         let bottom = self.sidebar_foot.get() + band + 2.;
         let shown = crate::settings::Space {
             id: String::new(),
-            name: sheet.name.read(cx).text().to_string(),
+            name: sheet.name.read(cx).text(),
             icon: sheet.icon.clone(),
             color: sheet.color.clone(),
         };

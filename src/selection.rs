@@ -363,7 +363,7 @@ impl Nimbra {
                     };
                     moved.update(cx, |this, cx| this.select_to(point, cx));
                 });
-                let released = entity.clone();
+                let released = entity;
                 window.on_mouse_event(move |_: &gpui::MouseUpEvent, phase, _, cx| {
                     if phase == gpui::DispatchPhase::Bubble {
                         released.update(cx, |this, _| this.end_selecting());

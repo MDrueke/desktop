@@ -571,7 +571,7 @@ impl Nimbra {
             return;
         }
         let record = Self::record_of(&w, at);
-        self.put_waiting(w.keeper.clone(), record, cx);
+        self.put_waiting(w.keeper, record, cx);
         self.notice = Some(t!("scheduling-rescheduled", when = long_date(at)));
         cx.notify();
     }

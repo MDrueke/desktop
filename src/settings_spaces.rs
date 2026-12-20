@@ -480,7 +480,7 @@ impl SettingsWindow {
             detail = format!("{detail} · {}", t!("settings-spaces-muted"));
         }
         let header_look = {
-            let (space, detail, dark) = (space.clone(), detail.clone(), t.dark);
+            let (space, detail, dark) = (space.clone(), detail, t.dark);
             move || {
                 let t = Theme::of(dark);
                 div()

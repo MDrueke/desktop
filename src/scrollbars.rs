@@ -183,7 +183,7 @@ pub fn bar(t: &Theme, handle: &ScrollHandle) -> impl gpui::IntoElement {
 
             // Pressed on the thumb: dragged from where it was taken. On the track: the thumb
             // jumps there, centred under the pointer, and drags on from it.
-            let down_handle = handle.clone();
+            let down_handle = handle;
             let down_hitbox = hitbox.clone();
             window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
                 if phase != DispatchPhase::Capture

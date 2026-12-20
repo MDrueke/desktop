@@ -842,11 +842,7 @@ impl SettingsWindow {
             .text_size(dp(11.5))
             .line_height(dp(17.))
             .text_color(t.text2)
-            .child(
-                report
-                    .clone()
-                    .unwrap_or_else(|| t!("settings-diagnostics-making")),
-            );
+            .child(report.unwrap_or_else(|| t!("settings-diagnostics-making")));
         let actions = div()
             .flex()
             .flex_wrap()
@@ -3149,7 +3145,7 @@ impl SettingsWindow {
                             .when(has_chosen, |d| {
                                 d.group_hover(hover_group.clone(), |s| s.invisible())
                             })
-                            .tooltip(tip(t.dark, provider.clone(), ""))
+                            .tooltip(tip(t.dark, provider, ""))
                             .child(provider_logo(t, kind, 10.)),
                     )
                     .when(has_chosen, |d| {
@@ -3208,7 +3204,7 @@ impl SettingsWindow {
                     // under the row's buttons when the text is large.
                     .child(div().min_w(dp(0.)).mr(dp(6.)).child(meta(
                         if account.nickname.is_empty() {
-                            provider_line.clone()
+                            provider_line
                         } else {
                             format!("{} · {}", account.email, provider_line)
                         },
@@ -6582,8 +6578,7 @@ impl SettingsWindow {
                 rows.push(self.signature_header(t, cx));
                 // With several accounts: one signature for all of them.
                 if several {
-                    let (id, shared, from) =
-                        (signature.id.clone(), signature.shared, account.clone());
+                    let (id, shared, from) = (signature.id.clone(), signature.shared, account);
                     rows.push(self.toggle(
                         t,
                         "sig-shared",
