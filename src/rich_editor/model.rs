@@ -423,7 +423,11 @@ impl Editor {
 
     /// Replaces the whole document; the history starts over.
     pub fn set_doc(&mut self, doc: Doc) {
+        // The revision goes on counting: a layout made for the document before must not be
+        // taken for this one's (a new signature after one not edited, both at 0).
+        let revision = self.revision + 1;
         *self = Editor::new(doc);
+        self.revision = revision;
     }
 
     /// Where the signature starts: the first of its blocks (they come last), or the number
@@ -903,6 +907,62 @@ impl Editor {
         if blocks != self.doc.blocks[start.block..=end.block] {
             self.replace_blocks(start.block..end.block + 1, blocks, self.sel, false);
         }
+    }
+
+    /// Moves the picture in block `from` to `to` (a place as the document stands now), as
+    /// one undoable change: in the middle of a line it splits the line, as a pasted picture
+    /// does. It stays in its region (the message or the signature). Returns whether it moved.
+    pub fn move_picture(&mut self, from: usize, to: Pos) -> bool {
+        let Some(picture) = self.doc.blocks.get(from) else {
+            return false;
+        };
+        let Some(target) = self.doc.blocks.get(to.block) else {
+            return false;
+        };
+        if picture.is_text() || target.sig != picture.sig || self.read_only {
+            return false;
+        }
+        let len = target.text.len();
+        let offset = to.offset.min(len);
+        // Where it lands, as an index among the blocks with the picture still in.
+        let slot = if !target.is_text() {
+            to.block + usize::from(offset > 0)
+        } else if offset == 0 {
+            to.block
+        } else if offset >= len {
+            to.block + 1
+        } else {
+            // Inside a line: the line is cut there.
+            usize::MAX
+        };
+        // Its own place, or right beside it: nothing to do.
+        if slot == from || slot == from + 1 {
+            return false;
+        }
+        let lo = from.min(to.block);
+        let hi = from.max(to.block);
+        let mut blocks: Vec<Block> = self.doc.blocks[lo..=hi].to_vec();
+        let picture = blocks.remove(from - lo);
+        let mut target = to.block - lo;
+        if from < to.block {
+            target -= 1;
+        }
+        let at = if slot == usize::MAX {
+            let tail = blocks[target].split_off(offset);
+            blocks.insert(target + 1, tail);
+            target + 1
+        } else if slot <= to.block {
+            target
+        } else {
+            target + 1
+        };
+        blocks.insert(at, picture);
+        let caret = Selection::caret(Pos {
+            block: lo + at,
+            offset: 0,
+        });
+        self.replace_blocks(lo..hi + 1, blocks, caret, false);
+        true
     }
 
     /// Gives the picture in block `index` a size (points), as one undoable change.
@@ -1780,6 +1840,80 @@ mod tests {
             editor.doc.blocks[0].runs[0].marks.link.as_deref(),
             Some("mailto:a@b.c")
         );
+    }
+
+    fn picture_block() -> Block {
+        Block::new(Kind::Image(Image {
+            src: Some("data:image/png;base64,AAAA".into()),
+            ..Image::default()
+        }))
+    }
+
+    fn shape_of(editor: &Editor) -> Vec<String> {
+        editor
+            .doc
+            .blocks
+            .iter()
+            .map(|b| {
+                if b.is_text() {
+                    b.text.clone()
+                } else {
+                    "[pic]".into()
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_picture_moves_as_one_step() {
+        let doc = || Doc {
+            blocks: vec![
+                Block::paragraph("one"),
+                picture_block(),
+                Block::paragraph("two"),
+                Block::paragraph("three four"),
+            ],
+        };
+        // Down, to the middle of a line: the line is cut.
+        let mut editor = Editor::new(doc());
+        assert!(editor.move_picture(1, at(3, 5)));
+        assert_eq!(shape_of(&editor), ["one", "two", "three", "[pic]", " four"]);
+        assert_eq!(editor.sel, Selection::caret(at(3, 0)));
+        editor.undo();
+        assert_eq!(shape_of(&editor), ["one", "[pic]", "two", "three four"]);
+        // Up, to the start of the first line; then to the end of the last one.
+        assert!(editor.move_picture(1, at(0, 0)));
+        assert_eq!(shape_of(&editor), ["[pic]", "one", "two", "three four"]);
+        assert!(editor.move_picture(0, at(3, 10)));
+        assert_eq!(shape_of(&editor), ["one", "two", "three four", "[pic]"]);
+        // Where it already is: the end of the line before it, the start of the one after.
+        let mut editor = Editor::new(doc());
+        assert!(!editor.move_picture(1, at(0, 3)));
+        assert!(!editor.move_picture(1, at(2, 0)));
+        assert!(!editor.can_undo());
+    }
+
+    #[test]
+    fn a_picture_stays_in_its_region() {
+        let mut sig = picture_block();
+        sig.sig = true;
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("body"), sig],
+        });
+        assert!(!editor.move_picture(1, at(0, 0)));
+        assert!(!editor.move_picture(0, at(1, 0)));
+    }
+
+    #[test]
+    fn a_new_document_is_a_new_revision() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("old signature")],
+        });
+        let before = editor.revision;
+        editor.set_doc(Doc::default());
+        assert_ne!(editor.revision, before);
+        assert_eq!(editor.doc.blocks.len(), 1);
+        assert!(editor.doc.blocks[0].text.is_empty());
     }
 
     #[test]

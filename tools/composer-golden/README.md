@@ -65,6 +65,8 @@ left the message empty (WebKit's undo takes back all the typing at once).
 A difference is not always a native bug. The native editor sets font and size per
 paragraph and folds them to the toolbar's choices, so a line with mixed fonts comes out
 in one font. It also does not keep a `<div>`'s own borders and padding.
+A paste drops the page's grey colours, its plain sans font and a heading's own size
+(`html::pasted_look`), which WebKit's page keeps.
 
 ## How the input is made, and its limits
 

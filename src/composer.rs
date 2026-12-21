@@ -1544,7 +1544,7 @@ impl Nimbra {
         // The setting changed: the editor is made again, of the other kind.
         #[cfg(target_os = "linux")]
         let kind_changed = self.editor.as_ref().is_some_and(|e| {
-            std::env::var_os("NIMBRA_EDITOR").is_none()
+            crate::editor::forced().is_none()
                 && e.is_native()
                     != (self.settings.composer_editor
                         == nimbra_core::settings::ComposerEditor::Native)

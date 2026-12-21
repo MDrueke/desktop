@@ -295,6 +295,9 @@ struct State {
     /// A picture's corner being dragged: the block, which side, where the pointer and the
     /// width were at the start, height per width, and the size now.
     resize: Option<Resize>,
+    /// A picture pressed on, to be moved: its block, where the press was, and once the
+    /// pointer has gone far enough to be a drag, where it would land.
+    moving: Option<Moving>,
     /// Showing the message's HTML as text, for this session (Settings' signature editor).
     source: Option<u64>,
     /// A signature's pictures: centred, and one may stand beside the text.
@@ -336,6 +339,13 @@ struct State {
     pinned: Option<(Selection, String)>,
     painted: bool,
     popup: Option<Popup>,
+}
+
+#[derive(Clone, Copy)]
+struct Moving {
+    block: usize,
+    from: Point<Pixels>,
+    to: Option<Pos>,
 }
 
 #[derive(Clone, Copy)]
@@ -434,6 +444,7 @@ impl State {
             popup_marked: None,
             selecting: false,
             resize: None,
+            moving: None,
             source: None,
             sig_pictures: false,
             sig_name: String::new(),
@@ -895,7 +906,9 @@ impl Shared {
                 signature_pictures: false,
                 known_image: &known,
             };
-            html::parse(h, &options)
+            let mut blocks = html::parse(h, &options);
+            html::pasted_look(&mut blocks);
+            blocks
         });
         match rich {
             Some(blocks) if blocks.iter().any(|b| !b.text.is_empty()) => s.ed.insert_blocks(blocks),
@@ -1354,6 +1367,26 @@ impl Shared {
         let Some(at) = self.content_point(s, event.position) else {
             return;
         };
+        // On a picture: chosen, and moved if the pointer goes on to drag it.
+        if !s.ed.read_only
+            && event.click_count == 1
+            && !event.modifiers.shift
+            && let Some(block) = s
+                .layout
+                .blocks
+                .iter()
+                .position(|b| b.picture.is_some_and(|p| p.contains(&at)))
+        {
+            self.trace(format_args!("down {:?} on picture {block}", event.position));
+            s.moving = Some(Moving {
+                block,
+                from: event.position,
+                to: None,
+            });
+            self.set_selection(s, Selection::caret(Pos { block, offset: 0 }), false);
+            s.reveal = false;
+            return;
+        }
         let pos = s.layout.position_at(at);
         // The system counts the clicks (a slow frame must not make a double click two).
         let count = event.click_count.clamp(1, 3);
@@ -1397,6 +1430,18 @@ impl Shared {
     }
 
     fn mouse_move(&self, s: &mut State, at: Point<Pixels>) {
+        if let Some(m) = s.moving {
+            // A few points before a press is a drag, so a click only chooses the picture.
+            let far = (at.x - m.from.x).abs() > px(4.) || (at.y - m.from.y).abs() > px(4.);
+            if m.to.is_some() || far {
+                let to = self
+                    .content_point(s, at)
+                    .map(|p| s.layout.position_at(p))
+                    .filter(|p| s.ed.doc.blocks[p.block].sig == s.ed.doc.blocks[m.block].sig);
+                s.moving = Some(Moving { to, ..m });
+            }
+            return;
+        }
         if let Some(r) = s.resize {
             let room = f32::from(s.layout.width) - 2. * s.theme.side;
             let h0 = r.w0 * r.aspect;
@@ -2080,8 +2125,29 @@ impl Shared {
                 }),
             }
         };
+        let on_picture = {
+            let s = self.state.borrow();
+            let at = window.mouse_position();
+            let origin = placed.origin - point(px(0.), s.scroll);
+            if s.moving.is_some_and(|m| m.to.is_some()) {
+                Some(CursorStyle::ClosedHand)
+            } else {
+                (!s.ed.read_only && over_hit.is_none())
+                    .then(|| {
+                        s.layout.blocks.iter().any(|b| {
+                            b.picture.is_some_and(|p| {
+                                Bounds::new(origin + p.origin, p.size).contains(&at)
+                            })
+                        })
+                    })
+                    .filter(|on| *on)
+                    .map(|_| CursorStyle::OpenHand)
+            }
+        };
         window.set_cursor_style(
             if let Some(style) = on_handle {
+                style
+            } else if let Some(style) = on_picture {
                 style
             } else if let Some(clickable) = over_hit {
                 if clickable {
@@ -2382,6 +2448,15 @@ impl Shared {
                     theme.accent,
                 ));
             }
+            // Where a picture being moved would land.
+            if let Some(Moving { to: Some(to), .. }) = s.moving
+                && let Some((at, height)) = s.layout.caret(to)
+            {
+                window.paint_quad(fill(
+                    Bounds::new(origin + at - point(px(1.), px(0.)), size(px(3.), height)),
+                    theme.accent,
+                ));
+            }
         });
     }
 
@@ -2464,7 +2539,10 @@ impl Shared {
             if s.resize.is_some() && event.pressed_button != Some(MouseButton::Left) {
                 s.resize = None;
             }
-            if s.selecting || s.resize.is_some() {
+            if s.moving.is_some() && event.pressed_button != Some(MouseButton::Left) {
+                s.moving = None;
+            }
+            if s.selecting || s.resize.is_some() || s.moving.is_some() {
                 me.mouse_move(&mut s, event.position);
                 me.redraw(window, cx);
             } else if s.popup.is_some()
@@ -2485,6 +2563,14 @@ impl Shared {
                     s.ed.set_image_size(r.block, r.now.0.round() as u32, r.now.1.round() as u32);
                     me.changed(&mut s, true);
                     s.reveal = false;
+                    me.redraw(window, cx);
+                }
+                if let Some(m) = s.moving.take() {
+                    if let Some(to) = m.to
+                        && s.ed.move_picture(m.block, to)
+                    {
+                        me.changed(&mut s, true);
+                    }
                     me.redraw(window, cx);
                 }
                 if s.pressed.take().is_some() {

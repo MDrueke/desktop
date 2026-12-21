@@ -290,6 +290,35 @@ fn indent_quote(style: &str) -> Option<u8> {
     (!bar && steps > 0).then_some(steps)
 }
 
+/// Whether `color` is a grey (black and white included): no colour anyone picked.
+fn grey(color: Rgba) -> bool {
+    let (max, min) = (
+        color[0].max(color[1]).max(color[2]),
+        color[0].min(color[1]).min(color[2]),
+    );
+    max - min <= 26
+}
+
+/// What a paste keeps of a page's look: the colours someone picked (red text, a yellow
+/// highlight), not the page's own greys (its text colour, a code background), which would
+/// stay black on the dark editor, or show a box round the text, in the message. A page's
+/// plain sans font is the message's own, and a heading is as large as its level makes it.
+pub fn pasted_look(blocks: &mut [Block]) {
+    for block in blocks.iter_mut().filter(|b| b.is_text()) {
+        if block.family == Some(Family::Sans) {
+            block.family = None;
+        }
+        if matches!(block.kind, Kind::Heading(_)) {
+            block.size = None;
+        }
+        let len = block.text.len();
+        block.mark(0..len, &|marks| {
+            marks.color = marks.color.filter(|c| !grey(*c));
+            marks.highlight = marks.highlight.filter(|c| !grey(*c));
+        });
+    }
+}
+
 /// How far in `margin-left` moves a line, in the editor's steps of 40 pixels.
 fn indent_of(css: &str) -> u8 {
     css.trim()
@@ -1486,6 +1515,45 @@ mod tests {
         assert_eq!(colour("see"), Some([34, 34, 34, 255]));
         assert_eq!(colour("this"), None);
         assert_eq!(colour("that"), Some([255, 0, 0, 255]));
+    }
+
+    #[test]
+    fn a_paste_keeps_picked_colours_and_drops_the_pages_greys() {
+        let mut blocks = read(
+            "<div><span style=\"color: rgb(31, 35, 40)\">text</span> \
+             <span style=\"color: #000\">black</span> \
+             <span style=\"color: rgb(31, 35, 40); background-color: rgba(129, 139, 152, 0.12)\"><code>code</code></span> \
+             <span style=\"color: red\">red</span> \
+             <span style=\"background-color: yellow\">marked</span> \
+             <a href=\"https://x.example/\"><span style=\"color: rgb(9, 105, 218)\">link</span></a></div>",
+        );
+        pasted_look(&mut blocks);
+        let block = &blocks[0];
+        let marks = |word: &str| block.marks_at(block.text.find(word).unwrap() + 1);
+        assert_eq!(marks("text").color, None);
+        assert_eq!(marks("black").color, None);
+        assert_eq!((marks("code").color, marks("code").highlight), (None, None));
+        assert!(marks("code").code);
+        assert_eq!(marks("red").color, Some([255, 0, 0, 255]));
+        assert_eq!(marks("marked").highlight, Some([255, 255, 0, 255]));
+        assert_eq!(marks("link").color, Some([9, 105, 218, 255]));
+        assert!(marks("link").link.is_some());
+    }
+
+    #[test]
+    fn a_paste_takes_the_messages_font_and_heading_sizes() {
+        let mut blocks = read(
+            "<h2 style=\"font-size: 1.5em; font-family: -apple-system, 'Segoe UI', sans-serif\">Title</h2>\
+             <div style=\"font-family: Arial\">sans</div>\
+             <div style=\"font-family: Georgia; font-size: 20px\">serif</div>",
+        );
+        pasted_look(&mut blocks);
+        assert_eq!((blocks[0].family, blocks[0].size), (None, None));
+        assert_eq!(blocks[1].family, None);
+        assert_eq!(
+            (blocks[2].family, blocks[2].size),
+            (Some(Family::Serif), Some(Size::Large))
+        );
     }
 
     #[test]
