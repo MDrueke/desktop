@@ -6107,7 +6107,14 @@ impl SettingsWindow {
         use crate::webview::linux::{Engine, forced, webkit_runs};
         use nimbra_core::settings::HtmlRenderer;
         let chosen = self.owner.read(cx).settings.html_renderer;
-        let label = t!("settings-renderer");
+        let meta = setting!(
+            Reading,
+            "renderer",
+            "settings-renderer",
+            "settings-renderer-detail",
+            keywords = ["blitz", "webkit", "engine", "html", "draw"]
+        );
+        let label = meta.label();
         // Where WebKit can't run there is nothing to choose: Blitz draws, whatever was saved.
         if !webkit_runs() {
             let only = div().text_size(dp(13.)).text_color(t.text2).child("Blitz");
@@ -6121,7 +6128,7 @@ impl SettingsWindow {
         let detail = match forced() {
             Some(Engine::Blitz) => t!("settings-renderer-forced", engine = "Blitz"),
             Some(Engine::WebKit) => t!("settings-renderer-forced", engine = "WebKit"),
-            None => t!("settings-renderer-detail"),
+            None => meta.detail(),
         };
         // Nothing chosen (`Default`) is WebKit on Linux for now.
         let options = ["WebKit", "Blitz"];
@@ -6131,7 +6138,7 @@ impl SettingsWindow {
             &detail,
             self.choice(
                 t,
-                "renderer",
+                meta.id,
                 &label,
                 &options,
                 usize::from(chosen == HtmlRenderer::Blitz),
