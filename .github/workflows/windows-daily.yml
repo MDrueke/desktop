@@ -1,0 +1,84 @@
+name: Windows daily
+
+# The fork's own Windows build of its `daily` branch (Blitz and Nimbra's own editor next to
+# WebView2), with the timing script (tools/windows-bench) and its emails, as one artifact.
+# Built on GitHub's runner, without the release's secrets: no Google or Microsoft sign-in
+# clients and no update feed, so accounts are added by IMAP and it never updates itself.
+on:
+  push:
+    branches: [daily]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-daily-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build nimbra.exe
+    if: github.repository == 'MDrueke/desktop'
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: desktop
+        shell: pwsh
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: desktop
+      - name: Make the patched GPUI
+        run: scripts/gpui-patch.sh sync
+        shell: bash
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+      - uses: ilammy/setup-nasm@72793074d3c8cdda771dba85f6deafe00623038b # v1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop
+      - name: Build
+        run: cargo build --release --features vendored-openssl --bin nimbra
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - name: Put it together
+        run: |
+          $dist = 'target\nimbra-daily'
+          New-Item -ItemType Directory -Force "$dist\mails" | Out-Null
+          Copy-Item target\release\nimbra.exe $dist\
+          Copy-Item tools\windows-bench\bench.ps1, tools\windows-bench\README.md $dist\
+          Get-ChildItem tests\blitz-corpus -Recurse -Filter *.html |
+            Where-Object { $_.Directory.Name -in 'sendwithus', 'postmark', 'cerberus', 'leemunroe' } |
+            Copy-Item -Destination "$dist\mails"
+          # The script must at least parse (Windows PowerShell 5.1 runs it as well).
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "$dist\bench.ps1"), [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Error $_ }; throw 'bench.ps1 does not parse' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nimbra-daily-windows
+          path: desktop/target/nimbra-daily
+          if-no-files-found: error
+      # One run of the script on the runner (no GPU, a virtual display): that it works end to
+      # end, not how fast. Its results are uploaded for a look.
+      - name: Try the timing script
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          & target\nimbra-daily\bench.ps1 -Runs 1 -Out target\bench-smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-smoke
+          path: desktop/target/bench-smoke
+          if-no-files-found: warn
+      - name: Test
+        run: cargo test --features vendored-openssl
