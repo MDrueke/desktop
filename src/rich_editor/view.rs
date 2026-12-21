@@ -81,6 +81,13 @@ fn decode_picture(uri: &str) -> Option<Picture> {
     })
 }
 
+/// The app's copy of a picture, under its id: decoded again at the next layout.
+fn put_image(s: &mut State, id: &str, data_uri: &str) {
+    s.images.insert(id.to_string(), data_uri.to_string());
+    s.pictures.remove(&format!("id:{id}"));
+    s.images_changed += 1;
+}
+
 /// The picture already decoded (`picture_of` ran when the layout was built).
 fn picture_cached(s: &State, image: &Image) -> Option<Picture> {
     let key = image.key()?;
@@ -255,7 +262,7 @@ struct LayoutKey {
     /// (`typing_at`): other moves of the caret change nothing in the layout.
     typing: Option<Pos>,
     flags: (bool, bool, bool),
-    pictures: (usize, usize),
+    pictures: (u64, usize),
 }
 
 /// The caret, when a word may end there: text before it that is no space, and no letter or
@@ -289,8 +296,6 @@ struct State {
     goal_x: Option<Pixels>,
     /// The block and text being composed by the input method.
     marked: Option<(usize, Range<usize>)>,
-    /// The text being composed in the link or alt text field (bytes of it).
-    popup_marked: Option<Range<usize>>,
     selecting: bool,
     /// A picture's corner being dragged: the block, which side, where the pointer and the
     /// width were at the start, height per width, and the size now.
@@ -327,6 +332,8 @@ struct State {
     dictionary_awaited: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
     pictures: HashMap<String, Option<Picture>>,
+    /// Counts the app's changes to `images`, so a layout drawn with an old copy is redone.
+    images_changed: u64,
     /// A menu item or swatch the button is held down on: it acts when released over it.
     pressed: Option<(Bounds<Pixels>, Action)>,
     activity: Instant,
@@ -341,11 +348,23 @@ struct State {
     popup: Option<Popup>,
 }
 
+/// What a key does while a popup is open (`popup_key`).
+#[derive(Clone, Copy)]
+enum PopupKey {
+    Took,
+    Typing,
+    App,
+}
+
 #[derive(Clone, Copy)]
 struct Moving {
     block: usize,
     from: Point<Pixels>,
+    /// The pointer has gone far enough from the press to be a drag (not just a click).
+    dragging: bool,
     to: Option<Pos>,
+    /// The document's revision at the press: a drag outlives no change to it.
+    revision: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -360,6 +379,8 @@ struct Resize {
     w0: f32,
     aspect: f32,
     now: (f32, f32),
+    /// The document's revision at the press: a drag outlives no change to it.
+    revision: u64,
 }
 
 /// The squares a picture's corners and sides take a drag on, each with the side it holds
@@ -441,7 +462,6 @@ impl State {
             reveal: false,
             goal_x: None,
             marked: None,
-            popup_marked: None,
             selecting: false,
             resize: None,
             moving: None,
@@ -461,6 +481,7 @@ impl State {
             quote_laid: false,
             dictionary_awaited: false,
             pictures: HashMap::new(),
+            images_changed: 0,
             pressed: None,
             activity: Instant::now(),
             allow_images: false,
@@ -932,8 +953,15 @@ impl Shared {
         if m.platform {
             return false;
         }
-        if s.popup.is_some() && self.popup_key(s, event, cx) {
-            return true;
+        // A shortcut the open field has no use for is the app's (Send, Ctrl+W …), never
+        // the message's behind it.
+        let mut app_only = false;
+        if s.popup.is_some() {
+            match self.popup_key(s, event, shift_held, cx) {
+                PopupKey::Took => return true,
+                PopupKey::App => app_only = true,
+                PopupKey::Typing => {}
+            }
         }
         // The app's own shortcuts.
         let c = &s.chords;
@@ -958,6 +986,9 @@ impl Shared {
         if let Some(app_event) = app_event {
             self.send(app_event);
             return true;
+        }
+        if app_only {
+            return false;
         }
         if any_chord(&c.link, k, shift_held) {
             self.exec_in(s, "link");
@@ -1129,6 +1160,7 @@ impl Shared {
                     cursor,
                     alt: None,
                     all: false,
+                    composing: None,
                 });
             }
             "blockquote" => {
@@ -1354,6 +1386,7 @@ impl Shared {
                     w0,
                     aspect: h0 / w0.max(1.),
                     now: (w0, h0),
+                    revision: s.ed.revision,
                 });
                 s.popup = None;
                 self.set_selection(s, Selection::caret(Pos { block, offset: 0 }), false);
@@ -1381,7 +1414,9 @@ impl Shared {
             s.moving = Some(Moving {
                 block,
                 from: event.position,
+                dragging: false,
                 to: None,
+                revision: s.ed.revision,
             });
             self.set_selection(s, Selection::caret(Pos { block, offset: 0 }), false);
             s.reveal = false;
@@ -1429,16 +1464,31 @@ impl Shared {
         self.set_selection(s, selection, false);
     }
 
+    /// Lets go of a picture being moved or resized once the document changed under it (an
+    /// undo, a paste, a new draft): its block may be another one now.
+    fn drop_stale_drags(s: &mut State) {
+        let now = s.ed.revision;
+        s.moving = s.moving.filter(|m| m.revision == now);
+        s.resize = s.resize.filter(|r| r.revision == now);
+    }
+
     fn mouse_move(&self, s: &mut State, at: Point<Pixels>) {
+        Self::drop_stale_drags(s);
         if let Some(m) = s.moving {
             // A few points before a press is a drag, so a click only chooses the picture.
             let far = (at.x - m.from.x).abs() > px(4.) || (at.y - m.from.y).abs() > px(4.);
-            if m.to.is_some() || far {
-                let to = self
-                    .content_point(s, at)
-                    .map(|p| s.layout.position_at(p))
-                    .filter(|p| s.ed.doc.blocks[p.block].sig == s.ed.doc.blocks[m.block].sig);
-                s.moving = Some(Moving { to, ..m });
+            if m.dragging || far {
+                let blocks = &s.ed.doc.blocks;
+                let to = blocks.get(m.block).and_then(|moved| {
+                    self.content_point(s, at)
+                        .map(|p| s.layout.position_at(p))
+                        .filter(|p| blocks.get(p.block).is_some_and(|b| b.sig == moved.sig))
+                });
+                s.moving = Some(Moving {
+                    to,
+                    dragging: true,
+                    ..m
+                });
             }
             return;
         }
@@ -1975,7 +2025,7 @@ impl Shared {
                             "data:image/png;base64,{}",
                             base64::engine::general_purpose::STANDARD.encode(bytes)
                         );
-                        s.images.insert("t1".into(), uri);
+                        put_image(&mut s, "t1", &uri);
                         let block = Block::new(Kind::Image(Image {
                             id: Some("t1".into()),
                             ..Image::default()
@@ -2059,7 +2109,7 @@ impl Shared {
                 },
                 typing: typing_at(&s.ed),
                 flags: (s.ed.read_only, s.source.is_some(), s.sig_known),
-                pictures: (s.images.len(), s.pictures.len()),
+                pictures: (s.images_changed, s.pictures.len()),
             };
             let fresh = s.layout_key.as_ref() == Some(&key);
             if !fresh {
@@ -2129,7 +2179,8 @@ impl Shared {
             let s = self.state.borrow();
             let at = window.mouse_position();
             let origin = placed.origin - point(px(0.), s.scroll);
-            if s.moving.is_some_and(|m| m.to.is_some()) {
+            if s.moving.is_some() {
+                // Held from the press to the release, wherever the pointer goes.
                 Some(CursorStyle::ClosedHand)
             } else {
                 (!s.ed.read_only && over_hit.is_none())
@@ -2144,22 +2195,29 @@ impl Shared {
                     .map(|_| CursorStyle::OpenHand)
             }
         };
-        window.set_cursor_style(
-            if let Some(style) = on_handle {
-                style
-            } else if let Some(style) = on_picture {
-                style
-            } else if let Some(clickable) = over_hit {
-                if clickable {
-                    CursorStyle::PointingHand
-                } else {
-                    CursorStyle::Arrow
-                }
+        let style = if let Some(style) = on_handle {
+            style
+        } else if let Some(style) = on_picture {
+            style
+        } else if let Some(clickable) = over_hit {
+            if clickable {
+                CursorStyle::PointingHand
             } else {
-                CursorStyle::IBeam
-            },
-            &hitbox,
-        );
+                CursorStyle::Arrow
+            }
+        } else {
+            CursorStyle::IBeam
+        };
+        let dragging = {
+            let s = self.state.borrow();
+            s.moving.is_some() || s.resize.is_some()
+        };
+        if dragging {
+            // A picture held keeps its cursor outside the editor too, until the release.
+            window.set_window_cursor_style(style);
+        } else {
+            window.set_cursor_style(style, &hitbox);
+        }
         window.handle_input(focus, Input(self.clone()), cx);
         self.listen(hitbox, window);
         {
@@ -2559,6 +2617,7 @@ impl Shared {
                 me.trace(format_args!("up"));
                 let mut s = me.state.borrow_mut();
                 s.selecting = false;
+                Self::drop_stale_drags(&mut s);
                 if let Some(r) = s.resize.take() {
                     s.ed.set_image_size(r.block, r.now.0.round() as u32, r.now.1.round() as u32);
                     me.changed(&mut s, true);
@@ -2673,6 +2732,7 @@ impl Shared {
                     cursor,
                     alt: None,
                     all: false,
+                    composing: None,
                 });
             }
             Action::Keep => {}
@@ -2695,6 +2755,7 @@ impl Shared {
                         cursor,
                         alt: Some(block),
                         all: false,
+                        composing: None,
                     });
                 }
             }
@@ -2943,9 +3004,17 @@ impl Shared {
         }
     }
 
-    /// Keys while a popup is open. Returns whether it took the key.
-    fn popup_key(&self, s: &mut State, event: &KeystrokeEvent, cx: &mut App) -> bool {
+    /// Keys while a popup is open: whether it took the key, the key is typing for the
+    /// text input, or it is a shortcut for the app (Ctrl+W, Ctrl+N …).
+    fn popup_key(
+        &self,
+        s: &mut State,
+        event: &KeystrokeEvent,
+        shift_held: bool,
+        cx: &mut App,
+    ) -> PopupKey {
         let k = &event.keystroke;
+        let c = &s.chords;
         let key = k.key.as_str();
         let ctrl = k.modifiers.control;
         let Some(Popup::Link {
@@ -2953,18 +3022,32 @@ impl Shared {
             cursor,
             alt,
             all,
+            composing,
         }) = &mut s.popup
         else {
             // A menu goes away at Escape, or at any other key (which then does its work).
             let escape = key == "escape";
             s.popup = None;
-            return escape;
+            return if escape {
+                PopupKey::Took
+            } else {
+                PopupKey::Typing
+            };
         };
+        // A key that edits the field or moves in it ends what the input method was
+        // composing there: its range would no longer fit the text.
+        let typing = !ctrl
+            && !k.modifiers.alt
+            && !k.modifiers.platform
+            && (key.chars().count() == 1 || key == "space");
+        if !typing {
+            *composing = None;
+        }
         // Everything selected: Ctrl+A selects it, and what is typed, deleted or pasted next
         // replaces it.
         if key == "a" && ctrl {
             *all = true;
-            return true;
+            return PopupKey::Took;
         }
         if *all {
             match key {
@@ -2972,17 +3055,17 @@ impl Shared {
                     text.clear();
                     *cursor = 0;
                     *all = false;
-                    return true;
+                    return PopupKey::Took;
                 }
                 "left" | "home" => {
                     *cursor = 0;
                     *all = false;
-                    return true;
+                    return PopupKey::Took;
                 }
                 "right" | "end" => {
                     *cursor = text.len();
                     *all = false;
-                    return true;
+                    return PopupKey::Took;
                 }
                 "v" if ctrl => {
                     text.clear();
@@ -3001,7 +3084,7 @@ impl Shared {
                         *cursor = 0;
                         *all = false;
                     }
-                    return true;
+                    return PopupKey::Took;
                 }
                 _ => {}
             }
@@ -3050,18 +3133,20 @@ impl Shared {
             "v" if ctrl => paste_line(text, cursor, cx),
             "insert" if k.modifiers.shift => paste_line(text, cursor, cx),
             "backspace" | "delete" => {}
-            // Typing goes on to the text input; every other key is the field's own, and
-            // none of them reaches the message behind it.
-            _ if !ctrl
-                && !k.modifiers.alt
-                && !k.modifiers.platform
-                && (key.chars().count() == 1 || key == "space") =>
-            {
-                return false;
-            }
+            // Typing goes on to the text input. Other keys are the field's own, and none of
+            // them reaches the message behind it; a shortcut the field has no use for goes
+            // on to the app.
+            _ if typing => return PopupKey::Typing,
+            // What the message would do with the key (undo, copy, lists, bold …) the field
+            // does not: those it keeps from the message.
+            "z" | "y" | "c" | "x" | "7" | "&" | "8" | "*" if ctrl => {}
+            _ if [&c.bold, &c.italic, &c.underline, &c.link]
+                .iter()
+                .any(|chords| any_chord(chords, k, shift_held)) => {}
+            _ if ctrl || k.modifiers.alt => return PopupKey::App,
             _ => {}
         }
-        true
+        PopupKey::Took
     }
 
     /// What is selected or at the caret, for the ticks in the menus.
@@ -3291,6 +3376,7 @@ impl Shared {
                 cursor,
                 alt,
                 all,
+                ..
             }) => {
                 let at = (*alt)
                     .and_then(|block| s.layout.blocks.get(block)?.picture)
@@ -3450,9 +3536,12 @@ impl Shared {
                 }
             }
         }
-        // A picture that is chosen: its sizes, place, alt text and Remove, under it.
+        // A picture that is chosen: its sizes, place, alt text and Remove, under it. Not
+        // while it is being moved or resized: the bar would be in the way.
         if s.popup.is_none()
             && focused
+            && s.resize.is_none()
+            && !s.moving.is_some_and(|m| m.dragging)
             && let Some(index) = self.picture(s)
             && let Kind::Image(image) = &s.ed.doc.blocks[index].kind
             && let Some(pic) = s.layout.blocks.get(index).and_then(|b| b.picture)
@@ -3675,11 +3764,11 @@ impl gpui::InputHandler for Input {
             s.popup.is_some()
         ));
         let s = &mut *s;
-        let marked = &mut s.popup_marked;
         if let Some(Popup::Link {
             text: field,
             cursor,
             all,
+            composing: marked,
             ..
         }) = &mut s.popup
         {
@@ -3766,11 +3855,11 @@ impl gpui::InputHandler for Input {
         let shared = self.0.clone();
         let mut s = shared.state.borrow_mut();
         let s = &mut *s;
-        let marked = &mut s.popup_marked;
         if let Some(Popup::Link {
             text: field,
             cursor,
             all,
+            composing: marked,
             ..
         }) = &mut s.popup
         {
@@ -3882,7 +3971,9 @@ impl gpui::InputHandler for Input {
     fn unmark_text(&mut self, _: &mut Window, _: &mut App) {
         let mut s = self.0.state.borrow_mut();
         s.marked = None;
-        s.popup_marked = None;
+        if let Some(Popup::Link { composing, .. }) = &mut s.popup {
+            *composing = None;
+        }
     }
 
     fn bounds_for_range(
@@ -4090,12 +4181,15 @@ impl NativeEditor {
         self.with(|_, s| s.sig_pictures = on);
     }
     pub fn clear_images(&self) {
-        self.with(|_, s| s.images.clear());
+        self.with(|_, s| {
+            s.images.clear();
+            // Decoded from the app's copies: an id may come back with other bytes.
+            s.pictures.retain(|key, _| !key.starts_with("id:"));
+            s.images_changed += 1;
+        });
     }
     pub fn put_image(&self, id: &str, data_uri: &str) {
-        self.with(|_, s| {
-            s.images.insert(id.to_string(), data_uri.to_string());
-        });
+        self.with(|_, s| put_image(s, id, data_uri));
     }
     pub fn insert_image(
         &self,
@@ -4105,7 +4199,7 @@ impl NativeEditor {
         name: Option<&str>,
     ) {
         self.with(|sh, s| {
-            s.images.insert(id.to_string(), data_uri.to_string());
+            put_image(s, id, data_uri);
             if let Some((x, y)) = at
                 && let Some(content) = sh.content_point(s, point(px(x), px(y)))
             {

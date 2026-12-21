@@ -1698,12 +1698,17 @@ impl Nimbra {
             // draft reopened would (tools/composer-golden).
             #[cfg(debug_assertions)]
             let raw = {
-                static LOADED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                // No serial yet: u64::MAX is never one.
+                static LOADED: std::sync::atomic::AtomicU64 =
+                    std::sync::atomic::AtomicU64::new(u64::MAX);
                 match std::env::var_os("NIMBRA_GOLDEN_LOAD") {
                     Some(path)
                         if LOADED.swap(serial, std::sync::atomic::Ordering::Relaxed) != serial =>
                     {
-                        std::fs::read_to_string(path).unwrap_or(raw)
+                        std::fs::read_to_string(&path).unwrap_or_else(|e| {
+                            eprintln!("NIMBRA_GOLDEN_LOAD {}: {e}", path.display());
+                            raw
+                        })
                     }
                     _ => raw,
                 }
@@ -1841,8 +1846,10 @@ impl Nimbra {
                 // Debug builds: what the editor gave, as the composer keeps and sends it, in
                 // the file NIMBRA_GOLDEN_DUMP names (tools/composer-golden).
                 #[cfg(debug_assertions)]
-                if let Some(path) = std::env::var_os("NIMBRA_GOLDEN_DUMP") {
-                    let _ = std::fs::write(path, &html);
+                if let Some(path) = std::env::var_os("NIMBRA_GOLDEN_DUMP")
+                    && let Err(e) = std::fs::write(&path, &html)
+                {
+                    eprintln!("NIMBRA_GOLDEN_DUMP {}: {e}", path.display());
                 }
                 composer.html = html;
                 composer.spoken.take();

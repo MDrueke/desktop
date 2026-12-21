@@ -57,7 +57,8 @@ const MAX_DATA_IMAGE: usize = 12 * 1024 * 1024;
 /// A `data:` picture the editor keeps, with the line breaks a mail client may have folded
 /// its base64 into taken out.
 fn data_image(src: &str) -> Option<String> {
-    if src.len() > MAX_DATA_IMAGE + 64 {
+    // Room for the line breaks folded base64 carries (2 in every 78), checked exactly below.
+    if src.len() > MAX_DATA_IMAGE + MAX_DATA_IMAGE / 32 + 64 {
         return None;
     }
     let lower = src.to_ascii_lowercase();
@@ -313,8 +314,12 @@ pub fn pasted_look(blocks: &mut [Block]) {
         }
         let len = block.text.len();
         block.mark(0..len, &|marks| {
-            marks.color = marks.color.filter(|c| !grey(*c));
             marks.highlight = marks.highlight.filter(|c| !grey(*c));
+            // White or grey text on a coloured highlight (a badge) keeps its colour, or it
+            // would be hard to read on it.
+            if marks.highlight.is_none() {
+                marks.color = marks.color.filter(|c| !grey(*c));
+            }
         });
     }
 }
@@ -1541,6 +1546,22 @@ mod tests {
     }
 
     #[test]
+    fn white_text_on_a_coloured_highlight_keeps_its_colour_when_pasted() {
+        let mut blocks = read(
+            "<div><span style=\"background-color: red; color: white\">badge</span> \
+             <span style=\"background-color: #eee; color: #333\">grey</span></div>",
+        );
+        pasted_look(&mut blocks);
+        let block = &blocks[0];
+        let marks = |word: &str| block.marks_at(block.text.find(word).unwrap() + 1);
+        assert_eq!(
+            (marks("badge").color, marks("badge").highlight),
+            (Some([255, 255, 255, 255]), Some([255, 0, 0, 255]))
+        );
+        assert_eq!((marks("grey").color, marks("grey").highlight), (None, None));
+    }
+
+    #[test]
     fn a_paste_takes_the_messages_font_and_heading_sizes() {
         let mut blocks = read(
             "<h2 style=\"font-size: 1.5em; font-family: -apple-system, 'Segoe UI', sans-serif\">Title</h2>\
@@ -1631,6 +1652,12 @@ mod tests {
         let huge = format!("data:image/png;base64,{}", "A".repeat(MAX_DATA_IMAGE + 4));
         assert_eq!(data_image(&huge), None);
         assert_eq!(data_image("data:image/svg+xml;base64,AAAA"), None);
+        // Just under the limit, folded into lines of 76 as mail does: kept.
+        let line = "A".repeat(76);
+        let lines = (MAX_DATA_IMAGE - 1024) / 76;
+        let folded = format!("data:image/png;base64,{}", vec![line; lines].join("\r\n"));
+        assert!(folded.len() > MAX_DATA_IMAGE + 64);
+        assert!(data_image(&folded).is_some());
     }
 
     #[test]

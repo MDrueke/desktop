@@ -2,6 +2,7 @@
 //! alignment) and the link bars. `view.rs` draws and drives them.
 
 use super::model::{Align, Family, Rgba, Size};
+use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MenuKind {
@@ -34,6 +35,9 @@ pub enum Popup {
         alt: Option<usize>,
         /// Everything typed is selected (Ctrl+A): the next typing or Delete replaces it.
         all: bool,
+        /// The text being composed by the input method (bytes of `text`). Kept with the
+        /// field, so it goes when the field does.
+        composing: Option<Range<usize>>,
     },
 }
 
