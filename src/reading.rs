@@ -7394,7 +7394,7 @@ pub(super) fn email_frame(
                 .child({
                     // A view the app draws (Linux's WPE, Blitz): drawn at the end of the frame,
                     // its input through the place it is given here.
-                    #[cfg(any(target_os = "linux", target_os = "windows"))]
+                    #[cfg(drawn_views)]
                     let (view, drawn) = (slot.view.clone(), slot.view.clone());
                     let place = move |bounds: gpui::Bounds<gpui::Pixels>, window: &mut Window| {
                         // Its window's scale, which follows the monitor it is on.
@@ -7460,11 +7460,11 @@ pub(super) fn email_frame(
                     gpui::canvas(
                         move |bounds, window, _cx| {
                             place(bounds, window);
-                            #[cfg(any(target_os = "linux", target_os = "windows"))]
+                            #[cfg(drawn_views)]
                             return view.prepaint(bounds, window, _cx);
                         },
                         move |_, _hitbox, _window, _cx| {
-                            #[cfg(any(target_os = "linux", target_os = "windows"))]
+                            #[cfg(drawn_views)]
                             drawn.paint(_hitbox, _window, _cx);
                         },
                     )

@@ -871,16 +871,16 @@ mod platform {
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(not(drawn_views))]
 pub use platform::NativeEditor as EditorView;
 
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub use switch::EditorView;
 
 /// The editor `NIMBRA_EDITOR` (`native` or `wpe`, in any case) sets for this run, whatever
 /// is chosen in Settings: `Some(true)` for Nimbra's own. A value that is neither is said
 /// once and ignored.
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub fn forced() -> Option<bool> {
     static FORCED: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
     *FORCED.get_or_init(|| {
@@ -900,7 +900,7 @@ pub fn forced() -> Option<bool> {
 /// Tells screen readers that `element` (the one the message editor is drawn in) is a
 /// multi-line text field, and what is in it. Only the app's own editor can: WebKit's page
 /// has an accessibility tree of its own.
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub fn accessible<E: gpui::StatefulInteractiveElement>(
     element: E,
     editor: &Option<std::rc::Rc<EditorView>>,
@@ -924,7 +924,7 @@ pub fn accessible<E: gpui::StatefulInteractiveElement>(
         )
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(not(drawn_views))]
 pub fn accessible<E>(element: E, _: &Option<std::rc::Rc<EditorView>>) -> E {
     element
 }
@@ -1150,12 +1150,12 @@ mod drawn {
     }
 }
 
-/// The editor on Linux and Windows: the platform's page or the app's own.
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+/// The editor on Linux, Windows and macOS: the platform's page or the app's own.
+#[cfg(drawn_views)]
 mod switch {
     #[cfg(target_os = "linux")]
     use super::drawn::DrawnEditor as WebEditor;
-    #[cfg(target_os = "windows")]
+    #[cfg(not(target_os = "linux"))]
     use super::platform::NativeEditor as WebEditor;
     use super::{EditorEvent, UnboundedSender};
 
@@ -1163,7 +1163,7 @@ mod switch {
     fn web_editor_runs() -> bool {
         #[cfg(target_os = "linux")]
         return crate::webview::wpe::chosen();
-        #[cfg(target_os = "windows")]
+        #[cfg(not(target_os = "linux"))]
         return true;
     }
 
@@ -1204,7 +1204,7 @@ mod switch {
             }
             #[cfg(target_os = "linux")]
             return WebEditor::new(window, events).map(EditorView::Web);
-            #[cfg(target_os = "windows")]
+            #[cfg(not(target_os = "linux"))]
             return WebEditor::new(window, events, false).map(EditorView::Web);
         }
 

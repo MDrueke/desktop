@@ -1810,7 +1810,7 @@ pub struct Nimbra {
     /// The reader a right-click opened the Copy menu in, and its window.
     copy_from: Option<(selection::Place, gpui::AnyWindowHandle)>,
     /// What a right-click in an email offers (`open_email_menu`), while its menu is open.
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     email_menu: Option<crate::webview::menu::EmailMenu>,
     /// Where the composer's From button is, in its window: left and bottom, for its menu.
     from_anchor: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
@@ -2117,7 +2117,7 @@ impl Nimbra {
             settings.forget_unused_pictures();
         }
         crate::ui::apply_interface_size(settings.interface_zoom);
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         crate::webview::switch::choose(settings.html_renderer);
         crate::usage::opened(settings.usage_counts);
         crate::data::note_picked_tones(&settings);
@@ -2668,7 +2668,7 @@ impl Nimbra {
             menu: None,
             menu_dismissed: None,
             copy_from: None,
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            #[cfg(drawn_views)]
             email_menu: None,
             from_anchor: Default::default(),
             menu_anchors: Default::default(),
@@ -3028,7 +3028,7 @@ impl Nimbra {
         .detach();
         // A right-click in an email the app draws opens Nimbra's own menu, in the email's
         // window (the main one or a message window).
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         {
             let nimbra = cx.weak_entity();
             crate::webview::menu::set_menu_handler(move |menu, cx| {

@@ -16,9 +16,9 @@ use futures::channel::mpsc::UnboundedSender;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, ClipboardItem, ContentMask,
     CursorStyle, DispatchPhase, FocusHandle, Font, FontStyle, FontWeight, Hitbox, HitboxBehavior,
-    Hsla, KeystrokeEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
-    RenderImage, Rgba, ScrollDelta, ScrollEvent, SharedString, StrikethroughStyle, Subscription,
-    TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window, fill, point, px, size,
+    Hsla, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, RenderImage,
+    Rgba, ScrollDelta, ScrollEvent, SharedString, StrikethroughStyle, Subscription, TextAlign,
+    TextRun, UTF16Selection, UnderlineStyle, Window, fill, point, px, size,
 };
 use unicode_segmentation::UnicodeSegmentation as _;
 
@@ -223,8 +223,49 @@ impl Chords {
     }
 }
 
-/// Whether `keystroke` is the key spelled `spelled` ("cmd-shift-f"): off a Mac, ⌘ and ⌃
-/// are the same key.
+/// A key as the editor reads it. On a Mac ⌘ does what Ctrl does elsewhere, and the Mac's
+/// own moves are spelled as the others' are: ⌥← and ⌥→ a word, ⌘← and ⌘→ the line's start
+/// and end, ⌘↑ and ⌘↓ the message's, ⌥⌫ a word and ⌘⌫ the line before the caret
+/// (`backspace-line`). `None` for a key the editor leaves alone: ⌃ on a Mac, the system's
+/// and the app's.
+fn as_read(k: &gpui::Keystroke) -> Option<gpui::Keystroke> {
+    read_as(k, cfg!(target_os = "macos"))
+}
+
+fn read_as(k: &gpui::Keystroke, mac: bool) -> Option<gpui::Keystroke> {
+    let mut k = k.clone();
+    if !mac {
+        return Some(k);
+    }
+    let m = k.modifiers;
+    if m.control {
+        return None;
+    }
+    k.modifiers.platform = false;
+    match (k.key.as_str(), m.platform, m.alt) {
+        ("left" | "right" | "backspace" | "delete", false, true) => {
+            k.modifiers.alt = false;
+            k.modifiers.control = true;
+        }
+        ("left" | "right" | "up" | "down" | "backspace", true, _) => {
+            k.modifiers.alt = false;
+            let (key, whole) = match k.key.as_str() {
+                "left" => ("home", false),
+                "right" => ("end", false),
+                "up" => ("home", true),
+                "down" => ("end", true),
+                _ => ("backspace-line", false),
+            };
+            k.key = key.into();
+            k.modifiers.control = whole;
+        }
+        _ => k.modifiers.control = m.platform,
+    }
+    Some(k)
+}
+
+/// Whether `keystroke` (as `as_read` spells it) is the key spelled `spelled`
+/// ("cmd-shift-f"): ⌘ and Ctrl are the same key.
 fn is_chord(spelled: &str, keystroke: &gpui::Keystroke, shift_held: bool) -> bool {
     let mut parts: Vec<&str> = spelled.split('-').collect();
     let mut key = parts.pop().unwrap_or("");
@@ -1006,9 +1047,9 @@ impl Shared {
         true
     }
 
-    /// A key the editor takes before the app's shortcuts see it. Returns whether it did.
-    fn key(&self, s: &mut State, event: &KeystrokeEvent, shift_held: bool, cx: &mut App) -> bool {
-        let k = &event.keystroke;
+    /// A key the editor takes before the app's shortcuts see it, as `as_read` spells it.
+    /// Returns whether it did.
+    fn key(&self, s: &mut State, k: &gpui::Keystroke, shift_held: bool, cx: &mut App) -> bool {
         let m = &k.modifiers;
         // GPUI leaves Shift out of a symbol's keystroke; the window knows it is down.
         let (ctrl, alt, shift) = (m.control, m.alt, m.shift || shift_held);
@@ -1019,7 +1060,7 @@ impl Shared {
         // the message's behind it.
         let mut app_only = false;
         if s.popup.is_some() {
-            match self.popup_key(s, event, shift_held, cx) {
+            match self.popup_key(s, k, shift_held, cx) {
                 PopupKey::Took => return true,
                 PopupKey::App => app_only = true,
                 PopupKey::Typing => {}
@@ -1105,6 +1146,8 @@ impl Shared {
             }
             ("pageup", false, false) => self.do_move(s, Move::PageUp, shift),
             ("pagedown", false, false) => self.do_move(s, Move::PageDown, shift),
+            // ⌘⌫ on a Mac (`as_read`).
+            ("backspace-line", _, _) => self.delete_by(s, Move::LineStart),
             ("backspace", _, false) => {
                 if ctrl {
                     self.delete_by(s, Move::WordLeft);
@@ -2662,7 +2705,10 @@ impl Shared {
             if !s.visible || s.marked.is_some() {
                 return;
             }
-            if shared.key(&mut s, event, window.modifiers().shift, cx) {
+            let Some(keystroke) = as_read(&event.keystroke) else {
+                return;
+            };
+            if shared.key(&mut s, &keystroke, window.modifiers().shift, cx) {
                 cx.stop_propagation();
                 drop(s);
                 shared.redraw(window, cx);
@@ -3140,11 +3186,10 @@ impl Shared {
     fn popup_key(
         &self,
         s: &mut State,
-        event: &KeystrokeEvent,
+        k: &gpui::Keystroke,
         shift_held: bool,
         cx: &mut App,
     ) -> PopupKey {
-        let k = &event.keystroke;
         let c = &s.chords;
         let key = k.key.as_str();
         let ctrl = k.modifiers.control;
@@ -4545,6 +4590,83 @@ mod tests {
             &ClipboardItem::new_string(String::new())
         ));
         assert_eq!(s.ed.selected_text(), "<b>Hello</b>");
+    }
+
+    /// A key spelled as "cmd-shift-left" (cmd = ⌘), and back.
+    fn keystroke(spelled: &str) -> gpui::Keystroke {
+        let mut parts: Vec<&str> = spelled.split('-').collect();
+        let key = parts.pop().unwrap().to_string();
+        let mut k = gpui::Keystroke {
+            key,
+            ..Default::default()
+        };
+        for part in parts {
+            match part {
+                "cmd" => k.modifiers.platform = true,
+                "ctrl" => k.modifiers.control = true,
+                "alt" => k.modifiers.alt = true,
+                "shift" => k.modifiers.shift = true,
+                other => panic!("{other}"),
+            }
+        }
+        k
+    }
+
+    fn spelled(k: &gpui::Keystroke) -> String {
+        let m = k.modifiers;
+        let mut out = String::new();
+        for (on, name) in [
+            (m.platform, "cmd-"),
+            (m.control, "ctrl-"),
+            (m.alt, "alt-"),
+            (m.shift, "shift-"),
+        ] {
+            if on {
+                out.push_str(name);
+            }
+        }
+        out + &k.key
+    }
+
+    fn read_on_a_mac(spelled_as: &str) -> Option<String> {
+        read_as(&keystroke(spelled_as), true).map(|k| spelled(&k))
+    }
+
+    #[test]
+    fn a_mac_s_keys_are_read_as_the_others_are() {
+        // ⌘ is Ctrl: formatting, undo, the clipboard.
+        assert_eq!(read_on_a_mac("cmd-b").as_deref(), Some("ctrl-b"));
+        assert_eq!(
+            read_on_a_mac("cmd-shift-z").as_deref(),
+            Some("ctrl-shift-z")
+        );
+        // The Mac's moves.
+        assert_eq!(read_on_a_mac("alt-left").as_deref(), Some("ctrl-left"));
+        assert_eq!(
+            read_on_a_mac("alt-shift-right").as_deref(),
+            Some("ctrl-shift-right")
+        );
+        assert_eq!(read_on_a_mac("cmd-left").as_deref(), Some("home"));
+        assert_eq!(
+            read_on_a_mac("cmd-shift-right").as_deref(),
+            Some("shift-end")
+        );
+        assert_eq!(read_on_a_mac("cmd-up").as_deref(), Some("ctrl-home"));
+        assert_eq!(read_on_a_mac("cmd-down").as_deref(), Some("ctrl-end"));
+        assert_eq!(
+            read_on_a_mac("alt-backspace").as_deref(),
+            Some("ctrl-backspace")
+        );
+        assert_eq!(
+            read_on_a_mac("cmd-backspace").as_deref(),
+            Some("backspace-line")
+        );
+        // ⌃ is the system's and the app's; ⌥ and a letter types a character.
+        assert_eq!(read_on_a_mac("ctrl-a"), None);
+        assert_eq!(read_on_a_mac("alt-o").as_deref(), Some("alt-o"));
+        // Elsewhere nothing changes.
+        let k = keystroke("ctrl-left");
+        assert_eq!(read_as(&k, false), Some(k));
     }
 
     fn caret_at(text: &str, offset: usize) -> Editor {

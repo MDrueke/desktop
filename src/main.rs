@@ -404,7 +404,7 @@ pub fn fixed_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-c", input::Copy, Some("Mail")),
         // Selects all of the email that has the keyboard (the views the app draws: Linux's
         // WPE views, Blitz's).
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         KeyBinding::new("ctrl-a", input::SelectAll, Some("NimbraEmail")),
         KeyBinding::new("escape", Dismiss, None),
         // ⌘+ makes emails' text bigger, as in Mail and Safari; ⌘= too: ⌘+ is ⌘⇧= on most
@@ -833,7 +833,7 @@ fn main() {
         #[cfg(target_os = "linux")]
         webview::wpe::install(cx);
         // Blitz's, the other engine they can be drawn with (Linux, Windows).
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         webview::blitz::install(cx);
         integration::install();
         // The icon picked in Settings, back on the Dock.

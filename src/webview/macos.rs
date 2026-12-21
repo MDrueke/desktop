@@ -198,14 +198,6 @@ impl HtmlView {
     /// (`menus::NOTICES_IN_WINDOW`): nothing to cut for them.
     pub fn set_notches(&self, _notches: &[(f32, f32, f32, f32)]) {}
 
-    /// Its web process may come back: it is never over for good (Blitz's view on Linux).
-    pub fn ended_for_good(&self) -> bool {
-        false
-    }
-
-    /// Only Blitz's view (Linux) paints a hidden email's first screen ahead.
-    pub fn paint_ahead(&self, _screen: Option<f32>) {}
-
     /// Leaves a rounded hole in the view (window points) where something of the app's
     /// own sits on top of the email, such as a floating reply: the app shows through it
     /// and clicks there reach the app. `None` closes it.

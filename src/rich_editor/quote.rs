@@ -160,11 +160,11 @@ impl Quote {
     /// Whether the page is drawn into the app's own frame (Blitz's is; a WebKit view is a
     /// window of its own, which would show wherever it is put).
     fn draws_in_frame(&self) -> bool {
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         {
             matches!(&*self.view, HtmlView::Blitz(_))
         }
-        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        #[cfg(not(drawn_views))]
         {
             false
         }

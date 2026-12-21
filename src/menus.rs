@@ -4208,7 +4208,7 @@ impl Nimbra {
                     self.copy_picked(place, window, cx);
                 }
             }
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            #[cfg(drawn_views)]
             (Menu::Email, index) => {
                 if let Some(menu) = self.email_menu.take()
                     && let Some(item) = menu.items.get(index)
@@ -4217,7 +4217,7 @@ impl Nimbra {
                 }
             }
             // Only Linux and Windows draw emails themselves (Blitz) and open this menu.
-            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+            #[cfg(not(drawn_views))]
             (Menu::Email, _) => {}
             (Menu::Ai(_), index) => self.ai_menu_choice(index, cx),
             (Menu::Answer, index) => {
@@ -4279,7 +4279,7 @@ impl Nimbra {
     }
 
     /// Opens the right-click menu of an email the app draws, where it was clicked.
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     pub(super) fn open_email_menu(
         &mut self,
         menu: crate::webview::menu::EmailMenu,
@@ -4295,7 +4295,7 @@ impl Nimbra {
 
     /// The items of an email's menu (`open_email_menu`), as the menu shows them.
     fn email_menu_items(&self, t: &Theme) -> Vec<(&'static str, SharedString, Hsla)> {
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         if let Some(menu) = &self.email_menu {
             use crate::webview::menu::EmailMenuItem;
             return menu

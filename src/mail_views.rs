@@ -610,7 +610,7 @@ pub struct MailViews {
     notches: Vec<(f32, f32, f32, f32)>,
     /// The engine the views were made by (Linux, Windows): another one chosen lets them all
     /// go, in every window, so they are made again by it (`sync`).
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     engine: Option<crate::webview::switch::Engine>,
     /// How many times `sync` ran (`NIMBRA_BENCH`: what it reads is of the wanted emails).
     syncs: u64,
@@ -669,7 +669,7 @@ impl MailViews {
                 lit: Vec::new(),
                 peek: Peek::default(),
                 notches: Vec::new(),
-                #[cfg(any(target_os = "linux", target_os = "windows"))]
+                #[cfg(drawn_views)]
                 engine: None,
                 syncs: 0,
             },
@@ -725,7 +725,7 @@ impl MailViews {
             let _ = window.drop_image(image);
         }
         self.syncs += 1;
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         {
             let engine = crate::webview::switch::engine();
             if self.engine.replace(engine).is_some_and(|was| was != engine) {

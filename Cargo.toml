@@ -88,9 +88,9 @@ libc = "0.2"
 # Network, at the versions wry and GPUI already use.
 block2 = "0.6.2"
 objc2 = "0.6.5"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSSpellChecker", "NSWorkspace"] }
 objc2-contacts = { version = "0.3.2", default-features = false, features = ["std", "block2", "CNContact", "CNContactFetchRequest", "CNContactFormatter", "CNContactStore", "CNFetchRequest", "CNLabeledValue"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSError", "NSNotification", "NSObject", "NSOperation", "NSString", "NSThread", "NSURL", "NSValue"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSEnumerator", "NSError", "NSNotification", "NSObjCRuntime", "NSObject", "NSOperation", "NSRange", "NSString", "NSThread", "NSURL", "NSValue"] }
 # The assistants' server checks that whoever connects is Nimbra's own helper, by its code
 # signature (`mcp/peer.rs`), at the versions already built for the keychain.
 security-framework = "3.7"
@@ -118,6 +118,7 @@ windows = { version = "0.62", features = [
   "UI_Notifications",
   "UI_ViewManagement",
   "Win32_Foundation",
+  "Win32_Globalization",
   "Win32_Graphics_Gdi",
   "Win32_Media_Audio",
   "Win32_Security",
@@ -175,9 +176,9 @@ libc = "0.2"
 x11rb = "0.13"
 zbus = "6"
 
-[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-# Blitz, the other engine emails in their own formatting can be drawn with on Linux and
-# Windows (`src/webview/blitz/`): HTML and CSS laid out in Rust and painted on the CPU by
+[target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
+# Blitz, the other engine emails in their own formatting can be drawn with on Linux, Windows
+# and macOS (`src/webview/blitz/`, `cfg(drawn_views)` in build.rs): HTML and CSS laid out in Rust and painted on the CPU by
 # vello_cpu, with no web process. Pinned exactly: Blitz is in beta and changes its API
 # between them.
 # No SVG, web fonts in WOFF, accessibility tree, file inputs or custom widgets: mail needs

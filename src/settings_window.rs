@@ -75,6 +75,8 @@ const PAGE_MIN: f32 = 400.;
 const WEB_VIEW: &str = "WebKit";
 #[cfg(target_os = "windows")]
 const WEB_VIEW: &str = "WebView2";
+#[cfg(target_os = "macos")]
+const WEB_VIEW: &str = "WebKit";
 /// The narrowest a page is drawn: a window narrower still (a tiling window manager can make
 /// one, whatever the window's minimum size) scrolls it sideways rather than squeezing its
 /// text to a few letters a line.
@@ -6099,7 +6101,7 @@ impl SettingsWindow {
             ),
         ];
         let mut rows = rows;
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         rows.push(self.renderer_row(t, cx));
         let mut out = vec![group(t, None, rows)];
         out.extend(self.images_from(t, cx));
@@ -6109,7 +6111,7 @@ impl SettingsWindow {
     /// Reading › Email renderer (Linux, Windows): the platform's web view (WebKit, WebView2)
     /// or Blitz. A change shows at once: the open emails' views are let go of, and made again
     /// by the engine chosen.
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     fn renderer_row(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         use crate::webview::switch::{Engine, forced, webview_runs};
         use nimbra_core::settings::HtmlRenderer;
@@ -6164,7 +6166,7 @@ impl SettingsWindow {
 
     /// Composing › Message editor (Linux, Windows): the web view's page or Nimbra's own. An
     /// editor already open keeps its kind until the message is opened again.
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     fn editor_row(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         use nimbra_core::settings::ComposerEditor;
         let chosen = self.owner.read(cx).settings.composer_editor;
@@ -6371,7 +6373,7 @@ impl SettingsWindow {
             |n| n.settings.compose_in_window = !n.settings.compose_in_window,
         );
         let mut rows = vec![undo_row, quote_row, done_row, remind_row, window_row];
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(drawn_views)]
         rows.push(self.editor_row(t, cx));
         // With several accounts: the one All inboxes and links from other apps write from.
         let n = self.owner.read(cx);

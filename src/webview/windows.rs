@@ -659,34 +659,6 @@ impl HtmlView {
             &format!(r#"{{"features":[{{"name":"prefers-color-scheme","value":"{scheme}"}}]}}"#),
         );
     }
-
-    // What the engine switch (`switch.rs`) asks of each engine's view; WebView2's is a
-    // window of its own, so the app's frame has nothing to draw for it.
-
-    pub fn with_events_over(
-        window: &gpui::Window,
-        loaded: impl Fn() + 'static,
-        ended: impl Fn() + 'static,
-        hovered: impl Fn(Option<String>) + 'static,
-        _surface: Option<[u8; 3]>,
-    ) -> Option<Self> {
-        Self::with_events(window, loaded, ended, hovered)
-    }
-
-    pub fn set_dark_over(&self, dark: bool, darken: bool, _surface: Option<[u8; 3]>) {
-        self.set_dark(dark, darken);
-    }
-
-    pub fn prepaint(
-        &self,
-        bounds: gpui::Bounds<gpui::Pixels>,
-        window: &mut gpui::Window,
-        _: &mut gpui::App,
-    ) -> gpui::Hitbox {
-        window.insert_hitbox(bounds, gpui::HitboxBehavior::Normal)
-    }
-
-    pub fn paint(&self, _: gpui::Hitbox, _: &mut gpui::Window, _: &mut gpui::App) {}
 }
 
 impl Drop for HtmlView {

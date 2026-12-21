@@ -8,9 +8,23 @@ use std::path::{Path, PathBuf};
 fn main() {
     embed_locales();
     wpe_glue();
+    drawn_views();
     println!("cargo:rerun-if-changed=assets/windows/nimbra.ico");
     #[cfg(windows)]
     windows_icon();
+}
+
+/// `cfg(drawn_views)`: where emails and messages can also be drawn by the app itself, by
+/// Blitz and Nimbra's own editor, next to the platform's web view (`webview::switch`,
+/// `editor::switch`): Linux, Windows and macOS.
+fn drawn_views() {
+    println!("cargo::rustc-check-cfg=cfg(drawn_views)");
+    if matches!(
+        std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
+        Ok("linux" | "windows" | "macos")
+    ) {
+        println!("cargo:rustc-cfg=drawn_views");
+    }
 }
 
 /// Building for Windows on Windows only: the resource compiler is the Windows SDK's (and

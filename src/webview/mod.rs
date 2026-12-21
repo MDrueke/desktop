@@ -116,7 +116,7 @@ fn document_with(body: &str, images: bool, head: &str) -> String {
 }
 
 /// `document`, for an engine that has Geist without being given it (Blitz: `GEIST`).
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub(crate) fn document_without_fonts(body: &str, images: bool) -> String {
     page(body, images, "", "")
 }
@@ -434,7 +434,7 @@ fn hole_within(frame: Bounds, hole: Option<Bounds>) -> Option<Bounds> {
 /// (`MOVES_AHEAD_WHILE_SCROLLING`): Linux's is drawn in the app's frame, so never.
 pub fn moves_ahead_while_scrolling() -> bool {
     // Blitz's views are drawn in the app's frame (Windows' web view is a window of its own).
-    #[cfg(target_os = "windows")]
+    #[cfg(drawn_views)]
     if switch::engine() == switch::Engine::Blitz {
         return false;
     }
@@ -447,7 +447,7 @@ pub fn moves_ahead_while_scrolling() -> bool {
 /// moves a view in the commit that moves it.
 pub fn placed_a_frame_ahead() -> bool {
     // Blitz's views are drawn in the app's frame, as the app is.
-    #[cfg(target_os = "windows")]
+    #[cfg(drawn_views)]
     if switch::engine() == switch::Engine::Blitz {
         return false;
     }
@@ -568,42 +568,34 @@ pub fn follow_pressed_link(link: &str, account: Option<String>, window: gpui::An
 
 #[cfg(all(target_os = "macos", not(test)))]
 mod macos;
-#[cfg(all(target_os = "macos", not(test)))]
-pub use macos::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
 
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::name_for_screen_readers;
 
-// Linux and Windows: the platform's web view or Blitz (`switch`).
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+// Linux, Windows and macOS: the platform's web view or Blitz (`switch`).
+#[cfg(drawn_views)]
 pub(crate) mod switch;
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub use switch::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub mod blitz;
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub(crate) mod menu;
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(drawn_views)]
 pub(crate) mod tiles;
 #[cfg(target_os = "linux")]
 pub mod wpe;
 
-#[cfg(any(
-    all(target_os = "macos", test),
-    not(any(target_os = "macos", target_os = "windows", target_os = "linux"))
-))]
+#[cfg(any(all(target_os = "macos", test), not(drawn_views)))]
 mod other;
-#[cfg(any(
-    all(target_os = "macos", test),
-    not(any(target_os = "macos", target_os = "windows", target_os = "linux"))
-))]
+#[cfg(not(drawn_views))]
 pub use other::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
 
 /// Where a view stands on a colour of its own (the composer's quote), only the views the
 /// app draws take it into account.
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(not(drawn_views))]
 impl HtmlView {
     pub fn with_events_over(
         window: &gpui::Window,

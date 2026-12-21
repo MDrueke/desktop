@@ -1,6 +1,6 @@
-//! The email's view on Linux and Windows, by one of two engines: the platform's web view
-//! (WPE WebKit drawn by the app on Linux, `wpe/`; WebView2 on Windows, `windows.rs`) or
-//! Blitz (`blitz/`), drawn by the app on both. Each view is made by the engine `engine`
+//! The email's view on Linux, Windows and macOS, by one of two engines: the platform's web
+//! view (WPE WebKit drawn by the app on Linux, `wpe/`; WebView2 on Windows, `windows.rs`;
+//! WKWebView on the Mac, `macos.rs`) or Blitz (`blitz/`), drawn by the app on all three. Each view is made by the engine `engine`
 //! picks when it is made, so a change of engine takes effect at the next view, with no
 //! restart.
 
@@ -11,31 +11,35 @@ use nimbra_core::settings::HtmlRenderer;
 
 use super::Bounds as Rect;
 use super::blitz::BlitzView;
-#[cfg(target_os = "windows")]
-use super::windows::HtmlView as WebView;
 #[cfg(target_os = "linux")]
 use super::wpe::WpeView as WebView;
+// A web view that is a window or view of its own, which draws itself: the app's frame only
+// keeps its place. (The Mac's tests run with the stand-in: WebKit stops a test's process.)
+#[cfg(all(target_os = "macos", not(test)))]
+use super::macos as native;
+#[cfg(all(target_os = "macos", test))]
+use super::other as native;
+#[cfg(target_os = "windows")]
+use super::windows as native;
+#[cfg(not(target_os = "linux"))]
+use native::HtmlView as WebView;
+#[cfg(not(target_os = "linux"))]
+pub use native::{MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
 
 /// What `snapshot` answers in. Neither of Linux's views takes one (they are drawn in the
 /// app's frame), but the app reads any in this one.
 #[cfg(target_os = "linux")]
 pub const SNAPSHOT_FORMAT: image::ImageFormat = image::ImageFormat::Png;
-#[cfg(target_os = "windows")]
-pub use super::windows::SNAPSHOT_FORMAT;
 
-/// Never ahead on Linux: both views are drawn in the app's own frame. On Windows WebView2's
-/// is, and Blitz's is not (`super::moves_ahead_while_scrolling`).
+/// Never ahead on Linux: both views are drawn in the app's own frame. Elsewhere the web
+/// view's may be, and Blitz's is not (`super::moves_ahead_while_scrolling`).
 #[cfg(target_os = "linux")]
 pub const MOVES_AHEAD_WHILE_SCROLLING: bool = false;
-#[cfg(target_os = "windows")]
-pub use super::windows::MOVES_AHEAD_WHILE_SCROLLING;
 
 /// The tallest email (points) a picture is taken of (`MailViews::take_snapshots`): short
 /// ones only, for memory; they only stand in while a message opens or folds.
 #[cfg(target_os = "linux")]
 pub const TALLEST_PICTURE: f32 = 1500.;
-#[cfg(target_os = "windows")]
-pub use super::windows::TALLEST_PICTURE;
 
 /// What draws an email.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,11 +79,12 @@ pub fn forced() -> Option<Engine> {
 }
 
 /// Whether the platform's web view can draw emails here: when not, Blitz does, whatever is
-/// chosen. WebView2 is part of Windows (its installer brings it where it is missing).
+/// chosen. WebView2 is part of Windows (its installer brings it where it is missing), and
+/// WebKit of macOS.
 pub fn webview_runs() -> bool {
     #[cfg(target_os = "linux")]
     return super::wpe::chosen();
-    #[cfg(target_os = "windows")]
+    #[cfg(not(target_os = "linux"))]
     return true;
 }
 
@@ -112,7 +117,7 @@ fn pick(asked: Option<Engine>, webview: bool) -> Engine {
 /// The email's view, of either engine.
 // WebView2's view is the larger: a few of them live at a time, each long, so boxing it buys
 // nothing.
-#[cfg_attr(target_os = "windows", allow(clippy::large_enum_variant))]
+#[cfg_attr(not(target_os = "linux"), allow(clippy::large_enum_variant))]
 pub enum HtmlView {
     Web(WebView),
     Blitz(BlitzView),
@@ -155,8 +160,15 @@ impl HtmlView {
         surface: Option<[u8; 3]>,
     ) -> Option<Self> {
         match engine() {
+            #[cfg(target_os = "linux")]
             Engine::WebView => {
                 WebView::with_events_over(window, loaded, ended, hovered, surface).map(Self::Web)
+            }
+            // Only WPE's darkening is made around the colour it stands on.
+            #[cfg(not(target_os = "linux"))]
+            Engine::WebView => {
+                let _ = surface;
+                WebView::with_events(window, loaded, ended, hovered).map(Self::Web)
             }
             Engine::Blitz => {
                 BlitzView::with_events(window, loaded, ended, hovered, || {}).map(Self::Blitz)
@@ -170,7 +182,7 @@ impl HtmlView {
         match self {
             #[cfg(target_os = "linux")]
             HtmlView::Web(view) => view.drawn(),
-            #[cfg(target_os = "windows")]
+            #[cfg(not(target_os = "linux"))]
             HtmlView::Web(_) => true,
             HtmlView::Blitz(view) => view.drawn(),
         }
@@ -298,20 +310,41 @@ impl HtmlView {
     /// As `set_dark`, with a darkened page made around `surface` (the colour it stands on)
     /// instead of the app's.
     pub fn set_dark_over(&self, dark: bool, darken: bool, surface: [u8; 3]) {
-        either!(self, view => view.set_dark_over(dark, darken, Some(surface)))
+        match self {
+            #[cfg(target_os = "linux")]
+            HtmlView::Web(view) => view.set_dark_over(dark, darken, Some(surface)),
+            #[cfg(not(target_os = "linux"))]
+            HtmlView::Web(view) => view.set_dark(dark, darken),
+            HtmlView::Blitz(view) => view.set_dark_over(dark, darken, Some(surface)),
+        }
     }
 
+    /// Where the pointer reaches it. A web view of its own takes its pointer itself: the
+    /// app only keeps the place.
     pub fn prepaint(
         &self,
         bounds: gpui::Bounds<gpui::Pixels>,
         window: &mut gpui::Window,
         cx: &mut gpui::App,
     ) -> gpui::Hitbox {
-        either!(self, view => view.prepaint(bounds, window, cx))
+        match self {
+            #[cfg(target_os = "linux")]
+            HtmlView::Web(view) => view.prepaint(bounds, window, cx),
+            #[cfg(not(target_os = "linux"))]
+            HtmlView::Web(_) => window.insert_hitbox(bounds, gpui::HitboxBehavior::Normal),
+            HtmlView::Blitz(view) => view.prepaint(bounds, window, cx),
+        }
     }
 
+    /// Draws it in the app's frame, where the app draws it (WPE's, Blitz's).
     pub fn paint(&self, hitbox: gpui::Hitbox, window: &mut gpui::Window, cx: &mut gpui::App) {
-        either!(self, view => view.paint(hitbox, window, cx))
+        match self {
+            #[cfg(target_os = "linux")]
+            HtmlView::Web(view) => view.paint(hitbox, window, cx),
+            #[cfg(not(target_os = "linux"))]
+            HtmlView::Web(_) => {}
+            HtmlView::Blitz(view) => view.paint(hitbox, window, cx),
+        }
     }
 }
 

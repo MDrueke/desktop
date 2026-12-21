@@ -190,7 +190,7 @@ async fn replies(this: &WeakEntity<Nimbra>, times: &mut Times, cx: &mut AsyncApp
 /// Unfolds (or folds) the open reply's quote; the time until it shows, when unfolded.
 /// `None` where the editor folds its quote itself.
 async fn toggle_quote(this: &WeakEntity<Nimbra>, cx: &mut AsyncApp) -> Option<Option<f64>> {
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     {
         let toggled = this
             .update(cx, |n, cx| {
@@ -216,7 +216,7 @@ async fn toggle_quote(this: &WeakEntity<Nimbra>, cx: &mut AsyncApp) -> Option<Op
             .await,
         )
     }
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    #[cfg(not(drawn_views))]
     {
         let _ = (this, cx);
         None
@@ -250,7 +250,7 @@ async fn pause(cx: &mut AsyncApp, time: Duration) {
 }
 
 fn engine_name() -> String {
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     {
         use crate::webview::switch::{Engine, engine};
         match engine() {
@@ -259,14 +259,14 @@ fn engine_name() -> String {
             Engine::WebView => "webkit".into(),
         }
     }
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    #[cfg(not(drawn_views))]
     {
         "webview".into()
     }
 }
 
 fn editor_name(n: &Nimbra) -> String {
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(drawn_views)]
     if n.editor.as_ref().is_some_and(|e| e.is_native()) {
         return "native".into();
     }
