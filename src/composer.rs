@@ -2244,7 +2244,7 @@ impl Nimbra {
         };
         Some(
             holder
-                // Its own keys, and none of the answers' (`shortcuts::ANSWERING`).
+                // Its own keys (the card itself turns off the answers').
                 .key_context("Composer ComposeCard")
                 .on_action(cx.listener(|this, _: &SendMail, _, cx| this.send_mail(cx)))
                 .on_action(cx.listener(|this, _: &SaveDraft, _, cx| this.save_draft(cx)))
@@ -6407,6 +6407,9 @@ impl Nimbra {
             .aria_label(name)
             .when_some(about, |d, about| d.aria_description(about))
             .accessibility_id("compose")
+            // Wherever its keyboard is (the editor, a field, a button), single-letter keys are
+            // typed, never answers (`shortcuts::ANSWERING`): an answer only from the email.
+            .key_context("ComposeCard")
             .flex()
             .flex_col()
             .bg(t.raised)

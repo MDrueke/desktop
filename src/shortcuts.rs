@@ -51,7 +51,7 @@ pub const MAIL: &str = "Mail && !TextInput";
 /// text field (in an email, say): Reply, Reply all and Forward still answer there, taking
 /// the message's place or switching it (`Nimbra::open_compose_from`). The window's other
 /// single-letter keys stay off while a message is written.
-pub const ANSWERING: &str = "Composer && !ComposeCard && !TextInput";
+pub const ANSWERING: &str = "Composer && !ComposeCard && !TextInput && !Editor";
 /// The actions whose single-letter keys also work in `ANSWERING`.
 const ANSWERS: [&str; 3] = ["reply", "reply-all", "forward-message"];
 /// The composer, and the message editor in it (a web view, whose page runs the formatting
@@ -1349,6 +1349,37 @@ mod tests {
     }
 
     use super::*;
+
+    /// Reply, Reply all and Forward answer from an email while a message is written, never
+    /// from inside the message: there "a" is typed (the reply in the reader once took it).
+    #[test]
+    fn answers_are_typed_inside_a_message() {
+        let answering = KeyBindingContextPredicate::parse(ANSWERING).unwrap();
+        let at = |stack: &[&str]| {
+            let contexts: Vec<gpui::KeyContext> = stack
+                .iter()
+                .map(|c| gpui::KeyContext::parse(c).unwrap())
+                .collect();
+            answering.eval(&contexts)
+        };
+        // The email in the reader, with a reply open under it.
+        assert!(at(&["Composer"]));
+        // The reply in the reader, the floating card, the docked one: the editor (Nimbra's
+        // own or a web view's), a field, a button.
+        assert!(!at(&["Composer", "ComposeCard", "Editor"]));
+        assert!(!at(&["Composer", "ComposeCard", "TextInput"]));
+        assert!(!at(&["Composer", "ComposeCard"]));
+        assert!(!at(&[
+            "Composer",
+            "Composer ComposeCard",
+            "ComposeCard",
+            "Editor"
+        ]));
+        // The editor even outside a card.
+        assert!(!at(&["Composer", "Editor"]));
+        // A field in the reader (search in the email, say).
+        assert!(!at(&["Composer", "TextInput"]));
+    }
 
     /// The bindings `main.rs` had before the table, for the actions now in it:
     /// (key, context, action).
