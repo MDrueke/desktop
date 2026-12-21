@@ -888,8 +888,10 @@ impl Shared {
     fn paste_item(&self, s: &mut State, item: &ClipboardItem) {
         let rich = item.html().map(|h| {
             let known = |id: &str| s.images.contains_key(id);
+            // Pasted pictures stay where the page keeps them too: in a message, as data
+            // addresses (a remote one is dropped), and not in Settings' signature editor.
             let options = html::Options {
-                allow_images: false,
+                allow_images: s.allow_images,
                 signature_pictures: false,
                 known_image: &known,
             };

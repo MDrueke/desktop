@@ -225,7 +225,9 @@ pub fn size_of(css: &str) -> Option<Size> {
         px(n, 0.16)
     } else {
         match value.as_str() {
-            "xx-small" | "x-small" | "small" => Some(11.),
+            "xx-small" | "x-small" => Some(10.),
+            // Gmail's text: the message's own size.
+            "small" => Some(13.),
             "medium" => Some(16.),
             "large" | "x-large" => Some(20.),
             "xx-large" | "xxx-large" => Some(28.),
@@ -245,11 +247,47 @@ pub fn size_of(css: &str) -> Option<Size> {
 
 fn font_attr_size(value: &str) -> Option<Size> {
     match value.trim() {
-        "1" | "2" => Some(Size::Small),
+        "1" => Some(Size::Small),
         "4" | "5" => Some(Size::Large),
         "6" | "7" => Some(Size::Huge),
         _ => None,
     }
+}
+
+/// The value of a box shorthand (`margin`, `border-style`) for the left side.
+fn left_of(value: &str) -> Option<&str> {
+    let words: Vec<&str> = value.split_whitespace().collect();
+    match words.len() {
+        1 => Some(words[0]),
+        2 | 3 => Some(words[1]),
+        4 => Some(words[3]),
+        _ => None,
+    }
+}
+
+/// A blockquote that only moves its text in (Gmail's indent, and WebKit's: a left margin
+/// and no border) rather than quoting it: how many indent steps. One without a style is
+/// a quote (Apple Mail's and Thunderbird's `type="cite"`), as is one with a bar.
+fn indent_quote(style: &str) -> Option<u8> {
+    const LINES: [&str; 8] = [
+        "solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset",
+    ];
+    let mut bar = false;
+    let mut margin = None;
+    for (property, value) in declarations(style) {
+        let value = value.to_ascii_lowercase();
+        let drawn = |word: &str| LINES.contains(&word);
+        match property.as_str() {
+            "border" | "border-left" => bar = value.split_whitespace().any(drawn),
+            "border-style" => bar = left_of(&value).is_some_and(drawn),
+            "border-left-style" => bar = drawn(value.trim()),
+            "margin" => margin = left_of(&value).map(str::to_string),
+            "margin-left" => margin = Some(value),
+            _ => {}
+        }
+    }
+    let steps = indent_of(&margin?);
+    (!bar && steps > 0).then_some(steps)
 }
 
 /// How far in `margin-left` moves a line, in the editor's steps of 40 pixels.
@@ -474,6 +512,9 @@ impl Reader<'_> {
             "a" => {
                 if let Some(href) = element.attr("href").and_then(safe_href) {
                     ctx.marks.link = Some(href);
+                    // A link has its own colour, not the text's around it: only one set on
+                    // it or in it is kept.
+                    ctx.marks.color = None;
                 }
             }
             "font" => {
@@ -598,7 +639,10 @@ impl Reader<'_> {
             }
             "blockquote" => {
                 self.flush();
-                ctx.quote = (ctx.quote + 1).min(8);
+                match element.attr("style").and_then(indent_quote) {
+                    Some(steps) => ctx.indent = ctx.indent.saturating_add(steps).min(8),
+                    None => ctx.quote = (ctx.quote + 1).min(8),
+                }
                 self.children(node, &ctx);
                 self.flush();
             }
@@ -775,9 +819,52 @@ fn open_tag(tag: &str, style: &str, out: &mut String) {
     out.push('>');
 }
 
+/// Where `text` has spaces a mail reader would collapse or drop (a second one in a row, one
+/// at the start or end of a line), by byte offset: they are written `&nbsp;`, as the page
+/// writes them, so the message keeps them.
+fn hard_spaces(text: &str) -> Vec<usize> {
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let mut hard = Vec::new();
+    // A line's start drops a space as one before it would.
+    let mut after_space = true;
+    for (i, &(at, c)) in chars.iter().enumerate() {
+        match c {
+            ' ' => {
+                let at_end = matches!(chars.get(i + 1), None | Some((_, '\n')));
+                if after_space || at_end {
+                    hard.push(at);
+                    after_space = false;
+                } else {
+                    after_space = true;
+                }
+            }
+            '\n' => after_space = true,
+            _ => after_space = false,
+        }
+    }
+    hard
+}
+
+/// `text` (from byte `start` of its block) escaped, the spaces in `hard` as `&nbsp;`.
+fn escape_spaces(text: &str, start: usize, hard: &[usize], out: &mut String) {
+    for (i, c) in text.char_indices() {
+        if c == ' ' && hard.binary_search(&(start + i)).is_ok() {
+            out.push_str("&nbsp;");
+        } else {
+            escape(c.encode_utf8(&mut [0; 4]), out);
+        }
+    }
+}
+
 fn inline(block: &Block, out: &mut String) {
     let mut at = 0;
-    let piece = |text: &str, marks: &Marks, out: &mut String| {
+    // A <pre> keeps its spaces itself.
+    let hard = if matches!(block.kind, Kind::Pre) {
+        Vec::new()
+    } else {
+        hard_spaces(&block.text)
+    };
+    let piece = |start: usize, text: &str, marks: &Marks, out: &mut String| {
         if text.is_empty() {
             return;
         }
@@ -816,11 +903,13 @@ fn inline(block: &Block, out: &mut String) {
                 closing.push(tag);
             }
         }
+        let mut from = start;
         for (i, line) in text.split('\n').enumerate() {
             if i > 0 {
                 out.push_str("<br>");
             }
-            escape(line, out);
+            escape_spaces(line, from, &hard, out);
+            from += line.len() + 1;
         }
         for tag in closing.into_iter().rev() {
             out.push_str("</");
@@ -829,11 +918,16 @@ fn inline(block: &Block, out: &mut String) {
         }
     };
     for run in &block.runs {
-        piece(&block.text[at..run.range.start], &Marks::default(), out);
-        piece(&block.text[run.range.clone()], &run.marks, out);
+        piece(at, &block.text[at..run.range.start], &Marks::default(), out);
+        piece(
+            run.range.start,
+            &block.text[run.range.clone()],
+            &run.marks,
+            out,
+        );
         at = run.range.end;
     }
-    piece(&block.text[at..], &Marks::default(), out);
+    piece(at, &block.text[at..], &Marks::default(), out);
 }
 
 /// The HTML for `blocks` as a message sends it. With `refs`, pictures the app holds are
@@ -1335,6 +1429,75 @@ mod tests {
             "<div>a &lt;b&gt; &amp; &quot;c&quot;</div>"
         );
         assert_eq!(emit(&[Block::default()], true), "<div><br></div>");
+    }
+
+    #[test]
+    fn spaces_a_reader_would_collapse_are_written_hard() {
+        let mut block = Block::paragraph(" two  spaces   three ");
+        block.insert(block.text.len(), "\n end", &Marks::default());
+        assert_eq!(
+            emit(&[block], true),
+            "<div>&nbsp;two &nbsp;spaces &nbsp; three&nbsp;<br>&nbsp;end</div>"
+        );
+        // They read back as they were typed.
+        let blocks = read("<div>&nbsp;two &nbsp;spaces &nbsp; three&nbsp;</div>");
+        let typed: String = blocks[0].text.replace('\u{a0}', " ");
+        assert_eq!(typed, " two  spaces   three ");
+        // A <pre> keeps its own.
+        assert_eq!(round("<pre>a  b</pre>"), "<pre>a  b</pre>");
+    }
+
+    #[test]
+    fn a_blockquote_that_only_moves_text_in_is_an_indent() {
+        // WebKit's indent, as it writes it back, and Gmail's.
+        let blocks = read(
+            "<blockquote style=\"margin: 0px 0px 0px 40px; border-width: medium; \
+             border-style: none; border-color: currentcolor; padding: 0px;\">in</blockquote>\
+             <blockquote style=\"margin:0 0 0 40px;border:none;padding:0px\">gmail</blockquote>\
+             <blockquote type=\"cite\">cited</blockquote>\
+             <blockquote style=\"margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex\">bar</blockquote>\
+             <blockquote style=\"margin-left: 30px; border-left: 2px solid blue\">own bar</blockquote>",
+        );
+        assert_eq!(texts(&blocks), ["in", "gmail", "cited", "bar", "own bar"]);
+        assert_eq!(
+            (blocks[0].kind.clone(), blocks[0].indent),
+            (Kind::Paragraph, 1)
+        );
+        assert_eq!(
+            (blocks[1].kind.clone(), blocks[1].indent),
+            (Kind::Paragraph, 1)
+        );
+        for quoted in &blocks[2..] {
+            assert_eq!(quoted.kind, Kind::Quote(1));
+        }
+    }
+
+    #[test]
+    fn a_link_keeps_its_own_colour() {
+        let blocks = read(
+            "<div style=\"color: rgb(34, 34, 34)\">see <a href=\"https://x.example/\">this</a> and \
+             <a href=\"https://y.example/\"><span style=\"color: red\">that</span></a></div>",
+        );
+        let colour = |text: &str| {
+            let block = &blocks[0];
+            let at = block.text.find(text).unwrap();
+            block.marks_at(at + 1).color
+        };
+        assert_eq!(colour("see"), Some([34, 34, 34, 255]));
+        assert_eq!(colour("this"), None);
+        assert_eq!(colour("that"), Some([255, 0, 0, 255]));
+    }
+
+    #[test]
+    fn gmails_small_text_is_the_messages_own_size() {
+        assert_eq!(size_of("small"), None);
+        assert_eq!(size_of("x-small"), Some(Size::Small));
+        assert_eq!(
+            read("<div style=\"font-size: small\">x</div>")[0].size,
+            None
+        );
+        assert_eq!(read("<font size=\"2\">x</font>")[0].size, None);
+        assert_eq!(read("<font size=\"1\">x</font>")[0].size, Some(Size::Small));
     }
 
     #[test]

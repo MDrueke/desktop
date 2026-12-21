@@ -1020,6 +1020,10 @@ impl Editor {
                     marks.link = Some(href.to_string());
                     self.pending = Some(marks);
                     self.insert_text(href);
+                    // What is typed after it goes on outside the link.
+                    if let Some(pending) = &mut self.pending {
+                        pending.link = None;
+                    }
                     return;
                 }
                 (None, None) => return,
@@ -1113,6 +1117,8 @@ impl Editor {
         let at = self.sel.head;
         let current = self.doc.blocks[at.block].clone();
         let in_signature = current.sig;
+        // Pasted on an empty line, the first block keeps its own kind (a heading).
+        let empty_line = current.text.is_empty() && matches!(current.kind, Kind::Paragraph);
         for block in &mut blocks {
             block.sig = in_signature;
         }
@@ -1131,7 +1137,12 @@ impl Editor {
         };
         let mut out = Vec::new();
         let first = blocks.remove(0);
-        if first.is_text() {
+        if first.is_text() && empty_line {
+            out.push(Block {
+                sig: in_signature,
+                ..first
+            });
+        } else if first.is_text() {
             head.append(&first);
             out.push(head);
         } else {
@@ -1769,6 +1780,51 @@ mod tests {
             editor.doc.blocks[0].runs[0].marks.link.as_deref(),
             Some("mailto:a@b.c")
         );
+    }
+
+    #[test]
+    fn a_paste_on_an_empty_line_keeps_its_first_blocks_kind() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("")],
+        });
+        let heading = Block {
+            kind: Kind::Heading(1),
+            ..Block::paragraph("Title")
+        };
+        editor.insert_blocks(vec![heading, Block::paragraph("body")]);
+        let kinds: Vec<_> = editor.doc.blocks.iter().map(|b| b.kind.clone()).collect();
+        assert_eq!(kinds, [Kind::Heading(1), Kind::Paragraph]);
+        // Into text, the first block's text joins the line it lands on.
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("ab")],
+        });
+        editor.select(Selection::caret(at(0, 1)));
+        let heading = Block {
+            kind: Kind::Heading(1),
+            ..Block::paragraph("X")
+        };
+        editor.insert_blocks(vec![heading]);
+        assert_eq!(editor.doc.blocks[0].text, "aXb");
+        assert_eq!(editor.doc.blocks[0].kind, Kind::Paragraph);
+    }
+
+    #[test]
+    fn typing_after_a_link_made_at_the_caret_goes_on_outside_it() {
+        let mut editor = Editor::new(Doc {
+            blocks: vec![Block::paragraph("Read ")],
+        });
+        editor.select(Selection::caret(at(0, 5)));
+        editor.set_link(Some("https://example.com/docs"));
+        editor.insert_text(" today.");
+        let block = &editor.doc.blocks[0];
+        assert_eq!(block.text, "Read https://example.com/docs today.");
+        let linked: Vec<_> = block
+            .runs
+            .iter()
+            .filter(|r| r.marks.link.is_some())
+            .map(|r| &block.text[r.range.clone()])
+            .collect();
+        assert_eq!(linked, ["https://example.com/docs"]);
     }
 
     #[test]
