@@ -1060,7 +1060,9 @@ const OWN_DARK: &str = ":root{color:#e8e8ea}:link{color:#8ab4f8}:visited{color:#
 
 /// Whether the email asks to be shown dark: its root's `color-scheme`, or its first
 /// `<meta name="color-scheme">` (or `supported-color-schemes`), names dark, and the app is
-/// dark or it names dark alone.
+/// dark or it names dark alone. An email that names dark alone is dark in a light look too
+/// (an email shown Light included): CSS gives such a page the dark scheme whatever the
+/// reader prefers, and WebKit's view shows it so.
 fn asks_dark(doc: &BaseDocument, dark: bool) -> bool {
     use style::values::specified::color::ColorSchemeFlags;
     let mut schemes = doc
