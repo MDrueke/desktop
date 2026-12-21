@@ -13,11 +13,13 @@ each be WebView2 or drawn by Nimbra itself (Blitz for emails, Nimbra's own edito
 3. Settings › Reading › Email renderer: WebView2 or Blitz. Settings › Composing › Message
    editor: WebView2 or Nimbra. Both take effect at once (the editor at the next message).
 
+Nimbra's own editor checks spelling with Windows' own checker: in the app's language if
+Windows has it (Settings › Time & language › Language & region), else in Windows' own, and
+with the words added to Windows' dictionary.
+
 Not in this build: Google and Microsoft sign-in (the release's own sign-in clients are not
 in the fork's build), so add accounts by IMAP; updates (it never updates itself, and an
-installed release's update does not replace it); spell checking in Nimbra's own editor
-unless a Hunspell dictionary pair (`en_US.aff` and `en_US.dic`, for example) is put in
-`%LOCALAPPDATA%\Nimbra\dictionaries`.
+installed release's update does not replace it).
 
 To try something without your mail: `$env:NIMBRA_DEMO=1; .\nimbra.exe` opens the sample
 mailbox. `NIMBRA_HTML` (`webview` or `blitz`) and `NIMBRA_EDITOR` (`webview` or `native`)

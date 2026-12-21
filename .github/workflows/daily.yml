@@ -1,9 +1,11 @@
-name: Windows daily
+name: Daily builds
 
-# The fork's own Windows build of its `daily` branch (Blitz and Nimbra's own editor next to
-# WebView2), with the timing script (tools/windows-bench) and its emails, as one artifact.
-# Built on GitHub's runner, without the release's secrets: no Google or Microsoft sign-in
-# clients and no update feed, so accounts are added by IMAP and it never updates itself.
+# The fork's own builds of its `daily` branch (Blitz and Nimbra's own editor next to the
+# platform's web view), on GitHub's runners, without the release's secrets: no Google or
+# Microsoft sign-in clients and no update feed, so accounts are added by IMAP and the builds
+# never update themselves.
+#   windows: nimbra.exe with the timing script (tools/windows-bench) and its emails.
+#   macos:   Nimbra.app for Apple silicon, signed only ad hoc (to run, not to ship).
 on:
   push:
     branches: [daily]
@@ -13,12 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-daily-${{ github.ref }}
+  group: daily-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build nimbra.exe
+  windows:
+    name: "Windows: nimbra.exe"
     if: github.repository == 'MDrueke/desktop'
     runs-on: windows-2025
     timeout-minutes: 120
@@ -82,3 +84,43 @@ jobs:
           if-no-files-found: warn
       - name: Test
         run: cargo test --features vendored-openssl
+
+  macos:
+    name: "macOS: Nimbra.app"
+    if: github.repository == 'MDrueke/desktop'
+    runs-on: macos-26
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: desktop
+      - name: Make the patched GPUI
+        run: scripts/gpui-patch.sh sync
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop
+      - name: Lint
+        run: cargo clippy --all-targets
+      - name: Build Nimbra.app
+        env:
+          NIMBRA_SKIP_SIGN: "1"
+        run: |
+          ./scripts/bundle-macos.sh
+          # Signed ad hoc, as a local build is: it runs on the Mac it is copied to once the
+          # download's quarantine is lifted (xattr -dr com.apple.quarantine Nimbra.app).
+          codesign --force --deep --sign - target/bundle/Nimbra.app
+          tar -czf target/nimbra-daily-macos.tar.gz -C target/bundle Nimbra.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nimbra-daily-macos
+          path: desktop/target/nimbra-daily-macos.tar.gz
+          if-no-files-found: error
+      - name: Test
+        run: cargo test
