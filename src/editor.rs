@@ -1279,6 +1279,24 @@ mod drawn {
         pub fn set_bounds(&self, x: f32, y: f32, width: f32, height: f32) {
             each!(self, e => e.set_bounds(x, y, width, height))
         }
+        pub fn set_zoom(&self, zoom: f32) {
+            each!(self, e => e.set_zoom(zoom))
+        }
+        /// A place the editor gave (`EditorEvent::SignatureMenu`) in the view's own points:
+        /// the native editor gives them so already.
+        pub fn view_point(&self, at: (f32, f32)) -> (f32, f32) {
+            match self {
+                EditorView::Wpe(e) => e.view_point(at),
+                EditorView::Native(_) => at,
+            }
+        }
+        pub fn set_clip(&self, top: f32, bottom: f32) {
+            match self {
+                EditorView::Wpe(e) => e.set_clip(top, bottom),
+                // Drawn by the app, cut to where it draws it.
+                EditorView::Native(_) => {}
+            }
+        }
         pub fn set_notches(&self, notches: &[(f32, f32, f32, f32)]) {
             each!(self, e => e.set_notches(notches))
         }

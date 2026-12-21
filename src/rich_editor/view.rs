@@ -107,6 +107,20 @@ struct Theme {
     max: Option<f32>,
     pad: f32,
     side: f32,
+    /// The mail text size (1 at Default): text and room are this much larger.
+    zoom: f32,
+}
+
+impl Theme {
+    /// The theme at `zoom`: the app gives the room in the page's pixels, at 1/zoom.
+    fn at_zoom(mut self, zoom: f32) -> Theme {
+        let by = zoom / self.zoom;
+        self.max = self.max.map(|max| max * by);
+        self.pad *= by;
+        self.side *= by;
+        self.zoom = zoom;
+        self
+    }
 }
 
 impl Default for Theme {
@@ -137,6 +151,7 @@ impl Default for Theme {
             max: None,
             pad: 14.,
             side: 20.,
+            zoom: 1.,
         }
     }
 }
@@ -1771,6 +1786,7 @@ impl Shared {
                 (_, Some(Size::Huge)) => (32., 1.3, false),
                 _ => (BASE, LEADING, false),
             };
+            let font_px = font_px * s.theme.zoom;
             let line_height = px(font_px * leading);
             let mut left = text_left + px(f32::from(block.indent) * 40.);
             let mut bars = Vec::new();
@@ -4255,7 +4271,15 @@ impl NativeEditor {
     }
 
     pub fn theme(&self, vars: serde_json::Value) {
-        self.with(|_, s| s.theme = Theme::from_vars(&vars));
+        self.with(|_, s| s.theme = Theme::from_vars(&vars).at_zoom(s.theme.zoom));
+    }
+
+    /// Sizes what is written with the mail text size (1 at Default), as WebKit's editor
+    /// zooms its page.
+    pub fn set_zoom(&self, zoom: f32) {
+        if zoom > 0. {
+            self.with(|_, s| s.theme = s.theme.clone().at_zoom(zoom));
+        }
     }
 
     pub fn focus(&self) {
