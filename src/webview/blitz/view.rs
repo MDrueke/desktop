@@ -31,6 +31,9 @@ type Seen = Option<(f32, f32)>;
 pub(super) struct Shared {
     id: u64,
     pub(super) window: gpui::AnyWindowHandle,
+    /// The view the email was last drawn in: it alone is drawn again for the email's own
+    /// changes (`super::redraw`).
+    pub(super) drawn_in: Cell<Option<gpui::EntityId>>,
     pub(super) loaded: Box<dyn Fn()>,
     pub(super) ended: Box<dyn Fn()>,
     pub(super) hovered: Box<dyn Fn(Option<String>)>,
@@ -94,6 +97,7 @@ impl BlitzView {
         let shared = Rc::new(Shared {
             id,
             window: window.window_handle(),
+            drawn_in: Cell::new(None),
             loaded: Box::new(loaded),
             ended: Box::new(ended),
             hovered: Box::new(hovered),
@@ -302,6 +306,7 @@ impl BlitzView {
     /// Draws the email's tiles where its column placed it, and takes the input over it.
     pub fn paint(&self, hitbox: Hitbox, window: &mut Window, _cx: &mut App) {
         let s = &self.shared;
+        s.drawn_in.set(Some(window.current_view()));
         // Its keys (ctrl-a, `main.rs`).
         if let Ok(context) = gpui::KeyContext::parse("NimbraEmail") {
             window.set_key_context(context);
@@ -415,8 +420,8 @@ impl BlitzView {
             let now = (was - dx).clamp(0., most);
             if (now - was).abs() > 0.01 {
                 s.scroll_x.set(now);
-                let handle = window.window_handle();
-                cx.defer(move |cx| super::redraw_window(handle, cx));
+                let (handle, view) = (window.window_handle(), s.drawn_in.get());
+                cx.defer(move |cx| super::redraw(handle, view, cx));
             }
             cx.stop_propagation();
         });

@@ -253,7 +253,7 @@ fn installed() -> bool {
 }
 
 fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
-    let mut redraw: Vec<gpui::AnyWindowHandle> = Vec::new();
+    let mut redraws: Vec<(gpui::AnyWindowHandle, Option<gpui::EntityId>)> = Vec::new();
     let shared = |id: u64| VIEWS.with(|views| views.borrow().get(&id).and_then(Weak::upgrade));
     for event in batch {
         match event {
@@ -262,8 +262,9 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
                     && let Some(drawn) = PENDING.take(id)
                 {
                     view.frame.borrow_mut().take(drawn);
-                    if !redraw.contains(&view.window) {
-                        redraw.push(view.window);
+                    let redraw = (view.window, view.drawn_in.get());
+                    if !redraws.contains(&redraw) {
+                        redraws.push(redraw);
                     }
                 }
             }
@@ -286,9 +287,11 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
             Event::Cursor(id, icon) => {
                 if let Some(view) = shared(id)
                     && view.set_cursor(icon)
-                    && !redraw.contains(&view.window)
                 {
-                    redraw.push(view.window);
+                    let redraw = (view.window, view.drawn_in.get());
+                    if !redraws.contains(&redraw) {
+                        redraws.push(redraw);
+                    }
                 }
             }
             Event::Open(id, link) => {
@@ -305,19 +308,24 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
             Event::Copied(text) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(text)),
         }
     }
-    for window in redraw {
-        redraw_window(window, cx);
+    for (window, view) in redraws {
+        redraw(window, view, cx);
     }
 }
 
-/// Draws a window again after a change that is the email's alone (a tile, the pointer's
-/// shape, a sideways scroll). The main window draws its reading pane alone: a whole-window
-/// refresh would draw the sidebar and the list again too, which cached views skip otherwise.
-pub(super) fn redraw_window(window: gpui::AnyWindowHandle, cx: &mut gpui::App) {
-    let _ = cx.update_window(window, |root, window, cx| {
-        match root.downcast::<crate::app::Nimbra>() {
-            Ok(app) => app.update(cx, |app, cx| app.notify_reader(cx)),
-            Err(_) => window.refresh(),
+/// Draws an email again after a change that is its alone (a tile, the pointer's shape, a
+/// sideways scroll): the view it was drawn in (a reading pane, a composer's quote), not the
+/// whole window, which would draw the sidebar and the list again too (cached views skip
+/// that otherwise). Before its first frame, the window.
+pub(super) fn redraw(
+    window: gpui::AnyWindowHandle,
+    drawn_in: Option<gpui::EntityId>,
+    cx: &mut gpui::App,
+) {
+    match drawn_in {
+        Some(view) => cx.notify(view),
+        None => {
+            let _ = cx.update_window(window, |_, window, _| window.refresh());
         }
-    });
+    }
 }

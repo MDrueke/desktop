@@ -161,7 +161,7 @@ fn reader(nimbra: &mut Nimbra, _: &mut Window, cx: &mut Context<Nimbra>) -> AnyE
 impl Nimbra {
     /// Only the reading pane changed (where it is scrolled to): it alone is drawn again.
     /// Before the first frame there are no panes, and the window is.
-    pub(crate) fn notify_reader(&self, cx: &mut Context<Self>) {
+    pub(super) fn notify_reader(&self, cx: &mut Context<Self>) {
         match &self.panes {
             Some(panes) => panes.reader.update(cx, |_, cx| cx.notify()),
             None => cx.notify(),
