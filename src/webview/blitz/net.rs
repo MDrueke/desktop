@@ -38,7 +38,7 @@ const PICTURES: usize = 200;
 pub(super) struct MailNet {
     /// Whether the user asked for its remote pictures.
     images: bool,
-    /// Pictures asked for so far.
+    /// Remote pictures fetched so far (`PICTURES`). A web font refused is not one.
     asked: AtomicUsize,
     /// Set when the email is let go of: fetches not started yet are dropped.
     gone: Arc<AtomicBool>,
@@ -71,8 +71,17 @@ impl MailNet {
             if fonts.contains(&named) {
                 handler.error(named, "no web fonts are loaded in mail".into());
             } else {
-                fetch(url, named, handler, self.gone.clone(), self.loading.clone());
+                self.fetch_picture(url, named, handler);
             }
+        }
+    }
+
+    /// Fetches a remote picture, unless the email has had its `PICTURES` already.
+    fn fetch_picture(&self, url: String, named: String, handler: Box<dyn NetHandler>) {
+        if self.asked.fetch_add(1, Ordering::Relaxed) < PICTURES {
+            fetch(url, named, handler, self.gone.clone(), self.loading.clone());
+        } else {
+            handler.error(named, "more pictures than one email loads".into());
         }
     }
 
@@ -139,9 +148,8 @@ impl NetProvider for MailNet {
                 Some(bytes) => handler.bytes(url, bytes.into()),
                 None => handler.error(url, "a data: URL that is no picture".into()),
             },
-            "https" | "http"
-                if self.images && self.asked.fetch_add(1, Ordering::Relaxed) < PICTURES =>
-            {
+            // Counted against `PICTURES` once sent: a held one may be a web font.
+            "https" | "http" if self.images => {
                 let mut https = request.url.clone();
                 if https.scheme() == "http" && https.set_scheme("https").is_err() {
                     return handler.error(url, "no https address".into());
@@ -154,13 +162,7 @@ impl NetProvider for MailNet {
                     return held.push((https.to_string(), url, handler));
                 }
                 drop(held);
-                fetch(
-                    https.to_string(),
-                    url,
-                    handler,
-                    self.gone.clone(),
-                    self.loading.clone(),
-                );
+                self.fetch_picture(https.to_string(), url, handler);
             }
             _ => handler.error(url, "not loaded in mail".into()),
         }
@@ -393,6 +395,39 @@ mod tests {
         assert!(answers.0.lock().unwrap().is_empty(), "held");
         net.release(&HashSet::from(["https://f.example/a.woff2".to_string()]));
         assert!(matches!(answers.0.lock().unwrap()[..], [Err(_)]));
+    }
+
+    #[test]
+    fn web_fonts_refused_leave_the_pictures_their_count() {
+        // Gone: the picture's fetch is answered without going out.
+        let net = MailNet::new(true, Arc::new(AtomicBool::new(true)), Arc::default());
+        let answers = Answers::default();
+        let mut fonts = HashSet::new();
+        for n in 0..PICTURES + 10 {
+            let font = format!("https://f.example/{n}.ttf");
+            net.fetch(
+                0,
+                Request::get(font.parse().unwrap()),
+                Box::new(answers.clone()),
+            );
+            fonts.insert(font);
+        }
+        let picture = Request::get("https://p.example/i.png".parse().unwrap());
+        net.fetch(0, picture, Box::new(answers.clone()));
+        net.release(&fonts);
+        assert_eq!(
+            net.asked.load(Ordering::Relaxed),
+            1,
+            "the picture alone counts"
+        );
+        let refused = answers
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|a| a.is_err())
+            .count();
+        assert!(refused >= PICTURES + 10, "the fonts are refused");
     }
 
     /// Answers kept for a test: what was refused, and the bytes given.
