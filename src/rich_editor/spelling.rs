@@ -1,5 +1,9 @@
-//! Spell checking for the native editor, with the system's Hunspell dictionaries (the same
-//! ones WebKit's editor uses through Enchant). Without a dictionary nothing is underlined.
+//! Spell checking for the native editor: the system's own checker on Windows
+//! (`spelling_windows.rs`) and the Mac (`spelling_macos.rs`); on Linux the system's Hunspell
+//! dictionaries (the same ones WebKit's editor uses through Enchant), read by spellbook.
+//! Without a dictionary nothing is underlined.
+// Hunspell's part is built everywhere (and tested), but only Linux uses it.
+#![cfg_attr(any(target_os = "windows", target_os = "macos"), allow(dead_code))]
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -7,6 +11,15 @@ use std::sync::OnceLock;
 
 use spellbook::Dictionary;
 use unicode_segmentation::UnicodeSegmentation;
+
+#[cfg(target_os = "macos")]
+#[path = "spelling_macos.rs"]
+mod system;
+#[cfg(target_os = "windows")]
+#[path = "spelling_windows.rs"]
+mod system;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub use system::{misspelled, state, suggestions, when_read};
 
 /// Where Hunspell dictionaries are kept on Linux.
 const DIRECTORIES: &[&str] = &[
@@ -16,18 +29,8 @@ const DIRECTORIES: &[&str] = &[
     "/usr/local/share/hunspell",
 ];
 
-/// Where dictionaries are looked for: on Windows, which has none of Hunspell's, the
-/// `dictionaries` folder in Nimbra's own (`%LOCALAPPDATA%\Nimbra\dictionaries`), where a
-/// pair of `.aff` and `.dic` files can be put, until the system's spell checker is used.
 fn directories() -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = Vec::new();
-    #[cfg(target_os = "windows")]
-    out.extend(
-        std::env::var_os("LOCALAPPDATA")
-            .map(|local| PathBuf::from(local).join("Nimbra").join("dictionaries")),
-    );
-    out.extend(DIRECTORIES.iter().map(PathBuf::from));
-    out
+    DIRECTORIES.iter().map(PathBuf::from).collect()
 }
 
 /// The dictionary, once read (`None` inside: there is none to read).
@@ -38,6 +41,7 @@ static WAITING: std::sync::Mutex<Vec<Box<dyn FnOnce() + Send>>> = std::sync::Mut
 
 /// Runs `then` once the dictionary is read (or found missing): at once if it is. From the
 /// reading thread, so it only hands the news on.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn when_read(then: impl FnOnce() + Send + 'static) {
     state();
     let mut waiting = WAITING
@@ -61,6 +65,7 @@ pub enum State {
 
 /// The dictionary for the user's language, read on first use in a thread of its own (a
 /// large one takes a moment).
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn state() -> State {
     STARTED.call_once(|| {
         std::thread::spawn(|| {
@@ -185,6 +190,7 @@ fn dictionary() -> Option<&'static Dictionary> {
 
 /// The words of `text` that are not in the dictionary, as byte ranges. Nothing while no
 /// dictionary is ready.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn misspelled(text: &str) -> Vec<Range<usize>> {
     let Some(dict) = dictionary() else {
         return Vec::new();
@@ -215,6 +221,20 @@ fn word_len(text: &str, start: usize, normalised: &str) -> usize {
         .sum()
 }
 
+/// The byte offset of each UTF-16 unit of `text`, and of its end: where the systems'
+/// checkers' places fall in it.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+fn utf16_offsets(text: &str) -> Vec<usize> {
+    let mut out = Vec::with_capacity(text.len() + 1);
+    for (at, c) in text.char_indices() {
+        for _ in 0..c.len_utf16() {
+            out.push(at);
+        }
+    }
+    out.push(text.len());
+    out
+}
+
 /// Is this piece of text a word worth checking: letters, no digits, and not part of an
 /// address or a file name.
 fn checkable(text: &str, start: usize, word: &str) -> bool {
@@ -233,6 +253,7 @@ fn checkable(text: &str, start: usize, word: &str) -> bool {
 }
 
 /// Up to `limit` corrections for `word`.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub fn suggestions(word: &str, limit: usize) -> Vec<String> {
     let Some(dict) = dictionary() else {
         return Vec::new();
@@ -246,6 +267,15 @@ pub fn suggestions(word: &str, limit: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_systems_utf16_places_fall_in_the_text() {
+        let text = "naïve 😀 word";
+        let bytes = utf16_offsets(text);
+        // "word" starts after five units, a space, two for the emoji and a space.
+        assert_eq!(&text[bytes[9]..bytes[13]], "word");
+        assert_eq!(*bytes.last().unwrap(), text.len());
+    }
 
     fn known(word: &str) -> bool {
         matches!(
