@@ -52,6 +52,19 @@ const AHEAD: u32 = 2;
 /// let go of.
 const KEPT: usize = 24;
 
+/// The most bytes of painted tiles one email keeps (`KEPT` tiles up to 2048 pixels wide):
+/// a wider email keeps fewer.
+const KEPT_BYTES: usize = 48 << 20;
+
+/// How many painted tiles an email `width` device pixels wide keeps, with `shown` of them
+/// on screen: never fewer than show and are painted ahead of them.
+fn tiles_kept(width: u32, shown: usize) -> usize {
+    let tile = (width.max(1) * TILE * 4) as usize;
+    (KEPT_BYTES / tile)
+        .min(KEPT)
+        .max(shown + 2 * AHEAD as usize)
+}
+
 /// The biggest email Blitz is given, in bytes of HTML, and the most elements and the
 /// deepest nesting it lays out. Past them the email shows in Nimbra's own reader.
 const LARGEST: usize = 8 << 20;
@@ -551,9 +564,8 @@ impl EmailDoc {
                 },
             );
         }
-        // At most `KEPT` (or what shows, on a screen taller than that): the furthest from
-        // what shows go, never one that shows.
-        let most = KEPT.max(shown.clone().count());
+        // At most `tiles_kept`: the furthest from what shows go, never one that shows.
+        let most = tiles_kept(width, shown.clone().count());
         if self.tiles.len() > most {
             let distance = |tile: u32| {
                 tile.abs_diff(*shown.start())
@@ -1180,6 +1192,16 @@ fn modifiers(at: PointerAt) -> keyboard_types::Modifiers {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wide_email_keeps_fewer_tiles_but_never_those_it_shows() {
+        assert_eq!(tiles_kept(1440, 4), KEPT);
+        assert_eq!(tiles_kept(2048, 4), KEPT);
+        assert_eq!(tiles_kept(WIDEST, 4), 12);
+        // A tall screen: what shows and what is painted ahead stay, whatever it costs.
+        assert_eq!(tiles_kept(WIDEST, 20), 24);
+        assert_eq!(tiles_kept(1440, 30), 34);
+    }
 
     /// A document laid out at 400 points, scale 1, from `html`.
     fn shown(id: u64, html: &str) -> EmailDoc {
