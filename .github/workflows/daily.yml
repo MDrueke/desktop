@@ -88,7 +88,7 @@ jobs:
   macos:
     name: "macOS: Nimbra.app"
     if: github.repository == 'MDrueke/desktop'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 120
     defaults:
       run:
