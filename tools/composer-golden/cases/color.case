@@ -1,0 +1,5 @@
+type Red words
+key ctrl+shift+Left*2
+color ff0000
+key End
+type  and plain

@@ -1,0 +1,5 @@
+type two  spaces   three    four
+key Return
+type     leading spaces
+key Return
+type trailing   

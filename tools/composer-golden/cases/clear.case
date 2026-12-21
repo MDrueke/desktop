@@ -1,0 +1,6 @@
+key ctrl+b ctrl+i
+type Bold italic
+key ctrl+b ctrl+i
+type  plain
+key shift+Home
+click clear

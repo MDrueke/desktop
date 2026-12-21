@@ -1,0 +1,9 @@
+# A font chosen with the caret at the end of a line: WebKit gives it to what is typed
+# next, the native editor to the whole paragraph.
+type Serif paragraph
+font serif
+key Return
+type Next paragraph
+key Return
+font fixed
+type Fixed width

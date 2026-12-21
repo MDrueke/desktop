@@ -1,0 +1,5 @@
+type Serif paragraph
+key shift+Home
+font serif
+key End Return
+type Next paragraph

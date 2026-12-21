@@ -1,0 +1,10 @@
+# Formatting put on a word already written.
+type Make this word bold
+key ctrl+shift+Left
+key ctrl+b
+key End
+type  then italic
+key ctrl+shift+Left
+key ctrl+i
+key End
+type  done

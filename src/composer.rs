@@ -1694,6 +1694,20 @@ impl Nimbra {
                 .load
                 .take()
                 .unwrap_or_else(|| composer.html.clone());
+            // Debug builds: a new message starts with the file NIMBRA_GOLDEN_LOAD names, as a
+            // draft reopened would (tools/composer-golden).
+            #[cfg(debug_assertions)]
+            let raw = {
+                static LOADED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                match std::env::var_os("NIMBRA_GOLDEN_LOAD") {
+                    Some(path)
+                        if LOADED.swap(serial, std::sync::atomic::Ordering::Relaxed) != serial =>
+                    {
+                        std::fs::read_to_string(path).unwrap_or(raw)
+                    }
+                    _ => raw,
+                }
+            };
             let html = crate::paste_media::ingest_data_images(&raw, &mut composer.inline_images);
             editor.allow_images(true);
             editor.clear_images();
@@ -1824,6 +1838,12 @@ impl Nimbra {
                 let html =
                     crate::paste_media::ingest_data_images(&html, &mut composer.inline_images);
                 let differs = composer.html != html;
+                // Debug builds: what the editor gave, as the composer keeps and sends it, in
+                // the file NIMBRA_GOLDEN_DUMP names (tools/composer-golden).
+                #[cfg(debug_assertions)]
+                if let Some(path) = std::env::var_os("NIMBRA_GOLDEN_DUMP") {
+                    let _ = std::fs::write(path, &html);
+                }
                 composer.html = html;
                 composer.spoken.take();
                 composer.text = text;

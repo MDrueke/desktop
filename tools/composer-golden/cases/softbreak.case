@@ -1,0 +1,6 @@
+# Shift+Return: a line break inside the paragraph.
+type Line one
+key shift+Return
+type Line two
+key Return
+type New paragraph

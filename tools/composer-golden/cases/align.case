@@ -1,0 +1,7 @@
+type Centered heading
+align center
+key Return
+type Next line
+key Return
+align right
+type Right

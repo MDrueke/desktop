@@ -1,0 +1,9 @@
+type Before
+key Return
+click quote
+type Quoted line one
+key Return
+type Quoted line two
+key Return
+click quote
+type After the quote

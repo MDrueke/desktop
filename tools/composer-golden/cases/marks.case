@@ -1,0 +1,18 @@
+# Bold, italic, underline and strikethrough switched on and off while typing.
+type This is 
+key ctrl+b
+type bold
+key ctrl+b
+type , 
+key ctrl+i
+type italic
+key ctrl+i
+type , 
+key ctrl+u
+type underlined
+key ctrl+u
+type  and 
+click strike
+type gone
+click strike
+type .

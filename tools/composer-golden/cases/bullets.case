@@ -1,0 +1,11 @@
+# A bulleted list, one item nested with Tab, left with Return on an empty item.
+click ul
+type First
+key Return
+type Second
+key Return Tab
+type Nested
+key Return shift+Tab
+type Third
+key Return Return
+type After the list

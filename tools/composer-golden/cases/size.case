@@ -1,0 +1,8 @@
+type Large line
+key shift+Home
+size large
+key End Return
+type Normal again
+key Return
+size small
+type Small

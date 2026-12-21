@@ -1,0 +1,6 @@
+# Backspace at the start of a paragraph joins it to the one above.
+type One
+key Return
+type Two
+key Home BackSpace
+type  

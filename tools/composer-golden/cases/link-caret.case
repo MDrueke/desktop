@@ -1,0 +1,6 @@
+# Ctrl+K with nothing selected.
+type Read 
+key ctrl+k
+type https://example.com/docs
+key Return
+type  today.

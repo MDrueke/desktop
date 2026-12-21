@@ -1,0 +1,8 @@
+# Lines written first, then made a list together.
+type alpha
+key Return
+type beta
+key shift+Up shift+Home
+click ul
+key ctrl+End Return Return
+type after

@@ -1,0 +1,5 @@
+type Marked
+key ctrl+shift+Left
+highlight ffff00
+key End
+type  plain
