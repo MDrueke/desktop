@@ -169,6 +169,7 @@ $summary = foreach ($combo in $combos) {
         'private MB'      = Get-Median ($rows | ForEach-Object { $_.private_mb })
         'working set MB'  = Get-Median ($rows | ForEach-Object { $_.working_set_mb })
         'CPU s'           = Get-Median ($rows | ForEach-Object { $_.cpu_s })
+        'poll ms'         = Get-Median ($rows | ForEach-Object { $_.poll })
         runs              = $rows.Count
     }
 }

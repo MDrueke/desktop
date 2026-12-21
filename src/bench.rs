@@ -4,7 +4,8 @@
 //! gives the sample's messages real emails to show.
 //!
 //! What is timed, each from the moment the app acts to the first moment the result is ready
-//! to show (polled every millisecond, so to within about one):
+//! to show (polled every millisecond, so to within about one; `poll` says how long a wait
+//! between two looks really took):
 //! - `first`: from `main` to the first conversation's open email, at launch (opened as
 //!   `NIMBRA_OPEN` would);
 //! - `next`, `prev`: to the next and back to the previous conversation's open emails;
@@ -63,6 +64,8 @@ struct Times {
     /// Steps that showed no email of the app's (plain-text messages), left out of `next`
     /// and `prev`.
     skipped: usize,
+    /// How long one wait between two looks took, on average: what the times are measured to.
+    poll: Option<f64>,
 }
 
 fn ms(d: Duration) -> f64 {
@@ -77,6 +80,20 @@ pub async fn run(this: WeakEntity<Nimbra>, out: std::path::PathBuf, cx: &mut Asy
         ..Times::default()
     };
     let start = *START.get_or_init(Instant::now);
+    // Windows' timers tick every 15.6 ms unless asked: the looks every millisecond would come
+    // every tick, and every time end on one. Asked for 1 ms for the rest of the run.
+    #[cfg(target_os = "windows")]
+    // SAFETY: a plain call; the period is let go of when the process ends.
+    unsafe {
+        windows::Win32::Media::timeBeginPeriod(1);
+    }
+    let polled = Instant::now();
+    for _ in 0..20 {
+        cx.background_executor()
+            .timer(Duration::from_millis(1))
+            .await;
+    }
+    times.poll = Some(ms(polled.elapsed() / 20));
     // First: the open email, however long the launch takes.
     times.first = until(&this, cx, start, |n| {
         let (syncs, open, ready) = n.mail_views.open_ready();
