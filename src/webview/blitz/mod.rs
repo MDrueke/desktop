@@ -123,7 +123,7 @@ fn work(jobs: mpsc::Receiver<Job>) {
                 }
             }
         }
-        for id in touched.drain(..) {
+        for id in std::mem::take(&mut touched) {
             let Some(doc) = docs.get_mut(&id) else {
                 continue;
             };
@@ -239,7 +239,7 @@ pub fn install(cx: &mut gpui::App) {
         while let Some(first) = received.next().await {
             // A burst at once: only one redraw for it.
             let mut batch = vec![first];
-            while let Ok(Some(more)) = received.try_recv().map(Some) {
+            while let Ok(more) = received.try_recv() {
                 batch.push(more);
             }
             cx.update(|cx| handle(batch, cx));
@@ -306,6 +306,18 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
         }
     }
     for window in redraw {
-        let _ = cx.update_window(window, |_, window, _| window.refresh());
+        redraw_window(window, cx);
     }
+}
+
+/// Draws a window again after a change that is the email's alone (a tile, the pointer's
+/// shape, a sideways scroll). The main window draws its reading pane alone: a whole-window
+/// refresh would draw the sidebar and the list again too, which cached views skip otherwise.
+pub(super) fn redraw_window(window: gpui::AnyWindowHandle, cx: &mut gpui::App) {
+    let _ = cx.update_window(window, |root, window, cx| {
+        match root.downcast::<crate::app::Nimbra>() {
+            Ok(app) => app.update(cx, |app, cx| app.notify_reader(cx)),
+            Err(_) => window.refresh(),
+        }
+    });
 }

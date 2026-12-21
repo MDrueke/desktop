@@ -224,7 +224,7 @@ fn fetch(
     loading: Arc<AtomicUsize>,
 ) {
     loading.fetch_add(1, Ordering::Relaxed);
-    static QUEUE: std::sync::OnceLock<Mutex<mpsc::Sender<Fetch>>> = std::sync::OnceLock::new();
+    static QUEUE: std::sync::OnceLock<mpsc::Sender<Fetch>> = std::sync::OnceLock::new();
     let queue = QUEUE.get_or_init(|| {
         let (send, receive) = mpsc::channel::<Fetch>();
         let receive = Arc::new(Mutex::new(receive));
@@ -252,7 +252,7 @@ fn fetch(
                     }
                 });
         }
-        Mutex::new(send)
+        send
     });
     let job = Fetch {
         url,
@@ -261,10 +261,7 @@ fn fetch(
         gone,
         loading,
     };
-    let sent = queue
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .send(job);
+    let sent = queue.send(job);
     if let Err(mpsc::SendError(job)) = sent {
         job.handler.error(job.named, "no fetching thread".into());
         job.loading.fetch_sub(1, Ordering::Relaxed);

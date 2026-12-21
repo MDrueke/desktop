@@ -415,7 +415,8 @@ impl BlitzView {
             let now = (was - dx).clamp(0., most);
             if (now - was).abs() > 0.01 {
                 s.scroll_x.set(now);
-                window.refresh();
+                let handle = window.window_handle();
+                cx.defer(move |cx| super::redraw_window(handle, cx));
             }
             cx.stop_propagation();
         });
@@ -458,13 +459,13 @@ impl Shared {
         run_on(self.id, move |doc| doc.pointer(at));
     }
 
-    /// The pointer's shape Blitz asks for; true when it changed.
     /// How much wider than `column` (points) the email is drawn: how far it scrolls.
     fn wider(&self, column: f32) -> f32 {
         let frame = self.frame.borrow();
         (frame.width as f32 / self.scale.get().max(0.5) - column).max(0.)
     }
 
+    /// The pointer's shape Blitz asks for; true when it changed.
     pub(super) fn set_cursor(&self, icon: CursorIcon) -> bool {
         let cursor = match icon {
             CursorIcon::Pointer => CursorStyle::PointingHand,
@@ -528,12 +529,11 @@ fn menu_items(link: Option<String>, selected: bool) -> Vec<EmailMenuItem> {
     items
 }
 
-/// Blitz's number for a mouse button, and its bit among the buttons held.
 /// How far a wheel's line moves an email sideways (points).
 const LINE: f32 = 40.;
 
-/// A button as Blitz numbers it, and its bit among those held; `None` for back and
-/// forward, which are no click in the email.
+/// A button as Blitz numbers it, with its bit among those held (`MouseEventButtons`'
+/// bits); `None` for back and forward, which are no click in the email.
 fn button(button: MouseButton) -> Option<(u8, u8)> {
     match button {
         MouseButton::Left => Some((0, 0b1)),
