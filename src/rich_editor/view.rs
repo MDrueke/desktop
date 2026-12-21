@@ -4257,6 +4257,33 @@ impl NativeEditor {
     pub fn reveal(&self) {
         self.with(|_, s| s.reveal = true);
     }
+
+    /// Folds or unfolds the reply's quote as its button does (`NIMBRA_BENCH`); false when
+    /// there is no quote.
+    pub fn toggle_quote(&self) -> bool {
+        self.with(|sh, s| {
+            if s.quote.is_none() || s.quote_gone {
+                return false;
+            }
+            sh.act(s, Action::ToggleQuote);
+            true
+        })
+    }
+
+    /// Whether the quote is unfolded (`NIMBRA_BENCH`).
+    pub fn quote_open(&self) -> bool {
+        self.shared.state.borrow().quote_open
+    }
+
+    /// Whether the quote is unfolded, laid out and has its picture to show (`NIMBRA_BENCH`).
+    pub fn quote_shown(&self) -> bool {
+        let s = self.shared.state.borrow();
+        s.quote_open
+            && s.layout.quote.is_some()
+            && s.quote
+                .as_ref()
+                .is_some_and(|q| q.height() > 0. && q.drawn())
+    }
     /// `text` as editable plain text in a monospace block; each change comes back as
     /// `EditorEvent::Source`.
     pub fn source(&self, session: u64, text: &str) {

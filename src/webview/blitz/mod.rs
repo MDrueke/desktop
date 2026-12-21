@@ -1,7 +1,7 @@
-//! Blitz on Linux: emails laid out and painted in Rust (Stylo, Taffy, Parley, vello_cpu),
-//! on a thread of the app's own, and drawn by the app in its own frame as WPE's are
-//! (`super::wpe`). The other engine emails can be shown with, as the user picks
-//! (`super::linux::engine`).
+//! Blitz on Linux and Windows: emails laid out and painted in Rust (Stylo, Taffy, Parley,
+//! vello_cpu), on a thread of the app's own, and drawn by the app in its own frame as WPE's
+//! are on Linux (`super::wpe`). The other engine emails can be shown with, as the user picks
+//! (`super::switch::engine`).
 //!
 //! - The emails' documents live only on Blitz's thread ("nimbra-blitz", `doc.rs`); the app
 //!   hands it work with `run_on`, and what it says comes back to the main thread as

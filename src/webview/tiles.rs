@@ -110,6 +110,11 @@ pub(crate) struct Frame {
 }
 
 impl Frame {
+    /// Whether any of it is drawn: there is something to paint.
+    pub fn drawn(&self) -> bool {
+        self.tiles.iter().any(Option::is_some)
+    }
+
     /// Takes in what was drawn: the tiles it changed replace the old ones, let go of here.
     /// GPUI frees a dropped picture's place on the GPU itself (at its next effects), once no
     /// frame on screen paints it, so nothing waits for this view's next paint.

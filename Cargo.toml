@@ -174,9 +174,12 @@ gpui_platform_linux = "0.3.0"
 libc = "0.2"
 x11rb = "0.13"
 zbus = "6"
-# Blitz, the other engine emails in their own formatting can be drawn with
-# (`src/webview/blitz/`): HTML and CSS laid out in Rust and painted on the CPU by vello_cpu,
-# with no web process. Pinned exactly: Blitz is in beta and changes its API between them.
+
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+# Blitz, the other engine emails in their own formatting can be drawn with on Linux and
+# Windows (`src/webview/blitz/`): HTML and CSS laid out in Rust and painted on the CPU by
+# vello_cpu, with no web process. Pinned exactly: Blitz is in beta and changes its API
+# between them.
 # No SVG, web fonts in WOFF, accessibility tree, file inputs or custom widgets: mail needs
 # none of them.
 blitz-dom = { version = "=0.3.0-beta.8", default-features = false, features = [

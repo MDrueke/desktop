@@ -288,7 +288,7 @@ fn html_escaped(text: &str) -> String {
 }
 
 /// `rgba(r,g,b,a)` as the composer writes `--bg` (`composer.rs`), as bytes.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 pub(crate) fn rgba(css: &str) -> Option<(u8, u8, u8, u8)> {
     let inner = css.trim().strip_prefix("rgba(")?.strip_suffix(')')?;
     let mut parts = inner.split(',').map(|p| p.trim().parse::<f32>().ok());
@@ -871,23 +871,23 @@ mod platform {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub use platform::NativeEditor as EditorView;
 
-#[cfg(target_os = "linux")]
-pub use drawn::EditorView;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub use switch::EditorView;
 
 /// The editor `NIMBRA_EDITOR` (`native` or `wpe`, in any case) sets for this run, whatever
 /// is chosen in Settings: `Some(true)` for Nimbra's own. A value that is neither is said
 /// once and ignored.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub fn forced() -> Option<bool> {
     static FORCED: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
     *FORCED.get_or_init(|| {
         let value = std::env::var("NIMBRA_EDITOR").ok()?;
         match value.trim().to_ascii_lowercase().as_str() {
             "native" => Some(true),
-            "wpe" => Some(false),
+            "wpe" | "webview" => Some(false),
             "" => None,
             other => {
                 eprintln!("nimbra: NIMBRA_EDITOR={other} is not native or wpe: ignored");
@@ -900,7 +900,7 @@ pub fn forced() -> Option<bool> {
 /// Tells screen readers that `element` (the one the message editor is drawn in) is a
 /// multi-line text field, and what is in it. Only the app's own editor can: WebKit's page
 /// has an accessibility tree of its own.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub fn accessible<E: gpui::StatefulInteractiveElement>(
     element: E,
     editor: &Option<std::rc::Rc<EditorView>>,
@@ -924,7 +924,7 @@ pub fn accessible<E: gpui::StatefulInteractiveElement>(
         )
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub fn accessible<E>(element: E, _: &Option<std::rc::Rc<EditorView>>) -> E {
     element
 }
@@ -1148,28 +1148,47 @@ mod drawn {
             self.view.paint(hitbox, focus, window, cx);
         }
     }
+}
 
-    /// The editor on Linux: WebKit's page drawn by the app, or the app's own editor
-    /// (`rich_editor`), whichever the setting (and `NIMBRA_EDITOR`) says.
+/// The editor on Linux and Windows: the platform's page or the app's own.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod switch {
+    #[cfg(target_os = "linux")]
+    use super::drawn::DrawnEditor as WebEditor;
+    #[cfg(target_os = "windows")]
+    use super::platform::NativeEditor as WebEditor;
+    use super::{EditorEvent, UnboundedSender};
+
+    /// Whether the platform's editor page can run: WPE WebKit may be missing on Linux.
+    fn web_editor_runs() -> bool {
+        #[cfg(target_os = "linux")]
+        return crate::webview::wpe::chosen();
+        #[cfg(target_os = "windows")]
+        return true;
+    }
+
+    /// The platform's editor page (WebKit's drawn by the app on Linux, WebView2's on
+    /// Windows) or the app's own editor (`rich_editor`), whichever the setting (and
+    /// `NIMBRA_EDITOR`) says.
     pub enum EditorView {
-        Wpe(DrawnEditor),
+        Web(WebEditor),
         Native(crate::rich_editor::view::NativeEditor),
     }
 
     macro_rules! each {
         ($self:ident, $e:ident => $call:expr) => {
             match $self {
-                EditorView::Wpe($e) => $call,
+                EditorView::Web($e) => $call,
                 EditorView::Native($e) => $call,
             }
         };
     }
 
     impl EditorView {
-        /// Use the same effective choice for creation and reuse. Without WPE
+        /// Use the same effective choice for creation and reuse. Without the web view
         /// the fallback stays native even when the preference is WebView.
         pub fn wants_native(native: bool) -> bool {
-            super::forced().unwrap_or(native) || !crate::webview::wpe::chosen()
+            super::forced().unwrap_or(native) || !web_editor_runs()
         }
 
         /// Creates the (hidden) editor for the app window. `native` is the setting's
@@ -1183,7 +1202,10 @@ mod drawn {
                 return crate::rich_editor::view::NativeEditor::new(window, events)
                     .map(EditorView::Native);
             }
-            DrawnEditor::new(window, events).map(EditorView::Wpe)
+            #[cfg(target_os = "linux")]
+            return WebEditor::new(window, events).map(EditorView::Web);
+            #[cfg(target_os = "windows")]
+            return WebEditor::new(window, events, false).map(EditorView::Web);
         }
 
         pub fn is_native(&self) -> bool {
@@ -1194,8 +1216,32 @@ mod drawn {
         /// own editor has none: it tells a screen reader its text itself (`accessible`).
         pub fn a11y_host(&self) -> Option<(gpui::SharedString, bool)> {
             match self {
-                EditorView::Wpe(e) => e.a11y_host(),
-                EditorView::Native(_) => None,
+                #[cfg(target_os = "linux")]
+                EditorView::Web(e) => e.a11y_host(),
+                _ => None,
+            }
+        }
+
+        /// Unfolds or folds the native editor's quote (`NIMBRA_BENCH`): false for the web
+        /// view's page, whose quote is the page's own.
+        pub fn toggle_quote(&self) -> bool {
+            match self {
+                EditorView::Native(e) => e.toggle_quote(),
+                EditorView::Web(_) => false,
+            }
+        }
+
+        pub fn quote_shown(&self) -> bool {
+            match self {
+                EditorView::Native(e) => e.quote_shown(),
+                EditorView::Web(_) => false,
+            }
+        }
+
+        pub fn quote_open(&self) -> bool {
+            match self {
+                EditorView::Native(e) => e.quote_open(),
+                EditorView::Web(_) => false,
             }
         }
 
@@ -1300,13 +1346,13 @@ mod drawn {
         /// the native editor gives them so already.
         pub fn view_point(&self, at: (f32, f32)) -> (f32, f32) {
             match self {
-                EditorView::Wpe(e) => e.view_point(at),
+                EditorView::Web(e) => e.view_point(at),
                 EditorView::Native(_) => at,
             }
         }
         pub fn set_clip(&self, top: f32, bottom: f32) {
             match self {
-                EditorView::Wpe(e) => e.set_clip(top, bottom),
+                EditorView::Web(e) => e.set_clip(top, bottom),
                 // Drawn by the app, cut to where it draws it.
                 EditorView::Native(_) => {}
             }

@@ -69,6 +69,12 @@ const SECTIONS_W: f32 = 210.;
 /// The narrowest page beside the sections: a window narrower shows one or the other
 /// (`SettingsWindow::single`).
 const PAGE_MIN: f32 = 400.;
+
+/// The platform's web view, as Settings names it next to Blitz and Nimbra's own editor.
+#[cfg(target_os = "linux")]
+const WEB_VIEW: &str = "WebKit";
+#[cfg(target_os = "windows")]
+const WEB_VIEW: &str = "WebView2";
 /// The narrowest a page is drawn: a window narrower still (a tiling window manager can make
 /// one, whatever the window's minimum size) scrolls it sideways rather than squeezing its
 /// text to a few letters a line.
@@ -6093,18 +6099,19 @@ impl SettingsWindow {
             ),
         ];
         let mut rows = rows;
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         rows.push(self.renderer_row(t, cx));
         let mut out = vec![group(t, None, rows)];
         out.extend(self.images_from(t, cx));
         out
     }
 
-    /// Reading › Email renderer (Linux): WebKit or Blitz. A change shows at once: the open
-    /// emails' views are let go of, and made again by the engine chosen.
-    #[cfg(target_os = "linux")]
+    /// Reading › Email renderer (Linux, Windows): the platform's web view (WebKit, WebView2)
+    /// or Blitz. A change shows at once: the open emails' views are let go of, and made again
+    /// by the engine chosen.
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     fn renderer_row(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        use crate::webview::linux::{Engine, forced, webkit_runs};
+        use crate::webview::switch::{Engine, forced, webview_runs};
         use nimbra_core::settings::HtmlRenderer;
         let chosen = self.owner.read(cx).settings.html_renderer;
         let meta = setting!(
@@ -6116,7 +6123,7 @@ impl SettingsWindow {
         );
         let label = meta.label();
         // Where WebKit can't run there is nothing to choose: Blitz draws, whatever was saved.
-        if !webkit_runs() {
+        if !webview_runs() {
             let only = div().text_size(dp(13.)).text_color(t.text2).child("Blitz");
             return row(
                 t,
@@ -6127,11 +6134,11 @@ impl SettingsWindow {
         }
         let detail = match forced() {
             Some(Engine::Blitz) => t!("settings-renderer-forced", engine = "Blitz"),
-            Some(Engine::WebKit) => t!("settings-renderer-forced", engine = "WebKit"),
+            Some(Engine::WebView) => t!("settings-renderer-forced", engine = WEB_VIEW),
             None => meta.detail(),
         };
-        // Nothing chosen (`Default`) is WebKit on Linux for now.
-        let options = ["WebKit", "Blitz"];
+        // Nothing chosen (`Default`) is the web view for now.
+        let options = [WEB_VIEW, "Blitz"];
         row(
             t,
             &label,
@@ -6148,16 +6155,16 @@ impl SettingsWindow {
                     // Every window's emails are made again by it (`MailViews::sync`).
                     if n.settings.html_renderer != renderer {
                         n.settings.html_renderer = renderer;
-                        crate::webview::linux::choose(renderer);
+                        crate::webview::switch::choose(renderer);
                     }
                 },
             ),
         )
     }
 
-    /// Composing › Message editor (Linux): WebKit's page or Nimbra's own. An editor already
-    /// open keeps its kind until the message is opened again.
-    #[cfg(target_os = "linux")]
+    /// Composing › Message editor (Linux, Windows): the web view's page or Nimbra's own. An
+    /// editor already open keeps its kind until the message is opened again.
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     fn editor_row(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         use nimbra_core::settings::ComposerEditor;
         let chosen = self.owner.read(cx).settings.composer_editor;
@@ -6166,11 +6173,11 @@ impl SettingsWindow {
             "editor",
             "settings-editor",
             "settings-editor-detail",
-            keywords = ["native", "webkit", "composer", "rich text", "write"]
+            keywords = ["native", "webkit", "webview", "composer", "rich text", "write"]
         );
         let label = meta.label();
-        // Where WebKit can't run there is nothing to choose: Nimbra's own editor writes.
-        if !crate::webview::wpe::chosen() {
+        // Where the web view can't run there is nothing to choose: Nimbra's own editor writes.
+        if !crate::webview::switch::webview_runs() {
             let only = div().text_size(dp(13.)).text_color(t.text2).child("Nimbra");
             return row(
                 t,
@@ -6181,10 +6188,10 @@ impl SettingsWindow {
         }
         let detail = match crate::editor::forced() {
             Some(true) => t!("settings-editor-forced", editor = "Nimbra"),
-            Some(false) => t!("settings-editor-forced", editor = "WebKit"),
+            Some(false) => t!("settings-editor-forced", editor = WEB_VIEW),
             None => meta.detail(),
         };
-        let options = ["WebKit", "Nimbra"];
+        let options = [WEB_VIEW, "Nimbra"];
         row(
             t,
             &label,
@@ -6364,7 +6371,7 @@ impl SettingsWindow {
             |n| n.settings.compose_in_window = !n.settings.compose_in_window,
         );
         let mut rows = vec![undo_row, quote_row, done_row, remind_row, window_row];
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         rows.push(self.editor_row(t, cx));
         // With several accounts: the one All inboxes and links from other apps write from.
         let n = self.owner.read(cx);

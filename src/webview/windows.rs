@@ -349,14 +349,6 @@ impl HtmlView {
     /// (`menus::NOTICES_IN_WINDOW`): nothing to cut for them.
     pub fn set_notches(&self, _notches: &[(f32, f32, f32, f32)]) {}
 
-    /// Its web process may come back: it is never over for good (Blitz's view on Linux).
-    pub fn ended_for_good(&self) -> bool {
-        false
-    }
-
-    /// Only Blitz's view (Linux) paints a hidden email's first screen ahead.
-    pub fn paint_ahead(&self, _screen: Option<f32>) {}
-
     /// Leaves a rounded hole in the view (window points) where something of the app's
     /// own sits on top of the email, such as a floating reply: the app shows through it
     /// and clicks there reach the app. `None` closes it.
@@ -667,6 +659,34 @@ impl HtmlView {
             &format!(r#"{{"features":[{{"name":"prefers-color-scheme","value":"{scheme}"}}]}}"#),
         );
     }
+
+    // What the engine switch (`switch.rs`) asks of each engine's view; WebView2's is a
+    // window of its own, so the app's frame has nothing to draw for it.
+
+    pub fn with_events_over(
+        window: &gpui::Window,
+        loaded: impl Fn() + 'static,
+        ended: impl Fn() + 'static,
+        hovered: impl Fn(Option<String>) + 'static,
+        _surface: Option<[u8; 3]>,
+    ) -> Option<Self> {
+        Self::with_events(window, loaded, ended, hovered)
+    }
+
+    pub fn set_dark_over(&self, dark: bool, darken: bool, _surface: Option<[u8; 3]>) {
+        self.set_dark(dark, darken);
+    }
+
+    pub fn prepaint(
+        &self,
+        bounds: gpui::Bounds<gpui::Pixels>,
+        window: &mut gpui::Window,
+        _: &mut gpui::App,
+    ) -> gpui::Hitbox {
+        window.insert_hitbox(bounds, gpui::HitboxBehavior::Normal)
+    }
+
+    pub fn paint(&self, _: gpui::Hitbox, _: &mut gpui::Window, _: &mut gpui::App) {}
 }
 
 impl Drop for HtmlView {

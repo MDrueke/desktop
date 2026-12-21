@@ -170,6 +170,11 @@ impl WpeView {
         super::a11y::host(self.shared.id)
     }
 
+    /// Whether it has a picture to paint (WebKit's first frame came), for `NIMBRA_BENCH`.
+    pub fn drawn(&self) -> bool {
+        self.shared.frame.borrow().drawn()
+    }
+
     /// Creates the (hidden) web view, with `loaded` called each time a page has loaded.
     pub fn with_loaded(window: &gpui::Window, loaded: impl Fn() + 'static) -> Option<Self> {
         Self::with_events(window, loaded, || {}, |_| {}, || {})

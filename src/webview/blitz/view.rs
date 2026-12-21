@@ -72,12 +72,17 @@ pub(super) struct Shared {
     right_click: Cell<gpui::Point<Pixels>>,
 }
 
-/// The email's view on Linux through Blitz.
+/// The email's view through Blitz (Linux, Windows).
 pub struct BlitzView {
     shared: Rc<Shared>,
 }
 
 impl BlitzView {
+    /// Whether it has a picture to paint (its first tiles came), for `NIMBRA_BENCH`.
+    pub fn drawn(&self) -> bool {
+        self.shared.frame.borrow().drawn()
+    }
+
     pub fn with_events(
         window: &gpui::Window,
         loaded: impl Fn() + 'static,
@@ -165,7 +170,7 @@ impl BlitzView {
         run_on(self.shared.id, move |doc| doc.show(&html, images));
     }
 
-    /// Blitz makes no print page (`linux::HtmlView::with_loaded` is always WPE's).
+    /// Blitz makes no print page (`switch::HtmlView::with_loaded` is always the web view's).
     pub fn when_ready(&self, answer: impl Fn(String) + Send + 'static) {
         answer(String::new());
     }

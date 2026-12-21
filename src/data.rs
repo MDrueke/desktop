@@ -408,6 +408,21 @@ const MOODBOARD_ASK_HTML: &str = r#"<p>Hi Elena,</p>
 
 pub fn inbox() -> Vec<Mail> {
     let mut mails = sample_threads();
+    // NIMBRA_DEMO_HTML_DIR=<folder>: each sample conversation's latest message shows one of
+    // the folder's .html files instead (in name order, again from the first when there are
+    // fewer), so timing runs (`NIMBRA_BENCH`) read real emails.
+    if let Some(folder) = std::env::var_os("NIMBRA_DEMO_HTML_DIR") {
+        let emails = emails_in(std::path::Path::new(&folder));
+        if emails.is_empty() {
+            eprintln!(
+                "nimbra: NIMBRA_DEMO_HTML_DIR={} has no .html file",
+                folder.to_string_lossy()
+            );
+        }
+        for (m, html) in mails.iter_mut().zip(emails.iter().cycle()) {
+            m.html = Some(html.as_str().into());
+        }
+    }
     for m in &mut mails {
         let (address, authenticity) = sample_sender(&m.sender);
         m.sender_address = address.into();
@@ -429,6 +444,25 @@ pub fn inbox() -> Vec<Mail> {
         m.cast = sample_cast(m);
     }
     mails
+}
+
+/// The .html files in `folder` (not in folders under it), read, in name order.
+fn emails_in(folder: &std::path::Path) -> Vec<String> {
+    let mut paths: Vec<_> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("html"))
+        })
+        .collect();
+    paths.sort();
+    paths
+        .iter()
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .collect()
 }
 
 /// Who a sample thread names (`Row::cast`), from its messages, as a listed row has them.

@@ -8,13 +8,27 @@ use std::sync::OnceLock;
 use spellbook::Dictionary;
 use unicode_segmentation::UnicodeSegmentation;
 
-/// Where Hunspell dictionaries are kept.
+/// Where Hunspell dictionaries are kept on Linux.
 const DIRECTORIES: &[&str] = &[
     "/usr/share/hunspell",
     "/usr/share/myspell/dicts",
     "/usr/share/myspell",
     "/usr/local/share/hunspell",
 ];
+
+/// Where dictionaries are looked for: on Windows, which has none of Hunspell's, the
+/// `dictionaries` folder in Nimbra's own (`%LOCALAPPDATA%\Nimbra\dictionaries`), where a
+/// pair of `.aff` and `.dic` files can be put, until the system's spell checker is used.
+fn directories() -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    #[cfg(target_os = "windows")]
+    out.extend(
+        std::env::var_os("LOCALAPPDATA")
+            .map(|local| PathBuf::from(local).join("Nimbra").join("dictionaries")),
+    );
+    out.extend(DIRECTORIES.iter().map(PathBuf::from));
+    out
+}
 
 /// The dictionary, once read (`None` inside: there is none to read).
 static LOADED: OnceLock<Option<Dictionary>> = OnceLock::new();
@@ -90,8 +104,8 @@ fn locales() -> Vec<String> {
 /// language.
 fn find(locale: &str) -> Option<(PathBuf, PathBuf)> {
     let language = locale.split('_').next().unwrap_or("en");
-    for dir in DIRECTORIES {
-        let dir = Path::new(dir);
+    for dir in directories() {
+        let dir = dir.as_path();
         let pair = |name: &str| {
             let (aff, dic) = (
                 dir.join(format!("{name}.aff")),
@@ -125,8 +139,7 @@ fn find(locale: &str) -> Option<(PathBuf, PathBuf)> {
 
 /// American English, where nothing else is found.
 fn english() -> Option<(PathBuf, PathBuf)> {
-    DIRECTORIES.iter().find_map(|dir| {
-        let dir = Path::new(dir);
+    directories().iter().find_map(|dir| {
         let (aff, dic) = (dir.join("en_US.aff"), dir.join("en_US.dic"));
         (aff.is_file() && dic.is_file()).then_some((aff, dic))
     })

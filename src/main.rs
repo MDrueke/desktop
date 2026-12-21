@@ -402,8 +402,9 @@ pub fn fixed_bindings() -> Vec<KeyBinding> {
         // Copies text selected in the reader.
         crate::shortcuts::fixed("secondary-c", input::Copy, Some("Mail")),
         KeyBinding::new("ctrl-c", input::Copy, Some("Mail")),
-        // Selects all of the email that has the keyboard (Linux's WPE views draw in the app).
-        #[cfg(target_os = "linux")]
+        // Selects all of the email that has the keyboard (the views the app draws: Linux's
+        // WPE views, Blitz's).
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         KeyBinding::new("ctrl-a", input::SelectAll, Some("NimbraEmail")),
         KeyBinding::new("escape", Dismiss, None),
         // ⌘+ makes emails' text bigger, as in Mail and Safari; ⌘= too: ⌘+ is ⌘⇧= on most
@@ -750,6 +751,7 @@ fn virtio_gpu() -> bool {
 }
 
 fn main() {
+    app::bench_started();
     memory::shape_heap();
     // Started by an assistant as its MCP helper (an AppImage's one program): relay, and
     // nothing of the app.
@@ -830,8 +832,8 @@ fn main() {
         // WPE WebKit's, for the emails drawn by the app (Linux).
         #[cfg(target_os = "linux")]
         webview::wpe::install(cx);
-        // Blitz's, the other engine they can be drawn with (Linux).
-        #[cfg(target_os = "linux")]
+        // Blitz's, the other engine they can be drawn with (Linux, Windows).
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         webview::blitz::install(cx);
         integration::install();
         // The icon picked in Settings, back on the Dock.

@@ -1,6 +1,8 @@
-//! The email's view on Linux, drawn by the app itself, by one of two engines: WPE WebKit
-//! (`wpe/`) or Blitz (`blitz/`). Each view is made by the engine `engine` picks when it is
-//! made, so a change of engine takes effect at the next view, with no restart.
+//! The email's view on Linux and Windows, by one of two engines: the platform's web view
+//! (WPE WebKit drawn by the app on Linux, `wpe/`; WebView2 on Windows, `windows.rs`) or
+//! Blitz (`blitz/`), drawn by the app on both. Each view is made by the engine `engine`
+//! picks when it is made, so a change of engine takes effect at the next view, with no
+//! restart.
 
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,36 +11,50 @@ use nimbra_core::settings::HtmlRenderer;
 
 use super::Bounds as Rect;
 use super::blitz::BlitzView;
-use super::wpe::WpeView;
+#[cfg(target_os = "windows")]
+use super::windows::HtmlView as WebView;
+#[cfg(target_os = "linux")]
+use super::wpe::WpeView as WebView;
 
-/// What `snapshot` answers in. Neither engine's view takes one (they are drawn in the app's
-/// frame), but the app reads any in this one.
+/// What `snapshot` answers in. Neither of Linux's views takes one (they are drawn in the
+/// app's frame), but the app reads any in this one.
+#[cfg(target_os = "linux")]
 pub const SNAPSHOT_FORMAT: image::ImageFormat = image::ImageFormat::Png;
+#[cfg(target_os = "windows")]
+pub use super::windows::SNAPSHOT_FORMAT;
 
-/// Never ahead: the view is drawn in the app's own frame.
+/// Never ahead on Linux: both views are drawn in the app's own frame. On Windows WebView2's
+/// is, and Blitz's is not (`super::moves_ahead_while_scrolling`).
+#[cfg(target_os = "linux")]
 pub const MOVES_AHEAD_WHILE_SCROLLING: bool = false;
+#[cfg(target_os = "windows")]
+pub use super::windows::MOVES_AHEAD_WHILE_SCROLLING;
 
 /// The tallest email (points) a picture is taken of (`MailViews::take_snapshots`): short
 /// ones only, for memory; they only stand in while a message opens or folds.
+#[cfg(target_os = "linux")]
 pub const TALLEST_PICTURE: f32 = 1500.;
+#[cfg(target_os = "windows")]
+pub use super::windows::TALLEST_PICTURE;
 
 /// What draws an email.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Engine {
-    WebKit,
+    /// The platform's web view: WPE WebKit on Linux, WebView2 on Windows.
+    WebView,
     Blitz,
 }
 
-/// The engine new views are made with: `NIMBRA_HTML` (`wpe` or `blitz`) when set, for
-/// tests; otherwise the one chosen in Settings › Reading (`choose`), WPE WebKit unless
-/// Blitz was; and Blitz where WebKit can't run (`wpe::chosen`).
+/// The engine new views are made with: `NIMBRA_HTML` (`webview`, `wpe` or `blitz`) when
+/// set, for tests; otherwise the one chosen in Settings › Reading (`choose`), the web view
+/// unless Blitz was; and Blitz where the web view can't run (`webview_runs`).
 pub fn engine() -> Engine {
     let chosen = if BLITZ_CHOSEN.load(Ordering::Relaxed) {
         Engine::Blitz
     } else {
-        Engine::WebKit
+        Engine::WebView
     };
-    pick(asked().or(Some(chosen)), super::wpe::chosen())
+    pick(asked().or(Some(chosen)), webview_runs())
 }
 
 /// Blitz was chosen in Settings (`choose`).
@@ -58,9 +74,13 @@ pub fn forced() -> Option<Engine> {
     asked()
 }
 
-/// Whether WebKit can draw emails here: when not, Blitz does, whatever is chosen.
-pub fn webkit_runs() -> bool {
-    super::wpe::chosen()
+/// Whether the platform's web view can draw emails here: when not, Blitz does, whatever is
+/// chosen. WebView2 is part of Windows (its installer brings it where it is missing).
+pub fn webview_runs() -> bool {
+    #[cfg(target_os = "linux")]
+    return super::wpe::chosen();
+    #[cfg(target_os = "windows")]
+    return true;
 }
 
 /// The engine `NIMBRA_HTML` asks for, read once (and said in the log).
@@ -70,9 +90,9 @@ fn asked() -> Option<Engine> {
         let value = std::env::var("NIMBRA_HTML").ok()?;
         let engine = match value.trim().to_ascii_lowercase().as_str() {
             "blitz" => Engine::Blitz,
-            "wpe" | "webkit" => Engine::WebKit,
+            "wpe" | "webkit" | "webview" | "webview2" => Engine::WebView,
             _ => {
-                eprintln!("nimbra: NIMBRA_HTML={value} is neither wpe nor blitz: left out");
+                eprintln!("nimbra: NIMBRA_HTML={value} is neither webview nor blitz: left out");
                 return None;
             }
         };
@@ -81,17 +101,20 @@ fn asked() -> Option<Engine> {
     })
 }
 
-/// The engine: the one asked for, unless it is WebKit and WebKit can't run.
-fn pick(asked: Option<Engine>, webkit: bool) -> Engine {
+/// The engine: the one asked for, unless it is the web view and the web view can't run.
+fn pick(asked: Option<Engine>, webview: bool) -> Engine {
     match asked {
-        Some(Engine::WebKit) | None if webkit => Engine::WebKit,
+        Some(Engine::WebView) | None if webview => Engine::WebView,
         _ => Engine::Blitz,
     }
 }
 
 /// The email's view, of either engine.
+// WebView2's view is the larger: a few of them live at a time, each long, so boxing it buys
+// nothing.
+#[cfg_attr(target_os = "windows", allow(clippy::large_enum_variant))]
 pub enum HtmlView {
-    Wpe(WpeView),
+    Web(WebView),
     Blitz(BlitzView),
 }
 
@@ -99,16 +122,16 @@ pub enum HtmlView {
 macro_rules! either {
     ($self:ident, $view:ident => $call:expr) => {
         match $self {
-            HtmlView::Wpe($view) => $call,
+            HtmlView::Web($view) => $call,
             HtmlView::Blitz($view) => $call,
         }
     };
 }
 
 impl HtmlView {
-    /// The print page's view: always WebKit's, as Blitz makes no print page.
+    /// The print page's view: always the web view, as Blitz makes no print page.
     pub fn with_loaded(window: &gpui::Window, loaded: impl Fn() + 'static) -> Option<Self> {
-        WpeView::with_loaded(window, loaded).map(Self::Wpe)
+        WebView::with_loaded(window, loaded).map(Self::Web)
     }
 
     pub fn with_events(
@@ -132,12 +155,24 @@ impl HtmlView {
         surface: Option<[u8; 3]>,
     ) -> Option<Self> {
         match engine() {
-            Engine::WebKit => {
-                WpeView::with_events_over(window, loaded, ended, hovered, surface).map(Self::Wpe)
+            Engine::WebView => {
+                WebView::with_events_over(window, loaded, ended, hovered, surface).map(Self::Web)
             }
             Engine::Blitz => {
                 BlitzView::with_events(window, loaded, ended, hovered, || {}).map(Self::Blitz)
             }
+        }
+    }
+
+    /// Whether it has its email to show (`NIMBRA_BENCH`): once its first tiles are drawn,
+    /// where the app draws it (Blitz, WPE); WebView2's once loaded, as it draws itself.
+    pub fn drawn(&self) -> bool {
+        match self {
+            #[cfg(target_os = "linux")]
+            HtmlView::Web(view) => view.drawn(),
+            #[cfg(target_os = "windows")]
+            HtmlView::Web(_) => true,
+            HtmlView::Blitz(view) => view.drawn(),
         }
     }
 
@@ -157,7 +192,7 @@ impl HtmlView {
     /// show its email): the app shows its own reader at once, without trying again.
     pub fn ended_for_good(&self) -> bool {
         match self {
-            HtmlView::Wpe(_) => false,
+            HtmlView::Web(_) => false,
             HtmlView::Blitz(view) => view.ended_for_good(),
         }
     }
@@ -216,8 +251,9 @@ impl HtmlView {
     /// copy of the email's words in its place, as where WebKit's page hasn't answered yet.
     pub fn a11y_host(&self) -> Option<(gpui::SharedString, bool)> {
         match self {
-            HtmlView::Wpe(view) => view.a11y_host(),
-            HtmlView::Blitz(_) => None,
+            #[cfg(target_os = "linux")]
+            HtmlView::Web(view) => view.a11y_host(),
+            _ => None,
         }
     }
 
@@ -284,12 +320,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn webkit_is_used_where_it_runs_unless_blitz_is_asked_for() {
-        assert_eq!(pick(None, true), Engine::WebKit);
-        assert_eq!(pick(Some(Engine::WebKit), true), Engine::WebKit);
+    fn the_web_view_is_used_where_it_runs_unless_blitz_is_asked_for() {
+        assert_eq!(pick(None, true), Engine::WebView);
+        assert_eq!(pick(Some(Engine::WebView), true), Engine::WebView);
         assert_eq!(pick(Some(Engine::Blitz), true), Engine::Blitz);
-        // Where WebKit can't run, Blitz draws the emails.
+        // Where the web view can't run, Blitz draws the emails.
         assert_eq!(pick(None, false), Engine::Blitz);
-        assert_eq!(pick(Some(Engine::WebKit), false), Engine::Blitz);
+        assert_eq!(pick(Some(Engine::WebView), false), Engine::Blitz);
     }
 }

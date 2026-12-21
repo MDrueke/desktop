@@ -26,8 +26,9 @@
 //! navigations may leave (`leaves_app`, `navigation`), how tall the email is (`MEASURE`),
 //! what of it shows (`visible_part`) and where a followed link goes (`follow_link`). Each
 //! platform has one file with an `HtmlView` of the same methods and `SNAPSHOT_FORMAT`:
-//! `macos.rs` (WKWebView), `windows.rs` (WebView2), `linux.rs` (WPE WebKit drawn by the app,
-//! `wpe/`) and `other.rs` (none: the app keeps its own reader).
+//! `macos.rs` (WKWebView), `windows.rs` (WebView2), `wpe/` (WPE WebKit drawn by the app, on
+//! Linux) and `other.rs` (none: the app keeps its own reader). On Linux and Windows
+//! `switch.rs` makes each view with the platform's or Blitz (`blitz/`), as chosen.
 //! Every view must:
 //! - keep the rules above;
 //! - place the whole email in its column and show only the part inside it, short of what
@@ -115,7 +116,7 @@ fn document_with(body: &str, images: bool, head: &str) -> String {
 }
 
 /// `document`, for an engine that has Geist without being given it (Blitz: `GEIST`).
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) fn document_without_fonts(body: &str, images: bool) -> String {
     page(body, images, "", "")
 }
@@ -432,6 +433,11 @@ fn hole_within(frame: Bounds, hole: Option<Bounds>) -> Option<Bounds> {
 /// (`reading::emails_moving`). Each platform's view says so itself
 /// (`MOVES_AHEAD_WHILE_SCROLLING`): Linux's is drawn in the app's frame, so never.
 pub fn moves_ahead_while_scrolling() -> bool {
+    // Blitz's views are drawn in the app's frame (Windows' web view is a window of its own).
+    #[cfg(target_os = "windows")]
+    if switch::engine() == switch::Engine::Blitz {
+        return false;
+    }
     MOVES_AHEAD_WHILE_SCROLLING
 }
 
@@ -440,6 +446,11 @@ pub fn moves_ahead_while_scrolling() -> bool {
 /// folds (`App::pane_lead`, `FoldLead`). Not on the Mac, whose window presents a frame that
 /// moves a view in the commit that moves it.
 pub fn placed_a_frame_ahead() -> bool {
+    // Blitz's views are drawn in the app's frame, as the app is.
+    #[cfg(target_os = "windows")]
+    if switch::engine() == switch::Engine::Blitz {
+        return false;
+    }
     !cfg!(target_os = "macos")
 }
 
@@ -564,18 +575,17 @@ pub use macos::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_
 mod windows;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::name_for_screen_readers;
-#[cfg(target_os = "windows")]
-pub use windows::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
 
-#[cfg(target_os = "linux")]
-pub(crate) mod linux;
-#[cfg(target_os = "linux")]
-pub use linux::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
-#[cfg(target_os = "linux")]
+// Linux and Windows: the platform's web view or Blitz (`switch`).
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub(crate) mod switch;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub use switch::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod blitz;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) mod menu;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) mod tiles;
 #[cfg(target_os = "linux")]
 pub mod wpe;
@@ -591,9 +601,9 @@ mod other;
 ))]
 pub use other::{HtmlView, MOVES_AHEAD_WHILE_SCROLLING, SNAPSHOT_FORMAT, TALLEST_PICTURE};
 
-/// Where a view stands on a colour of its own (the composer's quote), only Linux's
-/// views take it into account.
-#[cfg(not(target_os = "linux"))]
+/// Where a view stands on a colour of its own (the composer's quote), only the views the
+/// app draws take it into account.
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 impl HtmlView {
     pub fn with_events_over(
         window: &gpui::Window,
@@ -607,6 +617,11 @@ impl HtmlView {
 
     pub fn set_dark_over(&self, dark: bool, darken: bool, _surface: [u8; 3]) {
         self.set_dark(dark, darken);
+    }
+
+    /// Loaded is shown: a web view draws itself (`NIMBRA_BENCH`).
+    pub fn drawn(&self) -> bool {
+        true
     }
 }
 

@@ -118,6 +118,11 @@ impl Quote {
         self.height.get()
     }
 
+    /// Whether its page has its picture to show (`HtmlView::drawn`).
+    pub fn drawn(&self) -> bool {
+        self.view.drawn()
+    }
+
     /// Where the pointer reaches it: `area` (window points), the part of it on screen.
     pub fn prepaint(&self, area: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Hitbox {
         self.view.prepaint(area, window, cx)
@@ -155,11 +160,11 @@ impl Quote {
     /// Whether the page is drawn into the app's own frame (Blitz's is; a WebKit view is a
     /// window of its own, which would show wherever it is put).
     fn draws_in_frame(&self) -> bool {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
             matches!(&*self.view, HtmlView::Blitz(_))
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         {
             false
         }

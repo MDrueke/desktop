@@ -608,10 +608,12 @@ pub struct MailViews {
     /// Where the app's notices sit over the emails (design points), cut out of every open
     /// one (`set_notches`).
     notches: Vec<(f32, f32, f32, f32)>,
-    /// The engine the views were made by (Linux): another one chosen lets them all go, in
-    /// every window, so they are made again by it (`sync`).
-    #[cfg(target_os = "linux")]
-    engine: Option<crate::webview::linux::Engine>,
+    /// The engine the views were made by (Linux, Windows): another one chosen lets them all
+    /// go, in every window, so they are made again by it (`sync`).
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    engine: Option<crate::webview::switch::Engine>,
+    /// How many times `sync` ran (`NIMBRA_BENCH`: what it reads is of the wanted emails).
+    syncs: u64,
 }
 
 impl Drop for Slot {
@@ -667,8 +669,9 @@ impl MailViews {
                 lit: Vec::new(),
                 peek: Peek::default(),
                 notches: Vec::new(),
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 engine: None,
+                syncs: 0,
             },
             events,
         )
@@ -678,6 +681,19 @@ impl MailViews {
     /// the open ones at the next `sync` (`menus::NOTICES_IN_WINDOW`).
     pub fn set_notches(&mut self, notches: Vec<(f32, f32, f32, f32)>) {
         self.notches = notches;
+    }
+
+    /// For `NIMBRA_BENCH`: how many times `sync` ran, how many emails are open (wanted and
+    /// unfolded), and whether all of those are loaded and have their picture to show.
+    pub fn open_ready(&self) -> (u64, usize, bool) {
+        let open: Vec<_> = self
+            .slots
+            .iter()
+            .filter(|(key, slot)| slot.open.get() && !self.left.contains(key))
+            .map(|(_, slot)| slot)
+            .collect();
+        let ready = open.iter().all(|s| s.loaded.get() && s.view.drawn());
+        (self.syncs, open.len(), ready)
     }
 
     /// Marks `words` in the emails (a search's), loading those shown again when they change.
@@ -708,9 +724,10 @@ impl MailViews {
         for image in self.dropped.borrow_mut().drain(..) {
             let _ = window.drop_image(image);
         }
-        #[cfg(target_os = "linux")]
+        self.syncs += 1;
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
-            let engine = crate::webview::linux::engine();
+            let engine = crate::webview::switch::engine();
             if self.engine.replace(engine).is_some_and(|was| was != engine) {
                 self.clear();
             }

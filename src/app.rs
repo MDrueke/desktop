@@ -67,6 +67,8 @@ mod empty_space;
 mod settings_window;
 use settings_window::SettingsWindow;
 
+#[path = "bench.rs"]
+mod bench;
 #[path = "certificates.rs"]
 mod certificates;
 #[path = "openpgp_keys.rs"]
@@ -1808,7 +1810,7 @@ pub struct Nimbra {
     /// The reader a right-click opened the Copy menu in, and its window.
     copy_from: Option<(selection::Place, gpui::AnyWindowHandle)>,
     /// What a right-click in an email offers (`open_email_menu`), while its menu is open.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     email_menu: Option<crate::webview::menu::EmailMenu>,
     /// Where the composer's From button is, in its window: left and bottom, for its menu.
     from_anchor: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
@@ -2115,8 +2117,8 @@ impl Nimbra {
             settings.forget_unused_pictures();
         }
         crate::ui::apply_interface_size(settings.interface_zoom);
-        #[cfg(target_os = "linux")]
-        crate::webview::linux::choose(settings.html_renderer);
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        crate::webview::switch::choose(settings.html_renderer);
         crate::usage::opened(settings.usage_counts);
         crate::data::note_picked_tones(&settings);
         // Screenshots show the sample account with signatures of its own.
@@ -2666,7 +2668,7 @@ impl Nimbra {
             menu: None,
             menu_dismissed: None,
             copy_from: None,
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
             email_menu: None,
             from_anchor: Default::default(),
             menu_anchors: Default::default(),
@@ -2783,7 +2785,9 @@ impl Nimbra {
             pick_end: None,
             list_cursor: false,
             // Screenshots (NIMBRA_SCREEN) and NIMBRA_OPEN start on an open thread.
-            reader_idle: screen.is_empty() && std::env::var_os("NIMBRA_OPEN").is_none(),
+            reader_idle: screen.is_empty()
+                && std::env::var_os("NIMBRA_OPEN").is_none()
+                && bench::file().is_none(),
             reveal_row: Default::default(),
             reveal_cursor: Default::default(),
             space_revealed: Default::default(),
@@ -2831,6 +2835,11 @@ impl Nimbra {
             "compose" | "send-later" | "send-later-date"
         ) {
             this.open_compose(ComposeKind::New, cx);
+        }
+        // NIMBRA_BENCH=<file>: the app times itself on the sample mailbox (`bench`).
+        if let Some(out) = bench::file().filter(|_| sample) {
+            cx.spawn(async move |this, cx| bench::run(this, out, cx).await)
+                .detach();
         }
         // NIMBRA_SCREEN=reply: a reply docked under the open conversation (screenshots).
         if screen == "reply" {
@@ -3019,7 +3028,7 @@ impl Nimbra {
         .detach();
         // A right-click in an email the app draws opens Nimbra's own menu, in the email's
         // window (the main one or a message window).
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
             let nimbra = cx.weak_entity();
             crate::webview::menu::set_menu_handler(move |menu, cx| {
@@ -6853,4 +6862,9 @@ mod assistant_name_tests {
         assert_eq!(assistant_name("my_mail-helper"), "My Mail Helper");
         assert_eq!(assistant_name(""), "");
     }
+}
+
+/// Where `NIMBRA_BENCH` times the launch from (`bench`): called first thing in `main`.
+pub fn bench_started() {
+    bench::started();
 }

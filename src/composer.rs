@@ -1542,13 +1542,13 @@ impl Nimbra {
         // The composer moved to another window: the editor is made again there (its content
         // is kept in the composer and loaded once the new one is ready).
         // The setting changed: the editor is made again, of the other kind.
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         let kind_changed = self.editor.as_ref().is_some_and(|e| {
             let native =
                 self.settings.composer_editor == nimbra_core::settings::ComposerEditor::Native;
             e.is_native() != crate::editor::EditorView::wants_native(native)
         });
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let kind_changed = false;
         if self.editor.is_some()
             && (kind_changed || self.editor_window != Some(window.window_handle()))
@@ -7207,9 +7207,11 @@ impl Nimbra {
                         .flex_1()
                         .min_h(dp(BODY_MIN))
                         .when_some(pointing, |d, cursor| d.cursor(cursor))
-                        // On Linux the app takes drops itself (`EditorView`): files dropped on
-                        // the message put pictures in there, as the web views' drops do.
-                        .when(cfg!(target_os = "linux"), |d| {
+                        // On Linux and Windows the app takes drops itself where it draws the
+                        // editor (`EditorView`): files dropped on the message put pictures in
+                        // there, as the web views' drops do. WebView2's page takes its own:
+                        // none of them reach the app's window.
+                        .when(cfg!(any(target_os = "linux", target_os = "windows")), |d| {
                             let at = self.editor_origin.clone();
                             d.on_drop(cx.listener(
                                 move |this, paths: &gpui::ExternalPaths, window, cx| {
