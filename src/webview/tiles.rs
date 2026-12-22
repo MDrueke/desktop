@@ -112,7 +112,7 @@ pub(crate) struct Frame {
 impl Frame {
     /// Whether any of it is drawn: there is something to paint.
     pub fn drawn(&self) -> bool {
-        self.tiles.iter().any(Option::is_some)
+        !self.tiles.is_empty()
     }
 
     /// Takes in what was drawn: the tiles it changed replace the old ones, let go of here.
