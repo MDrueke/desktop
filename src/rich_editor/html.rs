@@ -962,6 +962,17 @@ fn inline(block: &Block, out: &mut String) {
         at = run.range.end;
     }
     piece(at, &block.text[at..], &Marks::default(), out);
+    // A final bare br is the editor placeholder. Keep it separate from
+    // an intentional soft break (pre and inline wrappers keep their br).
+    if block.text.ends_with('\n')
+        && !matches!(block.kind, Kind::Pre)
+        && block
+            .runs
+            .last()
+            .is_none_or(|r| r.range.end < block.text.len())
+    {
+        out.push_str("<br>");
+    }
 }
 
 /// The HTML for `blocks` as a message sends it. With `refs`, pictures the app holds are
@@ -1658,6 +1669,40 @@ mod tests {
         let folded = format!("data:image/png;base64,{}", vec![line; lines].join("\r\n"));
         assert!(folded.len() > MAX_DATA_IMAGE + 64);
         assert!(data_image(&folded).is_some());
+    }
+
+    #[test]
+    fn trailing_breaks_survive_reload() {
+        for html in [
+            "<div>X<br><br></div>",
+            "<ul><li>X<br><br><br></li></ul>",
+            "<div><b>X<br></b></div>",
+            "<pre>X<br></pre>",
+        ] {
+            let blocks = read(html);
+            assert_eq!(plain_text(&read(&emit(&blocks, true))), plain_text(&blocks));
+        }
+    }
+
+    #[test]
+    fn link_edits_span_formatting_changes() {
+        use super::super::model::{Doc, Editor, Pos, Selection};
+        let mut ed = Editor::new(Doc {
+            blocks: read(r#"<a href="https://old.example">one <b>two</b> three</a>"#),
+        });
+        let at = Pos {
+            block: 0,
+            offset: 5,
+        };
+        ed.select(Selection::caret(at));
+        ed.set_link(Some("https://new.example"));
+        assert!(!emit(&ed.doc.blocks, true).contains("old.example"));
+        ed.select(Selection::caret(at));
+        ed.set_link(None);
+        assert_eq!(
+            emit(&ed.doc.blocks, true),
+            "<div>one <b>two</b> three</div>"
+        );
     }
 
     #[test]

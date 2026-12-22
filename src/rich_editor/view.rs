@@ -46,22 +46,6 @@ struct Picture {
     height: u32,
 }
 
-/// The picture a block shows, decoded once: from its `data:` address, or the copy the app
-/// gave under its id.
-fn picture_of(s: &mut State, image: &Image) -> Option<Picture> {
-    let key = image.key()?.to_string();
-    if let Some(found) = s.pictures.get(&key) {
-        return found.clone();
-    }
-    let uri = match &image.id {
-        Some(id) => s.images.get(id).cloned(),
-        None => image.src.clone(),
-    };
-    let decoded = uri.as_deref().and_then(decode_picture);
-    s.pictures.insert(key, decoded.clone());
-    decoded
-}
-
 fn decode_picture(uri: &str) -> Option<Picture> {
     use base64::Engine as _;
     let data = uri.split_once(";base64,")?.1;
@@ -84,11 +68,12 @@ fn decode_picture(uri: &str) -> Option<Picture> {
 /// The app's copy of a picture, under its id: decoded again at the next layout.
 fn put_image(s: &mut State, id: &str, data_uri: &str) {
     s.images.insert(id.to_string(), data_uri.to_string());
+    s.decoding.remove(&format!("id:{id}"));
     s.pictures.remove(&format!("id:{id}"));
     s.images_changed += 1;
 }
 
-/// The picture already decoded (`picture_of` ran when the layout was built).
+/// The picture once its background decode has completed.
 fn picture_cached(s: &State, image: &Image) -> Option<Picture> {
     let key = image.key()?;
     s.pictures.get(key).cloned().flatten()
@@ -347,6 +332,7 @@ struct State {
     dictionary_awaited: bool,
     /// Pictures decoded, by their id or address (`None`: not a picture that can be shown).
     pictures: HashMap<String, Option<Picture>>,
+    decoding: HashMap<String, gpui::Task<()>>,
     /// Counts the app's changes to `images`, so a layout drawn with an old copy is redone.
     images_changed: u64,
     /// A menu item or swatch the button is held down on: it acts when released over it.
@@ -461,6 +447,20 @@ pub struct Shared {
 }
 
 impl State {
+    fn reset_session(&mut self) {
+        self.popup = None;
+        self.pinned = None;
+        self.pressed = None;
+        self.goal_x = None;
+        self.selecting = false;
+        self.moving = None;
+        self.resize = None;
+        self.want_focus = false;
+        self.marked = None;
+        self.pictures.clear();
+        self.decoding.clear();
+    }
+
     fn new() -> State {
         State {
             ed: Editor::default(),
@@ -496,6 +496,7 @@ impl State {
             quote_laid: false,
             dictionary_awaited: false,
             pictures: HashMap::new(),
+            decoding: HashMap::new(),
             images_changed: 0,
             pressed: None,
             activity: Instant::now(),
@@ -513,19 +514,7 @@ impl State {
 
 // --- Text: what the keys do to the document ------------------------------------------
 
-fn grapheme_before(text: &str, offset: usize) -> usize {
-    text[..offset]
-        .grapheme_indices(true)
-        .next_back()
-        .map_or(0, |(i, _)| i)
-}
-
-fn grapheme_after(text: &str, offset: usize) -> usize {
-    text[offset..]
-        .graphemes(true)
-        .next()
-        .map_or(text.len(), |g| offset + g.len())
-}
+use super::model::{grapheme_after, grapheme_before};
 
 fn word_before(text: &str, offset: usize) -> usize {
     text[..offset]
@@ -628,18 +617,22 @@ impl Shared {
         }
         let boundary = s.ed.boundary();
         let blocks = &s.ed.doc.blocks[..boundary];
+        let html = html::emit(blocks, true);
         self.trace(format_args!(
             "changed: pending {:?} html {}",
-            s.ed.pending,
-            html::emit(blocks, true)
+            s.ed.pending, html
         ));
         self.send(EditorEvent::Content {
             session: s.session,
-            html: html::emit(blocks, true),
+            html,
             text: html::plain_text(blocks),
             edited,
         });
         // The signature, as edited in this message (what was shown is not an edit).
+        if edited && !std::mem::take(&mut s.ed.signature_changed) {
+            self.selection_changed(s);
+            return;
+        }
         let signature = html::emit(&s.ed.doc.blocks[boundary..], false);
         if signature != s.sig_html {
             s.sig_html = signature.clone();
@@ -925,11 +918,51 @@ impl Shared {
         if s.ed.sel.is_caret() {
             return None;
         }
-        let blocks = s.ed.selected_blocks();
+        let mut blocks = s.ed.selected_blocks();
+        if s.source.is_some() {
+            return Some(ClipboardItem::new_string(s.ed.selected_text()));
+        }
+        for block in &mut blocks {
+            if let Kind::Image(image) = &mut block.kind
+                && let Some(id) = image.id.take()
+                && let Some(uri) = s.images.get(&id)
+            {
+                image.src = Some(uri.clone());
+            }
+        }
         Some(ClipboardItem::new_html(
             s.ed.selected_text(),
             html::emit(&blocks, false),
         ))
+    }
+
+    fn paste(&self, s: &mut State, cx: &mut App) {
+        if s.ed.read_only {
+            return;
+        }
+        if let Some(item) = cx.read_from_clipboard() {
+            if s.source.is_some() {
+                if let Some(text) = item.text().filter(|t| !t.is_empty()) {
+                    s.ed.insert_text(&text);
+                    self.changed(s, true);
+                }
+                return;
+            }
+            // Consume text immediately, before the clipboard or active draft can change.
+            let has_media = item.entries().iter().any(|e| {
+                matches!(
+                    e,
+                    gpui::ClipboardEntry::ExternalPaths(_) | gpui::ClipboardEntry::Image(_)
+                )
+            });
+            if !has_media && (item.html().is_some() || item.text().is_some()) {
+                self.paste_item(s, &item);
+                return;
+            }
+        }
+        if s.source.is_none() {
+            self.send(EditorEvent::Paste { session: s.session });
+        }
     }
 
     fn paste_item(&self, s: &mut State, item: &ClipboardItem) {
@@ -947,9 +980,11 @@ impl Shared {
             blocks
         });
         match rich {
-            Some(blocks) if blocks.iter().any(|b| !b.text.is_empty()) => s.ed.insert_blocks(blocks),
+            Some(blocks) if blocks.iter().any(|b| !b.is_text() || !b.text.is_empty()) => {
+                s.ed.insert_blocks(blocks)
+            }
             _ => {
-                if let Some(text) = item.text() {
+                if let Some(text) = item.text().filter(|t| !t.is_empty()) {
                     s.ed.insert_text(&text);
                 } else {
                     return;
@@ -1126,12 +1161,9 @@ impl Shared {
                 }
             }
             ("v", true, false) if !shift => {
-                // The app looks first for pictures and files (`paste_fallback` otherwise).
-                self.send(EditorEvent::Paste { session: s.session });
+                self.paste(s, cx);
             }
-            ("insert", false, false) if shift => {
-                self.send(EditorEvent::Paste { session: s.session });
-            }
+            ("insert", false, false) if shift => self.paste(s, cx),
             _ => {
                 // Anything else is not the editor's: plain keys type through the input
                 // method, and a shortcut of the app's (Ctrl+W, Ctrl+N …) goes on to it.
@@ -1354,7 +1386,7 @@ impl Shared {
                     }
                 }
             }
-            EmailMenuItem::Paste => self.send(EditorEvent::Paste { session: s.session }),
+            EmailMenuItem::Paste => self.paste(&mut s, cx),
             EmailMenuItem::SelectAll => self.select_all(&mut s),
             EmailMenuItem::OpenLink(_) | EmailMenuItem::CopyLink(_) => {}
         }
@@ -1723,6 +1755,50 @@ impl Shared {
     }
 
     /// Shapes every block for a column `width` wide.
+    fn request_pictures(self: &Rc<Self>, s: &mut State, cx: &mut App) {
+        for block in &s.ed.doc.blocks {
+            let Kind::Image(image) = &block.kind else {
+                continue;
+            };
+            let Some(key) = image.key() else { continue };
+            if s.pictures.contains_key(key) || s.decoding.contains_key(key) {
+                continue;
+            }
+            let Some(uri) = image
+                .id
+                .as_ref()
+                .and_then(|id| s.images.get(id))
+                .or(image.src.as_ref())
+                .cloned()
+            else {
+                continue;
+            };
+            let key = key.to_owned();
+            let weak = Rc::downgrade(self);
+            let decoded = cx.background_spawn(async move { decode_picture(&uri) });
+            // Dropping the foreground task on replacement discards stale results.
+            s.decoding.insert(
+                key.clone(),
+                cx.spawn(async move |cx| {
+                    let picture = decoded.await;
+                    if let Some(shared) = weak.upgrade() {
+                        let mut state = shared.state.borrow_mut();
+                        state.pictures.insert(key.clone(), picture);
+                        if let Some(task) = state.decoding.remove(&key) {
+                            task.detach();
+                        }
+                        drop(state);
+                        if let Some(id) = shared.drawn_in.get() {
+                            cx.update(|cx| cx.notify(id));
+                        } else {
+                            shared.poke();
+                        }
+                    }
+                }),
+            );
+        }
+    }
+
     fn build_layout(&self, s: &mut State, width: Pixels, window: &mut Window) {
         let theme = s.theme.clone();
         let style = window.text_style();
@@ -1739,23 +1815,6 @@ impl Shared {
         // Per depth: whether its list is numbered, and the count so far. A list of the
         // other kind at the same depth starts its own count, as in the HTML sent.
         let mut counters: Vec<(bool, u32)> = Vec::new();
-        // Pictures are decoded first, once each.
-        // (Only a new one is cloned: a `data:` address can be megabytes.)
-        let new: Vec<Image> = s
-            .ed
-            .doc
-            .blocks
-            .iter()
-            .filter_map(|b| match &b.kind {
-                Kind::Image(image) if image.key().is_some_and(|k| !s.pictures.contains_key(k)) => {
-                    Some(image.clone())
-                }
-                _ => None,
-            })
-            .collect();
-        for image in &new {
-            picture_of(s, image);
-        }
         let count = s.ed.doc.blocks.len();
         // A picture beside the text (a signature's): how far the text is moved in, and where
         // the picture ends.
@@ -1963,7 +2022,7 @@ impl Shared {
         // The quoted message: a row with its button, then the page.
         let (mut quote_toggle, mut quote_bar, mut quote) = (None, None, None);
         let mut quote_folded = None;
-        if let Some(q) = &s.quote {
+        if !s.quote_html.is_empty() {
             y += px(20.);
             quote_toggle = Some(Bounds::new(point(text_left, y), size(px(34.), px(22.))));
             quote_bar = Some(Bounds::new(
@@ -1971,7 +2030,7 @@ impl Shared {
                 size(px(100.), px(22.)),
             ));
             y += px(26.);
-            let height = px(q.height());
+            let height = px(s.quote.as_ref().map_or(0., Quote::height));
             let page = Bounds::new(point(text_left, y), size(text_right - text_left, height));
             if s.quote_open {
                 quote = Some(page);
@@ -2095,6 +2154,9 @@ impl Shared {
                     s.quote_gone = true;
                 }
             }
+            if let Some(quote) = &s.quote {
+                quote.set_zoom(s.theme.zoom);
+            }
             // The dictionary is read in the background: one frame when it is there.
             if spelling::state() == spelling::State::Loading && !s.dictionary_awaited {
                 s.dictionary_awaited = true;
@@ -2134,6 +2196,7 @@ impl Shared {
             };
             let fresh = s.layout_key.as_ref() == Some(&key);
             if !fresh {
+                self.request_pictures(&mut s, cx);
                 self.build_layout(&mut s, width, window);
                 s.layout_key = Some(key);
             }
@@ -2868,7 +2931,10 @@ impl Shared {
     ) {
         let theme = &s.theme;
         let origin = placed.origin - point(px(0.), s.scroll);
-        if let (Some(toggle), Some(_)) = (s.layout.quote_toggle, &s.quote) {
+        if let (Some(toggle), Some(_)) = (
+            s.layout.quote_toggle,
+            s.quote.as_ref().filter(|q| !q.failed()),
+        ) {
             let toggle = Bounds::new(origin + toggle.origin, toggle.size);
             let hot = toggle.contains(&mouse);
             let held = s.pressed.as_ref().is_some_and(|(b, _)| *b == toggle);
@@ -2897,7 +2963,7 @@ impl Shared {
             );
             hits.push((toggle, Action::ToggleQuote));
         }
-        if let (Some(bar), Some(_)) = (s.layout.quote_bar, &s.quote) {
+        if let Some(bar) = s.layout.quote_bar {
             let bar = Bounds::new(origin + bar.origin, bar.size);
             let hot = bar.contains(&mouse);
             let color = if hot { theme.text } else { theme.dim };
@@ -2911,6 +2977,18 @@ impl Shared {
                 window,
                 cx,
             );
+            if s.quote.as_ref().is_none_or(Quote::failed) {
+                let warning = crate::i18n::lookup("compose-editor-quote-failed", None);
+                let line = shape(window, &warning, 12., theme.text, base.clone());
+                let _ = line.paint(
+                    point(bar.right() + px(6.), bar.top() + px(3.)),
+                    px(16.),
+                    TextAlign::Left,
+                    None,
+                    window,
+                    cx,
+                );
+            }
             hits.push((bar, Action::RemoveQuote));
         }
     }
@@ -4109,6 +4187,7 @@ impl NativeEditor {
 
     pub fn load(&self, session: u64, html: &str, quoted: &str, focus: bool) {
         self.with(|sh, s| {
+            s.reset_session();
             s.session = session;
             s.quote_html = quoted.trim().to_string();
             sh.trace(format_args!("quote html {} bytes", s.quote_html.len()));
@@ -4146,6 +4225,7 @@ impl NativeEditor {
     /// `html` as it is sent, alone and not editable, until `load` or `source`.
     pub fn preview(&self, html: &str) {
         self.with(|sh, s| {
+            s.reset_session();
             s.source = None;
             s.ed.read_only = false;
             let known = |id: &str| s.images.contains_key(id);
@@ -4169,6 +4249,7 @@ impl NativeEditor {
     /// `EditorEvent::Source`.
     pub fn source(&self, session: u64, text: &str) {
         self.with(|sh, s| {
+            s.reset_session();
             s.ed.read_only = false;
             let mut block = Block::paragraph(text);
             block.kind = Kind::Pre;
@@ -4247,6 +4328,7 @@ impl NativeEditor {
         self.with(|_, s| {
             s.images.clear();
             // Decoded from the app's copies: an id may come back with other bytes.
+            s.decoding.retain(|key, _| !key.starts_with("id:"));
             s.pictures.retain(|key, _| !key.starts_with("id:"));
             s.images_changed += 1;
         });
@@ -4294,9 +4376,13 @@ impl NativeEditor {
             return;
         };
         let shared = self.shared.clone();
+        let session = shared.state.borrow().session;
         let executor = app.foreground_executor().clone();
         executor
             .spawn(async move {
+                if shared.state.borrow().session != session || shared.state.borrow().ed.read_only {
+                    return;
+                }
                 let item = app.update(|cx| cx.read_from_clipboard());
                 if let Some(item) = item {
                     shared.paste_item(&mut shared.state.borrow_mut(), &item);

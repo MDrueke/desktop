@@ -17,6 +17,7 @@ use crate::webview::HtmlView;
 enum Message {
     /// The page has loaded: it can be measured.
     Loaded,
+    Failed,
     /// How tall the page is.
     Height(f32),
 }
@@ -25,6 +26,8 @@ pub struct Quote {
     view: Rc<HtmlView>,
     /// The page's height in points; 0 until measured.
     height: Rc<Cell<f32>>,
+    failed: Rc<Cell<bool>>,
+    _listener: gpui::Task<()>,
 }
 
 impl Quote {
@@ -40,12 +43,15 @@ impl Quote {
     ) -> Option<Quote> {
         let (tx, mut rx) = unbounded::<Message>();
         let loaded = tx.clone();
+        let ended = tx.clone();
         let view = HtmlView::with_events_over(
             window,
             move || {
                 let _ = loaded.unbounded_send(Message::Loaded);
             },
-            || {},
+            move || {
+                let _ = ended.unbounded_send(Message::Failed);
+            },
             |_| {},
             Some(surface),
         )?;
@@ -53,18 +59,27 @@ impl Quote {
         view.show(html, false, None);
         let (view, height) = (Rc::new(view), Rc::new(Cell::new(0.)));
         let (weak, seen) = (Rc::downgrade(&view), height.clone());
-        cx.spawn(async move |cx| {
+        let failed = Rc::new(Cell::new(false));
+        let failure = failed.clone();
+        let listener = cx.spawn(async move |cx| {
             while let Some(message) = rx.next().await {
                 if super::debugging() {
                     eprintln!(
                         "quote: {}",
                         match &message {
                             Message::Loaded => "loaded".to_string(),
+                            Message::Failed => "failed".to_string(),
                             Message::Height(h) => format!("height {h}"),
                         }
                     );
                 }
                 match message {
+                    Message::Failed => {
+                        failure.set(true);
+                        seen.set(0.);
+                        cx.update(|cx| wake(cx));
+                        break;
+                    }
                     Message::Loaded => {
                         let Some(view) = weak.upgrade() else {
                             return;
@@ -81,12 +96,24 @@ impl Quote {
                     }
                 }
             }
+        });
+        Some(Quote {
+            view,
+            height,
+            failed,
+            _listener: listener,
         })
-        .detach();
-        Some(Quote { view, height })
     }
 
     /// The page's height, once it is known.
+    pub fn failed(&self) -> bool {
+        self.failed.get()
+    }
+
+    pub fn set_zoom(&self, zoom: f32) {
+        self.view.set_zoom(zoom);
+    }
+
     pub fn height(&self) -> f32 {
         self.height.get()
     }
@@ -113,6 +140,7 @@ impl Quote {
                 f32::from(b.size.height),
             )
         };
+        self.view.paint_ahead(None);
         self.view.set_scale(window.scale_factor());
         let shown = hitbox.is_some() && clip.size.height > gpui::px(0.);
         self.view.set_visible(shown);
@@ -143,24 +171,14 @@ impl Quote {
         if !self.draws_in_frame() {
             return;
         }
-        let rect = |b: Bounds<Pixels>| {
-            (
-                f32::from(b.origin.x),
-                f32::from(b.origin.y),
-                f32::from(b.size.width),
-                f32::from(b.size.height),
-            )
-        };
-        let first = Bounds::new(
-            full.origin,
-            gpui::size(full.size.width, full.size.height.min(gpui::px(700.))),
-        );
+        self.view.set_visible(false);
         self.view.set_scale(scale);
-        self.view.place(rect(full), rect(first));
-        self.view.set_visible(true);
+        self.view.set_bounds(0., 0., f32::from(full.size.width), 0.);
+        self.view.paint_ahead(Some(700.));
     }
 
     pub fn hide(&self) {
+        self.view.paint_ahead(None);
         self.view.set_visible(false);
     }
 }

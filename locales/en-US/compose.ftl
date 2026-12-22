@@ -220,3 +220,5 @@ compose-quoted-a11y = Quoted message
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } of { $count }
 compose-suggestion-address-a11y = { $address }, { $position } of { $count }
+
+compose-editor-quote-failed = Preview unavailable. Quote will be sent.

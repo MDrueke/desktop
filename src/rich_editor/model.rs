@@ -6,6 +6,7 @@
 //! something else is done.
 
 use std::ops::Range;
+use unicode_segmentation::UnicodeSegmentation as _;
 
 /// A colour as red, green, blue, alpha bytes.
 pub type Rgba = [u8; 4];
@@ -200,6 +201,24 @@ impl Block {
 
     /// Puts `text` in at `offset` with `marks`.
     pub fn insert(&mut self, offset: usize, text: &str, marks: &Marks) {
+        // HTML import appends text nodes in order. Only the last run can change.
+        if offset == self.text.len() {
+            self.text.push_str(text);
+            if !text.is_empty() && !marks.is_plain() {
+                if let Some(last) = self.runs.last_mut()
+                    && last.range.end == offset
+                    && last.marks == *marks
+                {
+                    last.range.end = self.text.len();
+                } else {
+                    self.runs.push(Run {
+                        range: offset..self.text.len(),
+                        marks: marks.clone(),
+                    });
+                }
+            }
+            return;
+        }
         let segments = self.segments();
         self.text.insert_str(offset, text);
         let len = text.len();
@@ -385,24 +404,25 @@ pub struct Editor {
     redo: Vec<Step>,
     /// How many edits have been made, for what wants to know whether the text changed.
     pub revision: u64,
+    pub signature_changed: bool,
     /// Shown, not edited (Settings' signature preview): every change is refused.
     pub read_only: bool,
 }
 
 const HISTORY: usize = 500;
 
-fn prev_char(text: &str, offset: usize) -> usize {
+pub(super) fn grapheme_before(text: &str, offset: usize) -> usize {
     text[..offset]
-        .char_indices()
+        .grapheme_indices(true)
         .next_back()
         .map_or(0, |(i, _)| i)
 }
 
-fn next_char(text: &str, offset: usize) -> usize {
+pub(super) fn grapheme_after(text: &str, offset: usize) -> usize {
     text[offset..]
-        .chars()
+        .graphemes(true)
         .next()
-        .map_or(text.len(), |c| offset + c.len_utf8())
+        .map_or(text.len(), |g| offset + g.len())
 }
 
 impl Editor {
@@ -531,6 +551,8 @@ impl Editor {
         let added = blocks.len();
         let at = range.start;
         let removed: Vec<Block> = self.doc.blocks.splice(range, blocks).collect();
+        self.signature_changed |=
+            removed.iter().any(|b| b.sig) || self.doc.blocks[at..at + added].iter().any(|b| b.sig);
         self.sel = after;
         self.revision += 1;
         self.redo.clear();
@@ -561,6 +583,10 @@ impl Editor {
     /// Puts `step`'s blocks back and returns the step that undoes that.
     fn apply(&mut self, step: Step) -> Step {
         let count = step.removed.len();
+        self.signature_changed |= step.removed.iter().any(|b| b.sig)
+            || self.doc.blocks[step.at..step.at + step.added]
+                .iter()
+                .any(|b| b.sig);
         let taken: Vec<Block> = self
             .doc
             .blocks
@@ -700,7 +726,7 @@ impl Editor {
         let at = self.sel.head;
         let block = &self.doc.blocks[at.block];
         if block.is_text() && at.offset > 0 {
-            let from = prev_char(&block.text, at.offset);
+            let from = grapheme_before(&block.text, at.offset);
             self.sel = Selection {
                 anchor: Pos {
                     block: at.block,
@@ -777,7 +803,7 @@ impl Editor {
         let at = self.sel.head;
         let block = &self.doc.blocks[at.block];
         if at.offset < block.text.len() {
-            let to = next_char(&block.text, at.offset);
+            let to = grapheme_after(&block.text, at.offset);
             self.sel = Selection {
                 anchor: at,
                 head: Pos {
@@ -811,10 +837,38 @@ impl Editor {
         }
     }
 
+    // Deleting a selection leaves one joined block. The following insertion
+    // replaces that block, so keep the original blocks for a single Undo.
+    fn replace_selection(&mut self, insert: impl FnOnce(&mut Self)) {
+        if self.read_only {
+            return;
+        }
+        self.keep_to_region();
+        let deletion = if self.delete_selection() {
+            self.undo.pop()
+        } else {
+            None
+        };
+        let revision = self.revision;
+        insert(self);
+        if let Some(deletion) = deletion {
+            if self.revision == revision {
+                self.undo.push(deletion);
+            } else if let Some(step) = self.undo.last_mut() {
+                debug_assert_eq!(step.at, deletion.at);
+                step.before = deletion.before;
+                step.removed = deletion.removed;
+            }
+        }
+    }
+
     /// Enter: a new paragraph. At the end of a heading it is a paragraph, on an empty
     /// list item or quote it ends the list or quote.
     pub fn enter(&mut self) {
-        self.delete_selection();
+        self.replace_selection(Self::enter_at_caret);
+    }
+
+    fn enter_at_caret(&mut self) {
         let at = self.sel.head;
         let block = self.doc.blocks[at.block].clone();
         if !block.is_text() {
@@ -999,13 +1053,16 @@ impl Editor {
     /// Shift+Enter: a line break inside the block.
     pub fn insert_break(&mut self) {
         let marks = self.typing_marks();
-        self.delete_selection();
+        self.replace_selection(|ed| ed.break_at_caret(&marks));
+    }
+
+    fn break_at_caret(&mut self, marks: &Marks) {
         let at = self.sel.head;
         let mut block = self.doc.blocks[at.block].clone();
         if !block.is_text() {
             return;
         }
-        block.insert(at.offset, "\n", &marks);
+        block.insert(at.offset, "\n", marks);
         let caret = Selection::caret(Pos {
             block: at.block,
             offset: at.offset + 1,
@@ -1095,13 +1152,30 @@ impl Editor {
     /// address.
     pub fn link_at(&self, pos: Pos) -> Option<(Range<usize>, String)> {
         let block = self.doc.blocks.get(pos.block)?;
-        block
-            .runs
+        let runs = &block.runs;
+        // At a shared boundary prefer the preceding link, as for typing marks.
+        let i = runs
             .iter()
-            .find(|r| {
-                r.marks.link.is_some() && r.range.start <= pos.offset && pos.offset <= r.range.end
-            })
-            .map(|r| (r.range.clone(), r.marks.link.clone().unwrap_or_default()))
+            .position(|r| r.marks.link.is_some() && r.range.contains(&pos.offset.saturating_sub(1)))
+            .or_else(|| {
+                runs.iter()
+                    .position(|r| r.marks.link.is_some() && r.range.start == pos.offset)
+            })?;
+        let mut range = runs[i].range.clone();
+        let link = &runs[i].marks.link;
+        for r in runs[..i].iter().rev() {
+            if r.range.end != range.start || &r.marks.link != link {
+                break;
+            }
+            range.start = r.range.start;
+        }
+        for r in &runs[i + 1..] {
+            if r.range.start != range.end || &r.marks.link != link {
+                break;
+            }
+            range.end = r.range.end;
+        }
+        Some((range, link.clone()?))
     }
 
     /// Makes the selection a link to `href`, or takes the link off. With a caret in a link,
@@ -1215,12 +1289,13 @@ impl Editor {
 
     /// Puts `blocks` in at the caret, over the selection: the first block's text goes on
     /// at the caret's line and the last one's goes on into what followed it.
-    pub fn insert_blocks(&mut self, mut blocks: Vec<Block>) {
-        self.keep_to_region();
-        self.delete_selection();
-        if blocks.is_empty() {
-            return;
+    pub fn insert_blocks(&mut self, blocks: Vec<Block>) {
+        if !blocks.is_empty() {
+            self.replace_selection(|ed| ed.paste_at_caret(blocks));
         }
+    }
+
+    fn paste_at_caret(&mut self, mut blocks: Vec<Block>) {
         let at = self.sel.head;
         let current = self.doc.blocks[at.block].clone();
         let in_signature = current.sig;
@@ -1434,6 +1509,39 @@ mod tests {
         assert_eq!(one.key(), one.clone().key());
         assert_ne!(one.key(), other.key());
         assert_eq!(Image::default().key(), None);
+    }
+
+    #[test]
+    fn replacement_is_one_undo_step() {
+        for op in [Editor::enter, Editor::insert_break, |ed: &mut Editor| {
+            ed.insert_blocks(vec![Block::paragraph("X")])
+        }] {
+            let mut ed = Editor::new(Doc {
+                blocks: vec![Block::paragraph("abc"), Block::paragraph("def")],
+            });
+            ed.select(Selection {
+                anchor: at(0, 1),
+                head: at(1, 2),
+            });
+            op(&mut ed);
+            let result = ed.doc.blocks.clone();
+            assert!(ed.undo());
+            assert_eq!(texts(&ed), ["abc", "def"]);
+            assert!(!ed.can_undo());
+            assert!(ed.redo());
+            assert_eq!(ed.doc.blocks, result);
+        }
+    }
+
+    #[test]
+    fn delete_whole_graphemes() {
+        let mut ed = Editor::new(Doc::default());
+        ed.insert_text("e\u{301}👩‍💻");
+        ed.backspace();
+        assert_eq!(texts(&ed), ["e\u{301}"]);
+        ed.select(Selection::caret(at(0, 0)));
+        ed.delete_forward();
+        assert_eq!(texts(&ed), [""]);
     }
 
     #[test]
