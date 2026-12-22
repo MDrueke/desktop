@@ -1544,10 +1544,9 @@ impl Nimbra {
         // The setting changed: the editor is made again, of the other kind.
         #[cfg(target_os = "linux")]
         let kind_changed = self.editor.as_ref().is_some_and(|e| {
-            crate::editor::forced().is_none()
-                && e.is_native()
-                    != (self.settings.composer_editor
-                        == nimbra_core::settings::ComposerEditor::Native)
+            let native =
+                self.settings.composer_editor == nimbra_core::settings::ComposerEditor::Native;
+            e.is_native() != crate::editor::EditorView::wants_native(native)
         });
         #[cfg(not(target_os = "linux"))]
         let kind_changed = false;

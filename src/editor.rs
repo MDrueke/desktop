@@ -1166,6 +1166,12 @@ mod drawn {
     }
 
     impl EditorView {
+        /// Use the same effective choice for creation and reuse. Without WPE
+        /// the fallback stays native even when the preference is WebView.
+        pub fn wants_native(native: bool) -> bool {
+            super::forced().unwrap_or(native) || !crate::webview::wpe::chosen()
+        }
+
         /// Creates the (hidden) editor for the app window. `native` is the setting's
         /// choice; the editor page is used otherwise, where WPE WebKit runs.
         pub fn new(
@@ -1173,8 +1179,7 @@ mod drawn {
             events: UnboundedSender<EditorEvent>,
             native: bool,
         ) -> Option<Self> {
-            let wanted = super::forced().unwrap_or(native);
-            if wanted || !crate::webview::wpe::chosen() {
+            if Self::wants_native(native) {
                 return crate::rich_editor::view::NativeEditor::new(window, events)
                     .map(EditorView::Native);
             }
