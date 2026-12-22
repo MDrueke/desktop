@@ -55,6 +55,7 @@ impl Sheet {
     /// The paper the print dialog chose (its page setup: sizes in millimetres, the
     /// orientation, and the printer's margins), on its side when landscape. Nothing usable
     /// (no size, or margins that leave no room) keeps `fallback`.
+    #[cfg(any(target_os = "linux", test))]
     pub fn from_setup(
         width_mm: Option<f64>,
         height_mm: Option<f64>,
@@ -149,6 +150,7 @@ fn mm(mm: f64) -> f64 {
 #[derive(Debug, Default, Deserialize)]
 pub struct Measure {
     /// The content's width and height.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub w: f64,
     pub h: f64,
     /// Each line of text, top and bottom.

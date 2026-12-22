@@ -56,7 +56,13 @@ mod memory;
 mod news;
 mod notify;
 mod one_instance;
+#[cfg(drawn_views)]
+#[path = "print_linux/paginate.rs"]
+mod paginate;
 mod paste_media;
+#[cfg(drawn_views)]
+#[path = "print_linux/pdf.rs"]
+mod pdf;
 mod pending;
 mod place;
 mod popup;

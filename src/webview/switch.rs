@@ -134,7 +134,7 @@ macro_rules! either {
 }
 
 impl HtmlView {
-    /// The print page's view: always the web view, as Blitz makes no print page.
+    /// The web engine’s print page. Blitz generates a PDF without a view.
     pub fn with_loaded(window: &gpui::Window, loaded: impl Fn() + 'static) -> Option<Self> {
         WebView::with_loaded(window, loaded).map(Self::Web)
     }

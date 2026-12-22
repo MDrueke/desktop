@@ -833,6 +833,18 @@ fn print_sample() {
             printed: "Printed from Nimbra on Sat, Nov 28, 2026 at 2:32 PM".into(),
             images: false,
         };
-        std::fs::write(dir.join(format!("{name}.html")), document(&page)).unwrap();
+        let html = document(&page);
+        #[cfg(drawn_views)]
+        if !original {
+            let pdf = crate::webview::blitz::print_pdf(
+                &html,
+                &mail.subject,
+                crate::paginate::Sheet::a4(),
+                false,
+            )
+            .unwrap();
+            std::fs::write(dir.join(format!("{name}.pdf")), pdf).unwrap();
+        }
+        std::fs::write(dir.join(format!("{name}.html")), html).unwrap();
     }
 }

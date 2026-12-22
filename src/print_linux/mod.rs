@@ -1,4 +1,4 @@
-//! Printing on Linux without GTK: the print page (`print::document`) made into a PDF by WPE
+//! Printing on Linux without GTK: the print page (`print::document`) made into a PDF by Blitz or WPE
 //! (`render`) and handed to the desktop's print dialog through the XDG Desktop Portal's
 //! Print interface, which GNOME, KDE and Hyprland (through xdg-desktop-portal-gtk) answer.
 //!
@@ -10,8 +10,7 @@
 //! The WPE side is the email views' WPE shared object and thread: `Fns` is
 //! `wpe_print.c`'s entry points in it, and `Run` runs a closure on its GLib thread.
 
-mod paginate;
-mod pdf;
+use crate::{paginate, pdf};
 mod render;
 
 use std::io::{Seek as _, Write as _};
@@ -78,7 +77,8 @@ pub fn print_page(
     let spawned = std::thread::Builder::new()
         .name("nimbra-print".into())
         .spawn(move || {
-            let outcome = futures::executor::block_on(print(fns, run, &page, &title, parent));
+            let outcome =
+                futures::executor::block_on(print(Renderer::Web(fns, run), &page, &title, parent));
             if let Outcome::Failed(error) = &outcome {
                 eprintln!("nimbra: printing failed ({error})");
             }
@@ -151,10 +151,44 @@ pub fn print_with_wpe(
     true
 }
 
+#[derive(Clone, Copy)]
+enum Renderer {
+    Web(&'static Fns, Run),
+    Blitz(bool),
+}
+
+impl Renderer {
+    async fn pdf(self, page: &str, title: &str, sheet: Sheet) -> Result<Vec<u8>, String> {
+        match self {
+            Self::Web(fns, run) => render::render(fns, run, page, title, sheet).await,
+            Self::Blitz(images) => crate::webview::blitz::print_pdf(page, title, sheet, images),
+        }
+    }
+}
+
+pub fn print_native(
+    page: String,
+    title: String,
+    images: bool,
+    parent: Option<WindowIdentifier>,
+    done: impl FnOnce(Outcome) + Send + 'static,
+) -> bool {
+    std::thread::Builder::new()
+        .name("nimbra-print".into())
+        .spawn(move || {
+            done(futures::executor::block_on(print(
+                Renderer::Blitz(images),
+                &page,
+                &title,
+                parent,
+            )));
+        })
+        .is_ok()
+}
+
 /// Prints the print page: the dialog, then the PDF on the paper it chose.
-pub async fn print(
-    fns: &'static Fns,
-    run: Run,
+async fn print(
+    renderer: Renderer,
     page: &str,
     title: &str,
     parent: Option<WindowIdentifier>,
@@ -162,7 +196,7 @@ pub async fn print(
     let proxy = match PrintProxy::new().await {
         Ok(proxy) => proxy,
         // No portal, or none with a print dialog.
-        Err(_) => return in_viewer(fns, run, page, title).await,
+        Err(_) => return in_viewer(renderer, page, title).await,
     };
     let title = if title.trim().is_empty() {
         "Nimbra"
@@ -186,7 +220,7 @@ pub async fn print(
             return Outcome::Cancelled;
         }
         // The portal is there but has no dialog to show (no backend implements it).
-        Err(_) => return in_viewer(fns, run, page, title).await,
+        Err(_) => return in_viewer(renderer, page, title).await,
     };
     let setup = &prepared.page_setup;
     let sheet = Sheet::from_setup(
@@ -204,7 +238,7 @@ pub async fn print(
         ],
         local,
     );
-    let pdf = match render::render(fns, run, page, title, sheet).await {
+    let pdf = match renderer.pdf(page, title, sheet).await {
         Ok(pdf) => pdf,
         Err(error) => return Outcome::Failed(error),
     };
@@ -246,8 +280,8 @@ fn sealed(pdf: &[u8]) -> std::io::Result<std::fs::File> {
 
 /// Opens the PDF in the desktop's viewer, from a private folder (only the user's, under
 /// the runtime folder, which logging out clears).
-async fn in_viewer(fns: &'static Fns, run: Run, page: &str, title: &str) -> Outcome {
-    let pdf = match render::render(fns, run, page, title, Sheet::local()).await {
+async fn in_viewer(renderer: Renderer, page: &str, title: &str) -> Outcome {
+    let pdf = match renderer.pdf(page, title, Sheet::local()).await {
         Ok(pdf) => pdf,
         Err(error) => return Outcome::Failed(error),
     };

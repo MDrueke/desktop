@@ -157,9 +157,6 @@ libsqlite3-sys = { version = "0.41", optional = true }
 ashpd = { version = "0.14", default-features = false, features = [
     "async-io", "print", "raw_handle", "wayland",
 ] }
-# The printed pages' pictures, compressed in the PDF (`src/print_linux/pdf.rs`); already
-# built for the image crates.
-flate2 = "1"
 # Checks that the tarball's update is Nimbra's (src/update_linux.rs): Ed25519 from the
 # aws-lc that rustls (in nimbra-core) already builds.
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
@@ -177,6 +174,9 @@ x11rb = "0.13"
 zbus = "6"
 
 [target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
+# The printed pages' pictures, compressed in the PDF (`src/print_linux/pdf.rs`); already
+# built for the image crates.
+flate2 = "1"
 # Blitz, the other engine emails in their own formatting can be drawn with on Linux, Windows
 # and macOS (`src/webview/blitz/`, `cfg(drawn_views)` in build.rs): HTML and CSS laid out in Rust and painted on the CPU by
 # vello_cpu, with no web process. Pinned exactly: Blitz is in beta and changes its API

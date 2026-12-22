@@ -18,6 +18,9 @@
 //! points, and an email whose page is `height: 100%` is as tall as its content, as in the
 //! web views, whose view is no taller than what they measured.
 
+mod printing;
+pub(crate) use printing::print_pdf;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;

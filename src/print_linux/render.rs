@@ -267,8 +267,6 @@ pub async fn render(
         "document.documentElement.style.paddingBottom='{page}px';''"
     ))
     .await?;
-    // Points per CSS pixel.
-    let k = sheet.content_width() / f64::from(width);
     let mut pages = Vec::with_capacity(starts.len());
     for (i, &top) in starts.iter().enumerate() {
         let bottom = starts
@@ -291,42 +289,7 @@ pub async fn render(
         let rows = rows.min(bitmap.height);
         let picture = pdf::picture(&bitmap.bgra, bitmap.width, bitmap.stride, rows);
         drop(bitmap);
-        let (top_px, bottom_px) = (f64::from(top), f64::from(bottom));
-        let place = |x: f64, y: f64, w: f64, h: f64| pdf::Rect {
-            x: sheet.left + x * k,
-            y: sheet.top + (y - top_px) * k,
-            w: w * k,
-            h: h * k,
-        };
-        let words = measure
-            .words
-            .iter()
-            .filter(|(x, y, _, h, _, _)| {
-                let middle = y + h / 2.0;
-                middle >= top_px && middle < bottom_px && *x < f64::from(width)
-            })
-            .map(|(x, y, w, h, _, text)| (place(*x, *y, *w, *h), text.clone()))
-            .collect();
-        let links = measure
-            .links
-            .iter()
-            .filter(|(_, y, _, h, _)| {
-                let middle = y + h / 2.0;
-                middle >= top_px && middle < bottom_px
-            })
-            .map(|(x, y, w, h, uri)| (place(*x, *y, *w, *h), uri.clone()))
-            .collect();
-        pages.push(pdf::Page {
-            at: pdf::Rect {
-                x: sheet.left,
-                y: sheet.top,
-                w: f64::from(width) * k,
-                h: f64::from(bottom - top) * k,
-            },
-            picture,
-            words,
-            links,
-        });
+        pages.push(pdf::page(&measure, sheet, width, top, bottom, picture));
     }
     drop(view);
     Ok(pdf::document(title, (sheet.width, sheet.height), &pages))

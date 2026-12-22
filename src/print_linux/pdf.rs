@@ -1,4 +1,4 @@
-//! A PDF of the printed pages: each page a picture of the page as WebKit drew it, under an
+//! A PDF of the printed pages: each page a picture of the page as Blitz or WebKit drew it, under an
 //! invisible layer of its words (so its text can be selected, searched and copied, as in a
 //! scanned page made searchable) and over its links.
 //!
@@ -71,6 +71,54 @@ pub fn picture(bgra: &[u8], width: u32, stride: usize, rows: u32) -> Picture {
         width,
         height,
         data: z.finish().unwrap_or_default(),
+    }
+}
+
+/// Place a page image, its selectable text and its links in paper coordinates.
+pub fn page(
+    measure: &super::paginate::Measure,
+    sheet: super::paginate::Sheet,
+    width: u32,
+    top: u32,
+    bottom: u32,
+    picture: Picture,
+) -> Page {
+    let k = sheet.content_width() / f64::from(width);
+    let (top_px, bottom_px) = (f64::from(top), f64::from(bottom));
+    let place = |x: f64, y: f64, w: f64, h: f64| Rect {
+        x: sheet.left + x * k,
+        y: sheet.top + (y - top_px) * k,
+        w: w * k,
+        h: h * k,
+    };
+    let words = measure
+        .words
+        .iter()
+        .filter(|(x, y, _, h, _, _)| {
+            let middle = y + h / 2.0;
+            middle >= top_px && middle < bottom_px && *x < f64::from(width)
+        })
+        .map(|(x, y, w, h, _, text)| (place(*x, *y, *w, *h), text.clone()))
+        .collect();
+    let links = measure
+        .links
+        .iter()
+        .filter(|(_, y, _, h, _)| {
+            let middle = y + h / 2.0;
+            middle >= top_px && middle < bottom_px
+        })
+        .map(|(x, y, w, h, uri)| (place(*x, *y, *w, *h), uri.clone()))
+        .collect();
+    Page {
+        at: Rect {
+            x: sheet.left,
+            y: sheet.top,
+            w: f64::from(width) * k,
+            h: f64::from(bottom - top) * k,
+        },
+        picture,
+        words,
+        links,
     }
 }
 

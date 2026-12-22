@@ -18,6 +18,7 @@ mod dark;
 mod doc;
 mod net;
 mod view;
+pub(crate) use doc::print_pdf;
 
 use std::cell::RefCell;
 use std::collections::HashMap;

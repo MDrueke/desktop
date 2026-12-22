@@ -1322,9 +1322,15 @@ impl Nimbra {
         } else {
             print::Scope::Message
         };
+        #[cfg(drawn_views)]
+        let native = crate::webview::switch::engine() == crate::webview::switch::Engine::Blitz;
+        #[cfg(not(drawn_views))]
+        let native = false;
+        // The web print template isolates arbitrary HTML with shadow roots.
+        // Blitz prints the reader blocks so one message cannot restyle another.
         let messages: Vec<print::Message> = chosen
             .iter()
-            .map(|&index| self.print_message(mail, index, original))
+            .map(|&index| self.print_message(mail, index, original && !native))
             .collect();
         // Remote images as the reading view has them: the original view's setting (or
         // every one printed from a sender whose images always load: the page allows them
@@ -1372,16 +1378,46 @@ impl Nimbra {
             .to_string(),
             images,
         };
-        // On Linux a PDF of the page goes to the desktop's print dialog (`print_linux`), made
-        // by WPE WebKit with no web view of the app's; without WPE nothing can make it.
         #[cfg(target_os = "linux")]
-        {
-            if crate::webview::wpe::chosen() {
-                self.print_with_wpe(print::document(&page), subject.to_string(), cx);
-            } else {
-                self.say_failure(t!("reading-print-failed"));
-                cx.notify();
-            }
+        self.print_desktop(
+            print::document(&page),
+            subject.to_string(),
+            native.then_some(images),
+            cx,
+        );
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        if native {
+            let html = print::document(&page);
+            let title = subject.to_string();
+            cx.spawn(async move |this, cx| {
+                let result = cx
+                    .background_spawn(async move {
+                        let bytes = crate::webview::blitz::print_pdf(
+                            &html,
+                            &title,
+                            crate::paginate::Sheet::local(),
+                            images,
+                        )
+                        .ok()?;
+                        // Print previews contain decrypted mail. Reuse the private
+                        // preview directory and its existing cleanup at startup.
+                        let dir = private_folder_in(&previews_root()).ok()?;
+                        save_new(&dir, "Nimbra.pdf", &bytes).ok()
+                    })
+                    .await;
+                this.update(cx, |this, cx| {
+                    if let Some(path) = result {
+                        cx.open_with_system(&path);
+                        this.notice = Some(t!("reading-print-opened-pdf"));
+                    } else {
+                        this.say_failure(t!("reading-print-failed"));
+                    }
+                    cx.notify();
+                })
+                .ok();
+            })
+            .detach();
+            return;
         }
         // Elsewhere the page loads in a web view of its own, which prints it.
         #[cfg(not(target_os = "linux"))]
@@ -1407,10 +1443,16 @@ impl Nimbra {
         }
     }
 
-    /// Prints `page` (`print::document`) through WPE and the desktop's print dialog, over
+    /// Prints `page` (`print::document`) through the desktop's print dialog, over
     /// the window in front, and shows a notice when it could not.
     #[cfg(target_os = "linux")]
-    fn print_with_wpe(&mut self, page: String, title: String, cx: &mut Context<Self>) {
+    fn print_desktop(
+        &mut self,
+        page: String,
+        title: String,
+        native: Option<bool>,
+        cx: &mut Context<Self>,
+    ) {
         let (sent, outcome) = futures::channel::oneshot::channel();
         // After this event, when the window that asked is free to be read.
         cx.spawn(async move |this, cx| {
@@ -1426,9 +1468,14 @@ impl Nimbra {
                             .ok()
                     })
                     .flatten();
-                crate::print_linux::print_with_wpe(page, title, parent, move |outcome| {
+                let done = move |outcome| {
                     let _ = sent.send(outcome);
-                })
+                };
+                if let Some(images) = native {
+                    crate::print_linux::print_native(page, title, images, parent, done)
+                } else {
+                    crate::print_linux::print_with_wpe(page, title, parent, done)
+                }
             });
             let notice = if started {
                 outcome.await.ok().and_then(|outcome| outcome.notice())
