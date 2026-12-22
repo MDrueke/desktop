@@ -1334,6 +1334,8 @@ mod window_tests {
     }
 
     fn typed(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
+        // Rich editors report the replacement through the editor event queue.
+        cx.run_until_parked();
         nimbra.update(cx, |nimbra, cx| nimbra.compose.as_ref().unwrap().typed(cx))
     }
 
