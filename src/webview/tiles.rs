@@ -106,7 +106,7 @@ pub(crate) struct Frame {
     pub height: u32,
     /// Where the page was scrolled to when it was drawn, in points (`anchor_for`).
     pub tag: f32,
-    tiles: Vec<Option<Arc<RenderImage>>>,
+    tiles: std::collections::BTreeMap<usize, Arc<RenderImage>>,
 }
 
 impl Frame {
@@ -125,24 +125,28 @@ impl Frame {
         if full || self.width != width {
             self.tiles.clear();
         }
-        self.tiles.resize(tiles_in(height), None);
+        let count = tiles_in(height);
+        if height < self.height {
+            self.tiles.retain(|&index, _| index < count);
+        }
         for index in dropped {
-            if let Some(slot) = self.tiles.get_mut(index) {
-                *slot = None;
-            }
+            self.tiles.remove(&index);
         }
         self.width = width;
         self.height = height;
         self.tag = tag;
         for (index, rows, bytes) in tiles {
-            let Some(slot) = self.tiles.get_mut(index) else {
+            if index >= count {
                 continue;
-            };
+            }
             // BGRA, as GPUI draws.
             let Some(pixels) = image::RgbaImage::from_raw(width, rows, bytes) else {
                 continue;
             };
-            *slot = Some(Arc::new(RenderImage::new([image::Frame::new(pixels)])));
+            self.tiles.insert(
+                index,
+                Arc::new(RenderImage::new([image::Frame::new(pixels)])),
+            );
         }
     }
 
@@ -157,11 +161,8 @@ impl Frame {
         window: &mut Window,
     ) {
         let width = self.width as f32 / scale;
-        for (index, tile) in self.tiles.iter().enumerate() {
-            let Some(tile) = tile else {
-                continue;
-            };
-            let y = (index as i32 * TILE) as f32 / scale;
+        for (&index, tile) in &self.tiles {
+            let y = index as f32 * TILE as f32 / scale;
             let height = tile.size(0).height.0 as f32 / scale;
             let bounds = Bounds::new(
                 point(origin.x, origin.y + px(y)),
@@ -258,11 +259,18 @@ mod tests {
     }
 
     #[test]
+    fn a_tall_page_only_stores_the_tiles_received() {
+        let mut frame = Frame::default();
+        frame.take(drawn(4, 100_000_000, true, &[0, 100_000], 1));
+        assert_eq!(frame.tiles.len(), 2);
+    }
+
+    #[test]
     fn replaced_tiles_are_let_go_of_without_a_paint() {
         let mut frame = Frame::default();
         frame.take(drawn(4, 600, true, &[0, 1, 2], 1));
         assert_eq!(frame.tiles.len(), 3);
-        let old: Vec<_> = frame.tiles.iter().flatten().map(Arc::downgrade).collect();
+        let old: Vec<_> = frame.tiles.values().map(Arc::downgrade).collect();
         frame.take(drawn(4, 600, false, &[1], 2));
         assert!(old[0].upgrade().is_some() && old[2].upgrade().is_some());
         assert!(old[1].upgrade().is_none());
@@ -286,12 +294,12 @@ mod tests {
         // On screen too: the frame keeps tile 0 and 1, lets 2 go, and is as tall as told.
         let mut frame = Frame::default();
         frame.take(drawn(4, 600, true, &[0, 1, 2], 1));
-        let kept = Arc::downgrade(frame.tiles[0].as_ref().unwrap());
+        let kept = Arc::downgrade(&frame.tiles[&0]);
         let mut shorter = drawn(4, 300, false, &[], 2);
         shorter.dropped = vec![1];
         frame.take(shorter);
-        assert_eq!(frame.tiles.len(), 2);
+        assert_eq!(frame.tiles.len(), 1);
         assert!(kept.upgrade().is_some());
-        assert!(frame.tiles[1].is_none());
+        assert!(!frame.tiles.contains_key(&1));
     }
 }

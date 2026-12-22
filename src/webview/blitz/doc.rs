@@ -83,6 +83,7 @@ pub(super) enum Pointer {
     Down,
     Up,
     Move,
+    Cancel,
     Leave,
 }
 
@@ -652,7 +653,8 @@ impl EmailDoc {
             return;
         }
         let hovered = doc.get_hover_node_id();
-        let selected = doc.get_text_selection_ranges();
+        let dragging = at.kind == Pointer::Move && at.buttons != 0;
+        let selected = dragging.then(|| doc.get_text_selection_ranges());
         let event = BlitzPointerEvent {
             id: BlitzPointerId::MOUSE,
             is_primary: true,
@@ -677,6 +679,7 @@ impl EmailDoc {
         let data = match at.kind {
             Pointer::Down => UiEventData::PointerDown(event),
             Pointer::Up => UiEventData::PointerUp(event),
+            Pointer::Cancel => UiEventData::PointerCancel(event),
             Pointer::Move => UiEventData::PointerMove(event),
             Pointer::Leave => UiEventData::PointerLeave(event),
         };
@@ -685,11 +688,11 @@ impl EmailDoc {
         // (only what changed, and only the tiles whose drawing changed are painted).
         if hovered != doc.get_hover_node_id()
             || at.kind != Pointer::Move
-            || selected != doc.get_text_selection_ranges()
+            || selected.is_some_and(|before| before != doc.get_text_selection_ranges())
         {
             self.relayout = true;
         }
-        let link = if at.kind == Pointer::Leave {
+        let link = if matches!(at.kind, Pointer::Leave | Pointer::Cancel) {
             None
         } else {
             link_at(doc, x, y)

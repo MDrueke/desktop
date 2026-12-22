@@ -42,6 +42,7 @@ enum Job {
     /// Readies the thread for the first email (`warm`).
     Warm,
     Make(u64),
+    Hover(u64, doc::PointerAt),
     Run(u64, Box<dyn FnOnce(&mut EmailDoc) + Send>),
     Forget(u64),
 }
@@ -86,6 +87,8 @@ fn work(jobs: mpsc::Receiver<Job>) {
     let mut docs: HashMap<u64, EmailDoc> = HashMap::new();
     let mut touched: Vec<u64> = Vec::new();
     let mut behind: Vec<u64> = Vec::new();
+    // Stop taking jobs periodically so a continuous pointer stream cannot starve paint.
+    let mut batch = Vec::with_capacity(64);
     loop {
         let first = if behind.is_empty() {
             match jobs.recv() {
@@ -96,9 +99,28 @@ fn work(jobs: mpsc::Receiver<Job>) {
             jobs.try_recv().ok()
         };
         let idle = first.is_none();
-        let mut next = first;
-        while let Some(job) = next.take().or_else(|| jobs.try_recv().ok()) {
+        for job in first.into_iter().chain(jobs.try_iter()).take(64) {
+            if let Job::Hover(id, at) = &job
+                && let Some(Job::Hover(previous, last)) = batch.last_mut()
+                && id == previous
+            {
+                *last = *at;
+            } else {
+                batch.push(job);
+            }
+        }
+        for job in batch.drain(..) {
             match job {
+                Job::Hover(id, at) => {
+                    let Some(doc) = docs.get_mut(&id) else {
+                        continue;
+                    };
+                    if catch_unwind(AssertUnwindSafe(|| doc.pointer(at))).is_err() {
+                        failed(&mut docs, id);
+                    } else if !touched.contains(&id) {
+                        touched.push(id);
+                    }
+                }
                 Job::Warm => {
                     // A panic here is no email's: the first one just takes longer.
                     let _ = catch_unwind(doc::warm);

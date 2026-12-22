@@ -157,6 +157,7 @@ impl BlitzView {
     }
 
     fn load(&self, html: String, images: bool) {
+        self.shared.cancel_press();
         self.shared.failed.set(false);
         self.shared.scroll_x.set(0.);
         run_on(self.shared.id, move |doc| doc.show(&html, images));
@@ -262,6 +263,7 @@ impl BlitzView {
 
     pub fn set_visible(&self, visible: bool) {
         if !visible {
+            self.shared.cancel_press();
             self.blur();
             // A hidden email holds the window's keyboard no more, as WebKit's view: an
             // email left is kept (`mail_views::KEEP_LEFT`), and with its handle alive the
@@ -391,10 +393,7 @@ impl BlitzView {
             // A release the email never saw (a menu took it): its buttons are up, and a drag
             // it was selecting by ends here.
             if event.pressed_button.is_none() && s.pressed.get() != 0 {
-                let held = s.pressed.replace(0);
-                if held & 0b1 != 0 {
-                    s.pointer(Pointer::Up, event.position, 0, &event.modifiers);
-                }
+                s.cancel_press();
             }
             let inside = over.is_hovered(window);
             if inside || s.pressed.get() != 0 {
@@ -449,6 +448,18 @@ impl BlitzView {
 }
 
 impl Shared {
+    // A lost release has no click target. Never synthesize Up on the next link.
+    fn cancel_press(&self) {
+        if self.pressed.replace(0) & 0b101 != 0 {
+            self.pointer(
+                Pointer::Cancel,
+                gpui::Point::default(),
+                0,
+                &gpui::Modifiers::default(),
+            );
+        }
+    }
+
     /// Hands a pointer event to the email, at `at` (window points) in its own points.
     fn pointer(
         &self,
@@ -470,7 +481,11 @@ impl Shared {
             control: modifiers.control,
             alt: modifiers.alt,
         };
-        run_on(self.id, move |doc| doc.pointer(at));
+        if kind == Pointer::Move && at.buttons == 0 {
+            send(Job::Hover(self.id, at));
+        } else {
+            run_on(self.id, move |doc| doc.pointer(at));
+        }
     }
 
     /// How much wider than `column` (points) the email is drawn: how far it scrolls.
