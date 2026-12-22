@@ -6161,7 +6161,14 @@ impl SettingsWindow {
     fn editor_row(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         use nimbra_core::settings::ComposerEditor;
         let chosen = self.owner.read(cx).settings.composer_editor;
-        let label = t!("settings-editor");
+        let meta = setting!(
+            Composing,
+            "editor",
+            "settings-editor",
+            "settings-editor-detail",
+            keywords = ["native", "webkit", "composer", "rich text", "write"]
+        );
+        let label = meta.label();
         // Where WebKit can't run there is nothing to choose: Nimbra's own editor writes.
         if !crate::webview::wpe::chosen() {
             let only = div().text_size(dp(13.)).text_color(t.text2).child("Nimbra");
@@ -6175,7 +6182,7 @@ impl SettingsWindow {
         let detail = match crate::editor::forced() {
             Some(true) => t!("settings-editor-forced", editor = "Nimbra"),
             Some(false) => t!("settings-editor-forced", editor = "WebKit"),
-            None => t!("settings-editor-detail"),
+            None => meta.detail(),
         };
         let options = ["WebKit", "Nimbra"];
         row(
@@ -6184,7 +6191,7 @@ impl SettingsWindow {
             &detail,
             self.choice(
                 t,
-                "editor",
+                meta.id,
                 &label,
                 &options,
                 usize::from(chosen == ComposerEditor::Native),
