@@ -914,8 +914,14 @@ impl Shared {
         );
     }
 
-    fn copy_item(&self, s: &State) -> Option<ClipboardItem> {
-        if s.ed.sel.is_caret() {
+    fn copy_item(s: &State) -> Option<ClipboardItem> {
+        if s.ed.sel.is_caret()
+            && s.ed
+                .doc
+                .blocks
+                .get(s.ed.sel.head.block)
+                .is_none_or(Block::is_text)
+        {
             return None;
         }
         let mut blocks = s.ed.selected_blocks();
@@ -941,21 +947,21 @@ impl Shared {
             return;
         }
         if let Some(item) = cx.read_from_clipboard() {
-            if s.source.is_some() {
-                if let Some(text) = item.text().filter(|t| !t.is_empty()) {
-                    s.ed.insert_text(&text);
-                    self.changed(s, true);
-                }
-                return;
-            }
-            // Consume text immediately, before the clipboard or active draft can change.
-            let has_media = item.entries().iter().any(|e| {
-                matches!(
-                    e,
-                    gpui::ClipboardEntry::ExternalPaths(_) | gpui::ClipboardEntry::Image(_)
-                )
-            });
-            if !has_media && (item.html().is_some() || item.text().is_some()) {
+            // Capture the clipboard once for HTML and text, even when Office
+            // also offered a bitmap. Files still take priority.
+            let paths = item.entries().iter().any(
+                |e| matches!(e, gpui::ClipboardEntry::ExternalPaths(p) if !p.paths().is_empty()),
+            );
+            let bitmap = item
+                .entries()
+                .iter()
+                .any(|e| matches!(e, gpui::ClipboardEntry::Image(_)));
+            let text = item.text();
+            if s.source.is_some()
+                || (!paths
+                    && (!bitmap || crate::paste_media::is_text_paste(item.html(), text.as_deref()))
+                    && (item.html().is_some() || text.is_some()))
+            {
                 self.paste_item(s, &item);
                 return;
             }
@@ -966,7 +972,13 @@ impl Shared {
     }
 
     fn paste_item(&self, s: &mut State, item: &ClipboardItem) {
-        let rich = item.html().map(|h| {
+        if Self::insert_clipboard(s, item) {
+            self.changed(s, true);
+        }
+    }
+
+    fn insert_clipboard(s: &mut State, item: &ClipboardItem) -> bool {
+        let rich = item.html().filter(|_| s.source.is_none()).map(|h| {
             let known = |id: &str| s.images.contains_key(id);
             // Pasted pictures stay where the page keeps them too: in a message, as data
             // addresses (a remote one is dropped), and not in Settings' signature editor.
@@ -987,11 +999,11 @@ impl Shared {
                 if let Some(text) = item.text().filter(|t| !t.is_empty()) {
                     s.ed.insert_text(&text);
                 } else {
-                    return;
+                    return false;
                 }
             }
         }
-        self.changed(s, true);
+        true
     }
 
     /// A key the editor takes before the app's shortcuts see it. Returns whether it did.
@@ -1152,10 +1164,10 @@ impl Shared {
                 }
             }
             ("c", true, false) | ("x", true, false) if !shift => {
-                if let Some(item) = self.copy_item(s) {
+                if let Some(item) = Self::copy_item(s) {
                     cx.write_to_clipboard(item);
                     if key == "x" {
-                        s.ed.delete_selection();
+                        s.ed.cut_selection();
                         self.changed(s, true);
                     }
                 }
@@ -1322,7 +1334,7 @@ impl Shared {
             }
             target = Some((block, range, text));
         }
-        let selection = !s.ed.sel.is_caret();
+        let selection = !s.ed.sel.is_caret() || self.picture(&s).is_some();
         if selection {
             items.push(EmailMenuItem::Cut);
             items.push(EmailMenuItem::Copy);
@@ -1378,10 +1390,10 @@ impl Shared {
                 }
             }
             EmailMenuItem::Cut | EmailMenuItem::Copy => {
-                if let Some(copied) = self.copy_item(&s) {
+                if let Some(copied) = Self::copy_item(&s) {
                     cx.write_to_clipboard(copied);
                     if matches!(item, EmailMenuItem::Cut) {
-                        s.ed.delete_selection();
+                        s.ed.cut_selection();
                         self.changed(&mut s, true);
                     }
                 }
@@ -4370,27 +4382,9 @@ impl NativeEditor {
         at
     }
 
-    /// Pastes what the app left to the editor: the clipboard's HTML or text.
-    pub fn paste_fallback(&self) {
-        let Some(app) = self.shared.app.borrow().clone() else {
-            return;
-        };
-        let shared = self.shared.clone();
-        let session = shared.state.borrow().session;
-        let executor = app.foreground_executor().clone();
-        executor
-            .spawn(async move {
-                if shared.state.borrow().session != session || shared.state.borrow().ed.read_only {
-                    return;
-                }
-                let item = app.update(|cx| cx.read_from_clipboard());
-                if let Some(item) = item {
-                    shared.paste_item(&mut shared.state.borrow_mut(), &item);
-                    shared.poke();
-                }
-            })
-            .detach();
-    }
+    /// All usable HTML and text was handled at the press. An unsupported
+    /// media offer must not paste a later clipboard into a different draft.
+    pub fn paste_fallback(&self) {}
 
     pub fn exec(&self, command: &str) {
         self.with(|sh, s| {
@@ -4488,6 +4482,43 @@ impl NativeEditor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn picture_only_clipboard_survives_cut_and_a_new_draft() {
+        let mut s = State::new();
+        s.allow_images = true;
+        let uri = "data:image/png;base64,AAAA";
+        put_image(&mut s, "one", uri);
+        s.ed.set_doc(super::super::model::Doc {
+            blocks: vec![Block::new(Kind::Image(Image {
+                id: Some("one".into()),
+                ..Default::default()
+            }))],
+        });
+        let item = Shared::copy_item(&s).unwrap();
+        assert!(!item.html().unwrap().contains("nimbra-img:"));
+        s.ed.cut_selection();
+        assert!(s.ed.doc.blocks[0].is_text());
+        assert!(s.ed.undo());
+        s.images.clear();
+        s.ed.set_doc(Default::default());
+        assert!(Shared::insert_clipboard(&mut s, &item));
+        assert!(matches!(&s.ed.doc.blocks[0].kind,Kind::Image(i) if i.src.as_deref()==Some(uri)));
+    }
+
+    #[test]
+    fn source_paste_is_literal_and_an_empty_paste_preserves_the_selection() {
+        let mut s = State::new();
+        s.source = Some(1);
+        let item = ClipboardItem::new_html("<b>Hello</b>".into(), "<b>Hello</b>".into());
+        assert!(Shared::insert_clipboard(&mut s, &item));
+        s.ed.sel.anchor = Pos::default();
+        assert!(!Shared::insert_clipboard(
+            &mut s,
+            &ClipboardItem::new_string(String::new())
+        ));
+        assert_eq!(s.ed.selected_text(), "<b>Hello</b>");
+    }
 
     fn caret_at(text: &str, offset: usize) -> Editor {
         let mut ed = Editor::default();

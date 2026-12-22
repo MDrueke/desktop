@@ -709,6 +709,21 @@ impl Editor {
         );
     }
 
+    /// A selected picture has no text range. Cut still replaces it, including
+    /// when it is the first line of the signature.
+    pub fn cut_selection(&mut self) {
+        if self.sel.is_caret() && !self.doc.blocks[self.sel.head.block].is_text() {
+            let index = self.sel.head.block;
+            let blank = Block {
+                sig: self.doc.blocks[index].sig,
+                ..Default::default()
+            };
+            self.replace_blocks(index..index + 1, vec![blank], self.sel, false);
+        } else {
+            self.delete_selection();
+        }
+    }
+
     /// Takes the selection out.
     pub fn delete_selection(&mut self) -> bool {
         if self.sel.is_caret() {
