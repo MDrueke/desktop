@@ -288,7 +288,7 @@ fn html_escaped(text: &str) -> String {
 }
 
 /// `rgba(r,g,b,a)` as the composer writes `--bg` (`composer.rs`), as bytes.
-#[cfg(any(target_os = "linux", target_os = "windows", test))]
+#[cfg(any(drawn_views, test))]
 pub(crate) fn rgba(css: &str) -> Option<(u8, u8, u8, u8)> {
     let inner = css.trim().strip_prefix("rgba(")?.strip_suffix(')')?;
     let mut parts = inner.split(',').map(|p| p.trim().parse::<f32>().ok());
