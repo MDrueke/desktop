@@ -202,6 +202,42 @@ fn a_screen_reader_takes_a_recipient_off_with_its_remove_button() {
     assert!(!tree.descendants(&to).iter().any(|n| n.role() == "ListItem"));
 }
 
+/// The remove button acts as the pointer presses it (`ui::OnPress`): once, though the
+/// press's click follows it.
+#[test]
+fn a_recipient_is_taken_off_once_by_a_click_on_its_remove_button() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    write_new(
+        cx,
+        "mira@example.com, noor@example.com",
+        "Lunch",
+        "See you at noon",
+    );
+    redraw(cx);
+    let chips = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.compose.as_ref().map(|c| c.chips[0].clone()))
+    };
+    assert_eq!(chips(cx).map(|c| c.len()), Some(2));
+    let tree = A11yTree::of(cx);
+    let remove = tree.expect(
+        "Button",
+        &t!(
+            "compose-remove-recipient-a11y",
+            address = "mira@example.com"
+        ),
+    );
+    let [x0, y0, x1, y1] = remove.bounds().expect("the button's bounds");
+    let scale = f64::from(cx.update(|window, _| window.scale_factor()));
+    let at = gpui::point(
+        gpui::px(((x0 + x1) / 2. / scale) as f32),
+        gpui::px(((y0 + y1) / 2. / scale) as f32),
+    );
+    cx.simulate_click(at, gpui::Modifiers::none());
+    redraw(cx);
+    assert_eq!(chips(cx), Some(vec!["noor@example.com".to_string()]));
+}
+
 #[test]
 fn send_pressed_with_nothing_written_says_why_at_once() {
     let mut app = gpui::TestAppContext::single();

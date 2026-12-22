@@ -786,7 +786,8 @@ impl<E: InteractiveElement> OwnPress for E {}
 
 /// A button that acts the moment it is pressed, not when the press is let go. It keeps the
 /// press to itself (as `own_press`), and still works from the keyboard (Tab, then Enter or
-/// Space), which arrives as a click: as a press with no click count (`pressed_by_key`).
+/// Space) and for a screen reader (its Click), which arrive as a click: as a press with no
+/// click count (`pressed_by_key`).
 pub trait OnPress: StatefulInteractiveElement + Sized {
     fn on_press(
         self,
@@ -795,27 +796,40 @@ pub trait OnPress: StatefulInteractiveElement + Sized {
         let listener = std::rc::Rc::new(listener);
         let keyed = listener.clone();
         self.on_mouse_down(gpui::MouseButton::Left, move |event, window, cx| {
+            POINTER_PRESS.set(Some(event.position));
             cx.stop_propagation();
             listener(event, window, cx);
         })
         .on_click(move |event, window, cx| {
-            if event.is_keyboard() {
-                let event = gpui::MouseDownEvent {
-                    button: gpui::MouseButton::Left,
-                    position: event.position(),
-                    modifiers: event.modifiers(),
-                    click_count: 0,
-                    first_mouse: false,
-                };
-                keyed(&event, window, cx);
+            // The pointer's click ends a press already acted on (the same press, at the
+            // same place); a screen reader's Click comes with no press before it.
+            if let gpui::ClickEvent::Mouse(click) = event
+                && POINTER_PRESS.take() == Some(click.down.position)
+            {
+                return;
             }
+            let event = gpui::MouseDownEvent {
+                button: gpui::MouseButton::Left,
+                position: event.position(),
+                modifiers: event.modifiers(),
+                click_count: 0,
+                first_mouse: false,
+            };
+            keyed(&event, window, cx);
         })
     }
 }
 
 impl<E: StatefulInteractiveElement> OnPress for E {}
 
-/// Whether a press `on_press` passed on came from a key (Enter or Space), not the pointer.
+thread_local! {
+    /// Where the pointer last pressed an `on_press` button, until its click comes.
+    static POINTER_PRESS: std::cell::Cell<Option<gpui::Point<gpui::Pixels>>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Whether a press `on_press` passed on came from a key (Enter or Space) or a screen
+/// reader, not the pointer.
 pub fn pressed_by_key(event: &gpui::MouseDownEvent) -> bool {
     event.click_count == 0
 }

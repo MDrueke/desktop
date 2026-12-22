@@ -1185,6 +1185,15 @@ mod drawn {
             matches!(self, EditorView::Native(_))
         }
 
+        /// The WebKit page's body element once bound (`DrawnEditor::a11y_host`). The app's
+        /// own editor has none: it tells a screen reader its text itself (`accessible`).
+        pub fn a11y_host(&self) -> Option<(gpui::SharedString, bool)> {
+            match self {
+                EditorView::Wpe(e) => e.a11y_host(),
+                EditorView::Native(_) => None,
+            }
+        }
+
         /// What a screen reader is told of the text (the app's own editor only).
         pub fn a11y(&self, tree: &mut gpui::A11ySubtreeBuilder) {
             if let EditorView::Native(e) = self {
