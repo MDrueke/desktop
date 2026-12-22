@@ -60,6 +60,24 @@ pub fn rows(line: &WrappedLine) -> Vec<Range<usize>> {
 }
 
 impl BlockLayout {
+    /// How a line of it at `at` is painted: its alignment, and the room it is aligned in.
+    pub fn paint_align(
+        &self,
+        at: gpui::Point<Pixels>,
+    ) -> (gpui::TextAlign, Option<gpui::Bounds<Pixels>>) {
+        let room = || {
+            Some(gpui::Bounds::new(
+                at,
+                gpui::size(self.wrap, self.line_height),
+            ))
+        };
+        match self.align {
+            Align::Center => (gpui::TextAlign::Center, room()),
+            Align::End => (gpui::TextAlign::Right, room()),
+            _ => (gpui::TextAlign::Left, None),
+        }
+    }
+
     /// How far row `row` of `line` is moved in by the block's alignment.
     pub fn row_offset(&self, line: &WrappedLine, row: usize) -> Pixels {
         if matches!(self.align, Align::Start | Align::Justify) {

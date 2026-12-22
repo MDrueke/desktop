@@ -1736,7 +1736,9 @@ impl Shared {
         let text_right = col_left + col - px(theme.side);
         let mut y = px(theme.pad);
         let mut blocks: Vec<BlockLayout> = Vec::with_capacity(s.ed.doc.blocks.len());
-        let mut counters: Vec<u32> = Vec::new();
+        // Per depth: whether its list is numbered, and the count so far. A list of the
+        // other kind at the same depth starts its own count, as in the HTML sent.
+        let mut counters: Vec<(bool, u32)> = Vec::new();
         // Pictures are decoded first, once each.
         // (Only a new one is cloned: a `data:` address can be megabytes.)
         let new: Vec<Image> = s
@@ -1796,12 +1798,15 @@ impl Shared {
                     let depth = usize::from(*depth);
                     left = text_left + px(24. * (depth as f32 + 1.));
                     counters.truncate(depth + 1);
-                    while counters.len() < depth + 1 {
-                        counters.push(0);
+                    if counters.get(depth).is_some_and(|(o, _)| o != ordered) {
+                        counters.truncate(depth);
                     }
-                    counters[depth] += 1;
+                    while counters.len() < depth + 1 {
+                        counters.push((*ordered, 0));
+                    }
+                    counters[depth].1 += 1;
                     marker = Some(if *ordered {
-                        format!("{}.", counters[depth])
+                        format!("{}.", counters[depth].1)
                     } else {
                         ["•", "◦", "▪"][depth.min(2)].to_string()
                     });
@@ -2411,8 +2416,21 @@ impl Shared {
                     }
                     continue;
                 }
+                // Highlights first, then the selection over them, then the text.
+                let mut line_top = px(0.);
+                for (_, line) in &block.lines {
+                    let at = point(origin.x + block.left, top + line_top);
+                    let (align, room) = block.paint_align(at);
+                    let _ = line.paint_background(at, block.line_height, align, room, window, cx);
+                    line_top += line.size(block.line_height).height;
+                }
                 // Selection.
                 if sel_start != sel_end && index >= sel_start.block && index <= sel_end.block {
+                    let highlights: Vec<(Range<usize>, [u8; 4])> = doc_block
+                        .segments()
+                        .into_iter()
+                        .filter_map(|(r, m)| m.highlight.map(|h| (r, h)))
+                        .collect();
                     let from = if index == sel_start.block {
                         sel_start.offset
                     } else {
@@ -2452,13 +2470,31 @@ impl Shared {
                             }
                             let shift = block.row_offset(line, r);
                             let y = top + line_top + block.line_height * r;
-                            window.paint_quad(fill(
-                                Bounds::new(
-                                    point(origin.x + block.left + shift + x_of(a), y),
-                                    size((right - x_of(a)).max(px(0.)), block.line_height),
-                                ),
-                                selection_color,
-                            ));
+                            let left = origin.x + block.left + shift;
+                            let piece =
+                                |from: Pixels, to: Pixels, color: Hsla, window: &mut Window| {
+                                    window.paint_quad(fill(
+                                        Bounds::new(
+                                            point(left + from, y),
+                                            size((to - from).max(px(0.)), block.line_height),
+                                        ),
+                                        color,
+                                    ))
+                                };
+                            // Over a highlight, a grey that stands out from its colour (the
+                            // accent's tint would vanish in it); elsewhere the accent.
+                            let mut x = x_of(a);
+                            for (range, colour) in &highlights {
+                                let ha = range.start.saturating_sub(*start).max(a);
+                                let hb = range.end.saturating_sub(*start).min(b);
+                                if range.end <= *start || ha >= hb {
+                                    continue;
+                                }
+                                piece(x, x_of(ha), selection_color, window);
+                                piece(x_of(ha), x_of(hb), selection_over(*colour), window);
+                                x = x_of(hb);
+                            }
+                            piece(x, right, selection_color, window);
                         }
                         line_top += line.size(block.line_height).height;
                     }
@@ -2466,18 +2502,7 @@ impl Shared {
                 let mut line_top = px(0.);
                 for (_, line) in &block.lines {
                     let at = point(origin.x + block.left, top + line_top);
-                    let (align, room) = match block.align {
-                        Align::Center => (
-                            TextAlign::Center,
-                            Some(Bounds::new(at, size(block.wrap, block.line_height))),
-                        ),
-                        Align::End => (
-                            TextAlign::Right,
-                            Some(Bounds::new(at, size(block.wrap, block.line_height))),
-                        ),
-                        _ => (TextAlign::Left, None),
-                    };
-                    let _ = line.paint_background(at, block.line_height, align, room, window, cx);
+                    let (align, room) = block.paint_align(at);
                     let _ = line.paint(at, block.line_height, align, room, window, cx);
                     line_top += line.size(block.line_height).height;
                 }
@@ -3690,6 +3715,28 @@ fn paste_line(text: &mut String, cursor: &mut usize, cx: &mut App) {
         let line: String = pasted.lines().next().unwrap_or("").trim().into();
         text.insert_str(*cursor, &line);
         *cursor += line.len();
+    }
+}
+
+/// The selection over text highlighted in `highlight`: a see-through grey, dark on a light
+/// colour and light on a dark one, so it shows in any colour.
+fn selection_over(highlight: [u8; 4]) -> Hsla {
+    let [r, g, b, _] = highlight.map(|c| f32::from(c) / 255.);
+    let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if luminance > 0.45 {
+        Hsla {
+            h: 0.,
+            s: 0.,
+            l: 0.,
+            a: 0.3,
+        }
+    } else {
+        Hsla {
+            h: 0.,
+            s: 0.,
+            l: 1.,
+            a: 0.4,
+        }
     }
 }
 

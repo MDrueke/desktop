@@ -1027,21 +1027,68 @@ impl Editor {
     }
 
     /// Bullets or numbers on the lines the selection touches; off if all have them already.
+    /// In a list of the other kind, the whole list changes kind (as in WebKit's editor):
+    /// its items at the selection's depth, and the lines selected deeper in it.
     pub fn toggle_list(&mut self, ordered: bool) {
+        self.keep_to_region();
         let (start, end) = self.sel.ordered();
-        let all = self.doc.blocks[start.block..=end.block]
+        let selected = &self.doc.blocks[start.block..=end.block];
+        let all = selected
             .iter()
             .all(|b| matches!(b.kind, Kind::Item { ordered: o, .. } if o == ordered));
-        self.each_block(&|block| {
-            if !block.is_text() {
-                return;
-            }
-            block.kind = if all {
-                Kind::Paragraph
-            } else {
-                Kind::Item { ordered, depth: 0 }
-            };
-        });
+        let depth_of = |b: &Block| match b.kind {
+            Kind::Item { depth, .. } => Some(depth),
+            _ => None,
+        };
+        let in_list = selected
+            .iter()
+            .filter(|b| b.is_text())
+            .all(|b| depth_of(b).is_some());
+        if all || !in_list {
+            self.each_block(&|block| {
+                if !block.is_text() {
+                    return;
+                }
+                block.kind = match block.kind {
+                    _ if all => Kind::Paragraph,
+                    Kind::Item { depth, .. } => Kind::Item { ordered, depth },
+                    _ => Kind::Item { ordered, depth: 0 },
+                };
+            });
+            return;
+        }
+        let Some(depth) = selected.iter().filter_map(depth_of).min() else {
+            return;
+        };
+        // The list: the lines around the selection that are items at least that deep, in
+        // the same region.
+        let sig = self.doc.blocks[start.block].sig;
+        let inside = |b: &Block| b.sig == sig && depth_of(b).is_some_and(|d| d >= depth);
+        let mut first = start.block;
+        while first > 0 && inside(&self.doc.blocks[first - 1]) {
+            first -= 1;
+        }
+        let mut last = end.block;
+        while last + 1 < self.doc.blocks.len() && inside(&self.doc.blocks[last + 1]) {
+            last += 1;
+        }
+        let blocks: Vec<Block> = self.doc.blocks[first..=last]
+            .iter()
+            .enumerate()
+            .map(|(i, block)| {
+                let mut block = block.clone();
+                let chosen = (start.block..=end.block).contains(&(first + i));
+                if let Kind::Item { depth: d, .. } = block.kind
+                    && (d == depth || chosen)
+                {
+                    block.kind = Kind::Item { ordered, depth: d };
+                }
+                block
+            })
+            .collect();
+        if blocks != self.doc.blocks[first..=last] {
+            self.replace_blocks(first..last + 1, blocks, self.sel, false);
+        }
     }
 
     /// The link the caret is in (or at the edge of): where it runs in the block, and its
@@ -1588,6 +1635,59 @@ mod tests {
             head: at(0, 1),
         });
         assert_eq!(editor.selected_text(), "ne\ntw");
+    }
+
+    /// Numbers chosen in a bullet list number the whole list, nested lists left as they are;
+    /// a line that is not in a list becomes one.
+    #[test]
+    fn a_bullet_list_turns_numbered_as_a_whole() {
+        let item = |text: &str, ordered, depth| Block {
+            kind: Kind::Item { ordered, depth },
+            ..Block::paragraph(text)
+        };
+        let mut editor = Editor::new(Doc {
+            blocks: vec![
+                Block::paragraph("before"),
+                item("a", false, 0),
+                item("b", false, 0),
+                item("deep", false, 1),
+                item("c", false, 0),
+                Block::paragraph("after"),
+                item("other", false, 0),
+            ],
+        });
+        editor.select(Selection::caret(at(2, 0)));
+        editor.toggle_list(true);
+        let kinds: Vec<_> = editor.doc.blocks.iter().map(|b| b.kind.clone()).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                Kind::Paragraph,
+                item("", true, 0).kind,
+                item("", true, 0).kind,
+                item("", false, 1).kind,
+                item("", true, 0).kind,
+                Kind::Paragraph,
+                item("", false, 0).kind,
+            ]
+        );
+        // One step back.
+        editor.undo();
+        assert!(
+            editor.doc.blocks[1..5]
+                .iter()
+                .all(|b| matches!(b.kind, Kind::Item { ordered: false, .. }))
+        );
+        // Chosen again with every line already numbered: they are lines again.
+        editor.redo();
+        editor.select(Selection {
+            anchor: at(1, 0),
+            head: at(2, 1),
+        });
+        editor.toggle_list(true);
+        assert_eq!(editor.doc.blocks[1].kind, Kind::Paragraph);
+        assert_eq!(editor.doc.blocks[2].kind, Kind::Paragraph);
+        assert_eq!(editor.doc.blocks[4].kind, item("", true, 0).kind);
     }
 
     #[test]
