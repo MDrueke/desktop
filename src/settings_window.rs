@@ -6190,7 +6190,8 @@ impl SettingsWindow {
                 usize::from(chosen == ComposerEditor::Native),
                 cx,
                 |n, i| {
-                    n.settings.composer_editor = [ComposerEditor::WebKit, ComposerEditor::Native][i]
+                    n.settings.composer_editor =
+                        [ComposerEditor::WebView, ComposerEditor::Native][i]
                 },
             ),
         )
