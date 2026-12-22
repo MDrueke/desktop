@@ -75,8 +75,8 @@ fn system_locale() -> Option<String> {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .filter_map(|name| std::env::var(name).ok())
-        .find(|v| !v.is_empty() && v != "C" && v != "POSIX")
         .map(|v| v.split(['.', '@']).next().unwrap_or("").to_string())
+        .find(|v| v.len() >= 2 && v != "POSIX")
 }
 
 /// The locales to look a dictionary for: the app's language (Settings), then the system's.
