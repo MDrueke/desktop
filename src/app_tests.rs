@@ -675,13 +675,13 @@ fn signed_in_the_inbox_lists_the_accounts_mail() {
 }
 
 /// A new message, written as a user does: `c`, the address, Tab past the "Cc Bcc" button
-/// to the subject, Tab to the text.
+/// to the subject, Enter to reach the body past any formatting toolbar.
 pub(super) fn write_new(cx: &mut gpui::VisualTestContext, to: &str, subject: &str, text: &str) {
     cx.simulate_keystrokes("c");
     cx.simulate_input(to);
     cx.simulate_keystrokes("tab tab");
     cx.simulate_input(subject);
-    cx.simulate_keystrokes("tab");
+    cx.simulate_keystrokes("enter");
     cx.simulate_input(text);
     cx.run_until_parked();
 }

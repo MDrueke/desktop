@@ -50,9 +50,13 @@ fn a_new_message_is_a_dialog_with_its_fields_and_buttons_named() {
     assert!(close.actions().contains(&"Click"), "{:?}", close.actions());
     has("Button", &t!("compose-open-window"));
 
-    // The plain body's lines are the message's, and what the footer says is a status.
-    has("Group", &t!("compose-body-a11y"));
-    has("TextInput", &t!("compose-body-a11y"));
+    // The rich body is one multiline input. The plain body groups its lines.
+    if nimbra.read_with(cx, |n, _| n.compose.as_ref().unwrap().rich) {
+        has("MultilineTextInput", &t!("compose-body-a11y"));
+    } else {
+        has("Group", &t!("compose-body-a11y"));
+        has("TextInput", &t!("compose-body-a11y"));
+    }
     assert!(
         inside.iter().any(|n| n.role() == "Status"),
         "the footer's status:\n{}",
