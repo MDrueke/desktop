@@ -104,6 +104,9 @@ pub(super) struct PointerAt {
 /// An answer to `measure`: the email's height and where the first found word is (points).
 pub(super) type Measured = Box<dyn FnOnce(f32, Option<f32>) + Send>;
 
+/// An answer to `links`: the email's links, as `webview::LINKS` answers in a web view.
+pub(super) type Listed = Box<dyn FnOnce(String) + Send>;
+
 /// A tile on screen: its rows, what was drawn in it, and whether that is known to be
 /// what the email looks like now.
 struct Kept {
@@ -167,6 +170,8 @@ pub(super) struct EmailDoc {
     changed: bool,
     /// Measures asked for before the next layout.
     waiting: Vec<Measured>,
+    /// Lists of the links asked for before the next layout.
+    listing: Vec<Listed>,
     /// The link under the pointer, as last told.
     link: Option<String>,
 }
@@ -204,6 +209,7 @@ impl EmailDoc {
             full: true,
             changed: true,
             waiting: Vec::new(),
+            listing: Vec::new(),
             link: None,
         }
     }
@@ -383,6 +389,12 @@ impl EmailDoc {
         for answer in std::mem::take(&mut self.waiting) {
             answer(self.height_points(), self.found_points());
         }
+        if !self.listing.is_empty() {
+            let listed = links(doc);
+            for answer in std::mem::take(&mut self.listing) {
+                answer(listed.clone());
+            }
+        }
         grew
     }
 
@@ -405,6 +417,14 @@ impl EmailDoc {
             answer(self.height_points(), self.found_points());
         } else {
             self.waiting.push(answer);
+        }
+    }
+
+    /// The email's links where they are laid out (`links`), once it is.
+    pub(super) fn links(&mut self, answer: Listed) {
+        match self.doc.as_ref() {
+            Some(doc) if self.laid_out && !self.relayout => answer(links(doc)),
+            _ => self.listing.push(answer),
         }
     }
 
@@ -1144,6 +1164,63 @@ pub(super) fn measure(doc: &BaseDocument) -> f32 {
         .max(html.scroll_height())
 }
 
+/// The email's links in `document.links`' order: each `<a>` and `<area>` with an `href`,
+/// in the order of the document.
+fn link_nodes(doc: &BaseDocument) -> Vec<NodeId> {
+    let mut found = Vec::new();
+    let mut stack = vec![doc.root_node().id];
+    while let Some(id) = stack.pop() {
+        let Some(node) = doc.get_node(id) else {
+            continue;
+        };
+        if (node.data.is_element_with_tag_name(&local_name!("a"))
+            || node.data.is_element_with_tag_name(&local_name!("area")))
+            && node.attr(local_name!("href")).is_some()
+        {
+            found.push(id);
+        }
+        stack.extend(node.children.iter().rev().copied());
+    }
+    found
+}
+
+/// The email's links that have a box, as `webview::LINKS` answers in a web view's page:
+/// JSON `[href, words, x, y, width, height, index]` each (CSS pixels from the email's top
+/// left), with `index` in `document.links`' order, cut to the same limits. The app checks
+/// the answer as it checks a page's (`webview::page_links`).
+fn links(doc: &BaseDocument) -> String {
+    let mut out = Vec::new();
+    for (index, id) in link_nodes(doc).into_iter().enumerate() {
+        if out.len() >= 500 {
+            break;
+        }
+        let (Some(node), Some(rect)) = (doc.get_node(id), doc.get_client_bounding_rect(id)) else {
+            continue;
+        };
+        if !(rect.width > 0. && rect.height > 0.) {
+            continue;
+        }
+        let href = node.attr(local_name!("href")).unwrap_or_default().trim();
+        // As a page's `a.href` gives it: a whole URL in its usual form.
+        let href = url::Url::parse(href).map_or_else(|_| href.to_string(), String::from);
+        let words: String = node
+            .text_content()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        out.push(serde_json::json!([
+            href.chars().take(2048).collect::<String>(),
+            words.chars().take(300).collect::<String>(),
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            index
+        ]));
+    }
+    serde_json::Value::Array(out).to_string()
+}
+
 /// The link at (`x`, `y`) in CSS pixels: the `href` of the nearest `<a>` around what is
 /// there, when it is a whole URL (mail has no base for a relative one).
 fn link_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
@@ -1212,6 +1289,40 @@ mod tests {
         doc.show(html, false);
         doc.settle();
         doc
+    }
+
+    #[test]
+    fn links_are_listed_as_in_a_web_views_page() {
+        let mut doc = shown(
+            21,
+            "<body style=\"margin:0\"><p><a href=\"https://Example.com\">An   example</a></p>\
+             <a href=\"https://example.com/hidden\" style=\"display:none\">hidden</a>\
+             <a name=\"no-href\">anchor</a>\
+             <p style=\"margin-top:200px\"><a href=\"mailto:a@example.com\" \
+             style=\"color:blue\">mail</a></p></body>",
+        );
+        let answer = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+        let into = answer.clone();
+        doc.links(Box::new(move |listed| *into.lock().unwrap() = listed));
+        let links = crate::webview::page_links(&answer.lock().unwrap());
+        // `document.links`' order counts the hidden one, not the anchor without an href.
+        let found: Vec<_> = links
+            .iter()
+            .map(|link| (link.index, link.href.to_string(), link.text.to_string()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (
+                    0,
+                    "https://example.com/".to_string(),
+                    "An example".to_string()
+                ),
+                (2, "mailto:a@example.com".to_string(), "mail".to_string()),
+            ]
+        );
+        assert!(links[1].y > links[0].y + 150., "{:?}", links[1]);
+        assert!(links[0].width > 0. && links[0].height > 0.);
     }
 
     /// The indices of the tiles a frame has.

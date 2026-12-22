@@ -3668,6 +3668,8 @@ impl Nimbra {
         };
         let zoom = slot.zoom().max(0.1);
         let account = SharedString::from(self.account_of(mail).to_string());
+        // An email the app draws (Blitz's) gets the app's own ring round a link.
+        let own_ring = slot.drawn_by_app().then(|| self.theme().violet);
         let violet = self.theme().violet.to_rgb();
         let color = (
             (violet.r * 255.).round() as u8,
@@ -3711,6 +3713,7 @@ impl Nimbra {
                     label,
                     at,
                     ring,
+                    own_ring,
                     open,
                     cx,
                 )

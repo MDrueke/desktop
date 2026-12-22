@@ -190,6 +190,27 @@ impl HtmlView {
         either!(self, view => view.measure(answer))
     }
 
+    /// Whether the app draws the email itself, so that what it draws can go over it:
+    /// Blitz's tiles are the app's; WebKit's page is its own.
+    pub fn drawn_by_app(&self) -> bool {
+        matches!(self, HtmlView::Blitz(_))
+    }
+
+    /// The page's node for screen readers (`wpe::a11y`). Blitz has none: the app reads a
+    /// copy of the email's words in its place, as where WebKit's page hasn't answered yet.
+    pub fn a11y_host(&self) -> Option<(gpui::SharedString, bool)> {
+        match self {
+            HtmlView::Wpe(view) => view.a11y_host(),
+            HtmlView::Blitz(_) => None,
+        }
+    }
+
+    /// One of the app's own fixed scripts (`webview::LINKS`, `webview::mark_link`): run in
+    /// WebKit's page; answered by Blitz from its document.
+    pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
+        either!(self, view => view.run_script(script, answer))
+    }
+
     pub fn focused(&self) -> bool {
         either!(self, view => view.focused())
     }

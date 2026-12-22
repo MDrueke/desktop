@@ -542,6 +542,14 @@ impl Slot {
         }
     }
 
+    /// Whether the app draws its email itself (Blitz's), and so can draw over it.
+    pub fn drawn_by_app(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        return self.view.drawn_by_app();
+        #[cfg(not(target_os = "linux"))]
+        false
+    }
+
     /// The link its page rings (`mark_link`).
     pub fn marked_link(&self) -> Option<usize> {
         self.marked.get()

@@ -442,14 +442,18 @@ fn link_pieces(
 /// look and no room (so the web view keeps every click) at the link's place `at` (points,
 /// from the email's top left), followed by Return through `open`. The page rings the link
 /// itself (`ring`, told each frame whether the keyboard is on it), as nothing the app
-/// draws shows over a web view. `label`: the link's words, for a screen reader, only where
-/// the page itself isn't in the window's tree (then its own link is the one read).
+/// draws shows over a web view. An email the app draws itself (Blitz's) has the app's own
+/// ring round the link instead (`own_ring`, its colour), as a paragraph's link has
+/// (`link_stop`). `label`: the link's words, for a screen reader, only where the page
+/// itself isn't in the window's tree (then its own link is the one read).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn page_link_stop(
     scope: &Scope,
     id: ElementId,
     label: Option<gpui::SharedString>,
     at: Bounds<Pixels>,
     ring: Rc<dyn Fn(bool)>,
+    own_ring: Option<gpui::Hsla>,
     open: Pressed,
     cx: &App,
 ) -> impl IntoElement {
@@ -476,8 +480,19 @@ pub(crate) fn page_link_stop(
                 move |bounds: Bounds<Pixels>, window, _| {
                     scope.placed(&placed, Bounds::new(bounds.origin, size), window)
                 },
-                move |_, _, window, _| {
-                    ring(crate::ui::keyboard_focus() && painted.is_focused(window))
+                move |bounds: Bounds<Pixels>, _, window, _| {
+                    let on = crate::ui::keyboard_focus() && painted.is_focused(window);
+                    match own_ring {
+                        Some(color) if on => crate::app::paint_ring(
+                            Bounds::new(bounds.origin, size),
+                            4.,
+                            0.,
+                            color,
+                            window,
+                        ),
+                        Some(_) => {}
+                        None => ring(on),
+                    }
                 },
             )
             .absolute()

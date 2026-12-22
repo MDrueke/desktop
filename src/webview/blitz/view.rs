@@ -226,6 +226,15 @@ impl BlitzView {
         run_on(self.shared.id, move |doc| doc.measure(Box::new(answer)));
     }
 
+    /// Blitz runs no scripts. Of the app's own fixed ones it answers `LINKS` (where the
+    /// email's links are) from its document; the keyboard's ring round a link is the app's
+    /// own over a Blitz email (`linux::HtmlView::drawn_by_app`). Any other gets no answer.
+    pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
+        if script == crate::webview::LINKS {
+            run_on(self.shared.id, move |doc| doc.links(Box::new(answer)));
+        }
+    }
+
     /// Whether the keyboard is in the email (it was clicked last), for Ctrl+C.
     pub fn focused(&self) -> bool {
         self.shared.shown.get() && self.shared.keyboard.get()
