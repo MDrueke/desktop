@@ -116,11 +116,14 @@ impl HtmlView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
+        pressed: impl Fn() + 'static,
     ) -> Option<Self> {
         match engine() {
-            Engine::WebKit => WpeView::with_events(window, loaded, ended, hovered).map(Self::Wpe),
+            Engine::WebKit => {
+                WpeView::with_events(window, loaded, ended, hovered, pressed).map(Self::Wpe)
+            }
             Engine::Blitz => {
-                BlitzView::with_events(window, loaded, ended, hovered).map(Self::Blitz)
+                BlitzView::with_events(window, loaded, ended, hovered, pressed).map(Self::Blitz)
             }
         }
     }

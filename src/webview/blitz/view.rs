@@ -83,6 +83,8 @@ impl BlitzView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
+        // The app draws the page: its window's own presses reach the app.
+        _pressed: impl Fn() + 'static,
     ) -> Option<Self> {
         if !super::installed() {
             return None;
