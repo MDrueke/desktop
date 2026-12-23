@@ -1,5 +1,17 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### Changed
+
+- **New mail arrives at once on your other accounts too.** Only the account you were looking at heard of new mail the moment it came; the others waited for their next check, up to 30 seconds with the default setting. Now up to five accounts, the one shown among them, hear at once where their server can say so (IMAP and JMAP), and so do their notifications. Gmail accounts, and any past the fifth, are checked as often as you set in Settings, as before. Thanks, [MDrueke](https://github.com/MDrueke).
+
+### Fixed
+
+- **The loading screen speaks your language.** While mail loads, its bars said All, Unread, Compose, Done, Snooze, Reply and Forward in English whatever your language; they now use the same words as the rest of Nimbra.
+- **The newest message in a very long Outlook conversation no longer shows as a blank space in the original view, or when printed.** Thanks, [chrisonline](https://github.com/chrisonline).
+- **On Windows, Nimbra opens on the monitor you left it on, not always on the main one.** Thanks, [kurrat](https://github.com/kurrat).
+
 ## [0.1.83] - 2026-12-23
 
 ### New

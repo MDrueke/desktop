@@ -45,6 +45,7 @@ mod skeleton;
 #[path = "selection.rs"]
 mod selection;
 use selection::ReaderSelection;
+pub(crate) use selection::word_at;
 
 #[path = "add_account.rs"]
 mod add_account;
@@ -97,6 +98,9 @@ mod apple_contacts;
 
 #[path = "mailbox.rs"]
 mod mailbox;
+// Listening for new mail on several accounts' servers at once.
+#[path = "server_waits.rs"]
+mod server_waits;
 
 #[path = "kept.rs"]
 mod kept;
@@ -1205,6 +1209,8 @@ pub struct Nimbra {
     from_choices: Vec<menus::FromChoice>,
     /// Connections to the signed-in accounts that are not the one shown (by account id).
     others: HashMap<String, Arc<mail::Client>>,
+    /// The waits on their servers, and the shown one's, for a change.
+    server_waits: server_waits::ServerWaits,
     /// How each account not shown was left (`accounts::LeftView`), by account id: switching
     /// back to it shows that at once.
     left_views: HashMap<String, accounts::LeftView>,
@@ -2508,6 +2514,7 @@ impl Nimbra {
             front: None,
             pending_notes: Vec::new(),
             others: HashMap::new(),
+            server_waits: Default::default(),
             left_views: HashMap::new(),
             switch_began: None,
             account_unread: HashMap::new(),
@@ -6335,7 +6342,7 @@ impl Nimbra {
                 }
                 _ if zero_shown => d.child(self.zero(&t, self.zero_line.showing(), cx)),
                 Status::Ready if empty && (self.next_page_coming() || self.holding_unlisted()) => {
-                    d.child(self.skeleton(&t))
+                    d.child(self.skeleton(&t, cx))
                 }
                 Status::Demo | Status::Ready if empty => d.child(self.empty_mailbox(&t, cx)),
                 Status::Demo | Status::Ready => {
@@ -6353,7 +6360,7 @@ impl Nimbra {
                 Status::Loading if self.waiting_for_keychain() => {
                     d.child(self.status_screen(&t, cx))
                 }
-                Status::Loading => d.child(self.skeleton(&t)),
+                Status::Loading => d.child(self.skeleton(&t, cx)),
                 _ => d.child(self.status_screen(&t, cx)),
             })
             .when(self.offline && !list_shown && place.is_none(), |d| {

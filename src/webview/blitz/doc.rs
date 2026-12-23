@@ -20,6 +20,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -97,9 +98,19 @@ pub(super) struct PointerAt {
     pub button: u8,
     /// Buttons held, as `MouseEventButtons`' bits.
     pub buttons: u8,
+    /// Which click in a row the last press was (2: a double-click).
+    pub clicks: usize,
     pub shift: bool,
     pub control: bool,
     pub alt: bool,
+}
+
+/// What a double-click (the word) or a triple-click (the paragraph) picked, while its button
+/// is held: a drag goes on from it by whole words or paragraphs.
+struct Picked {
+    root: NodeId,
+    range: Range<usize>,
+    words: bool,
 }
 
 /// An answer to `measure`: the email's height and where the first found word is (points).
@@ -175,6 +186,7 @@ pub(super) struct EmailDoc {
     listing: Vec<Listed>,
     /// The link under the pointer, as last told.
     link: Option<String>,
+    picked: Option<Picked>,
 }
 
 impl EmailDoc {
@@ -212,6 +224,7 @@ impl EmailDoc {
             waiting: Vec::new(),
             listing: Vec::new(),
             link: None,
+            picked: None,
         }
     }
 
@@ -684,6 +697,22 @@ impl EmailDoc {
             Pointer::Leave => UiEventData::PointerLeave(event),
         };
         doc.handle_ui_event(UiEvent::new(data, now));
+        // Blitz selects by characters only: words and paragraphs are picked over it.
+        match at.kind {
+            Pointer::Down if at.button == 0 && at.clicks >= 2 && !at.shift => {
+                self.picked = pick(doc, x, y, at.clicks == 2);
+                if let Some(picked) = &self.picked {
+                    extend(doc, picked, x, y);
+                }
+            }
+            Pointer::Move if at.buttons & 1 != 0 => {
+                if let Some(picked) = &self.picked {
+                    extend(doc, picked, x, y);
+                }
+            }
+            Pointer::Leave => {}
+            _ => self.picked = None,
+        }
         // Hovering restyles (`:hover`), and pressing and dragging select: laid out again
         // (only what changed, and only the tiles whose drawing changed are painted).
         if hovered != doc.get_hover_node_id()
@@ -1261,6 +1290,71 @@ fn inline_roots(doc: &BaseDocument) -> Vec<(NodeId, usize)> {
         stack.extend(children.iter().rev().copied());
     }
     roots
+}
+
+/// The word at `offset` of `text`, or the paragraph (up to a line break).
+fn piece_at(text: &str, offset: usize, words: bool) -> Range<usize> {
+    if words {
+        return crate::app::word_at(text, offset);
+    }
+    let start = text[..offset].rfind('\n').map_or(0, |i| i + 1);
+    let end = text[offset..].find('\n').map_or(text.len(), |i| offset + i);
+    start..end
+}
+
+/// The word or paragraph at a point of the document: the run of text it is in, and where
+/// in that. None off the text, and in a field, which picks its own.
+fn piece_under(doc: &BaseDocument, x: f32, y: f32, words: bool) -> Option<(NodeId, Range<usize>)> {
+    let hit = doc.get_node(doc.hit(x, y)?.node_id)?;
+    if hit
+        .element_data()
+        .is_some_and(|element| element.text_input_data().is_some())
+    {
+        return None;
+    }
+    let (root, offset) = doc.find_text_position(x, y)?;
+    let layout = doc
+        .get_node(root)?
+        .element_data()?
+        .inline_layout_data
+        .as_ref()?;
+    // Never inside a character, whatever Blitz says.
+    let text = &layout.text;
+    let offset = (0..=offset.min(text.len())).rfind(|&at| text.is_char_boundary(at))?;
+    Some((root, piece_at(text, offset, words)))
+}
+
+/// What a double-click (`words`) or a triple-click picks at a point: nothing on a space.
+fn pick(doc: &BaseDocument, x: f32, y: f32, words: bool) -> Option<Picked> {
+    let (root, range) = piece_under(doc, x, y, words)?;
+    (!range.is_empty()).then_some(Picked { root, range, words })
+}
+
+/// Selects from what was `picked` to the word or paragraph at a point, all of both.
+fn extend(doc: &mut BaseDocument, picked: &Picked, x: f32, y: f32) {
+    let Some((root, range)) = piece_under(doc, x, y, picked.words) else {
+        return;
+    };
+    let origin = &picked.range;
+    let before = if root == picked.root {
+        range.start < origin.start
+    } else {
+        // Which comes first in the email.
+        inline_roots(doc)
+            .iter()
+            .find_map(|&(id, _)| (id == root || id == picked.root).then_some(id == root))
+            .unwrap_or(false)
+    };
+    if before {
+        doc.set_text_selection(picked.root, origin.end, root, range.start);
+    } else {
+        let end = if root == picked.root {
+            range.end.max(origin.end)
+        } else {
+            range.end
+        };
+        doc.set_text_selection(picked.root, origin.start, root, end);
+    }
 }
 
 fn modifiers(at: PointerAt) -> keyboard_types::Modifiers {
@@ -1850,6 +1944,76 @@ mod tests {
             }
         }
         out
+    }
+
+    /// A press, a move with the button held or a release, at a point.
+    fn mouse(doc: &mut EmailDoc, kind: Pointer, x: f32, y: f32, clicks: usize) {
+        doc.pointer(PointerAt {
+            kind,
+            x,
+            y,
+            button: 0,
+            buttons: u8::from(kind != Pointer::Up),
+            clicks,
+            shift: false,
+            control: false,
+            alt: false,
+        });
+        doc.settle();
+    }
+
+    fn selected(doc: &EmailDoc) -> Option<String> {
+        doc.doc.as_ref().unwrap().get_selected_text()
+    }
+
+    #[test]
+    fn a_double_click_selects_the_word_and_a_triple_click_the_paragraph() {
+        let mut doc = shown(
+            22,
+            "<body style=\"margin:0;font:20px/30px monospace\"><div>one <b>two</b>, three\
+             <br>next line</div><p>last words</p></body>",
+        );
+        // On the "w" of "two" (each letter is about 12 points wide).
+        for (clicks, text) in [(1, None), (2, Some("two")), (3, Some("one two, three"))] {
+            mouse(&mut doc, Pointer::Down, 66., 15., clicks);
+            assert_eq!(selected(&doc).as_deref(), text, "{clicks}");
+            // A hand that shakes keeps it, and so does letting go.
+            mouse(&mut doc, Pointer::Move, 67., 16., clicks);
+            mouse(&mut doc, Pointer::Move, 74., 16., clicks);
+            if clicks > 1 {
+                assert_eq!(selected(&doc).as_deref(), text, "{clicks}, moved");
+            }
+            mouse(&mut doc, Pointer::Up, 74., 16., clicks);
+            if clicks > 1 {
+                assert_eq!(selected(&doc).as_deref(), text, "{clicks}, let go");
+            }
+        }
+        // A click after it selects nothing, and moving on without the button neither.
+        mouse(&mut doc, Pointer::Down, 66., 15., 1);
+        mouse(&mut doc, Pointer::Up, 66., 15., 1);
+        assert_eq!(selected(&doc), None);
+    }
+
+    #[test]
+    fn a_drag_after_a_double_click_goes_on_by_words() {
+        let mut doc = shown(
+            23,
+            "<body style=\"margin:0;font:20px/30px monospace\"><div>one two three</div>\
+             <div>four five</div></body>",
+        );
+        mouse(&mut doc, Pointer::Down, 66., 15., 2);
+        // On to the "h" of "three", back to the "n" of "one", and down to "four".
+        mouse(&mut doc, Pointer::Move, 114., 15., 2);
+        assert_eq!(selected(&doc).as_deref(), Some("two three"));
+        mouse(&mut doc, Pointer::Move, 18., 15., 2);
+        assert_eq!(selected(&doc).as_deref(), Some("one two"));
+        mouse(&mut doc, Pointer::Move, 18., 45., 2);
+        assert_eq!(selected(&doc).as_deref(), Some("two three four"));
+        mouse(&mut doc, Pointer::Up, 18., 45., 2);
+        // And up from the second line.
+        mouse(&mut doc, Pointer::Down, 18., 45., 2);
+        mouse(&mut doc, Pointer::Move, 114., 15., 2);
+        assert_eq!(selected(&doc).as_deref(), Some("three four"));
     }
 
     #[test]

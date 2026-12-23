@@ -1,6 +1,7 @@
 //! The open mailbox: listing it from Gmail and from the local store, checking for changes,
 //! loading more, opening a thread and fetching its content, and watching for new mail.
 
+use super::server_waits::{Away, Listening, Waited};
 use super::*;
 use crate::data::Row;
 use futures::StreamExt as _;
@@ -1878,10 +1879,6 @@ impl Nimbra {
             let mut first = true;
             let mut failed = false;
             let mut unready_since = None;
-            // Waits on the server left running by a switch (each ends within its slice), by
-            // connection: switched back to one, its wait is taken up again rather than a
-            // second started beside it, as whichever of two sees a change first takes it.
-            let mut left_waiting: Vec<(Arc<mail::Client>, LeftWait)> = Vec::new();
             loop {
                 let (ready, interval, cooling) = this
                     .update(cx, |this, _| {
@@ -1936,51 +1933,43 @@ impl Nimbra {
                         break;
                     }
                     let sliced = std::time::Instant::now();
-                    let (woke, switched) = match client {
-                        Some(client) => {
-                            let left = left_waiting
-                                .iter()
-                                .position(|(waited, _)| Arc::ptr_eq(waited, &client));
-                            let mut waiting = match left {
-                                Some(at) => left_waiting.swap_remove(at).1,
-                                None => {
-                                    let waiter = client.clone();
-                                    Box::pin(
-                                        cx.background_executor()
-                                            .spawn(async move { waiter.wait_for_change(slice) }),
-                                    )
-                                }
-                            };
-                            // Those that ended are let go: their accounts are checked by
-                            // `watch_other_accounts`.
-                            left_waiting.retain_mut(|(_, wait)| {
-                                futures::FutureExt::now_or_never(wait.as_mut()).is_none()
-                            });
-                            loop {
-                                let mut answer = None;
-                                crate::integration::pause(async {
-                                    answer = Some(waiting.as_mut().await);
-                                })
-                                .await;
-                                if let Some(woke) = answer {
-                                    break (woke, false);
-                                }
-                                // Cut short. Accounts switched: the account shown now is
-                                // watched at once, not after the rest of the one left's
-                                // slice (whose wait ends by itself; it is checked in the
-                                // background meanwhile). Otherwise (the Mac woke, the network
-                                // changed) the same wait goes on.
-                                let now = this.update(cx, |this, _| this.account_gen).ok();
-                                if now != Some(generation) {
-                                    left_waiting.push((client.clone(), waiting));
-                                    break (false, true);
-                                }
+                    // One connection's wait is shared with the other accounts' loop: after a
+                    // switch each goes on with the one on its way (`ServerWaits`).
+                    let wait = client.and_then(|client| {
+                        this.update(cx, |this, cx| {
+                            this.server_waits
+                                .wait(&client, slice, cx.background_executor())
+                        })
+                        .ok()
+                    });
+                    let mut switched = false;
+                    let mut waited = Waited::Unable;
+                    if let Some(wait) = wait {
+                        loop {
+                            let mut answer = None;
+                            crate::integration::pause(async {
+                                answer = Some(wait.clone().await);
+                            })
+                            .await;
+                            if let Some(answer) = answer {
+                                waited = answer;
+                                break;
+                            }
+                            // Cut short. Accounts switched: the account shown now is watched
+                            // at once, not after the rest of the one left's slice. Otherwise
+                            // (the Mac woke, the network changed) the same wait goes on.
+                            let now = this.update(cx, |this, _| this.account_gen).ok();
+                            if now != Some(generation) {
+                                switched = true;
+                                break;
                             }
                         }
-                        None => (false, false),
-                    };
-                    if woke || switched {
+                    }
+                    if switched || waited == Waited::Changed {
                         break;
+                    }
+                    if waited == Waited::Quiet {
+                        continue;
                     }
                     // Cut short when the Mac wakes, the network changes, or accounts switch.
                     if crate::integration::pause(
@@ -2144,8 +2133,9 @@ impl Nimbra {
     }
 
     /// The accounts that are not shown: their change feeds are read on the same schedule
-    /// as the shown one's, for notifications, unread counts and All inboxes; and the
-    /// snoozes and scheduled sends kept in their stores are carried out when due.
+    /// as the shown one's, and as soon as a server says something changed (`listen_away`),
+    /// for notifications, unread counts and All inboxes; and the snoozes and scheduled
+    /// sends kept in their stores are carried out when due.
     pub(super) fn watch_other_accounts(&mut self, cx: &mut Context<Self>) {
         const EVERY: Duration = Duration::from_secs(30);
         cx.spawn(async move |this, cx| {
@@ -2156,6 +2146,10 @@ impl Nimbra {
             // Own each check until it finishes. A slow queue skips only its own
             // next tick and cannot start another copy of the same work.
             let mut active: HashMap<String, gpui::Task<()>> = HashMap::new();
+            // Changed again while being checked: checked once more after.
+            let mut again: HashSet<String> = HashSet::new();
+            let mut listening = Listening::default();
+            let (told, mut news) = futures::channel::mpsc::unbounded();
             loop {
                 let wait = if first {
                     Duration::from_secs(3)
@@ -2173,7 +2167,41 @@ impl Nimbra {
                     })
                     .unwrap_or(EVERY)
                 };
-                crate::integration::pause(cx.background_executor().timer(wait)).await;
+                let mut due = std::pin::pin!(crate::integration::pause(
+                    cx.background_executor().timer(wait)
+                ));
+                // Until every account is due, those that a server spoke of are checked.
+                while let futures::future::Either::Right((Some(news), _)) =
+                    futures::future::select(due.as_mut(), news.next()).await
+                {
+                    let check = match news {
+                        Away::Waited(id, waited) => {
+                            listening.ended(&id, waited);
+                            (waited == Waited::Changed).then_some(id)
+                        }
+                        Away::Checked(id) => {
+                            active.remove(&id);
+                            listening.checked(&id);
+                            again.remove(&id).then_some(id)
+                        }
+                    };
+                    let Ok(client) = this.update(cx, |this, cx| {
+                        this.listen_away(&mut listening, &told, cx);
+                        // Shown meanwhile, or signed out: not this loop's.
+                        check.and_then(|id| Some((id.clone(), this.others.get(&id)?.clone())))
+                    }) else {
+                        return;
+                    };
+                    let Some((id, client)) = client else {
+                        continue;
+                    };
+                    if active.contains_key(&id) {
+                        again.insert(id);
+                        continue;
+                    }
+                    let task = Self::start_check(&this, cx, id.clone(), client, told.clone());
+                    active.insert(id, task);
+                }
                 let Ok(others) = this.update(cx, |this, _| this.others.clone()) else {
                     break;
                 };
@@ -2182,17 +2210,12 @@ impl Nimbra {
                 if !others.is_empty() || launched.elapsed() >= Duration::from_secs(60) {
                     first = false;
                 }
-                active.retain(|_, task| !task.is_ready());
                 for (id, client) in others {
                     if active.contains_key(&id) {
                         continue;
                     }
-                    let this = this.clone();
-                    let key = id.clone();
-                    let task = cx.spawn(async move |cx| {
-                        Self::check_other_account(this, cx, id, client).await;
-                    });
-                    active.insert(key, task);
+                    let task = Self::start_check(&this, cx, id.clone(), client, told.clone());
+                    active.insert(id, task);
                 }
                 // What the other accounts' stores sent meanwhile leaves Scheduled: read each
                 // time, without waiting on the checks still out.
@@ -2201,6 +2224,21 @@ impl Nimbra {
             }
         })
         .detach();
+    }
+
+    /// `check_other_account`, telling `watch_other_accounts` once it is over.
+    fn start_check(
+        this: &gpui::WeakEntity<Self>,
+        cx: &mut gpui::AsyncApp,
+        id: String,
+        client: Arc<mail::Client>,
+        told: futures::channel::mpsc::UnboundedSender<Away>,
+    ) -> gpui::Task<()> {
+        let this = this.clone();
+        cx.spawn(async move |cx| {
+            Self::check_other_account(this, cx, id.clone(), client).await;
+            told.unbounded_send(Away::Checked(id)).ok();
+        })
     }
 
     /// Keep the queue and feed in order for this account, without waiting
@@ -5296,9 +5334,6 @@ pub(super) fn first_view(place: &crate::place::Place, account: &str) -> Option<V
         .flatten()
         .filter(|view| !view.is_every())
 }
-
-/// A wait on the server for a change (`mail::Provider::wait_for_change`), on its way.
-type LeftWait = std::pin::Pin<Box<gpui::Task<bool>>>;
 
 /// What the mail store is opened with (`Nimbra::open_store`, `prefetch`): the account, the
 /// mailbox shown first and where its rows are kept, and the account's connection.

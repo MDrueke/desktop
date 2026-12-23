@@ -5,7 +5,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// A rectangle in points, top-left origin on its display, as GPUI places windows.
+/// A rectangle in points, as GPUI places windows: from its display's top left on macOS, from
+/// the main display's on Windows and X11. A display's own (`Frame::of`) is the same way.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Frame {
     pub x: f32,
@@ -17,6 +18,18 @@ pub struct Frame {
 }
 
 impl Frame {
+    /// The whole of a display, whose bounds GPUI gives where it places that display's
+    /// windows: on Windows one left of the main display starts below 0.
+    pub fn of(display: gpui::Bounds<gpui::Pixels>) -> Frame {
+        Frame {
+            x: display.origin.x.into(),
+            y: display.origin.y.into(),
+            width: display.size.width.into(),
+            height: display.size.height.into(),
+            maximized: false,
+        }
+    }
+
     fn overlap(&self, other: &Frame) -> f32 {
         let width = (self.x + self.width).min(other.x + other.width) - self.x.max(other.x);
         let height = (self.y + self.height).min(other.y + other.height) - self.y.max(other.y);
@@ -167,6 +180,17 @@ mod tests {
         let saved = frame(1700., 100., 1480., 920.);
         let placed = clamp(saved, &[left, right], MIN).unwrap();
         assert_eq!(placed, frame(1920., 100., 1480., 920.));
+    }
+
+    #[test]
+    fn a_frame_on_a_display_beside_the_main_one_stays_there() {
+        use gpui::{Bounds, point, px, size};
+        // As Windows has them: two displays left of the main one, one above it.
+        for (x, y) in [(-3840., 0.), (-1920., 0.), (0., -1200.), (1920., 300.)] {
+            let display = Bounds::new(point(px(x), px(y)), size(px(1920.), px(1200.)));
+            let saved = frame(x + 83., y + 116., 1480., 920.);
+            assert_eq!(clamp(saved, &[Frame::of(display)], MIN), Some(saved));
+        }
     }
 
     #[test]

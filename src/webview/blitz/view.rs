@@ -66,6 +66,8 @@ pub(super) struct Shared {
     /// The mouse buttons pressed in the email, still down (`MouseEventButtons`' bits):
     /// their moves and release go to it wherever the pointer is.
     pressed: Cell<u8>,
+    /// Which click in a row the last press was, as the system counts them.
+    clicks: Cell<usize>,
     /// The pointer was over it at the last move.
     inside: Cell<bool>,
     /// Where the last right-click was, in window points, for the menu.
@@ -117,6 +119,7 @@ impl BlitzView {
             focus: RefCell::new(None),
             keyboard: Cell::new(false),
             pressed: Cell::new(0),
+            clicks: Cell::new(0),
             inside: Cell::new(false),
             right_click: Cell::new(point(px(0.), px(0.))),
         });
@@ -379,6 +382,7 @@ impl BlitzView {
             if event.button == MouseButton::Right {
                 s.right_click.set(event.position);
             }
+            s.clicks.set(event.click_count);
             s.pointer(Pointer::Down, event.position, button, &event.modifiers);
             cx.stop_propagation();
         });
@@ -486,6 +490,7 @@ impl Shared {
             y: f32::from(at.y) - full.1,
             button,
             buttons: self.pressed.get(),
+            clicks: self.clicks.get(),
             shift: modifiers.shift,
             control: modifiers.control,
             alt: modifiers.alt,
