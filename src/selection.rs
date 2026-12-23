@@ -62,8 +62,9 @@ fn order(block: usize) -> (usize, usize, usize) {
 }
 
 /// The word around byte `offset` of `text` (letters, digits, and the marks inside a word
-/// such as an apostrophe), as a right-click picks it; empty on a space or punctuation.
-pub(super) fn word_at(text: &str, offset: usize) -> Range<usize> {
+/// such as an apostrophe), as a right-click or a double-click picks it (in an email Blitz
+/// draws too); empty on a space or punctuation.
+pub(crate) fn word_at(text: &str, offset: usize) -> Range<usize> {
     let offset = offset.min(text.len());
     let in_word = |c: char| c.is_alphanumeric() || c == '_' || c == '\'' || c == '’';
     let start = text[..offset]
