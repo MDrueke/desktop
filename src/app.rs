@@ -99,6 +99,9 @@ mod apple_contacts;
 
 #[path = "mailbox.rs"]
 mod mailbox;
+// Listening for new mail on several accounts' servers at once.
+#[path = "server_waits.rs"]
+mod server_waits;
 
 #[path = "kept.rs"]
 mod kept;
@@ -1207,6 +1210,8 @@ pub struct Nimbra {
     from_choices: Vec<menus::FromChoice>,
     /// Connections to the signed-in accounts that are not the one shown (by account id).
     others: HashMap<String, Arc<mail::Client>>,
+    /// The waits on their servers, and the shown one's, for a change.
+    server_waits: server_waits::ServerWaits,
     /// How each account not shown was left (`accounts::LeftView`), by account id: switching
     /// back to it shows that at once.
     left_views: HashMap<String, accounts::LeftView>,
@@ -2510,6 +2515,7 @@ impl Nimbra {
             front: None,
             pending_notes: Vec::new(),
             others: HashMap::new(),
+            server_waits: Default::default(),
             left_views: HashMap::new(),
             switch_began: None,
             account_unread: HashMap::new(),
