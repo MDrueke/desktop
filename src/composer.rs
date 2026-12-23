@@ -6838,22 +6838,17 @@ impl Nimbra {
                 // the message there, so the element holds no copy of its text.
                 // The body's element as the page's host: the `accessibility_id` it takes,
                 // and whether the page is read there.
-                #[cfg(target_os = "macos")]
-                let hosted = self
-                    .editor
-                    .as_ref()
-                    .filter(|_| !self.editor_failed)
-                    .map(|editor| (editor.a11y_id(), true));
                 // On Linux the element takes the page's id once WPE binds it, and Orca reads
                 // it there once the page has answered on the accessibility bus
                 // (`webview::wpe::a11y`); the copy stays until then.
-                #[cfg(target_os = "linux")]
+                // Nimbra's own editor has no page: it tells its text itself.
+                #[cfg(drawn_views)]
                 let hosted = self
                     .editor
                     .as_ref()
                     .filter(|_| !self.editor_failed)
                     .and_then(|editor| editor.a11y_host());
-                #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+                #[cfg(not(drawn_views))]
                 let hosted: Option<(SharedString, bool)> = None;
                 let in_place = hosted.as_ref().is_some_and(|(_, read)| *read);
                 let native_editor = self.editor.as_ref().is_some_and(|e| e.is_native());

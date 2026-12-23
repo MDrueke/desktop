@@ -602,9 +602,10 @@ impl HtmlView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
+        pressed: impl Fn() + 'static,
         _surface: Option<[u8; 3]>,
     ) -> Option<Self> {
-        Self::with_events(window, loaded, ended, hovered, || {})
+        Self::with_events(window, loaded, ended, hovered, pressed)
     }
 
     pub fn set_dark_over(&self, dark: bool, darken: bool, _surface: [u8; 3]) {

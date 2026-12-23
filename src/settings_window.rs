@@ -6175,7 +6175,14 @@ impl SettingsWindow {
             "editor",
             "settings-editor",
             "settings-editor-detail",
-            keywords = ["native", "webkit", "webview", "composer", "rich text", "write"]
+            keywords = [
+                "native",
+                "webkit",
+                "webview",
+                "composer",
+                "rich text",
+                "write"
+            ]
         );
         let label = meta.label();
         // Where the web view can't run there is nothing to choose: Nimbra's own editor writes.

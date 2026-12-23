@@ -144,10 +144,9 @@ impl HtmlView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
-        // The app draws the page: its window's own presses reach the app.
-        _pressed: impl Fn() + 'static,
+        pressed: impl Fn() + 'static,
     ) -> Option<Self> {
-        Self::with_events_over(window, loaded, ended, hovered, None)
+        Self::with_events_over(window, loaded, ended, hovered, pressed, None)
     }
 
     /// As `with_events`, for a page that stands on `surface` where it is dark (WebKit's
@@ -157,21 +156,25 @@ impl HtmlView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
+        // Only a web view that is a window or view of its own tells it: a press on a page
+        // the app draws reaches the app by itself.
+        pressed: impl Fn() + 'static,
         surface: Option<[u8; 3]>,
     ) -> Option<Self> {
         match engine() {
             #[cfg(target_os = "linux")]
             Engine::WebView => {
+                let _ = pressed;
                 WebView::with_events_over(window, loaded, ended, hovered, surface).map(Self::Web)
             }
             // Only WPE's darkening is made around the colour it stands on.
             #[cfg(not(target_os = "linux"))]
             Engine::WebView => {
                 let _ = surface;
-                WebView::with_events(window, loaded, ended, hovered).map(Self::Web)
+                WebView::with_events(window, loaded, ended, hovered, pressed).map(Self::Web)
             }
             Engine::Blitz => {
-                BlitzView::with_events(window, loaded, ended, hovered, || {}).map(Self::Blitz)
+                BlitzView::with_events(window, loaded, ended, hovered, pressed).map(Self::Blitz)
             }
         }
     }
@@ -259,12 +262,16 @@ impl HtmlView {
         matches!(self, HtmlView::Blitz(_))
     }
 
-    /// The page's node for screen readers (`wpe::a11y`). Blitz has none: the app reads a
-    /// copy of the email's words in its place, as where WebKit's page hasn't answered yet.
+    /// The page's node for screen readers, and whether they read the page there: WPE's once
+    /// it is bound (`wpe::a11y`), the Mac's web view always (`macos::HtmlView::a11y_id`).
+    /// WebView2's is a pane beside the app's tree, and Blitz has none: the app reads a copy
+    /// of the email's words in its place.
     pub fn a11y_host(&self) -> Option<(gpui::SharedString, bool)> {
         match self {
             #[cfg(target_os = "linux")]
             HtmlView::Web(view) => view.a11y_host(),
+            #[cfg(all(target_os = "macos", not(test)))]
+            HtmlView::Web(view) => Some((view.a11y_id(), true)),
             _ => None,
         }
     }

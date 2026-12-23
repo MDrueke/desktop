@@ -6155,15 +6155,13 @@ impl Nimbra {
                 // On a Mac the web view's page itself is in the window's tree, inside its
                 // element (`appkit::name_for_a11y`): VoiceOver reads the email there, links,
                 // headings and tables as the page has them.
-                #[cfg(all(target_os = "macos", not(test)))]
-                let hosted =
-                    |slot: &std::rc::Rc<crate::mail_views::Slot>| Some((slot.view.a11y_id(), true));
                 // On Linux the element takes the page's id once WPE binds it, and Orca reads
                 // it there once the page has answered on the accessibility bus
                 // (`webview::wpe::a11y`); the copy stays until then.
-                #[cfg(target_os = "linux")]
+                // An email Blitz draws has no page to host: the copy is read.
+                #[cfg(drawn_views)]
                 let hosted = |slot: &std::rc::Rc<crate::mail_views::Slot>| slot.view.a11y_host();
-                #[cfg(not(any(all(target_os = "macos", not(test)), target_os = "linux")))]
+                #[cfg(not(drawn_views))]
                 let hosted =
                     |_: &std::rc::Rc<crate::mail_views::Slot>| None::<(gpui::SharedString, bool)>;
                 let email = |frame: Div,

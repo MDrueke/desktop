@@ -1212,12 +1212,15 @@ mod switch {
             matches!(self, EditorView::Native(_))
         }
 
-        /// The WebKit page's body element once bound (`DrawnEditor::a11y_host`). The app's
+        /// The WebKit page's body element: on Linux once bound (`DrawnEditor::a11y_host`), on
+        /// a Mac always (`NativeEditor::a11y_id`); none for WebView2's page. The app's
         /// own editor has none: it tells a screen reader its text itself (`accessible`).
         pub fn a11y_host(&self) -> Option<(gpui::SharedString, bool)> {
             match self {
                 #[cfg(target_os = "linux")]
                 EditorView::Web(e) => e.a11y_host(),
+                #[cfg(target_os = "macos")]
+                EditorView::Web(e) => Some((e.a11y_id(), true)),
                 _ => None,
             }
         }

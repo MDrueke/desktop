@@ -544,9 +544,9 @@ impl Slot {
 
     /// Whether the app draws its email itself (Blitz's), and so can draw over it.
     pub fn drawn_by_app(&self) -> bool {
-        #[cfg(target_os = "linux")]
+        #[cfg(drawn_views)]
         return self.view.drawn_by_app();
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(drawn_views))]
         false
     }
 

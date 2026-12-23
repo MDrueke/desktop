@@ -53,6 +53,7 @@ impl Quote {
                 let _ = ended.unbounded_send(Message::Failed);
             },
             |_| {},
+            || {},
             Some(surface),
         )?;
         view.set_dark_over(dark, dark && darken, surface);
