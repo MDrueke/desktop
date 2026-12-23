@@ -44,6 +44,7 @@ mod skeleton;
 #[path = "selection.rs"]
 mod selection;
 use selection::ReaderSelection;
+pub(crate) use selection::word_at;
 
 #[path = "add_account.rs"]
 mod add_account;
