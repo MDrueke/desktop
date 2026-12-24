@@ -70,6 +70,8 @@ pub(super) struct Shared {
     clicks: Cell<usize>,
     /// The pointer was over it at the last move.
     inside: Cell<bool>,
+    /// Clicks on it are the app's (`set_click_through`).
+    click_through: Cell<bool>,
     /// Where the last right-click was, in window points, for the menu.
     right_click: Cell<gpui::Point<Pixels>>,
 }
@@ -121,6 +123,7 @@ impl BlitzView {
             pressed: Cell::new(0),
             clicks: Cell::new(0),
             inside: Cell::new(false),
+            click_through: Cell::new(false),
             right_click: Cell::new(point(px(0.), px(0.))),
         });
         VIEWS.with(|views| views.borrow_mut().insert(id, Rc::downgrade(&shared)));
@@ -266,6 +269,12 @@ impl BlitzView {
         self.shared.keyboard.set(false);
     }
 
+    /// Whether clicks on the email go to the app under it: a draft's, which opens it to be
+    /// written.
+    pub fn set_click_through(&self, through: bool) {
+        self.shared.click_through.set(through);
+    }
+
     pub fn set_visible(&self, visible: bool) {
         if !visible {
             self.shared.cancel_press();
@@ -360,7 +369,9 @@ impl BlitzView {
             scale,
             window,
         );
-        window.set_cursor_style(s.cursor.get(), &hitbox);
+        if !s.click_through.get() {
+            window.set_cursor_style(s.cursor.get(), &hitbox);
+        }
         self.listen(hitbox, window);
     }
 
@@ -371,7 +382,7 @@ impl BlitzView {
             let Some((button, bit)) = button(event.button) else {
                 return;
             };
-            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+            if phase != DispatchPhase::Bubble || s.click_through.get() || !over.is_hovered(window) {
                 return;
             }
             if let Some(focus) = s.focus.borrow().as_ref() {
@@ -408,7 +419,7 @@ impl BlitzView {
             if event.pressed_button.is_none() && s.pressed.get() != 0 {
                 s.cancel_press();
             }
-            let inside = over.is_hovered(window);
+            let inside = !s.click_through.get() && over.is_hovered(window);
             if inside || s.pressed.get() != 0 {
                 s.inside.set(inside);
                 s.pointer(Pointer::Move, event.position, 0, &event.modifiers);

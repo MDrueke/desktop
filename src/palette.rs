@@ -201,9 +201,10 @@ fn headed(mut rows: Vec<PaletteRow>, head: SharedString) -> Vec<PaletteRow> {
 /// The icon a mailbox has in the sidebar.
 pub(super) fn view_icon(view: View) -> &'static str {
     match view.base() {
-        View::Primary => "users",
-        View::Updates | View::Reminders => "bell",
-        View::Promotions => "tag",
+        View::Primary | View::Updates | View::Promotions | View::Priority | View::Other => {
+            super::sidebar::category_icon(view)
+        }
+        View::Reminders => "bell",
         View::Social => "news",
         View::Starred => "star",
         View::Important => "pulse",

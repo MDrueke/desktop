@@ -22,7 +22,7 @@ sidebar-tree-a11y = Postafiókok
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = FELOSZTOTT BEJÖVŐ
+sidebar-section-split = BEÉRKEZETT KATEGÓRIÁK
 sidebar-section-accounts = FIÓKOK
 sidebar-section-mailbox = POSTAFIÓK
 sidebar-section-labels = CÍMKÉK

@@ -17,6 +17,7 @@ search-tip-from = De alguien
 search-tip-subject = En el asunto
 search-tip-in = En una carpeta o etiqueta
 search-tip-attachment = Con adjuntos
+search-tip-note = Con una nota
 search-tip-unread = Solo no leídos
 search-tip-after = Desde una fecha: 2026, 2026-03-15, marzo 2026
 search-tip-combine = Excluir una palabra o encontrar cualquiera

@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Csillagozás
 shortcuts-action-snooze = Halasztás
 shortcuts-action-move-to = Áthelyezés
 shortcuts-action-label = Címke hozzáadása
+shortcuts-action-note = Jegyzet hozzáadása vagy szerkesztése
 shortcuts-action-trash = Áthelyezés a Kukába
 shortcuts-action-report-spam = Spam bejelentése
 shortcuts-action-find-from = A feladó leveleinek keresése

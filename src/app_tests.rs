@@ -73,6 +73,7 @@ pub(super) fn account(
 ) -> crate::settings::AccountRef {
     crate::settings::AccountRef {
         mailboxes: Default::default(),
+        default_from: String::new(),
         shared_mailboxes: Vec::new(),
         space: None,
         nickname: String::new(),
@@ -125,6 +126,23 @@ pub(super) fn as_microsoft(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestCon
             .expect("the account shown");
         entry.servers = Some(crate::microsoft::servers(&entry.email));
         entry.oauth = Some(crate::microsoft::PROVIDER.to_string());
+        nimbra.save_settings(cx);
+        id
+    })
+}
+
+/// Makes the account shown Gmail's with an app password (over IMAP, its servers Gmail's),
+/// still connected to the server in memory it was launched on. Its id.
+pub(super) fn as_gmail_imap(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
+    nimbra.update(cx, |nimbra, cx| {
+        let id = nimbra.account_id.clone();
+        let entry = nimbra
+            .settings
+            .accounts
+            .iter_mut()
+            .find(|a| a.id == id)
+            .expect("the account shown");
+        entry.servers = Some(crate::servers::gmail(&entry.email));
         nimbra.save_settings(cx);
         id
     })
@@ -1326,6 +1344,24 @@ fn a_launch_left_on_all_inboxes_opens_there_at_once() {
 }
 
 #[test]
+fn a_launch_left_on_a_category_no_account_has_opens_all_inboxes() {
+    let (work, home) = (
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    );
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_after(&mut app, &[work, home], |ids| {
+        let people = View::every(View::Primary);
+        let place = crate::place::Place::of(&ids[0], people, None).expect("a place");
+        crate::place::save(place);
+    });
+    assert_eq!(nimbra.read_with(cx, |n, _| n.mailbox), View::ALL_INBOXES);
+    let mut listed = rows(&nimbra, cx);
+    listed.sort();
+    assert_eq!(listed, ["h1", "w1"]);
+}
+
+#[test]
 fn undo_in_all_inboxes_puts_back_each_accounts_copy_of_the_same_thread() {
     // One email to both addresses: an IMAP thread id is the root message's, the same in both.
     let (work, home) = (
@@ -1622,6 +1658,28 @@ fn signing_out_shows_the_other_account() {
     // Still said once the other account's list is in.
     assert_eq!(notice(&nimbra, cx), Some(t!("accounts-signed-out-other")));
     assert_eq!(saved_accounts(), [ids[1].clone()]);
+}
+
+#[test]
+fn signing_out_deletes_the_accounts_notes_and_keeps_the_others() {
+    let (work, home) = (
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    );
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work, home]);
+    crate::notes::load();
+    crate::notes::set(&ids[0], "w1", "Goes", "");
+    crate::notes::set(&ids[1], "h1", "Stays", "");
+    nimbra.update(cx, |nimbra, cx| nimbra.sign_out(cx));
+    cx.run_until_parked();
+    // On a thread of its own, with the rest of what is kept of the account.
+    let until = std::time::Instant::now() + Duration::from_secs(10);
+    while crate::notes::get(&ids[0], "w1").is_some() {
+        assert!(std::time::Instant::now() < until, "its note is still here");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(crate::notes::get(&ids[1], "h1").unwrap().text, "Stays");
 }
 
 #[test]
@@ -2668,6 +2726,50 @@ fn another_accounts_send_later_list_is_read_as_its_store_opens() {
 }
 
 #[test]
+fn another_accounts_due_message_is_sent_without_switching_to_it() {
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let outgoing = mail::Outgoing {
+        to: "mira@example.com".into(),
+        subject: "Lunch".into(),
+        body: "See you at noon".into(),
+        ..Default::default()
+    };
+    let draft = mail::Provider::save_draft(&*servers[1], None, &outgoing).expect("saved");
+    let mut app = gpui::TestAppContext::single();
+    // Scheduled with the other account shown, and due while Nimbra was closed.
+    let (_one, ids, nimbra, cx) = launched_after(&mut app, &servers, |ids| {
+        let store = crate::store::Store::open(&ids[1]).expect("its store");
+        let item = Scheduled {
+            draft_id: draft.id.clone(),
+            at_ms: chrono::Utc::now().timestamp_millis() - 60_000,
+            subject: "Lunch".into(),
+            account: None,
+        };
+        scheduled::add(&store, item).expect("scheduled");
+    });
+    cx.run_until_parked();
+    wait(cx, Duration::from_secs(25));
+    let shown = nimbra.read_with(cx, |n, _| n.account_id.clone());
+    assert_ne!(shown, ids[1], "the other account stays where it is");
+    assert_eq!(
+        sent(&servers[1]),
+        vec![(
+            "mira@example.com".to_string(),
+            "Lunch".to_string(),
+            "See you at noon".to_string()
+        )]
+    );
+    assert!(sent(&servers[0]).is_empty(), "from its own account");
+    let left = nimbra.read_with(cx, |n, _| {
+        scheduled::list(n.other_stores.get(&ids[1]).expect("its store")).len()
+    });
+    assert_eq!(left, 0, "off the schedule");
+}
+
+#[test]
 fn another_accounts_offline_changes_show_in_actions_and_cancel_there() {
     let (work, home) = (
         server_with("me@work.example", "w1"),
@@ -3154,18 +3256,48 @@ fn a_reply_on_its_way_does_not_make_its_row_say_draft() {
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
     reply_waiting_to_go(&fake, &nimbra, cx);
-    let row_says = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+    let row_says = |messages: &[&str], cx: &mut gpui::VisualTestContext| {
         nimbra.update(cx, |n, _| {
             let row = n.row_of("t1", &n.account_id).expect("t1 is listed");
             // As the server lists it while the saved draft is there.
-            n.mails[row].row.message_labels = vec![vec!["INBOX".into()], vec!["DRAFT".into()]];
-            n.latest_is_draft(&n.mails[row])
+            n.mails[row].row.message_labels =
+                messages.iter().map(|label| vec![(*label).into()]).collect();
+            n.holds_draft(&n.mails[row])
         })
     };
-    assert!(!row_says(&nimbra, cx), "on its way");
+    assert!(!row_says(&["INBOX", "DRAFT"], cx), "on its way");
+    assert!(row_says(&["INBOX", "DRAFT", "DRAFT"], cx), "another one");
     nimbra.update(cx, |nimbra, cx| nimbra.undo(cx));
     cx.run_until_parked();
-    assert!(row_says(&nimbra, cx), "taken back: a draft again");
+    assert!(
+        row_says(&["INBOX", "DRAFT"], cx),
+        "taken back: a draft again"
+    );
+}
+
+#[test]
+fn a_reply_sent_before_it_was_saved_leaves_another_draft_said_on_its_row() {
+    let fake = Fake::new("me@example.com");
+    let now = super::composer::now_ms();
+    fake.add_message("t1", "m1", &["INBOX"], now - 9_000);
+    fake.add_message("t1", "d1", &["DRAFT"], now - 8_000);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    nimbra.update(cx, |n, cx| {
+        let account = n.account_id.clone();
+        assert!(n.open_listed(&account, "t1", cx), "t1 is listed");
+    });
+    wait(cx, Duration::from_secs(1));
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    cx.simulate_input("Yes");
+    cx.simulate_keystrokes("secondary-enter");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.compose.is_none(), "on its way");
+        let row = n.row_of("t1", &n.account_id).expect("t1 is listed");
+        assert!(n.holds_draft(&n.mails[row]));
+    });
 }
 
 #[test]
@@ -3216,6 +3348,76 @@ fn a_reply_s_conversation_shows_the_message_as_it_went_once_it_is_sent() {
             std::borrow::Cow::Borrowed(_)
         ));
     });
+}
+
+#[test]
+fn a_reply_s_conversation_never_goes_blank_as_it_is_sent() {
+    let fake = Fake::new("me@example.com");
+    fake.add_message("t1", "m1", &["INBOX"], 1_000);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_, draft) = reply_waiting_to_go(&fake, &nimbra, cx);
+    // Every step of the app's work from here: what the reader draws of the conversation.
+    let watch = |cx: &mut gpui::VisualTestContext, when: &str| {
+        for _ in 0..5_000 {
+            let m1 = nimbra.update(cx, |n, _| {
+                n.with_held(|n| {
+                    let mail = &n.mails[n.selected];
+                    mail.loaded && mail.messages().iter().any(|m| m.header.key == "m1")
+                })
+            });
+            assert!(m1, "blank {when}");
+            if !cx.executor().tick() {
+                return;
+            }
+        }
+    };
+    // Listed again with its saved draft while Undo waits.
+    nimbra.update(cx, |n, cx| n.refresh(cx));
+    watch(cx, "listed with its draft");
+    // Sent, and listed again without it.
+    fake.add_message("t1", &draft, &["SENT"], 2_000);
+    let undo = undo_time(&nimbra, cx);
+    for _ in 0..(undo.as_millis() / 250 + 8) {
+        cx.executor().advance_clock(Duration::from_millis(250));
+        watch(cx, "being sent");
+    }
+    assert_eq!(sent(&fake).len(), 1);
+    nimbra.update(cx, |n, cx| n.refresh(cx));
+    watch(cx, "listed as sent");
+    assert!(shown_in_t1(&nimbra, cx).contains(&draft));
+}
+
+#[test]
+fn a_reply_folds_no_message_open_in_its_conversation_when_sent_or_listed() {
+    let fake = Fake::new("me@example.com");
+    fake.add_message("t1", "m0", &["INBOX"], 500);
+    fake.add_message("t1", "m1", &["INBOX"], 1_000);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let (_, draft) = reply_waiting_to_go(&fake, &nimbra, cx);
+    let open = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            let row = n.row_of("t1", &n.account_id).expect("t1 is listed");
+            let earlier = n.mails[row].earlier.iter();
+            earlier
+                .map(|e| (e.header.key.clone(), e.expanded))
+                .collect::<Vec<_>>()
+        })
+    };
+    let said = |m0: bool, m1: bool| [("m1".to_string(), m1), ("m0".to_string(), m0)];
+    assert_eq!(open(cx), said(false, true), "the one answered stays open");
+    // The first one opened too, then the server's copy takes the reply's place.
+    nimbra.update(cx, |n, _| {
+        let row = n.row_of("t1", &n.account_id).expect("t1 is listed");
+        n.mails[row].earlier[1].expanded = true;
+    });
+    fake.add_message("t1", &draft, &["SENT"], 2_000);
+    let undo = undo_time(&nimbra, cx);
+    wait(cx, undo);
+    let shown = shown_in_t1(&nimbra, cx);
+    assert!(shown.contains(&draft) && !on_its_way(&shown), "{shown:?}");
+    assert_eq!(open(cx), said(true, true), "both still open");
 }
 
 #[test]
@@ -5138,6 +5340,24 @@ fn choosing_a_sent_folder_files_the_kept_copies_at_once() {
 }
 
 #[test]
+fn a_first_launch_with_no_account_shows_the_welcome() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = open(&mut app);
+    // As `Nimbra::new` leaves a release build (Google's sign-in set up) with no account.
+    nimbra.update(cx, |n, cx| {
+        n.config = gmail::Config::new("test.apps.googleusercontent.com", None);
+        assert!(n.config.is_some());
+        n.settings.accounts.clear();
+        n.mails.clear();
+        n.status = Status::Loading;
+        n.connect(false, cx);
+    });
+    frames(cx, 3);
+    assert!(nimbra.read_with(cx, |n, _| n.status == Status::SignedOut));
+    assert!(cx.debug_bounds("status-welcome").is_some(), "the welcome");
+}
+
+#[test]
 fn the_welcome_and_add_account_fit_a_narrow_tile() {
     use gpui::px;
     let mut app = gpui::TestAppContext::single();
@@ -5192,6 +5412,661 @@ fn the_welcome_and_add_account_fit_a_narrow_tile() {
         button.left() >= sheet.left() && button.right() <= sheet.right(),
         "{button:?} in {sheet:?}"
     );
+}
+
+/// Turns Combine duplicate emails on and opens All inboxes.
+fn combine_in_all_inboxes(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
+    nimbra.update(cx, |n, cx| {
+        n.set_deduplicate_mail(true, cx);
+        n.select_mailbox(View::ALL_INBOXES, cx);
+    });
+    cx.run_until_parked();
+}
+
+/// Wraps `Fake` so `thread()` returns each message's real `Summary::message_ids` entry
+/// instead of `Fake::message_of`'s synthetic `<{thread_id}@example.com>`, avoiding races
+/// when background fill downloads a thread before cross-account listing runs.
+struct DedupFake(Arc<Fake>);
+
+impl mail::Provider for DedupFake {
+    fn profile(&self) -> anyhow::Result<(String, String)> {
+        self.0.profile()
+    }
+    fn writes(&self) -> u64 {
+        self.0.writes()
+    }
+    fn forget_rows(&self) {
+        self.0.forget_rows()
+    }
+    fn keep_rows_in(&self, store: &Arc<crate::store::Store>) {
+        self.0.keep_rows_in(store)
+    }
+    fn history(&self, start: &str) -> anyhow::Result<mail::Changes> {
+        self.0.history(start)
+    }
+    fn wait_for_change(&self, timeout: Duration) -> bool {
+        self.0.wait_for_change(timeout)
+    }
+    fn attachment_flags(
+        &self,
+        view: View,
+        label_id: Option<&str>,
+        ids: &[String],
+        newest_ms: i64,
+    ) -> anyhow::Result<Vec<mail::Attached>> {
+        self.0.attachment_flags(view, label_id, ids, newest_ms)
+    }
+    fn search_count(&self, query: &str) -> anyhow::Result<Option<mail::SearchCount>> {
+        self.0.search_count(query)
+    }
+    fn threads_page(
+        &self,
+        view: View,
+        label_id: Option<&str>,
+        limit: usize,
+        page: Option<&str>,
+    ) -> anyhow::Result<(Vec<mail::Summary>, Option<String>)> {
+        self.0.threads_page(view, label_id, limit, page)
+    }
+    fn lists_messages(&self) -> bool {
+        self.0.lists_messages()
+    }
+    fn lists_messages_cheaply(&self) -> bool {
+        self.0.lists_messages_cheaply()
+    }
+    fn fill_page(&self) -> usize {
+        self.0.fill_page()
+    }
+    fn messages_page(
+        &self,
+        view: View,
+        label_id: Option<&str>,
+        limit: usize,
+        page: Option<&str>,
+    ) -> anyhow::Result<(Vec<mail::Summary>, Option<String>)> {
+        self.0.messages_page(view, label_id, limit, page)
+    }
+    fn message_rows(
+        &self,
+        threads: &[String],
+        recipient: bool,
+    ) -> anyhow::Result<Vec<Option<Vec<mail::Summary>>>> {
+        self.0.message_rows(threads, recipient)
+    }
+    fn message(&self, id: &str) -> anyhow::Result<mail::Message> {
+        self.0.message(id)
+    }
+    fn page_after(
+        &self,
+        view: View,
+        label_id: Option<&str>,
+        count: usize,
+    ) -> anyhow::Result<Option<String>> {
+        self.0.page_after(view, label_id, count)
+    }
+    fn summary(&self, id: &str, recipient: bool) -> anyhow::Result<mail::Summary> {
+        self.0.summary(id, recipient)
+    }
+    fn thread(&self, id: &str) -> anyhow::Result<Vec<mail::Message>> {
+        let summary = self.0.summary(id, false)?;
+        let mut messages = self.0.thread(id)?;
+        if let Some(msg_id) = summary.message_ids.last()
+            && let Some(last) = messages.last_mut()
+        {
+            last.message_id = msg_id.clone();
+        }
+        Ok(messages)
+    }
+    fn download(&self, message_id: &str, attachment_id: &str) -> anyhow::Result<Vec<u8>> {
+        self.0.download(message_id, attachment_id)
+    }
+    fn change(&self, id: &str, change: mail::Change) -> anyhow::Result<()> {
+        self.0.change(id, change)
+    }
+    fn draft_for_thread(&self, thread_id: &str) -> anyhow::Result<mail::Draft> {
+        self.0.draft_for_thread(thread_id)
+    }
+    fn draft(&self, id: &str) -> anyhow::Result<mail::Draft> {
+        self.0.draft(id)
+    }
+    fn save_draft(
+        &self,
+        id: Option<&str>,
+        outgoing: &mail::Outgoing,
+    ) -> anyhow::Result<mail::SavedDraft> {
+        self.0.save_draft(id, outgoing)
+    }
+    fn send_draft(&self, id: &str, outgoing: &mail::Outgoing) -> anyhow::Result<()> {
+        self.0.send_draft(id, outgoing)
+    }
+    fn keep_as_draft(
+        &self,
+        id: Option<&str>,
+        outgoing: &mail::Outgoing,
+    ) -> anyhow::Result<mail::SavedDraft> {
+        self.0.keep_as_draft(id, outgoing)
+    }
+    fn send_saved_draft(&self, id: &str) -> anyhow::Result<()> {
+        self.0.send_saved_draft(id)
+    }
+    fn delete_draft(&self, id: &str) -> anyhow::Result<()> {
+        self.0.delete_draft(id)
+    }
+    fn send_message(&self, outgoing: &mail::Outgoing) -> anyhow::Result<()> {
+        self.0.send_message(outgoing)
+    }
+    fn delete_thread(&self, id: &str) -> anyhow::Result<()> {
+        self.0.delete_thread(id)
+    }
+    fn labels(&self) -> anyhow::Result<Vec<mail::Label>> {
+        self.0.labels()
+    }
+    fn create_label(&self, name: &str) -> anyhow::Result<mail::Label> {
+        self.0.create_label(name)
+    }
+    fn rename_label(&self, id: &str, name: &str) -> anyhow::Result<()> {
+        self.0.rename_label(id, name)
+    }
+    fn delete_label(&self, id: &str) -> anyhow::Result<()> {
+        self.0.delete_label(id)
+    }
+    fn add_label(&self, id: &str, label_id: &str) -> anyhow::Result<()> {
+        self.0.add_label(id, label_id)
+    }
+    fn remove_label(&self, id: &str, label_id: &str) -> anyhow::Result<()> {
+        self.0.remove_label(id, label_id)
+    }
+    fn relabel(&self, id: &str, add: &[&str], remove: &[&str]) -> anyhow::Result<()> {
+        self.0.relabel(id, add, remove)
+    }
+    fn counts(&self, label_ids: &[String]) -> HashMap<String, (u32, u32)> {
+        self.0.counts(label_ids)
+    }
+    fn count_clock(&self) -> Option<&nimbra_core::listing::CountClock> {
+        self.0.count_clock()
+    }
+    fn unread_elsewhere(&self) -> anyhow::Result<u32> {
+        self.0.unread_elsewhere()
+    }
+}
+
+fn launched_dedup<'a>(
+    app: &'a mut gpui::TestAppContext,
+    servers: &[Arc<Fake>],
+) -> (
+    OneApp,
+    Vec<String>,
+    Entity<Nimbra>,
+    &'a mut gpui::VisualTestContext,
+) {
+    let one = one_app();
+    let mut settings = crate::settings::Settings::default();
+    let mut ids = Vec::new();
+    for fake in servers {
+        let id = mail::new_account_id().expect("an account id");
+        settings
+            .accounts
+            .push(account(&id, &fake.email, Some(imap_servers(&fake.email))));
+        sign_ins().push((id.clone(), Arc::new(DedupFake(fake.clone()))));
+        ids.push(id);
+    }
+    settings.active = ids.first().cloned().unwrap_or_default();
+    crate::settings::save(&settings).expect("the tests' settings");
+    crate::settings::flush();
+    let (nimbra, cx) = window(app);
+    (one, ids, nimbra, cx)
+}
+
+fn dedup_summary(id: &str, labels: &[&str], at: i64, snippet: &str, msg_id: &str) -> mail::Summary {
+    let mut s = Fake::thread(id, labels, at);
+    s.snippet = snippet.into();
+    s.message_ids = vec![msg_id.into()];
+    s.sender_address = "ana@example.com".into();
+    s
+}
+
+#[gpui::test]
+fn deduplication_merges_copies_and_keeps_distinct_alerts(app: &mut gpui::TestAppContext) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let fake_a = Fake::new("primary@work.example");
+    let fake_b = Fake::new("forward@gmail.example");
+
+    // Primary has blank snippet and is read; secondary has snippet and is unread.
+    fake_a.add(dedup_summary(
+        "a-dup",
+        &["INBOX"],
+        now - 10_000,
+        "",
+        "<shared@WORK.EXAMPLE>",
+    ));
+    fake_b.add(dedup_summary(
+        "b-dup",
+        &["INBOX", "UNREAD"],
+        now - 9_000,
+        "Hello from sender",
+        "<shared@work.example>",
+    ));
+    // Two distinct alerts sent in the same second must NOT collapse.
+    fake_a.add(dedup_summary(
+        "a-alert",
+        &["INBOX", "UNREAD"],
+        now - 5_000,
+        "Alert",
+        "<alert-1@example.com>",
+    ));
+    fake_b.add(dedup_summary(
+        "b-alert",
+        &["INBOX", "UNREAD"],
+        now - 5_000,
+        "Alert",
+        "<alert-2@example.com>",
+    ));
+
+    let (_one, ids, nimbra, cx) = launched_dedup(app, &[fake_a.clone(), fake_b.clone()]);
+    combine_in_all_inboxes(&nimbra, cx);
+
+    nimbra.update(cx, |n, _| {
+        assert_eq!(n.mails.len(), 3, "only the shared Message-ID collapses");
+        let shared = n
+            .mails
+            .iter()
+            .find(|m| !m.duplicates.is_empty())
+            .expect("grouped row present");
+        let mut copy_ids: Vec<&str> = std::iter::once(shared)
+            .chain(shared.duplicates.iter())
+            .filter_map(|m| m.id.as_deref())
+            .collect();
+        copy_ids.sort();
+        assert_eq!(copy_ids, vec!["a-dup", "b-dup"]);
+        // Unread while any copy is; only one is, so none is extra.
+        assert!(shared.unread);
+        assert_eq!(n.duplicate_unread_overlap, 0);
+
+        // Verify blank snippet loses to populated snippet when message_id counts match.
+        let mut blank = Mail::from_summary(dedup_summary(
+            "x-blank",
+            &["INBOX"],
+            now - 10_000,
+            "",
+            "<eq@WORK.EXAMPLE>",
+        ));
+        blank.account = Some(ids[0].clone());
+        let mut filled = Mail::from_summary(dedup_summary(
+            "y-filled",
+            &["INBOX", "UNREAD"],
+            now - 9_000,
+            "Hello from sender",
+            "<eq@work.example>",
+        ));
+        filled.account = Some(ids[1].clone());
+        let (grouped, overlap) = n.deduplicate_rows(View::ALL_INBOXES, vec![blank, filled]);
+        assert_eq!(grouped.len(), 1);
+        assert_eq!(grouped[0].id.as_deref(), Some("y-filled"));
+        assert_eq!(grouped[0].duplicates[0].id.as_deref(), Some("x-blank"));
+        assert_eq!(overlap, 0);
+    });
+
+    // Turn deduplication OFF: all 4 rows reappear with exact unmerged flags.
+    nimbra.update(cx, |n, cx| n.set_deduplicate_mail(false, cx));
+    nimbra.update(cx, |n, _| {
+        assert_eq!(n.mails.len(), 4);
+        assert_eq!(n.duplicate_unread_overlap, 0);
+        let a_dup = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("a-dup"))
+            .unwrap();
+        let b_dup = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("b-dup"))
+            .unwrap();
+        assert!(!a_dup.unread);
+        assert!(b_dup.unread);
+    });
+}
+
+#[gpui::test]
+fn cross_account_actions_and_single_undo_restore_both_servers(app: &mut gpui::TestAppContext) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let fake_a = Fake::new("a@example.com");
+    let fake_b = Fake::new("b@example.com");
+    fake_a.add(dedup_summary(
+        "a1",
+        &["INBOX", "UNREAD"],
+        now - 10_000,
+        "Body",
+        "<msg1@example.com>",
+    ));
+    fake_b.add(dedup_summary(
+        "b1",
+        &["INBOX", "UNREAD"],
+        now - 9_000,
+        "Body",
+        "<msg1@example.com>",
+    ));
+
+    let (_one, _ids, nimbra, cx) = launched_dedup(app, &[fake_a.clone(), fake_b.clone()]);
+    combine_in_all_inboxes(&nimbra, cx);
+
+    nimbra.update(cx, |n, _| {
+        assert_eq!(n.mails.len(), 1);
+        assert_eq!(n.duplicate_unread_overlap, 1);
+    });
+
+    // Mark read applies to both servers and clears overlap.
+    nimbra.update(cx, |n, cx| n.set_unread(0, false, cx));
+    cx.run_until_parked();
+    assert!(!fake_a.labels_of("a1").iter().any(|l| l == "UNREAD"));
+    assert!(!fake_b.labels_of("b1").iter().any(|l| l == "UNREAD"));
+    nimbra.update(cx, |n, _| assert_eq!(n.duplicate_unread_overlap, 0));
+
+    // Star applies to both servers.
+    nimbra.update(cx, |n, cx| n.toggle_star(cx));
+    cx.run_until_parked();
+    assert!(fake_a.labels_of("a1").iter().any(|l| l == "STARRED"));
+    assert!(fake_b.labels_of("b1").iter().any(|l| l == "STARRED"));
+
+    // Archive removes from both servers; single Undo restores both servers.
+    nimbra.update(cx, |n, cx| n.remove_selected(mail::Change::Archive, cx));
+    cx.run_until_parked();
+    assert!(!fake_a.labels_of("a1").iter().any(|l| l == "INBOX"));
+    assert!(!fake_b.labels_of("b1").iter().any(|l| l == "INBOX"));
+
+    nimbra.update(cx, |n, cx| n.undo(cx));
+    cx.run_until_parked();
+    assert!(fake_a.labels_of("a1").iter().any(|l| l == "INBOX"));
+    assert!(fake_b.labels_of("b1").iter().any(|l| l == "INBOX"));
+}
+
+#[gpui::test]
+fn non_destructive_snooze_leaves_secondary_inbox_untouched_and_hides_copy(
+    app: &mut gpui::TestAppContext,
+) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let fake_a = Fake::new("a@example.com");
+    let fake_b = Fake::new("b@example.com");
+    fake_a.add(dedup_summary(
+        "a1",
+        &["INBOX", "UNREAD"],
+        now - 10_000,
+        "Body",
+        "<snooze-me@example.com>",
+    ));
+    fake_b.add(dedup_summary(
+        "b1",
+        &["INBOX", "UNREAD"],
+        now - 9_000,
+        "Body",
+        "<snooze-me@example.com>",
+    ));
+
+    let (_one, _ids, nimbra, cx) = launched_dedup(app, &[fake_a.clone(), fake_b.clone()]);
+    combine_in_all_inboxes(&nimbra, cx);
+
+    let choice = super::threads::SnoozeChoice {
+        icon: "clock",
+        label: "Later".into(),
+        hint: "tomorrow".into(),
+        until_ms: now + 3_600_000,
+        no_reply: false,
+    };
+    nimbra.update(cx, |n, cx| n.snooze(choice, cx));
+    cx.run_until_parked();
+
+    // Primary archived on server A; secondary copy stays in server B's INBOX!
+    assert!(!fake_a.labels_of("a1").iter().any(|l| l == "INBOX"));
+    assert!(fake_b.labels_of("b1").iter().any(|l| l == "INBOX"));
+
+    // Re-fetching All inboxes keeps secondary copy hidden while snoozed.
+    nimbra.update(cx, |n, cx| n.refresh(cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, _| {
+        assert!(
+            n.visible().is_empty(),
+            "snoozed copy must stay hidden in All inboxes"
+        );
+    });
+}
+
+#[gpui::test]
+fn late_rows_and_pagination_preserve_dedup_and_save_inboxes_keeps_both_caches(
+    app: &mut gpui::TestAppContext,
+) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let fake_a = Fake::new("a@example.com");
+    let fake_b = Fake::new("b@example.com");
+    fake_a.add(dedup_summary(
+        "a1",
+        &["INBOX", "UNREAD"],
+        now - 10_000,
+        "Shared",
+        "<dup-cache@example.com>",
+    ));
+    fake_b.add(dedup_summary(
+        "b1",
+        &["INBOX", "UNREAD"],
+        now - 9_000,
+        "Shared",
+        "<dup-cache@example.com>",
+    ));
+
+    let (_one, ids, nimbra, cx) = launched_dedup(app, &[fake_a.clone(), fake_b.clone()]);
+    combine_in_all_inboxes(&nimbra, cx);
+
+    // save_inboxes_from_all must keep both accounts' rows, not drop hidden duplicate.
+    nimbra.update(cx, |n, cx| {
+        n.all_inboxes_whole = true;
+        n.inboxes_saved_empty.insert(ids[0].clone(), true);
+        n.inboxes_saved_empty.insert(ids[1].clone(), true);
+        n.save_if_zero_changed(cx);
+    });
+    crate::store::flush(std::time::Instant::now() + Duration::from_secs(3));
+    nimbra.update(cx, |n, _| {
+        assert_eq!(n.inboxes_saved_empty.get(&ids[0]), Some(&false));
+        assert_eq!(n.inboxes_saved_empty.get(&ids[1]), Some(&false));
+    });
+
+    // insert_late_rows replacing account B merges its updated row back cleanly.
+    let mut late_b = Mail::from_summary(dedup_summary(
+        "b1",
+        &["INBOX", "UNREAD"],
+        now - 8_000,
+        "Shared updated",
+        "<dup-cache@example.com>",
+    ));
+    late_b.account = Some(ids[1].clone());
+    nimbra.update(cx, |n, cx| {
+        let mut replaced = HashSet::new();
+        replaced.insert(ids[1].clone());
+        n.insert_late_rows(vec![late_b], &replaced, cx);
+    });
+    nimbra.update(cx, |n, _| {
+        assert_eq!(n.mails.len(), 1);
+        assert_eq!(n.mails[0].duplicates.len(), 1);
+        let b_copy = std::iter::once(&n.mails[0])
+            .chain(n.mails[0].duplicates.iter())
+            .find(|m| n.account_of(m) == ids[1])
+            .expect("account B copy present");
+        assert_eq!(b_copy.snippet, "Shared updated");
+    });
+
+    // preferred_reply_account prefers the account matching To:.
+    nimbra.update(cx, |n, _| {
+        let header = crate::data::Header {
+            to: vec![mail::Person {
+                name: String::new(),
+                address: "b@example.com".into(),
+            }],
+            ..Default::default()
+        };
+        let chosen = n.preferred_reply_account(&n.mails[0], &header);
+        assert_eq!(chosen.as_deref(), Some(ids[1].as_str()));
+    });
+}
+
+/// Two accounts with the same unread email in both inboxes ("a1", "b1").
+fn same_email_twice(now: i64) -> [Arc<Fake>; 2] {
+    let servers = [Fake::new("a@example.com"), Fake::new("b@example.com")];
+    for (fake, id) in servers.iter().zip(["a1", "b1"]) {
+        fake.add(dedup_summary(
+            id,
+            &["INBOX", "UNREAD"],
+            now - 10_000,
+            "Body",
+            "<same@example.com>",
+        ));
+    }
+    servers
+}
+
+fn has_label(fake: &Fake, id: &str, label: &str) -> bool {
+    fake.labels_of(id).iter().any(|l| l == label)
+}
+
+#[gpui::test]
+fn duplicates_stay_apart_until_turned_on_and_outside_the_inboxes(app: &mut gpui::TestAppContext) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let servers = same_email_twice(now);
+    let (_one, _ids, nimbra, cx) = launched_dedup(app, &servers);
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::ALL_INBOXES, cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, _| {
+        assert_eq!(n.mails.len(), 2, "off unless turned on");
+        assert!(!n.should_dedup(View::ALL_INBOXES));
+        assert!(!n.combines_alerts(), "each account alerts, as before");
+    });
+    combine_in_all_inboxes(&nimbra, cx);
+    nimbra.update(cx, |n, _| {
+        assert_eq!(n.mails.len(), 1);
+        assert!(n.combines_alerts());
+        for view in [View::Sent, View::Trash, View::Search, View::Spam] {
+            assert!(!n.should_dedup(View::every(view)), "{view:?}");
+        }
+        assert!(!n.should_dedup(View::Inbox), "one account's own list");
+    });
+}
+
+#[gpui::test]
+fn every_way_to_star_a_combined_row_reaches_both_servers(app: &mut gpui::TestAppContext) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let servers = same_email_twice(now);
+    let (_one, _ids, nimbra, cx) = launched_dedup(app, &servers);
+    combine_in_all_inboxes(&nimbra, cx);
+    let both = |starred: bool| {
+        assert_eq!(has_label(&servers[0], "a1", "STARRED"), starred);
+        assert_eq!(has_label(&servers[1], "b1", "STARRED"), starred);
+    };
+    nimbra.update(cx, |n, cx| n.star_row(0, cx));
+    cx.run_until_parked();
+    both(true);
+    nimbra.update(cx, |n, cx| n.star_row(0, cx));
+    cx.run_until_parked();
+    both(false);
+}
+
+/// A star that did not go out for one account comes off that copy alone, and the row shows
+/// what its copies add up to.
+#[test]
+fn a_change_taken_back_for_one_copy_leaves_the_other() {
+    let copy = |id: &str, account: &str| {
+        let summary = dedup_summary(id, &["INBOX"], 1, "Body", "<same@example.com>");
+        let mut mail = Mail::from_summary(summary);
+        mail.account = Some(account.into());
+        mail.starred = true;
+        mail
+    };
+    let mut groups = crate::dedup::deduplicate(vec![copy("a1", "a"), copy("b1", "b")], |_| 0);
+    let mut row = Mail::from_grouped(groups.remove(0));
+    row.take_back("a", "b", "b1", mail::Change::Star);
+    assert!(row.starred && row.raw_starred());
+    assert!(!row.duplicates[0].starred);
+    row.take_back("a", "a", "a1", mail::Change::Star);
+    assert!(!row.starred && !row.raw_starred());
+}
+
+/// Done in a notification is for the email it told about: never for a conversation of
+/// another account that only shares an older message with it.
+#[gpui::test]
+fn a_notification_action_reaches_true_copies_only(app: &mut gpui::TestAppContext) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let servers = same_email_twice(now);
+    let mut longer = dedup_summary(
+        "b2",
+        &["INBOX", "UNREAD"],
+        now - 5_000,
+        "A reply",
+        "<reply@example.com>",
+    );
+    longer.message_ids = vec!["<other@example.com>".into(), "<reply@example.com>".into()];
+    servers[1].add(longer);
+    servers[0].add(dedup_summary(
+        "a2",
+        &["INBOX", "UNREAD"],
+        now - 6_000,
+        "First",
+        "<other@example.com>",
+    ));
+    let (_one, ids, nimbra, cx) = launched_dedup(app, &servers);
+    combine_in_all_inboxes(&nimbra, cx);
+    // From another mailbox, so the lists kept for a return are what is known.
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Sent, cx));
+    cx.run_until_parked();
+    for thread in ["a1", "a2"] {
+        let account = Some(ids[0].clone());
+        nimbra.update(cx, |n, cx| {
+            n.answer_notification(
+                account,
+                thread.into(),
+                crate::integration::NoteAction::Archive,
+                cx,
+            );
+        });
+        cx.run_until_parked();
+    }
+    assert!(!has_label(&servers[0], "a1", "INBOX"));
+    assert!(!has_label(&servers[1], "b1", "INBOX"), "the same email");
+    assert!(!has_label(&servers[0], "a2", "INBOX"));
+    assert!(
+        has_label(&servers[1], "b2", "INBOX"),
+        "another conversation"
+    );
+}
+
+#[gpui::test]
+fn a_new_reply_shows_though_an_older_copy_is_snoozed(app: &mut gpui::TestAppContext) {
+    let now = chrono::Utc::now().timestamp_millis();
+    let servers = same_email_twice(now);
+    let (_one, ids, nimbra, cx) = launched_dedup(app, &servers);
+    combine_in_all_inboxes(&nimbra, cx);
+    let choice = super::threads::SnoozeChoice {
+        icon: "clock",
+        label: "Later".into(),
+        hint: "tomorrow".into(),
+        until_ms: now + 3_600_000,
+        no_reply: false,
+    };
+    nimbra.update(cx, |n, cx| n.snooze(choice, cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, _| {
+        let listed = |known: &[&str]| {
+            let mut summary = dedup_summary("b1", &["INBOX", "UNREAD"], now, "Body", "");
+            summary.message_ids = known.iter().map(|id| id.to_string()).collect();
+            let mut mail = Mail::from_summary(summary);
+            mail.account = Some(ids[1].clone());
+            n.deduplicate_rows(View::ALL_INBOXES, vec![mail]).0.len()
+        };
+        assert_eq!(
+            listed(&["<same@example.com>"]),
+            0,
+            "the snoozed email's copy"
+        );
+        assert_eq!(
+            listed(&["<same@example.com>", "<reply@example.com>"]),
+            1,
+            "a reply came"
+        );
+    });
 }
 
 /// The app on an account whose thread "t1" is open with its content, that row listed again
@@ -5373,4 +6248,45 @@ fn a_message_menu_left_open_acts_on_its_message_once_a_newer_one_comes() {
         n.menu_message = Some("gone".into());
         assert_eq!(n.menu_message_at(0), None);
     });
+}
+
+/// Opens a conversation with `labels` in `view`, with Load remote images on, and says
+/// whether its images load as it opens, and whether they do as it is printed.
+fn images_load_in(view: View, labels: &[&str]) -> (bool, bool) {
+    let mut app = gpui::TestAppContext::single();
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", labels, 1));
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    nimbra.update(cx, |n, cx| {
+        n.settings.load_images = true;
+        n.select_mailbox(view, cx);
+    });
+    cx.run_until_parked();
+    open_the_top(cx);
+    nimbra.update(cx, |n, cx| {
+        n.original = true;
+        let mail = &mut n.mails[n.selected];
+        assert_eq!(mail.id.as_deref(), Some("t1"));
+        mail.loaded = true;
+        mail.html = Some("<img src=\"https://track.example/seen.gif\">".into());
+        cx.notify();
+    });
+    cx.run_until_parked();
+    nimbra.update(cx, |n, _| {
+        let mail = &n.mails[n.selected];
+        let printed = [n.print_message(mail, 0, true)];
+        (n.original_images, n.prints_images(mail, &printed, true))
+    })
+}
+
+#[test]
+fn remote_images_wait_in_spam_with_load_remote_images_on() {
+    assert_eq!(images_load_in(View::Inbox, &["INBOX"]), (true, true));
+    assert_eq!(images_load_in(View::Spam, &["SPAM"]), (false, false));
+}
+
+/// Most servers forget that a deleted email was in Spam: it is only in Trash then.
+#[test]
+fn remote_images_wait_in_trash_where_deleted_spam_goes() {
+    assert_eq!(images_load_in(View::Trash, &["TRASH"]), (false, false));
 }

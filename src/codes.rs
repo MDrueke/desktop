@@ -24,8 +24,9 @@ const NEAR: usize = 32;
 
 /// The words for a code, lowercase, as stems: (stem, must start a word, must end one).
 const NAMES: &[(&str, bool, bool)] = &[
-    // English, French, German, Dutch ("Bestätigungscode", "verificatiecode"), "passcode".
-    ("code", false, false),
+    // English, French, German, Dutch ("Bestätigungscode", "verificatiecode"), "passcode";
+    // not "Codecov" or "encoded".
+    ("code", false, true),
     ("one-time password", false, false),
     ("otp", true, true),
     ("pin", true, true),
@@ -82,6 +83,41 @@ const OTHER: &[&str] = &[
     "parrainage",
 ];
 
+/// Words that do so only before it, a booking's or a program's own ("Hotel code", "Exit
+/// code"): after it they are the sentence going on ("Here is your code. Return to the app").
+const OTHER_BEFORE: &[&str] = &[
+    "hotel",
+    "rate",
+    "room",
+    "property",
+    "booking",
+    "group",
+    "corporate",
+    "exit",
+    "error",
+    "status",
+    "return",
+    "response",
+    "product",
+    "item",
+    "airport",
+    "currency",
+    "language",
+    "fehler",
+];
+
+/// Words that end in "code" but name none ("Unicode", "decode").
+const NOT_CODES: &[&str] = &[
+    "unicode",
+    "encode",
+    "decode",
+    "geocode",
+    "opcode",
+    "bytecode",
+    "shortcode",
+    "timecode",
+];
+
 /// The code the message gives, if it gives exactly one (`subject` and its text are read).
 pub fn code(subject: &str, blocks: &[Block]) -> Option<String> {
     // At most `READ` bytes in all, however long the message or any one paragraph of it.
@@ -109,7 +145,7 @@ pub fn code(subject: &str, blocks: &[Block]) -> Option<String> {
     let (mut alone, mut inline) = (Vec::new(), Vec::new());
     for (i, line) in lines.iter().enumerate() {
         if let Some(code) = whole_line(line) {
-            if naming[0] || named_near(&lines, &naming, i) {
+            if naming[0] || (named_near(&lines, &naming, i) && !labelled(&lines, &naming, i)) {
                 alone.push(code);
             }
             continue;
@@ -134,6 +170,20 @@ fn named_near(lines: &[String], naming: &[bool], i: usize) -> bool {
     let mut before = (1..i).rev().filter(filled).take(LINES_BEFORE);
     let mut after = (i + 1..lines.len()).filter(filled).take(1);
     before.any(|j| naming[j]) || after.any(|j| naming[j])
+}
+
+/// Whether the line before line `i` is a label that is not a code's, so the number under
+/// it is that label's value: a table's cells come one per line ("Hotel ID", then "12345").
+/// Not asked when the subject names a code: the line may be a greeting or a logo's name.
+fn labelled(lines: &[String], naming: &[bool], i: usize) -> bool {
+    let Some(j) = (1..i).rev().find(|&j| !lines[j].trim().is_empty()) else {
+        return false;
+    };
+    let line = lines[j].trim();
+    !naming[j]
+        && (line.ends_with(':')
+            || (line.split_whitespace().count() <= 3
+                && line.chars().next_back().is_some_and(char::is_alphanumeric)))
 }
 
 /// The start of `text`, at most `max` bytes, ending on a character's boundary.
@@ -203,8 +253,13 @@ fn names(line: &str) -> Vec<std::ops::Range<usize>> {
             let end = at + stem.len();
             let before = text[..at].chars().next_back();
             let after = text[end..].chars().next();
+            let word = text[..at]
+                .rsplit(|c: char| !c.is_alphanumeric())
+                .next()
+                .unwrap_or_default();
             if (*starts && before.is_some_and(char::is_alphanumeric))
                 || (*ends && after.is_some_and(char::is_alphanumeric))
+                || NOT_CODES.contains(&[word, stem].concat().as_str())
                 || other_kind(text, at, end)
             {
                 continue;
@@ -230,9 +285,8 @@ fn other_kind(text: &str, at: usize, end: usize) -> bool {
         .unwrap_or_default();
     // "Post" and the like name the code only when written apart from it, or as one word
     // ending in "code" ("postcode", "barcode").
-    OTHER.contains(&word_before)
-        || OTHER.contains(&word_after)
-        || OTHER.iter().any(|o| text[..at].ends_with(o))
+    let mut before = OTHER.iter().chain(OTHER_BEFORE);
+    OTHER.contains(&word_after) || before.any(|o| *o == word_before || text[..at].ends_with(o))
 }
 
 /// The code a sentence names: its one number, near the word for a code, with no
@@ -514,6 +568,47 @@ mod tests {
         blocks[0].text.insert_str(0, &"é".repeat(READ));
         assert_eq!(code("", &blocks), None);
         assert!(start.elapsed() < std::time::Duration::from_millis(200));
+    }
+
+    #[test]
+    fn a_booking_or_a_report_is_not_a_sign_in() {
+        let cases: [(&str, &[&str]); 7] = [
+            (
+                "Reservation confirmation",
+                &["SynXis hotel id", "12345", "Rate Code", "RACK"],
+            ),
+            (
+                "Your booking code",
+                &["Hotel ID", "12345", "Arrival: May 3"],
+            ),
+            ("Reservation", &["Hotel code: 12345"]),
+            ("Reservation", &["Rate code RACK, hotel id 12345"]),
+            ("Build failed", &["Exit code", "12345"]),
+            ("Weekly report", &["Unicode error in hotel id 12345"]),
+            ("Weekly report", &["Encoded payload for hotel 12345"]),
+        ];
+        for (subject, lines) in cases {
+            assert_eq!(found(subject, lines), None, "{subject} {lines:?}");
+        }
+        assert_eq!(
+            found("Ihr Anmeldecode", &["Ihr Anmeldecode lautet 482913"]),
+            Some("482913".into())
+        );
+    }
+
+    #[test]
+    fn a_sign_in_code_is_found_whatever_line_is_over_it() {
+        let subject = "Your verification code";
+        for line in ["Hi Mira", "Acme", "Use this to sign in:"] {
+            let code = found(subject, &[line, "482913"]);
+            assert_eq!(code, Some("482913".into()), "{line}");
+        }
+        for line in [
+            "Here is your code: 482913. Return to the app to enter it.",
+            "482913 is your code. Return to the app.",
+        ] {
+            assert_eq!(found("Sign in", &[line]), Some("482913".into()), "{line}");
+        }
     }
 
     #[test]

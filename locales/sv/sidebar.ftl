@@ -26,7 +26,7 @@ sidebar-tree-a11y = Brevlådor
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = DELAD INKORG
+sidebar-section-split = INKORGSKATEGORIER
 sidebar-section-accounts = KONTON
 sidebar-section-mailbox = BREVLÅDA
 sidebar-section-labels = ETIKETTER

@@ -38,6 +38,7 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | `H` | Snooze menu (see [Snooze and Send later](#snooze-and-send-later)) |
 | `V` | Move to a folder or label (see [Command palette and Move to](#command-palette-and-move-to)) |
 | `L` | Add a label: the tag button's menu (Gmail, JMAP and Proton Mail Bridge, where mail has labels beside its folders) |
+| `N` | Add a private note to the conversation, or edit it (in its own window too) |
 | `S` | Star or unstar |
 | `U` | Mark the open thread as unread, or read again |
 | `⌫`, `⌦` or `⌘⌫` | Move to trash |

@@ -92,7 +92,7 @@ actions-menu-hide-from-sidebar = Ascunde din bara laterală
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Resetează ordinea din Inbox împărțit
+        [split] Resetează ordinea categoriilor căsuței de intrare
         [labels] Resetează ordinea etichetelor
        *[other] Resetează ordinea căsuțelor
     }
@@ -110,6 +110,8 @@ actions-menu-forward-attachment = Redirecționează ca atașament
 actions-menu-print-conversation = Tipărește conversația
 actions-menu-print = Tipărește
 actions-menu-avatar-color = Culoarea avatarului
+actions-menu-always-show-in = Afișează mereu în…
+actions-menu-category-automatic = Automat
 actions-menu-block-name = Blochează { $name }
 actions-menu-unblock-name = Deblochează { $name }
 actions-menu-delete-message = Șterge acest mesaj

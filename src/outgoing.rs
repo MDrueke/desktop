@@ -148,6 +148,16 @@ impl Nimbra {
             .filter(|job| job.account == self.account_id)
     }
 
+    /// Whether the draft `id` of `account` is being sent, or was sent and waits to go.
+    pub(super) fn sends_draft(&self, account: &str, id: &str) -> bool {
+        let sent = |job: &Arc<Job>| job.account == account && job.mail().0.as_deref() == Some(id);
+        let due = || {
+            let mut waiting = self.waiting(true).into_iter();
+            waiting.any(|w| w.account == account && w.item.draft_id == id)
+        };
+        self.sends.iter().any(sent) || self.sending_scheduled.contains(id) && due()
+    }
+
     /// Adds to the queue of an account that is not shown, in its store (handed to its
     /// writer at once, so that it follows what is already there and quitting waits for it).
     /// Whether it has a store to keep it in.
@@ -691,6 +701,9 @@ impl Nimbra {
                 } else {
                     // Sent is listed again now, so it shows the message when it is opened.
                     self.refresh_sent(job.account.clone(), cx);
+                    if had_draft {
+                        self.drafts_changed(&job.account, cx);
+                    }
                 }
                 cx.notify();
                 return;
@@ -1368,21 +1381,38 @@ impl Nimbra {
             .any(|c| c.draft_id.as_deref() == Some(draft_id))
     }
 
+    /// Sends the scheduled messages that are due: the account shown's and every other
+    /// account's, each from its own store, whichever account is on screen.
     fn send_due(&mut self, cx: &mut Context<Self>) {
-        let (Some(store), Some(_)) = (self.store.clone(), &self.connection) else {
-            return;
-        };
         let now = chrono::Utc::now().timestamp_millis();
-        let due = due_now(&self.scheduled, now, &self.sending_scheduled, |id| {
-            self.editing_draft(id)
-        });
-        for item in due {
-            // Sent from the draft's own account.
-            let Some(client) = self.client_for(item.account.as_deref()) else {
+        let mut due = Vec::new();
+        if let (Some(store), Some(_)) = (&self.store, &self.connection) {
+            for item in due_now(&self.scheduled, now, &self.sending_scheduled, |id| {
+                self.editing_draft(id)
+            }) {
+                due.push((self.account_id.clone(), store.clone(), item));
+            }
+        }
+        for (account, list) in &self.scheduled_away {
+            let Some(store) = self.other_stores.get(account) else {
                 continue;
             };
-            self.sending_scheduled.insert(item.draft_id.clone());
-            let (owner, store) = (self.account_id.clone(), store.clone());
+            for item in due_now(list, now, &self.sending_scheduled, |id| {
+                self.editing_draft(id)
+            }) {
+                due.push((account.clone(), store.clone(), item));
+            }
+        }
+        for (owner, store, item) in due {
+            // Sent from the draft's own account, or else from the account it is kept in.
+            let from = item.account.as_deref().unwrap_or(&owner);
+            let Some(client) = self.client_for(Some(from)) else {
+                continue;
+            };
+            // Once, even if a switch of account lists it in both places for a moment.
+            if !self.sending_scheduled.insert(item.draft_id.clone()) {
+                continue;
+            }
             let working = self.writes.begin();
             cx.spawn(async move |this, cx| {
                 let id = item.draft_id.clone();
@@ -1398,6 +1428,8 @@ impl Nimbra {
                     // Whose list it was may no longer be the one shown.
                     if this.account_id == owner {
                         this.read_scheduled(false, cx);
+                    } else {
+                        this.read_scheduled_away(cx);
                     }
                     let subject = short(&item.subject, 40);
                     let outcome = outcome.filter(|outcome| *outcome != SendReport::NotSaved);
@@ -1536,6 +1568,8 @@ pub(super) struct OnItsWay {
     before: HashSet<String>,
     /// The server took it: its own copy may be listed now.
     sent: bool,
+    /// Its draft was saved, and is listed in the conversation until it has gone.
+    drafted: bool,
 }
 
 /// What a message on its way is known by among a conversation's (`OnItsWay`): its
@@ -1547,6 +1581,9 @@ const ON_ITS_WAY: &str = "on-its-way:";
 /// How long a reply sent stays shown when its own copy is never listed in its
 /// conversation (a provider that files it elsewhere, or a slow Sent copy not read again).
 pub(super) const ON_ITS_WAY_FOR: Duration = Duration::from_secs(5 * 60);
+
+/// How many replies sent are remembered with their own copies (`Nimbra::sent_copies`).
+const SENT_COPIES: usize = 20;
 
 /// Whether `header` is a reply on its way's (`OnItsWay`), shown only in this run.
 fn on_its_way(header: &Header) -> bool {
@@ -1697,19 +1734,27 @@ impl Nimbra {
             message,
             before,
             sent: false,
+            drafted: composer.draft_id.is_some() || composer.saving,
         });
         self.refill_on_its_way(&account, &thread, cx);
     }
 
-    /// Whether a reply is on its way to the conversation row `m` is of.
-    pub(super) fn has_on_its_way(&self, m: &Mail) -> bool {
+    /// How many drafts of the conversation row `m` is of are on their way, sent.
+    pub(super) fn drafts_on_their_way(&self, m: &Mail) -> usize {
         let account = self.account_of(m);
-        m.id.as_deref().is_some_and(|id| {
+        m.id.as_deref().map_or(0, |id| {
             let thread = mail::thread_of_row(id);
             self.on_its_way
                 .iter()
-                .any(|w| w.account == account && w.thread == thread)
+                .filter(|w| w.drafted && w.account == account && w.thread == thread)
+                .count()
         })
+    }
+
+    /// Whether a reply to `account`'s conversation `thread` is on its way.
+    pub(super) fn on_its_way_to(&self, account: &str, thread: &str) -> bool {
+        let mut going = self.on_its_way.iter();
+        going.any(|w| w.account == account && w.thread == thread)
     }
 
     /// Takes the reply `serial` sent back out of its conversation: undone, or not sent.
@@ -1725,6 +1770,11 @@ impl Nimbra {
     /// wherever it is loaded: the list shown and those kept for a return.
     fn refill_on_its_way(&mut self, account: &str, thread: &str, cx: &mut Context<Self>) {
         let shown = self.account_id.clone();
+        // Open in the reader, its latest message stays open once the reply is under it.
+        let reading = self
+            .opened
+            .as_ref()
+            .is_some_and(|(id, of)| id == thread && of == account);
         let loaded: Vec<Vec<Earlier>> = self
             .mails
             .iter()
@@ -1734,7 +1784,15 @@ impl Nimbra {
                     && m.id.as_deref() == Some(thread)
                     && m.account.as_deref().unwrap_or(&shown) == account
             })
-            .map(|m| m.messages())
+            .map(|m| {
+                let mut messages = m.messages();
+                if reading {
+                    for e in &mut messages {
+                        e.expanded |= !e.header.key.is_empty() && e.header.key == m.header.key;
+                    }
+                }
+                messages
+            })
             .collect();
         if loaded.is_empty() {
             return;
@@ -1779,17 +1837,26 @@ impl Nimbra {
         thread: &str,
         messages: &mut Vec<mail::Message>,
     ) {
+        let sent_copies = &mut self.sent_copies;
         self.on_its_way.retain(|w| {
-            let from = &w.message.header.from.address;
-            w.account != account
-                || w.thread != thread
-                || !w.sent
-                || !messages.iter().any(|m| {
-                    !m.key.is_empty()
-                        && !w.before.contains(&m.key)
-                        && (m.own_copy || m.from.address.eq_ignore_ascii_case(from))
-                })
+            if w.account != account || w.thread != thread || !w.sent {
+                return true;
+            }
+            let header = &w.message.header;
+            let Some(copy) = messages.iter().find(|m| {
+                !m.key.is_empty()
+                    && !w.before.contains(&m.key)
+                    && (m.own_copy || m.from.address.eq_ignore_ascii_case(&header.from.address))
+            }) else {
+                return true;
+            };
+            if !copy.message_id.is_empty() {
+                sent_copies.push((header.message_id.clone(), copy.message_id.clone()));
+            }
+            false
         });
+        let old = self.sent_copies.len().saturating_sub(SENT_COPIES);
+        self.sent_copies.drain(..old);
         let ours = self
             .on_its_way
             .iter()

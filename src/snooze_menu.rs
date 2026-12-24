@@ -20,6 +20,8 @@ const QUERY_GAP: f32 = 6.;
 /// typed as it is understood, or what can be typed.
 const GUESS_ROW: f32 = 46.;
 const DIVIDER: f32 = 9.;
+/// Under the row the field fills, so it is as far from the divider's line as from the field.
+const GUESS_GAP: f32 = QUERY_GAP - (DIVIDER - 1.) / 2.;
 /// The card's padding and border, top and bottom together.
 const CHROME: f32 = 2. * 6. + 2.;
 const CELL: f32 = (WIDTH - 2. * 6. - 2.) / 7.;
@@ -118,6 +120,7 @@ impl Mode {
                     + QUERY_ROW
                     + QUERY_GAP
                     + GUESS_ROW
+                    + GUESS_GAP
                     + DIVIDER
                     + rows as f32 * ROW
                     + DIVIDER
@@ -839,14 +842,12 @@ impl SnoozeMenu {
                 .h(dp(DIVIDER))
                 .flex()
                 .items_center()
-                .px(dp(4.))
                 .child(div().h(dp(1.)).w_full().bg(t.border))
         };
         // Framed as the app's other search fields are.
         let query_box = crate::ui::search_frame(t, false, field_focused)
             .flex_none()
             .h(dp(QUERY_ROW))
-            .mx(dp(4.))
             .mb(dp(QUERY_GAP))
             .child(icon(
                 "clock",
@@ -990,9 +991,11 @@ impl SnoozeMenu {
                     .bg(gpui::white())
                     .ml(dp(if on { 12. } else { 0. })),
             );
+        // Inset as one, so the field, the rows and the dividers share a width.
         div()
             .flex()
             .flex_col()
+            .px(dp(4.))
             .child(
                 div()
                     .flex_none()
@@ -1004,6 +1007,7 @@ impl SnoozeMenu {
             )
             .child(query_box)
             .child(slot)
+            .child(div().flex_none().h(dp(GUESS_GAP)))
             .child(divider())
             .children(times)
             .child(divider())

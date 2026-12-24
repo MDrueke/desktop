@@ -212,6 +212,48 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 
   const post = (message) => window.ipc.postMessage(JSON.stringify(message));
 
+  // Text put in as typed, at the cursor. WebKit types each line of it on its own and tells
+  // of every one, so what follows an edit (the whole message read again) ran twice a line
+  // and a long paste froze the page. It is told of once, at the end. Typing slows with each
+  // line too, so a long text on an empty line goes in whole, as the lines typing would make.
+  const LONG = 50;
+  let inserting = false;
+  window.addEventListener('input', (event) => { if (inserting) event.stopImmediatePropagation(); }, true);
+  function insertText(text) {
+    const lines = String(text).split(/\r\n|\r|\n/);
+    if (lines.length === 1) return document.execCommand('insertText', false, lines[0]);
+    const into = document.activeElement;
+    const whole = lines.length > LONG && emptyLine(into);
+    inserting = true;
+    try {
+      if (whole) document.execCommand('insertHTML', false, lines.map(lineHtml).join(''));
+      else document.execCommand('insertText', false, lines.join('\n'));
+    } finally {
+      inserting = false;
+    }
+    into.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+  }
+  // Whether the cursor in `into` is on an empty line with no formatting to carry on: not in
+  // a list, a quote, a table or styled text, nor about to type in bold.
+  function emptyLine(into) {
+    const selection = window.getSelection();
+    if (into === source || !into.isContentEditable || !selection.isCollapsed) return false;
+    let line = selection.anchorNode;
+    if (!line || !into.contains(line)) return false;
+    if (line.nodeType !== 1 || line.tagName === 'BR') line = line.parentNode;
+    if (line.textContent || line.querySelector('img, hr, table, li') || line.querySelectorAll('br').length > 1) return false;
+    for (let at = line; at !== into; at = at.parentNode) {
+      if (!/^(DIV|P)$/.test(at.tagName) || at.getAttribute('style')) return false;
+    }
+    return !['bold', 'italic', 'underline', 'strikeThrough'].some((name) => document.queryCommandState(name));
+  }
+  // A line as typing leaves it: spaces HTML would drop are kept, and so are tabs.
+  const lineHtml = (line) => {
+    const div = document.createElement('div');
+    div.textContent = line.replace(/^ | (?= |$)/g, '\u00a0');
+    return `<div>${div.innerHTML.replace(/\t+/g, '<span style="white-space:pre">$&</span>') || '<br>'}</div>`;
+  };
+
   // The app's shortcuts the page runs itself, as the app writes keys ("cmd-shift-f"); the
   // app sends the ones in effect (Settings › Shortcuts) with every load.
   let keys = {
@@ -294,10 +336,21 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     const rows = table.rows;
     return rows && rows.length === 1 && rows[0].cells.length === 2 ? Array.from(rows[0].cells) : null;
   }
+  // The body of an inert document `html` is parsed in: nothing in it runs or loads. Held
+  // from before, as a picture or form named "body" in the HTML answers to `doc.body` after.
+  // A named form or picture answers in place of the page's own functions
+  // (`document.createElement`), and a named field in place of its form's, `removeAttribute`
+  // among them (so it is called from the prototype): none keeps its name.
+  const NAMED = 'form, img, embed, object, iframe, input, select, textarea, button, fieldset, output';
+  function parsed(html) {
+    const { body } = document.implementation.createHTMLDocument('');
+    body.innerHTML = html;
+    for (const el of body.querySelectorAll(NAMED)) {
+      for (const name of ['name', 'id']) Element.prototype.removeAttribute.call(el, name);
+    }
+    return body;
+  }
   function clean(html, layout = false) {
-    // An inert document: nothing in it runs or loads while it is parsed.
-    const doc = document.implementation.createHTMLDocument('');
-    doc.body.innerHTML = html;
     const out = document.createDocumentFragment();
     const walk = (from, into) => {
       for (const node of Array.from(from.childNodes)) {
@@ -358,7 +411,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
         }
       }
     };
-    walk(doc.body, out);
+    walk(parsed(html), out);
     return out;
   }
 
@@ -1712,12 +1765,11 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // The signature arrives cleaned by the app (`signature::for_display`). It is parsed
   // inertly all the same, and anything that could run or load is taken out again.
   function showSignature(html, name, edited) {
-    const doc = document.implementation.createHTMLDocument('');
-    doc.body.innerHTML = html || '';
+    const body = parsed(html || '');
     // Pictures are the app's own downloaded copies, as data: images; any other image
     // (anything that would load from the internet) is taken out.
     const PICTURE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/;
-    for (const node of Array.from(doc.body.querySelectorAll('*'))) {
+    for (const node of Array.from(body.querySelectorAll('*'))) {
       if (node.tagName === 'IMG' && node.classList.contains('nimbra-picture') && PICTURE.test(node.getAttribute('src') || '')) {
         // A signature's own picture stands in the middle of its line, as it is sent
         // (the engine writes it so); of its style, only that is kept.
@@ -1730,10 +1782,10 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       }
       if (DROP.has(node.tagName.toUpperCase())) { node.remove(); continue; }
       for (const attr of Array.from(node.attributes)) {
-        if (/^on/i.test(attr.name) || (attr.name === 'href' && !safeHref(attr.value))) node.removeAttribute(attr.name);
+        if (/^(on.*|name)$/i.test(attr.name) || (attr.name === 'href' && !safeHref(attr.value))) node.removeAttribute(attr.name);
       }
     }
-    sig.replaceChildren(...Array.from(doc.body.childNodes).map((node) => document.importNode(node, true)));
+    sig.replaceChildren(...Array.from(body.childNodes).map((node) => document.importNode(node, true)));
     forgetSteps(sig);
     const empty = !sig.textContent.trim() && !sig.querySelector('img');
     sigbox.style.display = empty ? 'none' : 'block';
@@ -1766,18 +1818,17 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // The signature as the app keeps it: a picture not downloaded yet (a placeholder here)
   // becomes its image again. Built in a document of its own, which loads nothing.
   function signatureHtml() {
-    const doc = document.implementation.createHTMLDocument('');
-    doc.body.innerHTML = sig.innerHTML;
-    doc.body.querySelectorAll(`[${DIM}]`).forEach((el) => el.removeAttribute(DIM));
-    for (const placeholder of Array.from(doc.body.querySelectorAll('span.nimbra-image[data-src]'))) {
-      const img = doc.createElement('img');
+    const body = parsed(sig.innerHTML);
+    body.querySelectorAll(`[${DIM}]`).forEach((el) => el.removeAttribute(DIM));
+    for (const placeholder of Array.from(body.querySelectorAll('span.nimbra-image[data-src]'))) {
+      const img = body.ownerDocument.createElement('img');
       img.setAttribute('src', placeholder.dataset.src);
       img.setAttribute('alt', placeholder.textContent);
       if (placeholder.dataset.w) img.setAttribute('width', placeholder.dataset.w);
       if (placeholder.dataset.h) img.setAttribute('height', placeholder.dataset.h);
       placeholder.replaceWith(img);
     }
-    return doc.body.innerHTML;
+    return body.innerHTML;
   }
   sig.addEventListener('input', () => {
     chip.classList.add('edited');
@@ -1786,7 +1837,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // Pasted as plain text: a signature takes only what it can send.
   sig.addEventListener('paste', (event) => {
     event.preventDefault();
-    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    insertText(event.clipboardData.getData('text/plain'));
   });
   chip.addEventListener('mousedown', (event) => event.preventDefault());
   chip.addEventListener('click', askSignature);
@@ -1797,7 +1848,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // Pasted as text: the source is what was copied, never what it looks like.
   const pasteText = (event) => {
     event.preventDefault();
-    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    insertText(event.clipboardData.getData('text/plain'));
   };
   source.addEventListener('paste', pasteText);
   source.addEventListener('keydown', (event) => {
@@ -1895,10 +1946,9 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       readable(editor);
       // The quote block as it is sent. Its own styles stay out of the page; nothing in it
       // runs or loads (the Content-Security-Policy).
-      const doc = document.implementation.createHTMLDocument('');
-      doc.body.innerHTML = quoted || '';
-      doc.body.querySelectorAll('script, style, link, meta, title').forEach((el) => el.remove());
-      quote.replaceChildren(...doc.body.childNodes);
+      const body = parsed(quoted || '');
+      body.querySelectorAll('script, style, link, meta, title').forEach((el) => el.remove());
+      quote.replaceChildren(...body.childNodes);
       readable();
       quote.classList.remove('open');
       more.style.display = quoted ? 'inline-block' : 'none';
@@ -2029,7 +2079,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // The clipboard's text, from the app, pasted without any formatting (⇧⌘V, ⌥⇧⌘V).
     insertPlain(text) {
       restore();
-      document.execCommand('insertText', false, String(text));
+      insertText(text);
       changed();
       state();
     },
@@ -2186,13 +2236,12 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       box.appendChild(clean(html));
       document.execCommand('insertHTML', false, box.innerHTML);
     } else {
-      document.execCommand('insertText', false, text || '');
+      insertText(text || '');
     }
   };
   // Whether HTML shows any text (not just an <img>, styles or comments).
   const htmlHasText = (html) => {
-    const body = new DOMParser().parseFromString(html, 'text/html').body;
-    if (!body) return false;
+    const body = parsed(html);
     for (const node of body.querySelectorAll('style, script, title')) node.remove();
     return body.textContent.replace(/ /g, ' ').trim() !== '';
   };

@@ -3,7 +3,7 @@
 settings-backup = 备份
 settings-backup-title = 备份设置
 # Shown under the buttons until one is used.
-settings-backup-detail = 偏好设置、账户、签名、地址、标签颜色、快捷键和轻扫操作，都在一个文件中。不包含密码、登录信息和邮件。该文件未加密。
+settings-backup-detail = 偏好设置、账户、签名、地址、备注、标签颜色、快捷键和轻扫操作，都在一个文件中。不包含密码、登录信息和邮件。该文件未加密。
 settings-backup-export = 导出…
 settings-backup-import = 导入…
 # The button of the system's Open dialog.

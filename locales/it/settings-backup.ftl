@@ -3,7 +3,7 @@
 settings-backup = Backup
 settings-backup-title = Backup delle impostazioni
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferenze, account, firme, indirizzi, colori delle etichette, scorciatoie e azioni di scorrimento, in un unico file. Password, accessi e posta restano fuori. Il file non è crittografato.
+settings-backup-detail = Preferenze, account, firme, indirizzi, note, colori delle etichette, scorciatoie e azioni di scorrimento, in un unico file. Password, accessi e posta restano fuori. Il file non è crittografato.
 settings-backup-export = Esporta…
 settings-backup-import = Importa…
 # The button of the system's Open dialog.

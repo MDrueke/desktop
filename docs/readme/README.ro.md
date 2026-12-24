@@ -76,7 +76,7 @@
 
 ## Teme
 
-Șase seturi de culori, fiecare în variantă luminoasă și întunecată, și lista așezată cum vă place: lângă panoul de citire sau pe toată lățimea ferestrei, în trei densități. Totul în Setări › Aspect. [Încercați-le pe toate pe nimbra.me/themes](https://nimbra.me/themes).
+Zece seturi de culori, fiecare în variantă luminoasă și întunecată, și lista așezată cum vă place: lângă panoul de citire sau pe toată lățimea ferestrei, în trei densități. Totul în Setări › Aspect. [Încercați-le pe toate pe nimbra.me/themes](https://nimbra.me/themes).
 
 ### Aranjamente
 
@@ -107,50 +107,90 @@
   <tr>
     <th>Nimbra</th>
     <th>Mono</th>
-    <th>One</th>
   </tr>
   <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="Nimbra în culorile Nimbra: bara laterală, lista și un buletin informativ deschis." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
         <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="Nimbra în culorile Mono: bara laterală, lista și un buletin informativ deschis." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>One</th>
+    <th>Nord</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
         <img src="https://nimbra.me/readme/themes/one-light.webp" alt="Nimbra în culorile One: bara laterală, lista și un buletin informativ deschis." width="100%" />
       </picture>
     </td>
-  </tr>
-  <tr>
-    <th>Nord</th>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="Nimbra în culorile Nord: bara laterală, lista și un buletin informativ deschis." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>JetBrains</th>
+    <th>Meridian</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
         <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="Nimbra în culorile JetBrains: bara laterală, lista și un buletin informativ deschis." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
         <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="Nimbra în culorile Meridian: bara laterală, lista și un buletin informativ deschis." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Catppuccin</th>
+    <th>Tokyo Night</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="Nimbra în culorile Catppuccin: bara laterală, lista și un buletin informativ deschis." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Nimbra în culorile Tokyo Night: bara laterală, lista și un buletin informativ deschis." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Gruvbox</th>
+    <th>Rosé Pine</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="Nimbra în culorile Gruvbox: bara laterală, lista și un buletin informativ deschis." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Nimbra în culorile Rosé Pine: bara laterală, lista și un buletin informativ deschis." width="100%" />
       </picture>
     </td>
   </tr>

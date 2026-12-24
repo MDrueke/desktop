@@ -26,7 +26,7 @@ sidebar-tree-a11y = Postbussen
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = GESPLITSTE INBOX
+sidebar-section-split = INBOXCATEGORIEËN
 sidebar-section-accounts = ACCOUNTS
 sidebar-section-mailbox = POSTBUS
 sidebar-section-labels = LABELS

@@ -263,10 +263,25 @@ reading-source-truncated = De eerste 256 KB worden getoond om de weergave soepel
 reading-source-too-large = Dit bericht is groter dan 10 MB en is daarom niet naar het klembord gekopieerd. Gebruik Bron opslaan.
 reading-source-copied = Bron gekopieerd
 reading-source-saved = { $name } opgeslagen
+notes-add = Notitie toevoegen
+notes-edit = Notitie bewerken
+notes-placeholder = Schrijf een notitie voor jezelf…
+notes-save = Notitie bewaren
+notes-delete = Notitie verwijderen
+notes-deleted = Notitie verwijderd
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Bericht van { $sender }, { $when }
 reading-message-draft-a11y = Concept van { $sender }, { $when }
 reading-attachments-a11y = Bijlagen
+reading-more-files = +{ $n } meer
+reading-more-files-a11y =
+    { $n ->
+        [one] Nog { $n } bijlage tonen
+       *[other] Nog { $n } bijlagen tonen
+    }
 reading-labels-a11y = Labels
+
+reading-also-in = Ook in { $accounts }

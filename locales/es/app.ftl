@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra no puede guardar ni leer tu inicio de sesión: 
 
 app-view-all-inboxes = Todas las bandejas
 app-view-inbox = Recibidos
-app-view-primary = Principal
+app-view-primary = Personas
 app-view-updates = Notificaciones
-app-view-promotions = Promociones
+app-view-promotions = Boletines
 app-view-social = Social
+app-view-other = Otros
 app-view-starred = Destacados
 app-view-snoozed = Pospuestos
 app-view-reminders = Recordatorios

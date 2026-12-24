@@ -156,14 +156,22 @@ impl Nimbra {
         .detach();
     }
 
-    /// The threads in these rows, by (thread id, account), for `delete_forever`.
+    /// The threads in these rows, by (thread id, account), for `delete_forever` (including
+    /// any duplicate copies grouped under a row).
     pub(super) fn delete_keys(&self, rows: &[usize]) -> Vec<(String, String)> {
-        rows.iter()
-            .filter_map(|i| {
-                let mail = self.mails.get(*i)?;
-                Some((mail.id.clone()?, self.account_of(mail).to_string()))
-            })
-            .collect()
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for i in rows {
+            let Some(mail) = self.mails.get(*i) else {
+                continue;
+            };
+            for key in mail.all_copy_keys(&self.account_id) {
+                if seen.insert(key.clone()) {
+                    out.push(key);
+                }
+            }
+        }
+        out
     }
 
     /// Deletes threads for good (after a yes), each through its own account (every
@@ -411,6 +419,15 @@ impl Nimbra {
 
     /// Takes every picked thread out of the list at once; one Undo brings them all back.
     pub(super) fn remove_picked(&mut self, change: mail::Change, cx: &mut Context<Self>) {
+        self.remove_picked_with(change, true, cx);
+    }
+
+    fn remove_picked_with(
+        &mut self,
+        change: mail::Change,
+        sync_duplicates: bool,
+        cx: &mut Context<Self>,
+    ) {
         let targets = self.targets();
         if targets.is_empty() {
             return;
@@ -426,11 +443,17 @@ impl Nimbra {
                 this.done[index] = true;
                 this.history.push(index);
                 if let Some(key) = this.undo_key(index) {
-                    this.removed_by.insert(key, change);
+                    this.removed_by.insert(key.clone(), change);
+                    if sync_duplicates {
+                        this.sync_duplicate_copies(index, change, Some(key), cx);
+                    }
                 }
                 this.sync(index, change, true, cx);
             }
         });
+        if self.mailbox == View::ALL_INBOXES {
+            self.refresh_duplicate_overlap();
+        }
         self.history_groups.push(targets.len());
         self.undo_in_place = None;
         self.undo_nested = None;
@@ -550,7 +573,9 @@ impl Nimbra {
             t!("actions-snoozed-until", when = &choice.hint).to_string()
         };
         if inbox_like(self.mailbox) {
-            self.remove_selected(mail::Change::Archive, cx);
+            // Non-destructive snooze: only archive the primary copy so secondary accounts
+            // (for example, a forwarded copy in Gmail web) remain untouched in their inboxes.
+            self.remove_selected_with(mail::Change::Archive, false, cx);
             // It left the inbox by being snoozed, not marked done: the Undo pill says so,
             // and Undo cancels the snooze.
             self.offer_undo(said, cx);
@@ -1107,7 +1132,7 @@ impl Nimbra {
     /// threads, with a shared mailbox's key before it as its thread has (`b;T`).
     fn message_row_of(&self, mail: &Mail, header: &crate::data::Header) -> Option<String> {
         let thread = mail.id.as_deref().filter(|id| !mail::is_message_row(id))?;
-        let message = if self.has_folders(self.account_of(mail)) {
+        let message = if self.over_imap(self.account_of(mail)) {
             let id = header.message_id.trim();
             if id.is_empty() {
                 return None;
@@ -1310,7 +1335,7 @@ impl Nimbra {
     /// What a change that can move Drafts' count moved it by is kept for Undo (`drafted`),
     /// which takes back as much (`recount_back`).
     pub(super) fn recount(&mut self, index: usize, change: mail::Change) {
-        if let Some(mail) = self.mails.get(index).cloned() {
+        if let Some(mail) = self.mails.get(index).map(Mail::raw_primary) {
             let drafts = self.recount_with(&mail, change, None);
             // Only the last change is undone: one that cannot move Drafts leaves nothing.
             if let Some(key) = self.undo_key(index) {
@@ -1332,7 +1357,7 @@ impl Nimbra {
             .filter(|_| moves_drafts(change))
             .and_then(|key| self.drafted.remove(&key))
             .map(|moved| -moved);
-        if let Some(mail) = self.mails.get(index).cloned() {
+        if let Some(mail) = self.mails.get(index).map(Mail::raw_primary) {
             self.recount_with(&mail, change, drafts);
         }
     }
@@ -1434,7 +1459,7 @@ impl Nimbra {
             .unwrap_or_default()
     }
 
-    /// Marks a thread read or unread, here and in Gmail.
+    /// Marks a thread (and any grouped duplicate copies) read or unread, here and on servers.
     pub(super) fn set_unread(&mut self, index: usize, unread: bool, cx: &mut Context<Self>) {
         if index == self.selected {
             self.kept_unread = if unread {
@@ -1443,15 +1468,36 @@ impl Nimbra {
                 None
             };
         }
-        if self.is_visible(index) && self.mails[index].unread != unread {
+        if self.is_visible(index) {
             let change = if unread {
                 mail::Change::MarkUnread
             } else {
                 mail::Change::MarkRead
             };
-            self.recount(index, change);
-            self.mails[index].unread = unread;
-            self.sync(index, change, false, cx);
+            let mut changed = false;
+            if self.mails[index].raw_unread() != unread {
+                let raw_primary = self.mails[index].raw_primary();
+                self.recount_mail(&raw_primary, change);
+                self.mails[index].set_primary_unread(unread);
+                self.sync(index, change, false, cx);
+                changed = true;
+            }
+            if !self.mails[index].duplicates.is_empty() {
+                for at in 0..self.mails[index].duplicates.len() {
+                    let copy = self.mails[index].duplicates[at].clone();
+                    if copy.unread != unread && self.change_copy(&copy, change, cx) {
+                        self.mails[index].duplicates[at].unread = unread;
+                        changed = true;
+                    }
+                }
+                self.mails[index].unread = unread;
+                if self.mailbox == View::ALL_INBOXES {
+                    self.refresh_duplicate_overlap();
+                }
+            }
+            if changed {
+                self.mails[index].unread = unread;
+            }
         }
         cx.notify();
     }
@@ -1613,8 +1659,15 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         let open = index == self.selected;
+        let undo_key = self.undo_key(index);
         self.take_out_row(index, change);
+        if let Some(key) = undo_key {
+            self.sync_duplicate_copies(index, change, Some(key), cx);
+        }
         self.sync(index, change, true, cx);
+        if self.mailbox == View::ALL_INBOXES {
+            self.refresh_duplicate_overlap();
+        }
         if open {
             self.load_selected(cx);
         }
@@ -1634,9 +1687,11 @@ impl Nimbra {
             if !mail.labels.iter().any(|l| l == "INBOX") {
                 continue;
             }
-            self.recount(index, mail::Change::Archive);
+            let raw_primary = mail.raw_primary();
+            self.recount_mail(&raw_primary, mail::Change::Archive);
             self.mails[index].labels.retain(|l| l != "INBOX");
             self.sync(index, mail::Change::Archive, false, cx);
+            self.sync_duplicate_copies(index, mail::Change::Archive, None, cx);
             any = true;
         }
         self.notice = Some(if any {
@@ -1795,18 +1850,27 @@ impl Nimbra {
 
     /// Takes the open thread out of the list and applies `change` to it in Gmail.
     pub(super) fn remove_selected(&mut self, change: mail::Change, cx: &mut Context<Self>) {
+        self.remove_selected_with(change, true, cx);
+    }
+
+    fn remove_selected_with(
+        &mut self,
+        change: mail::Change,
+        sync_duplicates: bool,
+        cx: &mut Context<Self>,
+    ) {
         if self.in_scheduled() {
             return;
         }
         if self.picked.len() >= 2 {
-            self.remove_picked(change, cx);
+            self.remove_picked_with(change, sync_duplicates, cx);
             return;
         }
         self.picked.clear();
         if !self.visible().contains(&self.selected) {
             return;
         }
-        self.remove_row(self.selected, change, cx);
+        self.remove_row_with(self.selected, change, sync_duplicates, cx);
         self.after_removed(cx);
     }
 
@@ -1844,6 +1908,16 @@ impl Nimbra {
 
     /// Takes one thread off the list and sends the change. Opens nothing.
     fn remove_row(&mut self, index: usize, change: mail::Change, cx: &mut Context<Self>) {
+        self.remove_row_with(index, change, true, cx);
+    }
+
+    fn remove_row_with(
+        &mut self,
+        index: usize,
+        change: mail::Change,
+        sync_duplicates: bool,
+        cx: &mut Context<Self>,
+    ) {
         // Out of Blocked, its sender is unblocked too (`leave_label`): the pill says so.
         let unblocks = change == mail::Change::Unarchive && self.blocked_to_leave(index).is_some();
         let drafts = self.mailbox.base() == View::Drafts;
@@ -1852,8 +1926,15 @@ impl Nimbra {
             Some(super::queue::Kind::Move { name, .. }) => Some(name.clone()),
             _ => None,
         };
+        let undo_key = self.undo_key(index);
         self.take_out_row(index, change);
+        if sync_duplicates && let Some(key) = undo_key {
+            self.sync_duplicate_copies(index, change, Some(key), cx);
+        }
         self.sync(index, change, true, cx);
+        if self.mailbox == View::ALL_INBOXES {
+            self.refresh_duplicate_overlap();
+        }
         self.offer_undo(
             match change {
                 _ if unblocks => super::labels::moved_unblocked(),
@@ -1868,6 +1949,54 @@ impl Nimbra {
             cx,
         );
         cx.notify();
+    }
+
+    /// Applies `change` to another account's `copy` of an email, here and on its server.
+    /// Not when that account is not connected: the copy then stays as it is (false).
+    pub(super) fn change_copy(
+        &mut self,
+        copy: &Mail,
+        change: mail::Change,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let account = self.account_of(copy).to_string();
+        let (Some(client), Some(id)) = (self.client_for(Some(&account)), copy.id.clone()) else {
+            return false;
+        };
+        self.recount_mail(copy, change);
+        self.reflect(&account, copy, change);
+        self.sync_thread(client, account, id, change, false, cx);
+        true
+    }
+
+    /// Applies `change` to the other accounts' copies that row `index` stands for, kept
+    /// under `record_for` so that its Undo restores them too.
+    fn sync_duplicate_copies(
+        &mut self,
+        index: usize,
+        change: mail::Change,
+        record_for: Option<ThreadKey>,
+        cx: &mut Context<Self>,
+    ) {
+        let copies = self
+            .mails
+            .get(index)
+            .map_or_else(Vec::new, |mail| mail.duplicates.clone());
+        let mut changed = Vec::new();
+        for mail in copies {
+            if self.change_copy(&mail, change, cx) {
+                changed.push(crate::app::RemovedDuplicate {
+                    account: self.account_of(&mail).to_string(),
+                    mail,
+                    change,
+                });
+            }
+        }
+        if let Some(key) = record_for
+            && !changed.is_empty()
+        {
+            self.removed_duplicates.insert(key, changed);
+        }
     }
 
     /// Takes one thread off the list, for Undo to bring back, as `change` will move it
@@ -2044,9 +2173,12 @@ impl Nimbra {
             self.relabel_on_server(&account, thread, from, to, cx);
             return;
         }
-        // The label it was moved to comes off first: going back to its mailbox (`sync`
-        // below) shows it there at once as it is now, so without its label.
-        if let Some(key) = &key
+        // The label it was moved to comes off here first: going back to its mailbox (`sync`
+        // below) shows it there at once as it is now, so without its label. On the server
+        // it comes off once it is back (`unlabel_undone`). A move is an archive too: any
+        // other change was made after a move not undone, and leaves its label on.
+        if change == mail::Change::Archive
+            && let Some(key) = &key
             && let Some(label) = self.moved.remove(key)
         {
             let (thread, account) = key.clone();
@@ -2060,12 +2192,18 @@ impl Nimbra {
                     .remove(View::Label(position), &account, &thread);
             }
             // The thread's own account: in All inboxes it may be another than the one shown.
-            if let Some(client) = self.client_at(index) {
-                self.unlabel(client, account, thread, label, cx);
-            }
+            self.unlabelling.insert((thread, account), label);
         }
-        // Moved out of a label to the inbox (`leave_label`): back in the label.
-        let left = key.as_ref().and_then(|key| self.left_label.remove(key));
+        // Moved out of a label to the inbox (`leave_label`): back in the label. Not what was
+        // archived or moved since: that goes back to the inbox.
+        let left = key
+            .as_ref()
+            .filter(|_| change == mail::Change::Unarchive)
+            .and_then(|key| self.left_label.remove(key));
+        let dups = key
+            .as_ref()
+            .and_then(|key| self.removed_duplicates.remove(key))
+            .unwrap_or_default();
         // Counted back once the label it was moved to is off again, as it was before.
         if let Some(inverse) = change.inverse() {
             self.recount_back(index, inverse);
@@ -2073,6 +2211,15 @@ impl Nimbra {
                 Some((label, _)) => self.back_to_label(index, label.clone(), cx),
                 None => self.sync(index, inverse, false, cx),
             }
+        }
+        for mut copy in dups {
+            if let Some(inverse) = copy.change.inverse() {
+                copy.mail.account = Some(copy.account);
+                self.change_copy(&copy.mail, inverse, cx);
+            }
+        }
+        if self.mailbox == View::ALL_INBOXES {
+            self.refresh_duplicate_overlap();
         }
         if let Some((_, Some(address))) = left {
             let account = self.account_of(&self.mails[index]).to_string();
@@ -2089,15 +2236,7 @@ impl Nimbra {
             let starred = !targets.iter().all(|i| self.mails[*i].starred);
             self.gather(cx, |this, cx| {
                 for index in targets {
-                    if this.mails[index].starred != starred {
-                        this.mails[index].starred = starred;
-                        let change = if starred {
-                            mail::Change::Star
-                        } else {
-                            mail::Change::Unstar
-                        };
-                        this.sync(index, change, false, cx);
-                    }
+                    this.set_row_starred(index, starred, cx);
                 }
             });
             cx.notify();
@@ -2108,16 +2247,30 @@ impl Nimbra {
             return;
         }
         let starred = !self.mails[index].starred;
-        self.mails[index].starred = starred;
+        self.set_row_starred(index, starred, cx);
+        // Starred first moves its row to the other section: kept in view.
+        self.reveal_row.set(true);
+        cx.notify();
+    }
+
+    /// Stars row `index`, or takes its star off, in every account it stands for.
+    pub(super) fn set_row_starred(&mut self, index: usize, starred: bool, cx: &mut Context<Self>) {
         let change = if starred {
             mail::Change::Star
         } else {
             mail::Change::Unstar
         };
-        self.sync(index, change, false, cx);
-        // Starred first moves its row to the other section: kept in view.
-        self.reveal_row.set(true);
-        cx.notify();
+        if self.mails[index].raw_starred() != starred {
+            self.mails[index].set_primary_starred(starred);
+            self.sync(index, change, false, cx);
+        }
+        for at in 0..self.mails[index].duplicates.len() {
+            let copy = self.mails[index].duplicates[at].clone();
+            if copy.starred != starred && self.change_copy(&copy, change, cx) {
+                self.mails[index].duplicates[at].starred = starred;
+            }
+        }
+        self.mails[index].starred = starred;
     }
 
     /// Unread showed nothing (the open thread, read already, left out) and unread mail has
@@ -2855,5 +3008,27 @@ mod tests {
         assert!(soon.contains(':'), "{soon}");
         let later = snooze_time(at(20));
         assert!(!later.contains(':'), "{later}");
+    }
+
+    #[test]
+    fn gmail_over_imap_names_a_message_by_its_message_id() {
+        use crate::app::app_tests::{as_gmail_imap, launched_with, server_with};
+        let fake = server_with("me@gmail.com", "w1");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+        as_gmail_imap(&nimbra, cx);
+        // Its labels are Gmail's, but its messages go by IMAP's ids, not by the row's key.
+        nimbra.read_with(cx, |n, _| {
+            let header = crate::data::Header {
+                key: "key".into(),
+                message_id: "<m1@example.com>".into(),
+                ..Default::default()
+            };
+            let hash = nimbra_core::imap_mail::thread_id_for(&[], None, "<m1@example.com>");
+            assert_eq!(
+                n.message_row_of(&n.mails[0], &header),
+                Some(mail::message_row_id("w1", &hash))
+            );
+        });
     }
 }

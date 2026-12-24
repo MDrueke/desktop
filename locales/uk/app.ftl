@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra не може зберегти чи прочи�
 
 app-view-all-inboxes = Усі вхідні
 app-view-inbox = Вхідні
-app-view-primary = Основні
-app-view-updates = Оновлення
-app-view-promotions = Промоакції
+app-view-primary = Люди
+app-view-updates = Сповіщення
+app-view-promotions = Розсилки
 app-view-social = Соцмережі
+app-view-other = Інше
 app-view-starred = Із зірочкою
 app-view-snoozed = Відкладені
 app-view-reminders = Нагадування

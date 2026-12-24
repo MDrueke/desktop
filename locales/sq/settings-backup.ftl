@@ -3,7 +3,7 @@
 settings-backup = Kopja rezervë
 settings-backup-title = Ruani një kopje të preferencave
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferencat, llogaritë, nënshkrimet, adresat, ngjyrat e etiketave, shkurtoret dhe veprimet me rrëshqitje, në një skedar. Fjalëkalimet, hyrjet dhe posta mbeten jashtë. Skedari nuk është i enkriptuar.
+settings-backup-detail = Preferencat, llogaritë, nënshkrimet, adresat, shënimet, ngjyrat e etiketave, shkurtoret dhe veprimet me rrëshqitje, në një skedar. Fjalëkalimet, hyrjet dhe posta mbeten jashtë. Skedari nuk është i enkriptuar.
 settings-backup-export = Eksporto…
 settings-backup-import = Importo…
 # The button of the system's Open dialog.

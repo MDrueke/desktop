@@ -22,7 +22,7 @@ sidebar-tree-a11y = Postilaatikot
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = JAETUT SAAPUNEET
+sidebar-section-split = SAAPUNEIDEN LUOKAT
 sidebar-section-accounts = TILIT
 sidebar-section-mailbox = POSTILAATIKKO
 sidebar-section-labels = TUNNISTEET

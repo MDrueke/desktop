@@ -24,15 +24,15 @@ use crate::app::keyboard_menus::{
     ToggleUnreadOnly,
 };
 use crate::app::{
-    AddLabel, AiCompose, AiSummarize, AiTranslateMessage, AiTranslateTo, AttachFiles, Back,
-    Compose, Confirm, CopySenderAddress, FindFromSender, FindSameSubject, FindWithSender, First,
-    FocusSearch, FocusSidebar, Forward, ForwardMessage, GoAllMail, GoDrafts, GoInbox, GoScheduled,
-    GoSent, GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone, MarkUnread, Minimize,
-    MoveTo, Next, NextSpace, OpenInWindow, OpenSettings, OpenSnooze, PageDown, PageUp, PickDown,
-    PickThread, PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll, ReportSpam,
-    SaveDraft, SelectAllThreads, SendLaterMenu, SendMail, SendScheduledNow, ToggleFullCompose,
-    ToggleList, ToggleOriginal, TogglePalette, ToggleReaderImages, ToggleShortcuts, ToggleSidebar,
-    ToggleStar, ToggleTheme, Trash, Undo,
+    AddLabel, AddNote, AiCompose, AiSummarize, AiTranslateMessage, AiTranslateTo, AttachFiles,
+    Back, Compose, Confirm, CopySenderAddress, FindFromSender, FindSameSubject, FindWithSender,
+    First, FocusSearch, FocusSidebar, Forward, ForwardMessage, GoAllMail, GoDrafts, GoInbox,
+    GoScheduled, GoSent, GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone, MarkUnread,
+    Minimize, MoveTo, Next, NextSpace, OpenInWindow, OpenSettings, OpenSnooze, PageDown, PageUp,
+    PickDown, PickThread, PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll,
+    ReportSpam, SaveDraft, SelectAllThreads, SendLaterMenu, SendMail, SendScheduledNow,
+    ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette, ToggleReaderImages,
+    ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme, Trash, Undo,
 };
 
 /// The operating system key bindings are read and written for: GPUI spells the platform
@@ -50,14 +50,17 @@ pub const MAIL: &str = "Mail && !TextInput";
 /// A window with a message being written in it, the keyboard outside the message and any
 /// text field (in an email, say): Reply, Reply all and Forward still answer there, taking
 /// the message's place or switching it (`Nimbra::open_compose_from`). The window's other
-/// single-letter keys stay off while a message is written.
-pub const ANSWERING: &str = "Composer && !ComposeCard && !TextInput && !Editor";
+/// single-letter keys stay off while a message is written. Not while the message's editor
+/// loads (`EDITOR_LOADING`): what is typed right after R is text, not another answer.
+pub const ANSWERING: &str = "Composer && !ComposeCard && !TextInput && !EditorLoading";
 /// The actions whose single-letter keys also work in `ANSWERING`.
 const ANSWERS: [&str; 3] = ["reply", "reply-all", "forward-message"];
 /// The composer, and the message editor in it (a web view, whose page runs the formatting
 /// keys itself: `editor_keys`).
 pub const COMPOSER: &str = "Composer";
 pub const EDITOR: &str = "Editor";
+/// The editor before its page has loaded: it has the keyboard, and can't take it yet.
+pub const EDITOR_LOADING: &str = "Editor EditorLoading";
 /// The main window while a sheet or dialog is open over it (`Nimbra::modal_open`): none of
 /// the mail view's or the composer's keys apply, only the sheet's own and the app's.
 pub const MODAL: &str = "Modal";
@@ -213,6 +216,7 @@ pub static TABLE: &[Shortcut] = {
         s("snooze", Organising, &["h"], None, boxed::<OpenSnooze>),
         s("move-to", Organising, &["v"], M, boxed::<MoveTo>),
         s("label", Organising, &["l"], M, boxed::<AddLabel>),
+        s("note", Organising, &["n"], M, boxed::<AddNote>),
         s(
             "trash",
             Organising,
@@ -1375,8 +1379,6 @@ mod tests {
             "ComposeCard",
             "Editor"
         ]));
-        // The editor even outside a card.
-        assert!(!at(&["Composer", "Editor"]));
         // A field in the reader (search in the email, say).
         assert!(!at(&["Composer", "TextInput"]));
     }
@@ -1496,6 +1498,8 @@ mod tests {
         ("pageup", M, "PageUp"),
         // And L, the tag button's menu.
         ("l", M, "AddLabel"),
+        // And N, the conversation's note.
+        ("n", M, "AddNote"),
         // And without a mouse: the context menu, the Unread filter, the sidebar's order and
         // nesting, and the composer's Discard (`keyboard_menus`).
         ("shift-f10", M, "ContextMenu"),

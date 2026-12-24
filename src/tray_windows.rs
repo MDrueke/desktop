@@ -1,6 +1,7 @@
 //! Windows: Nimbra's icon in the notification area (`Shell_NotifyIconW`), on a hidden window
 //! of its own on the main thread, whose messages GPUI's loop delivers. A click on the icon
 //! opens Nimbra; a right-click shows its menu (Open Nimbra, Check for Mail, Quit Nimbra).
+//! With unread mail the icon has the taskbar button's badge (`tray_badge_windows`).
 //! When Explorer restarts, the icon is added again (`TaskbarCreated`).
 
 use std::cell::{Cell, RefCell};
@@ -8,20 +9,23 @@ use std::cell::{Cell, RefCell};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::{
-    NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETVERSION, NOTIFYICON_VERSION_4,
-    NOTIFYICONDATAW, Shell_NotifyIconW,
+    NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
+    NOTIFYICON_VERSION_4, NOTIFYICONDATAW, Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    GetCursorPos, GetSystemMetrics, HICON, IMAGE_ICON, LR_DEFAULTCOLOR, LoadImageW, MF_SEPARATOR,
-    MF_STRING, PostMessageW, RegisterClassW, RegisterWindowMessageW, SM_CXSMICON, SM_CYSMICON,
-    SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
+    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
+    DestroyWindow, GetCursorPos, GetSystemMetrics, HICON, IMAGE_ICON, LR_DEFAULTCOLOR, LoadImageW,
+    MF_SEPARATOR, MF_STRING, PostMessageW, RegisterClassW, RegisterWindowMessageW, SM_CXSMICON,
+    SM_CYSMICON, SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
     WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CONTEXTMENU, WM_LBUTTONUP, WM_NULL, WNDCLASSW,
 };
 use windows::core::{HSTRING, PCWSTR, w};
 
 use super::Clicked;
 use crate::integration::{Event, post};
+
+#[path = "tray_badge_windows.rs"]
+mod badge;
 
 /// The window class of the icon's hidden window.
 const CLASS: PCWSTR = w!("Nimbra.Tray");
@@ -47,6 +51,8 @@ thread_local! {
     /// The hidden window the icon belongs to, while it shows.
     static WINDOW: Cell<isize> = const { Cell::new(0) };
     static LABELS: RefCell<Option<Labels>> = const { RefCell::new(None) };
+    /// The unread count on the icon, and its words for the tip.
+    static UNREAD: RefCell<(u32, String)> = const { RefCell::new((0, String::new())) };
     /// The message Explorer broadcasts when the taskbar is made again.
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
 }
@@ -121,25 +127,59 @@ pub fn available() -> bool {
     true
 }
 
-/// Puts the icon in the notification area, with Nimbra's name as its tip.
-unsafe fn add_icon(window: HWND) -> bool {
+/// Shows `count` on the icon, or nothing for zero; its tip says it too (`unread`).
+pub fn set_count(count: u32, unread: &str) {
+    UNREAD.with(|u| *u.borrow_mut() = (count, unread.to_string()));
+    let window = HWND(WINDOW.with(Cell::get) as *mut _);
+    if window.is_invalid() {
+        return;
+    }
+    // SAFETY: plain Win32 calls on the main thread, with this process's window; Windows
+    // copies the icon.
+    unsafe {
+        let data = icon_data(window);
+        let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+        let _ = DestroyIcon(data.hIcon);
+    }
+}
+
+/// The icon as it is now, with the unread count, and its tip: Nimbra's name, then the
+/// count. Its `hIcon` is the caller's to destroy.
+unsafe fn icon_data(window: HWND) -> NOTIFYICONDATAW {
+    let (count, unread) = UNREAD.with(|u| u.borrow().clone());
     let mut data = NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: window,
         uID: ICON_ID,
-        uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
+        // Version 4 shows the tip only when asked to.
+        uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP,
         uCallbackMessage: CALLBACK,
         // SAFETY: the caller's; a small icon from nimbra.exe's own (build.rs).
-        hIcon: unsafe { app_icon() },
+        hIcon: unsafe { app_icon(count) },
         ..Default::default()
     };
-    for (to, from) in data.szTip.iter_mut().zip("Nimbra".encode_utf16()) {
+    let tip = if count == 0 {
+        "Nimbra".to_string()
+    } else {
+        format!("Nimbra\n{unread}")
+    };
+    // The last one stays zero, the end of the text.
+    let room = data.szTip.len() - 1;
+    for (to, from) in data.szTip[..room].iter_mut().zip(tip.encode_utf16()) {
         *to = from;
     }
     data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
-    // SAFETY: the caller's.
+    data
+}
+
+/// Puts the icon in the notification area.
+unsafe fn add_icon(window: HWND) -> bool {
+    // SAFETY: the caller's; Windows copies the icon.
     unsafe {
-        if !Shell_NotifyIconW(NIM_ADD, &data).as_bool() {
+        let data = icon_data(window);
+        let added = Shell_NotifyIconW(NIM_ADD, &data).as_bool();
+        let _ = DestroyIcon(data.hIcon);
+        if !added {
             return false;
         }
         // Version 4: the icon's window hears of clicks as WM_CONTEXTMENU and the like.
@@ -149,23 +189,34 @@ unsafe fn add_icon(window: HWND) -> bool {
 }
 
 /// nimbra.exe's icon at the small icon size, as the taskbar shows it (resource 1, set by
-/// build.rs). None when the exe has none (a build without the SDK's tools).
-unsafe fn app_icon() -> HICON {
+/// build.rs), with the unread `count` on it. None when the exe has none (a build without the
+/// SDK's tools).
+unsafe fn app_icon(count: u32) -> HICON {
     // SAFETY: the caller's; plain Win32 calls.
     unsafe {
         let Ok(module) = GetModuleHandleW(None) else {
             return HICON::default();
         };
-        LoadImageW(
+        let size = GetSystemMetrics(SM_CXSMICON);
+        let Ok(plain) = LoadImageW(
             Some(module.into()),
             PCWSTR(1 as *const u16),
             IMAGE_ICON,
-            GetSystemMetrics(SM_CXSMICON),
+            size,
             GetSystemMetrics(SM_CYSMICON),
             LR_DEFAULTCOLOR,
-        )
-        .map(|handle| HICON(handle.0))
-        .unwrap_or_default()
+        ) else {
+            return HICON::default();
+        };
+        let plain = HICON(plain.0);
+        if count == 0 {
+            return plain;
+        }
+        let Some(counted) = badge::with_count(plain, size, count) else {
+            return plain;
+        };
+        let _ = DestroyIcon(plain);
+        counted
     }
 }
 

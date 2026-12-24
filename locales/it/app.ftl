@@ -31,10 +31,11 @@ app-keyring-unavailable = Nimbra non può salvare né leggere il tuo accesso: il
 
 app-view-all-inboxes = Tutta la posta in arrivo
 app-view-inbox = Posta in arrivo
-app-view-primary = Principale
-app-view-updates = Aggiornamenti
-app-view-promotions = Promozioni
+app-view-primary = Persone
+app-view-updates = Notifiche
+app-view-promotions = Newsletter
 app-view-social = Social
+app-view-other = Altro
 app-view-starred = Speciali
 app-view-snoozed = Posticipati
 app-view-reminders = Promemoria

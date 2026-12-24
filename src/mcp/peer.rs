@@ -47,47 +47,18 @@ mod unix {
         }
 
         pub fn bind_at(path: std::path::PathBuf) -> anyhow::Result<Listener> {
-            if path.as_os_str().len() > place::MOST_PATH {
-                anyhow::bail!(
-                    "the assistants' socket path is too long: {}",
-                    path.display()
-                );
-            }
-            let folder = path.parent().context("no folder")?;
-            std::fs::DirBuilder::new()
-                .recursive(true)
-                .mode(0o700)
-                .create(folder)?;
-            // SAFETY: getuid has no preconditions and cannot fail.
-            let uid = unsafe { libc::getuid() };
-            if std::fs::metadata(folder)?.uid() != uid {
-                anyhow::bail!(
-                    "the assistants' folder isn't this user's: {}",
-                    folder.display()
-                );
-            }
-            if std::os::unix::net::UnixStream::connect(&path).is_ok() {
-                anyhow::bail!("another Nimbra is already listening for assistants");
-            }
-            let _ = std::fs::remove_file(&path);
-            // Closed to others before it takes its name: bound under a short name of this
-            // process's, made the user's only, then linked (which fails if another Nimbra
-            // got there first). Not through umask: every thread shares it, and folders they
-            // made meanwhile lost their x bit.
-            let staged = folder.join(format!("~{:x}", std::process::id()));
-            let _ = std::fs::remove_file(&staged);
-            let listener = UnixListener::bind(&staged)?;
-            let linked = std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o600))
-                .and_then(|()| std::fs::hard_link(&staged, &path));
-            let _ = std::fs::remove_file(&staged);
-            linked?;
-            Ok(Listener { listener, path })
+            let listener = listen_privately(&path)?;
+            listener.set_nonblocking(true)?;
+            Ok(Listener {
+                listener: UnixListener::from_std(listener)?,
+                path,
+            })
         }
 
         pub async fn accept(&self) -> std::io::Result<Connection> {
             let (stream, _) = self.listener.accept().await?;
             let credentials = stream.peer_cred()?;
-            // SAFETY: as above.
+            // SAFETY: getuid has no preconditions and cannot fail.
             let same_user = credentials.uid() == unsafe { libc::getuid() };
             let pid = credentials.pid().filter(|pid| *pid > 0);
             let trusted = same_user && super::signed_as_helper(&stream);
@@ -105,31 +76,83 @@ mod unix {
             let _ = std::fs::remove_file(&self.path);
         }
     }
+
+    /// Listens at `path`, in a folder only this user can open, as a socket only they can
+    /// use. One left by an app that ended is replaced; one another Nimbra still answers on
+    /// is not. Also the desktop widgets' socket (`widgets`).
+    pub(crate) fn listen_privately(
+        path: &std::path::Path,
+    ) -> anyhow::Result<std::os::unix::net::UnixListener> {
+        use std::os::unix::net::{UnixListener, UnixStream};
+
+        if path.as_os_str().len() > place::MOST_PATH {
+            anyhow::bail!("the socket's path is too long: {}", path.display());
+        }
+        let folder = path.parent().context("no folder")?;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(folder)?;
+        // SAFETY: getuid has no preconditions and cannot fail.
+        let uid = unsafe { libc::getuid() };
+        if std::fs::metadata(folder)?.uid() != uid {
+            anyhow::bail!(
+                "the socket's folder isn't this user's: {}",
+                folder.display()
+            );
+        }
+        if UnixStream::connect(path).is_ok() {
+            anyhow::bail!("another Nimbra is already listening there");
+        }
+        let _ = std::fs::remove_file(path);
+        // Closed to others before it takes its name: bound under a short name of this
+        // process's, made the user's only, then linked (which fails if another Nimbra
+        // got there first). Not through umask: every thread shares it, and folders they
+        // made meanwhile lost their x bit.
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        let first = name.chars().next().unwrap_or('s');
+        let staged = folder.join(format!("~{first}{:x}", std::process::id()));
+        let _ = std::fs::remove_file(&staged);
+        let listener = UnixListener::bind(&staged)?;
+        let linked = std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o600))
+            .and_then(|()| std::fs::hard_link(&staged, path));
+        let _ = std::fs::remove_file(&staged);
+        linked?;
+        Ok(listener)
+    }
 }
 
 /// Nimbra's team at Apple: the app and its helper are signed by it.
 #[cfg(target_os = "macos")]
 const TEAM: &str = "62TSR9B3L6";
 
-/// Whether the process on the other end of `stream` is Nimbra's helper, as its code
-/// signature says (Nimbra's team and the helper's identifier), checked by the audit token
-/// the kernel gives for the connection (a process id could have been reused). A build of
-/// the app that isn't signed by Nimbra's team (development) trusts any process of the
-/// user's, as Linux does.
+/// The assistants' helper, as its signature names it.
+#[cfg(target_os = "macos")]
+pub(super) const HELPER: &str = "com.riangle.nimbra.mcp";
+
 #[cfg(target_os = "macos")]
 fn signed_as_helper(stream: &tokio::net::UnixStream) -> bool {
-    !signed_by_team() || signed_by_team_as_helper(stream)
+    signed_as(stream, HELPER)
 }
 
-/// The strict half of `signed_as_helper`: the peer's signature, whatever this app's is.
+/// Whether the process on the other end of `stream` is the part of Nimbra named
+/// `identifier`, as its code signature says (Nimbra's team and that identifier), checked by
+/// the audit token the kernel gives for the connection (a process id could have been
+/// reused). A build of the app that isn't signed by Nimbra's team (development) trusts any
+/// process of the user's, as Linux does.
 #[cfg(target_os = "macos")]
-pub(super) fn signed_by_team_as_helper(stream: &tokio::net::UnixStream) -> bool {
+pub(crate) fn signed_as(stream: &impl std::os::fd::AsRawFd, identifier: &str) -> bool {
+    !signed_by_team() || signed_by_team_as(stream, identifier)
+}
+
+/// The strict half of `signed_as`: the peer's signature, whatever this app's is.
+#[cfg(target_os = "macos")]
+pub(super) fn signed_by_team_as(stream: &impl std::os::fd::AsRawFd, identifier: &str) -> bool {
     use core_foundation::base::TCFType;
     use core_foundation::data::CFData;
     use security_framework::os::macos::code_signing::{
         Flags, GuestAttributes, SecCode, SecRequirement,
     };
-    use std::os::fd::AsRawFd;
     use std::str::FromStr;
 
     // <sys/un.h>: the peer's audit token, for a local socket.
@@ -157,7 +180,7 @@ pub(super) fn signed_by_team_as_helper(stream: &tokio::net::UnixStream) -> bool 
         return false;
     };
     let requirement = format!(
-        "anchor apple generic and identifier \"com.riangle.nimbra.mcp\" and certificate leaf[subject.OU] = \"{TEAM}\""
+        "anchor apple generic and identifier \"{identifier}\" and certificate leaf[subject.OU] = \"{TEAM}\""
     );
     SecRequirement::from_str(&requirement)
         .is_ok_and(|requirement| code.check_validity(Flags::NONE, &requirement).is_ok())

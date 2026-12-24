@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra kan je aanmelding niet bewaren of lezen: de sle
 
 app-view-all-inboxes = Alle inboxen
 app-view-inbox = Inbox
-app-view-primary = Primair
-app-view-updates = Updates
-app-view-promotions = Reclame
+app-view-primary = Personen
+app-view-updates = Meldingen
+app-view-promotions = Nieuwsbrieven
 app-view-social = Sociaal
+app-view-other = Overig
 app-view-starred = Met ster
 app-view-snoozed = Uitgesteld
 app-view-reminders = Herinneringen

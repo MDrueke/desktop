@@ -3,7 +3,7 @@
 settings-backup = Yedekleme
 settings-backup-title = Ayarları yedekle
 # Shown under the buttons until one is used.
-settings-backup-detail = Tercihler, hesaplar, imzalar, adresler, etiket renkleri, kısayollar ve kaydırma eylemleri tek bir dosyada. Parolalar, oturum bilgileri ve postalar dahil değildir. Dosya şifrelenmez.
+settings-backup-detail = Tercihler, hesaplar, imzalar, adresler, notlar, etiket renkleri, kısayollar ve kaydırma eylemleri tek bir dosyada. Parolalar, oturum bilgileri ve postalar dahil değildir. Dosya şifrelenmez.
 settings-backup-export = Dışa aktar…
 settings-backup-import = İçe aktar…
 # The button of the system's Open dialog.

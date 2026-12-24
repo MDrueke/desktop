@@ -545,6 +545,38 @@ async fn drafts_and_triage_follow_the_level_and_their_writer() {
     .await;
     assert_eq!(whole.is_error, Some(true));
 
+    // A note: written, read with its thread, found by a word, and removed; never on a
+    // thread that isn't there.
+    crate::notes::load();
+    let note = |thread: &str, text: &str| {
+        call(
+            &writer,
+            "set_note",
+            json!({"account": "me@example.com", "thread_id": thread, "text": text}),
+        )
+    };
+    assert_eq!(
+        structured(&note("t9", "Call back Friday").await)["changed"],
+        json!(true)
+    );
+    assert_eq!(note("t404", "Lost").await.is_error, Some(true));
+    let read = structured(
+        &call(
+            &writer,
+            "read_thread",
+            json!({"account": "me@example.com", "thread_id": "t9"}),
+        )
+        .await,
+    );
+    assert_eq!(read["user_note"], json!("Call back Friday"));
+    let search = |query: &str| call(&writer, "search_notes", json!({"query": query}));
+    let found = structured(&search("FRIDAY").await);
+    assert_eq!(found["notes"][0]["thread_id"], json!("t9"));
+    assert_eq!(found["notes"][0]["text"], json!("Call back Friday"));
+    assert_eq!(structured(&search("monday").await)["notes"], json!([]));
+    assert_eq!(structured(&note("t9", " ").await)["changed"], json!(true));
+    assert_eq!(structured(&search("").await)["notes"], json!([]));
+
     // Files: one it writes goes on the draft; one from mail must be in the thread; never
     // a path, and never a kind that runs.
     let with_file = structured(
@@ -900,7 +932,7 @@ async fn only_nimbras_signed_helper_passes_the_signature_check() {
             .expect("the helper");
         let connection = listener.accept().await.expect("a connection");
         assert_eq!(
-            super::peer::signed_by_team_as_helper(&connection.stream),
+            super::peer::signed_by_team_as(&connection.stream, super::peer::HELPER),
             expected,
             "{}",
             helper.display()

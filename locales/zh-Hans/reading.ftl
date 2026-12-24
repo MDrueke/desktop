@@ -254,10 +254,24 @@ reading-source-truncated = 为保持流畅，仅显示前 256 KB。请使用“�
 reading-source-too-large = 此邮件大于 10 MB，未复制到剪贴板。请改用“保存源文件”。
 reading-source-copied = 已复制源文件
 reading-source-saved = 已保存 { $name }
+notes-add = 添加备注
+notes-edit = 编辑备注
+notes-placeholder = 给自己写条备注…
+notes-save = 保存备注
+notes-delete = 删除备注
+notes-deleted = 已删除备注
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = 来自 { $sender } 的邮件，{ $when }
 reading-message-draft-a11y = { $sender } 的草稿，{ $when }
 reading-attachments-a11y = 附件
+reading-more-files = 另外 { $n } 个
+reading-more-files-a11y =
+    { $n ->
+       *[other] 显示另外 { $n } 个附件
+    }
 reading-labels-a11y = 标签
+
+reading-also-in = 同时位于 { $accounts }

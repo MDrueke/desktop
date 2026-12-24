@@ -131,6 +131,11 @@ impl ReaderSelection {
         }
     }
 
+    /// Only pressed, nothing picked.
+    pub(super) fn is_empty(&self) -> bool {
+        self.anchor.key() == self.head.key()
+    }
+
     /// The part of a block's text that is selected, if any.
     pub(super) fn in_block(&self, block: usize, len: usize) -> Option<Range<usize>> {
         let (start, end) = self.ordered();

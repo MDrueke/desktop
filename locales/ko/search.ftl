@@ -17,6 +17,7 @@ search-tip-from = 특정인이 보낸 메일
 search-tip-subject = 제목에 포함
 search-tip-in = 폴더 또는 라벨 안
 search-tip-attachment = 첨부 파일 있음
+search-tip-note = 메모 있음
 search-tip-unread = 읽지 않은 메일만
 search-tip-after = 특정 날짜 이후: 2026, 2026-03-15, 2026년 3월
 search-tip-combine = 단어 제외 또는 둘 중 하나 찾기

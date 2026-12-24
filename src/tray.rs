@@ -157,18 +157,25 @@ pub fn set_counts_unread(on: bool) {
     });
 }
 
-/// The unread count for the icon, as the badge counts it; shown when the setting is on.
+/// The unread count for the icon, as the badge counts it. On Windows it shows whenever the
+/// taskbar button's does; on macOS when its own setting is on.
 pub fn set_count(count: u32) {
     if COUNT.with(|c| c.replace(count)) != count {
         show_count();
     }
 }
 
-/// Puts the count, or none, beside the icon while it shows.
+/// The count the icon was last given.
+#[cfg(all(test, target_os = "windows"))]
+pub fn count() -> u32 {
+    COUNT.with(Cell::get)
+}
+
+/// Puts the count, or none, on the icon (macOS: beside it) while it shows.
 fn show_count() {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     if SHOWN.with(Cell::get) {
-        let count = if counts_unread() {
+        let count = if cfg!(target_os = "windows") || counts_unread() {
             COUNT.with(Cell::get)
         } else {
             0

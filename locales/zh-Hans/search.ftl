@@ -17,6 +17,7 @@ search-tip-from = 来自某人
 search-tip-subject = 主题中包含
 search-tip-in = 在文件夹或标签中
 search-tip-attachment = 带有附件
+search-tip-note = 有备注
 search-tip-unread = 仅限未读
 search-tip-after = 某日期及之后：2026、2026-03-15、2026年3月
 search-tip-combine = 排除某个词，或匹配其中之一

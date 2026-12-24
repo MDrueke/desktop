@@ -247,6 +247,11 @@ impl HtmlView {
         either!(self, view => view.set_visible(visible))
     }
 
+    /// Whether clicks on the email go to the app under it.
+    pub fn set_click_through(&self, through: bool) {
+        either!(self, view => view.set_click_through(through))
+    }
+
     pub fn copy(&self) -> bool {
         either!(self, view => view.copy())
     }

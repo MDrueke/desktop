@@ -3,7 +3,7 @@
 settings-backup = バックアップ
 settings-backup-title = 設定をバックアップ
 # Shown under the buttons until one is used.
-settings-backup-detail = 環境設定、アカウント、署名、アドレス、ラベルのカラー、ショートカット、スワイプアクションを1つのファイルにまとめます。パスワード、サインイン情報、メールは含まれません。ファイルは暗号化されません。
+settings-backup-detail = 環境設定、アカウント、署名、アドレス、メモ、ラベルのカラー、ショートカット、スワイプアクションを1つのファイルにまとめます。パスワード、サインイン情報、メールは含まれません。ファイルは暗号化されません。
 settings-backup-export = 書き出す…
 settings-backup-import = 読み込む…
 # The button of the system's Open dialog.

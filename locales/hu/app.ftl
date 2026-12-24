@@ -27,10 +27,11 @@ app-keyring-unavailable = A Nimbra nem tudja menteni vagy olvasni a bejelentkez�
 
 app-view-all-inboxes = Összes bejövő
 app-view-inbox = Bejövő
-app-view-primary = Elsődleges
-app-view-updates = Frissítések
-app-view-promotions = Promóciók
+app-view-primary = Személyek
+app-view-updates = Értesítések
+app-view-promotions = Hírlevelek
 app-view-social = Közösségi
+app-view-other = Egyéb
 app-view-starred = Csillagozott
 app-view-snoozed = Elhalasztott
 app-view-reminders = Emlékeztetők

@@ -90,8 +90,9 @@ pub fn increased_contrast() -> bool {
         || crate::integration::display_options().increase_contrast
 }
 
-/// Whether the sidebar is drawn opaque, without the desktop showing through it (only a Mac
-/// has the glass): the system reduces transparency, or contrast is increased.
+/// Whether the sidebar is drawn opaque, without the desktop showing through it: the system
+/// reduces transparency (Windows' transparency effects are off; a Linux desktop gives windows
+/// no blur), or contrast is increased.
 pub fn opaque_sidebar() -> bool {
     crate::integration::display_options().reduce_transparency || increased_contrast()
 }

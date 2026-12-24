@@ -3,7 +3,7 @@
 settings-backup = Reservekopie
 settings-backup-title = Maak een reservekopie van instellingen
 # Shown under the buttons until one is used.
-settings-backup-detail = Voorkeuren, accounts, handtekeningen, adressen, labelkleuren, sneltoetsen en veegacties, in één bestand. Wachtwoorden, inloggegevens en e-mail blijven erbuiten. Het bestand is niet versleuteld.
+settings-backup-detail = Voorkeuren, accounts, handtekeningen, adressen, notities, labelkleuren, sneltoetsen en veegacties, in één bestand. Wachtwoorden, inloggegevens en e-mail blijven erbuiten. Het bestand is niet versleuteld.
 settings-backup-export = Exporteer…
 settings-backup-import = Importeer…
 # The button of the system's Open dialog.

@@ -17,6 +17,7 @@ search-tip-from = Birinden gelen
 search-tip-subject = Konuda
 search-tip-in = Bir klasör ya da etikette
 search-tip-attachment = Ekli olanlar
+search-tip-note = Notlu
 search-tip-unread = Yalnızca okunmamışlar
 search-tip-after = Bir tarihten itibaren: 2026, 2026-03-15, Mart 2026
 search-tip-combine = Bir kelimeyi hariç tut ya da ikisinden birini bul

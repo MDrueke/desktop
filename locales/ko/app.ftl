@@ -27,10 +27,11 @@ app-keyring-unavailable = 로그인 정보를 저장하거나 읽을 수 없습�
 
 app-view-all-inboxes = 모든 받은 편지함
 app-view-inbox = 받은 편지함
-app-view-primary = 기본
-app-view-updates = 업데이트
-app-view-promotions = 프로모션
+app-view-primary = 사람
+app-view-updates = 알림
+app-view-promotions = 뉴스레터
 app-view-social = 소셜
+app-view-other = 기타
 app-view-starred = 별표 표시됨
 app-view-snoozed = 다시 알림 설정됨
 app-view-reminders = 리마인더

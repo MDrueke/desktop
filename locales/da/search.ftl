@@ -17,6 +17,7 @@ search-tip-from = Fra en person
 search-tip-subject = I emnet
 search-tip-in = I en mappe eller etiket
 search-tip-attachment = Med bilag
+search-tip-note = Med en note
 search-tip-unread = Kun ulæste
 search-tip-after = På eller efter en dato: 2026, 2026-03-15, marts 2026
 search-tip-combine = Udelad et ord, eller find et af dem

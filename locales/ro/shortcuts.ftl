@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Stea
 shortcuts-action-snooze = Amână
 shortcuts-action-move-to = Mută în
 shortcuts-action-label = Adaugă o etichetă
+shortcuts-action-note = Adaugă sau editează o notă
 shortcuts-action-trash = Mută la coș
 shortcuts-action-report-spam = Raportează ca spam
 shortcuts-action-find-from = Găsește e-mailurile de la expeditor

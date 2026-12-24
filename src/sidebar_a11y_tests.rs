@@ -298,7 +298,17 @@ fn a_screen_reader_folds_a_section_and_opens_a_mailbox() {
 #[test]
 fn the_download_note_says_what_it_does_as_a_polite_status() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _nimbra, cx) = launched_accessible(&mut app);
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    // A download that stays under way: the account's own, of one message, can be over (and
+    // its note gone) before the tree is read.
+    nimbra.update(cx, |n, cx| {
+        n.sample_fill = Some(nimbra_core::mailstore::Progress {
+            running: true,
+            ..Default::default()
+        });
+        cx.notify();
+    });
+    cx.run_until_parked();
     let tree = A11yTree::of(cx);
     let status = tree
         .by_element_id("downloading-status")

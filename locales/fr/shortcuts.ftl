@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Suivre
 shortcuts-action-snooze = Reporter
 shortcuts-action-move-to = Déplacer vers
 shortcuts-action-label = Ajouter un libellé
+shortcuts-action-note = Ajouter ou modifier une note
 shortcuts-action-trash = Placer dans la corbeille
 shortcuts-action-report-spam = Signaler comme spam
 shortcuts-action-find-from = Trouver les courriels de l’expéditeur

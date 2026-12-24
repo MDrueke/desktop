@@ -83,6 +83,8 @@ pub(super) struct Shared {
     pressed: Cell<u32>,
     /// The pointer was over it at the last move.
     inside: Cell<bool>,
+    /// Clicks on it are the app's (`set_click_through`).
+    click_through: Cell<bool>,
     /// Where the last right-click was, in window points, for the menu.
     right_click: Cell<gpui::Point<Pixels>>,
 }
@@ -249,6 +251,7 @@ impl WpeView {
             keyboard: Cell::new(false),
             pressed: Cell::new(0),
             inside: Cell::new(false),
+            click_through: Cell::new(false),
             right_click: Cell::new(point(px(0.), px(0.))),
         });
         VIEWS.with(|views| views.borrow_mut().insert(id, Rc::downgrade(&shared)));
@@ -421,6 +424,12 @@ impl WpeView {
         self.shared.blur();
     }
 
+    /// Whether clicks on the email go to the app under it: a draft's, which opens it to be
+    /// written.
+    pub fn set_click_through(&self, through: bool) {
+        self.shared.click_through.set(through);
+    }
+
     pub fn set_visible(&self, visible: bool) {
         if !visible {
             self.blur();
@@ -536,7 +545,9 @@ impl WpeView {
                 window,
             );
         }
-        window.set_cursor_style(s.cursor.get(), &hitbox);
+        if !s.click_through.get() {
+            window.set_cursor_style(s.cursor.get(), &hitbox);
+        }
         self.listen(hitbox, window);
     }
 
@@ -545,6 +556,7 @@ impl WpeView {
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
             // Back and forward are the app's, not a click in the email.
             if phase != DispatchPhase::Bubble
+                || s.click_through.get()
                 || !over.is_hovered(window)
                 || matches!(event.button, MouseButton::Navigate(_))
             {
@@ -605,7 +617,7 @@ impl WpeView {
                     });
                 }
             }
-            let inside = over.is_hovered(window);
+            let inside = !s.click_through.get() && over.is_hovered(window);
             if inside || s.pressed.get() != 0 {
                 s.inside.set(inside);
                 let mods = modifiers(&event.modifiers, s.pressed.get());

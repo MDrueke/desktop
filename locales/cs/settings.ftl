@@ -150,7 +150,7 @@ settings-mail-app-not-made =
 settings-sign-out = Odhlásit se
 # { $email } is the account's address.
 settings-sign-out-title = Odhlásit se z účtu { $email }?
-settings-sign-out-detail = Nimbra se z něj odhlásí a smaže jeho poštu z { $os ->
+settings-sign-out-detail = Nimbra se z něj odhlásí a smaže jeho poštu a vaše poznámky k ní z { $os ->
         [macos] tohoto Macu
         [windows] tohoto PC
        *[linux] tohoto počítače
@@ -243,6 +243,10 @@ settings-colors-one = One
 settings-colors-nord = Nord
 settings-colors-jetbrains = JetBrains
 settings-colors-meridian = Meridian
+settings-colors-catppuccin = Catppuccin
+settings-colors-tokyonight = Tokyo Night
+settings-colors-gruvbox = Gruvbox
+settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Vlastní
 settings-custom-start = Začít od
 settings-custom-start-detail = Zkopíruje světlé a tmavé barvy sady, abyste je mohli upravit
@@ -280,6 +284,9 @@ settings-scrollbars = Zobrazit posuvníky
 settings-scrollbars-detail = Pruh vedle každého seznamu a e-mailu, který se posouvá: ukáže, kde jsi, a tažením se posuneš.
 settings-app-icon = Ikona aplikace
 settings-inbox-type = Typ doručené pošty
+settings-inbox-categories-off = Vypnuto
+settings-inbox-categories-categories = Kategorie
+settings-inbox-categories-important-other = Důležité a ostatní
 settings-inbox-default = Výchozí
 settings-inbox-starred-first = Nejdřív s hvězdičkou
 settings-reading-pane = Panel čtení
@@ -317,6 +324,8 @@ settings-newest-first = Nejnovější zpráva nahoře
 settings-newest-first-detail = Konverzace se otevírají s nejnovější zprávou nahoře.
 settings-conversations = Seskupovat zprávy do konverzací
 settings-conversations-detail = Odpovědi jsou spolu v jednom řádku. Když je vypnuto, seznam ukazuje každý e-mail zvlášť.
+settings-deduplicate-mail = Sloučit duplicitní e-maily
+settings-deduplicate-mail-detail = Když stejný e-mail dorazí na více vašich účtů, ve Všech doručených se zobrazí jako jeden řádek a upozornění přijde jen jednou. Co s ním uděláte, platí pro všechny kopie.
 settings-pictures = Profilové obrázky
 
 # The mail text size's names, in Settings and over each message.
@@ -376,6 +385,9 @@ settings-mark-read-after =
 settings-mark-read-manually = Ručně
 settings-space-next-unread = Mezerník otevře další nepřečtené
 settings-space-next-unread-detail = Na konci zprávy mezerník přejde na další nepřečtenou konverzaci.
+settings-attachments = Zobrazit přílohy
+settings-attachments-below = Pod zprávou
+settings-attachments-above = Nad zprávou
 settings-original = Zobrazit původní formátování
 settings-original-detail = Klávesou ⇧V přepneš jednu zprávu.
 settings-images = Načítat vzdálené obrázky
@@ -421,6 +433,9 @@ settings-addresses-via = Přes { $server }
 # A pill: { $server } is the provider's name ("Fastmail").
 settings-addresses-from-server = Zdroj: { $server }
 settings-addresses-gmail-default = Nové zprávy začínají s ní, stejně jako v Gmailu.
+settings-addresses-default = Výchozí
+settings-addresses-make-default = Nastavit jako výchozí
+settings-addresses-default-detail = Nové zprávy začínají s ní, v tomto účtu i ve Všech doručených.
 settings-addresses-remove = Odstranit adresu
 settings-addresses-unaligned = Gmail ji odesílá ze svých serverů, takže ji někteří příjemci mohou považovat za spam. V Gmailu ji odesílej přes vlastní server SMTP, nebo přidej Gmail do záznamů SPF a DKIM její domény.
 settings-addresses-add-gmail = Přidat adresu
@@ -478,6 +493,8 @@ settings-signature-preview-hint = Obrázky se ukládají na { $os ->
         [windows] tomto PC
        *[linux] tomto počítači
     }.
+settings-signature-image-private = Obrázek se nepodařilo načíst: jeho adresa je v soukromé síti. Přidejte ho ze souboru pomocí Přidat obrázek…
+settings-signature-image-failed = Obrázek se nepodařilo načíst. Zkontrolujte jeho adresu, nebo to zkuste znovu pomocí Obnovit obrázky.
 settings-signature-refresh-images = Obnovit obrázky
 settings-signature-ai-tip = Vytvořit s pomocí s psaním
 settings-signature-ai-placeholder = Popište svůj podpis: jméno, pozice, telefon, odkazy…
@@ -782,6 +799,13 @@ settings-account-color = Barva
 settings-account-color-detail = Obarví výběr v postranním panelu, když je zobrazen tento účet.
 settings-account-avatar-color = Barva avataru
 settings-account-avatar-color-detail = Za vašimi iniciálami všude, kde chybí fotka, i u vaší pošty.
+settings-inbox-categories = Kategorie doručené pošty
+settings-inbox-categories-detail = Kategorie (Lidé, Oznámení, Zpravodaje) nebo Důležité a Ostatní.
+settings-gmail-sorting = Třídit i v Gmailu
+settings-gmail-sorting-detail = Přesouvá automatické e-maily z kategorie Primární přímo v Gmailu a umožní vám vybrat, kam patří pošta od odesílatele.
+settings-important-only = Upozorňovat jen na důležitou poštu
+settings-important-only-categories = Jen Lidé a Oznámení.
+settings-important-only-important = Jen Důležité.
 settings-mailbox-behaviors = Chování schránek
 settings-mailbox-behavior = Chování schránky
 settings-mailbox-archive = Archiv
@@ -1039,6 +1063,11 @@ settings-openpgp-verify-detail = Popros majitele, ať ti přečte svůj, osobně
 settings-openpgp-mark-verified = Označit jako ověřený
 settings-openpgp-remove-key-ask = Odebrat klíč pro { $address }?
 settings-openpgp-remove-key-detail = Poštu pro { $address } nepůjde šifrovat, dokud Nimbra nebude mít pro tuto adresu znovu klíč.
+settings-notes = Poznámky
+settings-row-notes = Zobrazovat poznámky v seznamu
+settings-row-notes-detail = Pod každým e-mailem v seznamu ukazuje jeho poznámku.
+settings-note-color = Barva poznámek
+settings-note-color-detail = Pro poznámky v seznamu i v otevřených e-mailech.
 settings-attachment-reminder = Připomínka přílohy
 settings-attachment-reminder-detail = Před odesláním se zeptá, když zpráva zmiňuje přílohu, ale žádnou nemá.
 settings-compose-in-window = Otevírat nové zprávy a odpovědi v novém okně

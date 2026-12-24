@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra kan ikke gemme eller læse dit login: nøglerin
 
 app-view-all-inboxes = Alle indbakker
 app-view-inbox = Indbakke
-app-view-primary = Primær
-app-view-updates = Opdateringer
-app-view-promotions = Kampagner
+app-view-primary = Personer
+app-view-updates = Notifikationer
+app-view-promotions = Nyhedsbreve
 app-view-social = Socialt
+app-view-other = Andet
 app-view-starred = Stjernemarkeret
 app-view-snoozed = Udsat
 app-view-reminders = Påmindelser

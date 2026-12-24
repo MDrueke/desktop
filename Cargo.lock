@@ -3574,8 +3574,6 @@ dependencies = [
 [[package]]
 name = "gpui_renderer_wgpu"
 version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4235,7 +4233,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/nimbra-mail/core?rev=cd4dfababd6e5639f6639c8873c9697513e884b9#cd4dfababd6e5639f6639c8873c9697513e884b9"
+source = "git+https://github.com/nimbra-mail/core?rev=2f6a83ee4d8f147be4dca65c3d7b900d45f0c02c#2f6a83ee4d8f147be4dca65c3d7b900d45f0c02c"
 dependencies = [
  "nom 7.1.3",
 ]
@@ -5051,7 +5049,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "nimbra"
-version = "0.1.83"
+version = "0.1.85"
 dependencies = [
  "accesskit_unix",
  "anyhow",
@@ -5128,8 +5126,8 @@ dependencies = [
 
 [[package]]
 name = "nimbra-core"
-version = "0.1.117"
-source = "git+https://github.com/MDrueke/core?branch=composer-editor#e011777d279cb0a423663e86e28712c414f12c5a"
+version = "0.1.124"
+source = "git+https://github.com/MDrueke/core?branch=composer-editor#32c0f6a7bbfa3dd2efb80353cc3b27306973bcc5"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",
@@ -5167,6 +5165,7 @@ dependencies = [
  "tungstenite",
  "ureq",
  "url",
+ "webpki-root-certs",
  "webpki-roots",
  "windows-native-keyring-store",
  "windows-sys 0.61.2",
