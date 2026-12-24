@@ -35,10 +35,11 @@ app-keyring-unavailable = Nimbra nemůže uložit ani přečíst tvé přihláš
 
 app-view-all-inboxes = Všechny doručené
 app-view-inbox = Doručená pošta
-app-view-primary = Primární
-app-view-updates = Aktualizace
-app-view-promotions = Promo akce
+app-view-primary = Lidé
+app-view-updates = Oznámení
+app-view-promotions = Zpravodaje
 app-view-social = Sociální sítě
+app-view-other = Ostatní
 app-view-starred = S hvězdičkou
 app-view-snoozed = Odložené
 app-view-reminders = Připomenutí

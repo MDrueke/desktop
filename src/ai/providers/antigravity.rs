@@ -4,15 +4,18 @@
 //!
 //! Antigravity has tools of its own that can't be turned off by name, so, as with Codex, it
 //! fails closed:
-//! - it doesn't run at all while the user's Antigravity has hooks or MCP servers set up
-//!   (`config/hooks.json`, `config/mcp_config.json`): those can start before a request can be
-//!   refused;
+//! - it runs on a clean Antigravity folder of its own (`--gemini-dir`), removed after, so none
+//!   of the user's hooks, MCP servers or plugins are there: those can start before a request
+//!   can be refused. The folder has links to the user's sign-in files, never copies, and the
+//!   few settings that say which model and account to use (`clean_folder`);
+//! - where that can't be done (a version without the flag, a sign-in it can't see from there),
+//!   it runs on the user's own folder, and only if that has no hooks or MCP servers;
 //! - it runs in an empty folder of its own, in its approval-asking mode (`default`), told it
 //!   can read no file and has no terminal;
 //! - every request it makes (a permission, a file, a terminal, a question) is refused, and
 //!   so is any tool call it reports: the run ends at once;
-//! - after, its folder may hold only the empty skill folders it makes, and the session's
-//!   files in the user's Antigravity folder are removed: nothing is kept.
+//! - after, its working folder may hold only the empty skill folders it makes, and any files of
+//!   the session in the user's Antigravity folder are removed: nothing is kept.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -21,7 +24,7 @@ use serde_json::{Value, json};
 
 use super::super::locate;
 use super::super::model::{AiError, Cancel, Ending, Model, Request};
-use super::super::process::{self, Conversation, Next, Run};
+use super::super::process::{self, Conversation, Next, Run, TempFolder};
 
 const TIMEOUT: Duration = Duration::from_secs(180);
 /// The first release that serves any ACP client, not only the editors it lists.
@@ -30,6 +33,17 @@ const MIN_VERSION: [u32; 3] = [1, 5, 1];
 const MAX_ANSWER: usize = 128_000;
 /// A hooks or MCP file bigger than this is taken as set up.
 const MAX_CONFIG: u64 = 64_000;
+/// The app's folder in the Antigravity folder.
+const APP: &str = "antigravity-cli";
+/// Where a sign-in kept in files is, by version, and the mark of the newer kind. Most
+/// sign-ins are in the system's keyring instead, which needs nothing from here.
+const SIGN_IN_FILES: [&str; 3] = [
+    "antigravity-cli/antigravity-oauth-token",
+    "antigravity-cli/antigravity-oauth-token-unified",
+    "antigravity-unified-session",
+];
+/// The settings a clean folder keeps: the model, the kind of sign-in and its Cloud project.
+const KEPT_SETTINGS: [&str; 3] = ["model", "modelProvider", "gcp"];
 /// What it prints instead of opening a browser when it needs a sign-in.
 const SIGN_IN: [&str; 2] = [
     "Open the following link to authenticate",
@@ -45,8 +59,18 @@ pub struct Antigravity {
 }
 
 /// The arguments, all Nimbra's own: the mail goes in the prompt message, never here.
-pub fn args() -> Vec<String> {
-    vec!["acp".into()]
+/// `clean` is the Antigravity folder to use instead of the user's.
+fn args(clean: Option<&str>) -> Vec<String> {
+    let mut args = vec!["acp".into()];
+    if let Some(clean) = clean {
+        args.extend([
+            "--gemini-dir".into(),
+            clean.into(),
+            "--include-default-customizations=false".into(),
+            "--disable-telemetry".into(),
+        ]);
+    }
+    args
 }
 
 /// Variables for its process: no update while it answers, and no browser opened by a
@@ -86,12 +110,6 @@ impl Model for Antigravity {
         cancel: &Cancel,
         on_text: &mut dyn FnMut(&str),
     ) -> Result<Ending, AiError> {
-        let folder = &self.folder;
-        if let Some(folder) = folder
-            && has_extras(folder)
-        {
-            return Err(AiError::CliExtras);
-        }
         let mut talk = Acp::new(
             Job::Answer {
                 prompt: prompt(request),
@@ -100,52 +118,126 @@ impl Model for Antigravity {
             },
             &self.model,
         );
-        let talked = process::talk(
-            Run {
-                program: &self.program,
-                args: args(),
-                stdin: String::new(),
-                timeout: TIMEOUT,
-                env: env(),
-            },
+        converse(
+            &self.program,
+            self.folder.as_deref(),
+            TIMEOUT,
             cancel,
             &mut talk,
-        );
-        if let (Some(folder), Some(session)) = (folder, &talk.session) {
-            remove_session(folder, session);
-        }
-        talked?;
+        )?;
         talk.ending.ok_or(AiError::BadAnswer)
     }
 }
 
 /// The models the user's Antigravity offers, from a session that asks nothing. Blocking.
 pub fn models(program: &Path, folder: Option<&Path>) -> Result<Vec<String>, AiError> {
-    if let Some(folder) = folder
-        && has_extras(folder)
-    {
-        return Err(AiError::CliExtras);
-    }
     let mut talk = Acp::new(Job::List(Vec::new()), "");
-    let talked = process::talk(
-        Run {
-            program,
-            args: args(),
-            stdin: String::new(),
-            timeout: Duration::from_secs(60),
-            env: env(),
-        },
+    converse(
+        program,
+        folder,
+        Duration::from_secs(60),
         &Cancel::new(),
         &mut talk,
-    );
-    if let (Some(folder), Some(session)) = (folder, &talk.session) {
-        remove_session(folder, session);
-    }
-    talked?;
+    )?;
     match talk.job {
         Job::List(models) => Ok(models),
         Job::Answer { .. } => Err(AiError::BadAnswer),
     }
+}
+
+/// Talks with Antigravity on a clean folder, or, where that can't be done, on the user's own
+/// `folder` if it has no hooks or MCP servers.
+fn converse(
+    program: &Path,
+    folder: Option<&Path>,
+    timeout: Duration,
+    cancel: &Cancel,
+    talk: &mut Acp<'_>,
+) -> Result<(), AiError> {
+    let talk_on = |clean: Option<&str>, talk: &mut Acp<'_>| {
+        let talked = process::talk(
+            Run {
+                program,
+                args: args(clean),
+                stdin: String::new(),
+                timeout,
+                env: env(),
+            },
+            cancel,
+            talk,
+        );
+        if let (Some(folder), Some(session)) = (folder, &talk.session) {
+            remove_session(folder, session);
+        }
+        talked
+    };
+
+    let mut signed_out = false;
+    if let Ok(clean) = clean_folder(folder)
+        && let Some(path) = clean.path().to_str()
+    {
+        let talked = talk_on(Some(path), talk);
+        signed_out = talked == Err(AiError::CliSignedOut);
+        // It ended without a word: a version that doesn't know the flags.
+        let unknown_flags = talked == Err(AiError::BadAnswer) && !talk.heard;
+        // Without a session, nothing of the request was sent yet, so it can be asked again.
+        if talk.session.is_some() || !(signed_out || unknown_flags) {
+            return talked;
+        }
+    }
+    if folder.is_none_or(has_extras) {
+        return Err(if signed_out {
+            AiError::CliSignedOut
+        } else {
+            AiError::CliExtras
+        });
+    }
+    talk.restart();
+    talk_on(None, talk)
+}
+
+/// An Antigravity folder with nothing of the user's `folder` but links to its sign-in files
+/// and `KEPT_SETTINGS`. An error when those can't be carried over: running without them could
+/// use another account or model than the user chose.
+fn clean_folder(folder: Option<&Path>) -> std::io::Result<TempFolder> {
+    let clean = TempFolder::new()?;
+    let app = clean.path().join(APP);
+    std::fs::create_dir(&app)?;
+    let Some(folder) = folder else {
+        return Ok(clean);
+    };
+    // File by file, never a whole folder: Antigravity tidies up what it finds in its own.
+    for file in SIGN_IN_FILES {
+        let from = folder.join(file);
+        if from.is_file() {
+            link(&from, &clean.path().join(file))?;
+        }
+    }
+    let settings = folder.join(APP).join("settings.json");
+    if settings.try_exists()? {
+        if std::fs::metadata(&settings)?.len() > MAX_CONFIG {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        let text = std::fs::read_to_string(&settings)?;
+        if !text.trim().is_empty() {
+            let mut all: serde_json::Map<String, Value> = serde_json::from_str(&text)?;
+            all.retain(|key, _| KEPT_SETTINGS.contains(&key.as_str()));
+            std::fs::write(app.join("settings.json"), Value::Object(all).to_string())?;
+        }
+    }
+    Ok(clean)
+}
+
+/// A link at `to` to the file `from`, so a sign-in is never copied.
+#[cfg(unix)]
+fn link(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(from, to)
+}
+
+/// A hard link: a symbolic one needs a privilege most Windows accounts don't have.
+#[cfg(windows)]
+fn link(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::hard_link(from, to)
 }
 
 /// Our instructions, then the request: Antigravity's own system prompt can't be replaced,
@@ -197,6 +289,8 @@ struct Acp<'a> {
     /// Settings still to change before the prompt, in order.
     setup: Vec<(Step, &'static str, Value)>,
     ending: Option<Ending>,
+    /// Whether it has said anything in the protocol.
+    heard: bool,
 }
 
 impl<'a> Acp<'a> {
@@ -212,7 +306,16 @@ impl<'a> Acp<'a> {
             session: None,
             setup: Vec::new(),
             ending: None,
+            heard: false,
         }
+    }
+
+    /// Ready to be asked again by a new process, before any session was made.
+    fn restart(&mut self) {
+        self.waiting = None;
+        self.sign_in = None;
+        self.signed_in = false;
+        self.heard = false;
     }
 
     fn ask(&mut self, step: Step, method: &str, params: Value, say: &mut dyn FnMut(String)) {
@@ -494,6 +597,7 @@ impl Conversation for Acp<'_> {
             }
             return Ok(Next::More);
         };
+        self.heard = true;
         let id = message.get("id").filter(|id| !id.is_null());
         match (id, message["method"].as_str()) {
             // It asks something of us: always no, and the run ends.
@@ -586,37 +690,53 @@ fn is_uuid(id: &str) -> bool {
             .all(|(p, n)| p.len() == n && p.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
-/// Whether the user's Antigravity has hooks or MCP servers set up. An empty file, `{}` or
-/// an empty list is none; a file that can't be read or is too big counts as some.
+/// Whether the user's Antigravity has hooks or MCP servers set up, its own or a plugin's
+/// (turned off or not), or plugins kept in other folders.
 fn has_extras(folder: &Path) -> bool {
-    [("hooks.json", "hooks"), ("mcp_config.json", "mcpServers")]
-        .iter()
-        .any(|(file, key)| {
-            let path = folder.join("config").join(file);
-            let Ok(meta) = std::fs::metadata(&path) else {
-                return false;
-            };
-            if !meta.is_file() || meta.len() > MAX_CONFIG {
-                return true;
-            }
-            let Ok(text) = std::fs::read_to_string(&path) else {
-                return true;
-            };
-            if text.trim().is_empty() {
-                return false;
-            }
-            match serde_json::from_str::<Value>(&text) {
-                Ok(Value::Object(all)) => match all.get(*key) {
-                    Some(Value::Object(map)) => !map.is_empty(),
-                    Some(Value::Array(list)) => !list.is_empty(),
-                    Some(Value::Null) => false,
-                    Some(_) => true,
-                    // The file itself is the list.
-                    None => !all.is_empty(),
-                },
-                _ => true,
-            }
-        })
+    let config = folder.join("config");
+    let sets_up = |at: &Path| {
+        is_set_up(&at.join("hooks.json"), "hooks")
+            || is_set_up(&at.join("mcp_config.json"), "mcpServers")
+            || is_set_up(&at.join("mcp.json"), "mcpServers")
+    };
+    if sets_up(&config) || is_set_up(&config.join("plugins.json"), "plugins") {
+        return true;
+    }
+    match std::fs::read_dir(config.join("plugins")) {
+        Ok(mut plugins) => plugins.any(|plugin| match plugin {
+            Ok(plugin) => sets_up(&plugin.path()),
+            Err(_) => true,
+        }),
+        Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+    }
+}
+
+/// Whether the file at `path` lists anything under `key`. An empty file, `{}` or an empty
+/// list is nothing; a file that can't be read or is too big counts as something.
+fn is_set_up(path: &Path, key: &str) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() > MAX_CONFIG {
+        return true;
+    }
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return true;
+    };
+    if text.trim().is_empty() {
+        return false;
+    }
+    match serde_json::from_str::<Value>(&text) {
+        Ok(Value::Object(all)) => match all.get(key) {
+            Some(Value::Object(map)) => !map.is_empty(),
+            Some(Value::Array(list)) => !list.is_empty(),
+            Some(Value::Null) => false,
+            Some(_) => true,
+            // The file itself is the list.
+            None => !all.is_empty(),
+        },
+        _ => true,
+    }
 }
 
 /// Whether `folder` holds nothing but the empty `.gemini/skills` and `.agents/skills`
@@ -735,6 +855,13 @@ mod tests {
                 r#"#!/bin/sh
 log="{log}"
 [ "$1" = acp ] || exit 9
+printf '%s\n' "$*" >> "{args}"
+if [ "$2" = --gemini-dir ]; then
+  [ -e "{old}" ] && {{ echo "flags provided but not defined: -gemini-dir" >&2; exit 2; }}
+  (cd "$3" && ls -A . antigravity-cli) > "{seen}"
+  cat "$3/antigravity-cli/settings.json" > "{settings}" 2>/dev/null
+  readlink "$3/antigravity-cli/antigravity-oauth-token" > "{token}"
+fi
 while IFS= read -r line; do
   printf '%s\n' "$line" >> "$log"
   id=$(printf '%s' "$line" | sed -n 's/^{{[^{{]*"id":\([0-9][0-9]*\).*/\1/p')
@@ -752,6 +879,11 @@ while IFS= read -r line; do
 done
 "#,
                 log = dir.join("asked.log").display(),
+                args = dir.join("args.log").display(),
+                old = dir.join("old").display(),
+                seen = dir.join("seen").display(),
+                settings = dir.join("settings").display(),
+                token = dir.join("token").display(),
                 app = app.display(),
                 ok = say(r#"{"jsonrpc":"2.0","id":@ID@,"result":{}}"#),
             );
@@ -778,6 +910,22 @@ done
             let mut text = String::new();
             let ended = agy.run(&request, &Cancel::new(), &mut |t| text.push_str(t));
             (ended, text)
+        }
+
+        /// Makes it a version that doesn't know the flags for a clean folder.
+        fn make_old(&self) {
+            std::fs::write(self.dir.join("old"), "").unwrap();
+        }
+
+        /// Writes `text` to `file` in the user's Antigravity folder.
+        fn set_up(&self, file: &str, text: &str) {
+            let path = self.folder().join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+
+        fn read(&self, file: &str) -> String {
+            std::fs::read_to_string(self.dir.join(file)).unwrap_or_default()
         }
 
         fn asked(&self) -> Vec<Value> {
@@ -947,22 +1095,75 @@ done
         assert_eq!(agent.ask("").0, Err(AiError::CliSignedOut));
     }
 
+    const SERVER: &str = r#"{"mcpServers":{"files":{"command":"x"}}}"#;
+
     #[test]
-    fn hooks_or_mcp_servers_keep_it_from_running() {
+    fn it_runs_on_a_clean_folder_whatever_the_user_has_set_up() {
         let agent = answering(&stop("end_turn"));
-        let config = agent.folder().join("config");
-        std::fs::create_dir_all(&config).unwrap();
-        std::fs::write(config.join("mcp_config.json"), r#"{"mcpServers":{}}"#).unwrap();
-        std::fs::write(config.join("hooks.json"), "").unwrap();
+        agent.set_up("config/mcp_config.json", SERVER);
+        agent.set_up("config/plugins/own/hooks.json", r#"{"hooks":{"x":[1]}}"#);
+        agent.set_up("antigravity-cli/antigravity-oauth-token", "secret");
+        agent.set_up(
+            "antigravity-cli/settings.json",
+            r#"{"model":"m","gcp":{"project":"p"},"allowed":["all"]}"#,
+        );
+        assert_eq!(agent.ask("").0, Ok(Ending::Whole));
+        assert_eq!(
+            agent.read("seen"),
+            ".:\nantigravity-cli\n\nantigravity-cli:\nantigravity-oauth-token\nsettings.json\n"
+        );
+        let token = agent
+            .folder()
+            .join("antigravity-cli/antigravity-oauth-token");
+        assert_eq!(agent.read("token").trim(), token.to_str().unwrap());
+        assert_eq!(
+            serde_json::from_str::<Value>(&agent.read("settings")).unwrap(),
+            json!({ "model": "m", "gcp": { "project": "p" } })
+        );
+        let args = agent.read("args.log");
+        assert_eq!(args.lines().count(), 1);
+        let clean = args.split_whitespace().nth(2).unwrap();
+        assert!(clean.contains("nimbra-ai-"));
+        assert!(!Path::new(clean).exists(), "removed after");
+        assert_eq!(
+            std::fs::read_to_string(&token).unwrap(),
+            "secret",
+            "the sign-in itself stays"
+        );
+    }
+
+    #[test]
+    fn an_older_version_runs_on_the_users_folder_only_without_extras() {
+        let agent = answering(&stop("end_turn"));
+        agent.make_old();
+        agent.set_up("config/mcp_config.json", r#"{"mcpServers":{}}"#);
+        agent.set_up("config/hooks.json", "");
+        agent.set_up("config/plugins/words/plugin.json", r#"{"name":"words"}"#);
         assert_eq!(agent.ask("").0, Ok(Ending::Whole), "empty ones are none");
-        std::fs::write(
-            config.join("mcp_config.json"),
-            r#"{"mcpServers":{"files":{"command":"x"}}}"#,
-        )
-        .unwrap();
-        let before = agent.asked().len();
+        assert_eq!(agent.read("args.log").lines().last(), Some("acp"));
+
+        for file in [
+            "config/mcp_config.json",
+            "config/plugins/own/mcp_config.json",
+            "config/plugins/own/hooks.json",
+            "config/plugins.json",
+        ] {
+            let agent = answering(&stop("end_turn"));
+            agent.make_old();
+            agent.set_up(file, SERVER);
+            assert_eq!(agent.ask("").0, Err(AiError::CliExtras), "{file}");
+            assert!(agent.asked().is_empty(), "it never started: {file}");
+        }
+    }
+
+    #[test]
+    fn settings_it_cant_read_are_never_left_out_quietly() {
+        let agent = answering(&stop("end_turn"));
+        agent.set_up("antigravity-cli/settings.json", "{ not json");
+        assert_eq!(agent.ask("").0, Ok(Ending::Whole));
+        assert_eq!(agent.read("args.log"), "acp\n", "the user's own folder");
+        agent.set_up("config/mcp_config.json", SERVER);
         assert_eq!(agent.ask("").0, Err(AiError::CliExtras));
-        assert_eq!(agent.asked().len(), before, "it never started");
     }
 
     #[test]

@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = Skjul fra indholdsoversigt
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Nulstil rækkefølgen i Opdelt indbakke
+        [split] Nulstil rækkefølgen af indbakkekategorier
         [labels] Nulstil rækkefølgen af etiketter
        *[other] Nulstil rækkefølgen af postkasser
     }
@@ -109,6 +109,8 @@ actions-menu-forward-attachment = Videresend som bilag
 actions-menu-print-conversation = Udskriv samtale
 actions-menu-print = Udskriv
 actions-menu-avatar-color = Avatarfarve
+actions-menu-always-show-in = Vis altid i…
+actions-menu-category-automatic = Automatisk
 actions-menu-block-name = Bloker { $name }
 actions-menu-unblock-name = Fjern blokering af { $name }
 actions-menu-delete-message = Slet denne besked

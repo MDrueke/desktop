@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra ei voi tallentaa eikä lukea kirjautumistasi: a
 
 app-view-all-inboxes = Kaikki saapuneet
 app-view-inbox = Saapuneet
-app-view-primary = Ensisijainen
-app-view-updates = Päivitykset
-app-view-promotions = Tarjoukset
+app-view-primary = Ihmiset
+app-view-updates = Ilmoitukset
+app-view-promotions = Uutiskirjeet
 app-view-social = Sosiaalinen
+app-view-other = Muut
 app-view-starred = Tähdelliset
 app-view-snoozed = Torkutetut
 app-view-reminders = Muistutukset

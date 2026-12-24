@@ -22,7 +22,7 @@ sidebar-tree-a11y = Почта
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = РАЗДЕЛЁННЫЕ ВХОДЯЩИЕ
+sidebar-section-split = КАТЕГОРИИ ВХОДЯЩИХ
 sidebar-section-accounts = АККАУНТЫ
 sidebar-section-mailbox = ПОЧТА
 sidebar-section-labels = ЯРЛЫКИ

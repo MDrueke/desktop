@@ -1452,8 +1452,7 @@ impl Nimbra {
                 let starred = change == mail::Change::Star;
                 self.gather(cx, |this, cx| {
                     for row in rows {
-                        this.mails[row].starred = starred;
-                        this.sync(row, change, false, cx);
+                        this.set_row_starred(row, starred, cx);
                     }
                 });
             }
@@ -1600,22 +1599,20 @@ impl Nimbra {
         if let Some(undo) = change.inverse() {
             self.relabel_kept(account, id, undo);
         }
-        let Some(row) = self.row_of(id, account) else {
-            return;
-        };
         if removed {
+            let Some(row) = self.row_of(id, account) else {
+                return;
+            };
             self.done[row] = false;
             if let Some(position) = self.history.iter().rposition(|i| *i == row) {
                 self.forget_cleared(position, cx);
             }
-        } else {
-            match change {
-                mail::Change::Star => self.mails[row].starred = false,
-                mail::Change::Unstar => self.mails[row].starred = true,
-                mail::Change::MarkRead => self.mails[row].unread = true,
-                mail::Change::MarkUnread => self.mails[row].unread = false,
-                _ => {}
-            }
+        } else if let Some(row) = self
+            .mails
+            .iter()
+            .position(|m| m.matches_copy(&self.account_id, account, id))
+        {
+            self.mails[row].take_back(&self.account_id, account, id, change);
         }
     }
 

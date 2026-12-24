@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = Ocultar de la barra lateral
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Restablecer orden de la Bandeja dividida
+        [split] Restablecer orden de las categorías de la bandeja de entrada
         [labels] Restablecer orden de Etiquetas
        *[other] Restablecer orden de Buzones
     }
@@ -109,6 +109,8 @@ actions-menu-forward-attachment = Reenviar como adjunto
 actions-menu-print-conversation = Imprimir conversación
 actions-menu-print = Imprimir
 actions-menu-avatar-color = Color del avatar
+actions-menu-always-show-in = Mostrar siempre en…
+actions-menu-category-automatic = Automático
 actions-menu-block-name = Bloquear a { $name }
 actions-menu-unblock-name = Desbloquear a { $name }
 actions-menu-delete-message = Eliminar este mensaje

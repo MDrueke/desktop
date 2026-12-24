@@ -22,6 +22,7 @@ mod composer_place;
 mod csd;
 mod data;
 mod daylight;
+mod dedup;
 // How the interface follows the system's text size and contrast (Settings › Appearance).
 mod display_prefs;
 // Windows' accessibility display settings, read and watched.
@@ -37,6 +38,7 @@ mod frames;
 #[cfg(target_os = "linux")]
 mod freedesktop;
 mod glide;
+mod gmail_sorting;
 mod help;
 mod http;
 mod input;
@@ -54,6 +56,7 @@ mod mail_views;
 mod mcp;
 mod memory;
 mod news;
+mod notes;
 mod notify;
 mod one_instance;
 mod paste_media;
@@ -100,11 +103,16 @@ mod ui;
 mod update;
 mod usage;
 mod wallpaper;
+// The same on Windows, drawn by the app (its tests run everywhere).
+#[cfg(any(test, target_os = "windows"))]
+mod wallpaper_windows;
 mod webkeys;
 // Tests have the stand-in web view on the Mac (`webview`), and leave the real one's helpers unused.
 #[cfg_attr(all(target_os = "macos", test), allow(dead_code))]
 mod webview;
 mod when;
+#[cfg(target_os = "macos")]
+mod widgets;
 mod window_frame;
 #[cfg(target_os = "windows")]
 mod windows_user;
@@ -159,6 +167,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "code",
     "layers",
     "pencil",
+    "sticky-note",
     "palette",
     "bell-off",
     "eye-off",
@@ -215,6 +224,8 @@ static ICONS: &[(&str, &[u8])] = icons![
     "map-pin",
     "phone",
     "news",
+    "mails",
+    "circle-ellipsis",
     "zap",
     "file",
     "image",
@@ -705,6 +716,7 @@ pub fn apply_shortcuts(cx: &mut App) {
     input::bind_keys(cx);
     cx.bind_keys(app::compose_pill_bindings());
     cx.bind_keys(app::label_sheet_bindings());
+    cx.bind_keys(app::space_sheet_bindings());
     cx.bind_keys(app::account_link_bindings());
     cx.bind_keys(app::settings_key_bindings());
     // Tab into the open conversation and through it; before the table, as below.
@@ -806,6 +818,9 @@ fn main() {
     app::prefetch();
     // Assistants, if the user turned them on (`mcp`): their own thread.
     mcp::start_if_on();
+    // The desktop widgets ask the running app what to show.
+    #[cfg(target_os = "macos")]
+    widgets::start();
     memory::install();
     // Before any window builds its pipelines.
     erase::install();
@@ -1043,6 +1058,7 @@ mod tests {
         let mut keymap = Keymap::new(input::bindings());
         keymap.add_bindings(app::compose_pill_bindings());
         keymap.add_bindings(app::label_sheet_bindings());
+        keymap.add_bindings(app::space_sheet_bindings());
         keymap.add_bindings(app::reader_key_bindings());
         keymap.add_bindings(shortcuts::bindings(&Default::default()));
         keymap.add_bindings(fixed_bindings());
@@ -1164,6 +1180,20 @@ mod tests {
             run(&keymap, &[shortcuts::MODAL, "TextInput"], &["escape"]),
             ["nimbra::Dismiss"]
         );
+    }
+
+    #[test]
+    fn letters_typed_while_the_editor_loads_are_not_answers() {
+        let keymap = keymap();
+        for key in ["r", "a", "f"] {
+            let loading = ["Composer", shortcuts::EDITOR_LOADING];
+            assert!(run(&keymap, &loading, &[key]).is_empty(), "{key}");
+            // Outside the message, or with the editor there (an email clicked keeps the
+            // app's own focus in it), they answer.
+            for path in [&["Composer"][..], &["Composer", shortcuts::EDITOR]] {
+                assert_eq!(run(&keymap, path, &[key]).len(), 1, "{key} {path:?}");
+            }
+        }
     }
 
     #[test]

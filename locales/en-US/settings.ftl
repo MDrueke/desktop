@@ -136,7 +136,7 @@ settings-mail-app-not-made =
 settings-sign-out = Sign out
 # { $email } is the account's address.
 settings-sign-out-title = Sign out of { $email }?
-settings-sign-out-detail = Nimbra signs out of it and deletes its mail from this { -device }. Its mail on the server, and your other accounts, stay as they are.
+settings-sign-out-detail = Nimbra signs out of it and deletes its mail and your notes on it from this { -device }. Its mail on the server, and your other accounts, stay as they are.
 # The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Turn off account
@@ -226,6 +226,10 @@ settings-colors-one = One
 settings-colors-nord = Nord
 settings-colors-jetbrains = JetBrains
 settings-colors-meridian = Meridian
+settings-colors-catppuccin = Catppuccin
+settings-colors-tokyonight = Tokyo Night
+settings-colors-gruvbox = Gruvbox
+settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Custom
 settings-custom-start = Start from
 settings-custom-start-detail = Copies a set's light and dark colors, to change from there
@@ -263,6 +267,10 @@ settings-scrollbars = Show scroll bars
 settings-scrollbars-detail = A bar beside every list and email that scrolls, to see where you are and drag to move.
 settings-app-icon = App Icon
 settings-inbox-type = Inbox Type
+# An account's inbox categories (Accounts › an account): none, People / Notifications / Newsletters, or Important / Other.
+settings-inbox-categories-off = Off
+settings-inbox-categories-categories = Categories
+settings-inbox-categories-important-other = Important & Other
 settings-inbox-default = Default
 settings-inbox-starred-first = Starred first
 settings-reading-pane = Reading Pane
@@ -301,6 +309,8 @@ settings-newest-first = Newest message first
 settings-newest-first-detail = Conversations open with the latest message at the top.
 settings-conversations = Group messages into conversations
 settings-conversations-detail = Replies sit together in one row. Off, the list shows each email on its own.
+settings-deduplicate-mail = Combine duplicate emails
+settings-deduplicate-mail-detail = When the same email reaches several of your accounts, All inboxes shows it as one row and you’re alerted once. What you do to it applies to every copy.
 settings-pictures = Profile Pictures
 
 # The mail text size's names, in Settings and over each message.
@@ -358,6 +368,9 @@ settings-mark-read-after =
 settings-mark-read-manually = Manually
 settings-space-next-unread = Space opens the next unread
 settings-space-next-unread-detail = At the end of a message, Space moves on to the next unread conversation.
+settings-attachments = Show attachments
+settings-attachments-below = Below message
+settings-attachments-above = Above message
 settings-original = Show original formatting
 settings-original-detail = Press ⇧V to switch one message.
 settings-renderer = Email renderer
@@ -412,6 +425,10 @@ settings-addresses-via = Via { $server }
 # A pill: { $server } is the provider's name ("Fastmail").
 settings-addresses-from-server = From { $server }
 settings-addresses-gmail-default = New messages start from it, as in Gmail.
+# Settings › Composing › Addresses: a pill on the address new messages start from, and the button that makes another address it.
+settings-addresses-default = Default
+settings-addresses-make-default = Make default
+settings-addresses-default-detail = New messages start from it, in this account and on All inboxes.
 settings-addresses-remove = Remove address
 settings-addresses-unaligned = Gmail sends it from its own servers, so some recipients may treat it as spam. In Gmail, send it through its own SMTP server, or add Gmail to its domain’s SPF and DKIM.
 settings-addresses-add-gmail = Add an address
@@ -461,6 +478,10 @@ settings-signature-mode-a11y = Signature format
 settings-signature-text-hint = Formatted like a message: { -mod }B, { -mod }I, { -mod }U and { -mod }K for links.
 settings-signature-html-hint = Scripts, forms and unsafe links are taken out as it is saved.
 settings-signature-preview-hint = Images are kept on this { -device }.
+# In place of the line above, when a picture the signature links to has no copy to show.
+# Add picture… and Refresh images are the buttons beside it.
+settings-signature-image-private = A picture couldn't be loaded: its address is on a private network. Use Add picture… to add it from a file.
+settings-signature-image-failed = A picture couldn't be loaded. Check its address, or try again with Refresh images.
 settings-signature-refresh-images = Refresh images
 # Writing help in Settings › Composing: the sparkles in the signature's toolbar turn
 # its body into a chat that makes the signature (a tooltip).
@@ -730,6 +751,16 @@ settings-account-color = Color
 settings-account-color-detail = Tints what is selected in the sidebar while this account is shown.
 settings-account-avatar-color = Avatar color
 settings-account-avatar-color-detail = Behind your initials wherever there is no photo, on your mail too.
+# A picker on each account's page. Gmail's categories are its own; another account's inbox is sorted on this device.
+settings-inbox-categories = Inbox categories
+settings-inbox-categories-detail = Categories (People, Notifications, Newsletters) or Important and Other.
+# A switch on a Gmail account's page, under Inbox categories. Primary is Gmail's own category.
+settings-gmail-sorting = Sort on Gmail too
+settings-gmail-sorting-detail = Moves automated mail out of Primary in Gmail itself, and lets you pick where a sender's mail goes.
+# A switch on an account's page, shown while its inbox categories are on. Its detail line names the categories that still notify.
+settings-important-only = Notify only for important mail
+settings-important-only-categories = Only People and Notifications.
+settings-important-only-important = Only Important.
 settings-mailbox-behaviors = Mailbox behaviors
 settings-mailbox-behavior = Mailbox behavior
 settings-mailbox-archive = Archive
@@ -957,3 +988,10 @@ settings-openpgp-verify-detail = Ask them to read theirs to you, in person or on
 settings-openpgp-mark-verified = Mark verified
 settings-openpgp-remove-key-ask = Remove the key for { $address }?
 settings-openpgp-remove-key-detail = Mail to { $address } can’t be encrypted until Nimbra has a key for them again.
+
+## Conversations' notes (Appearance).
+settings-notes = Notes
+settings-row-notes = Show notes in list view
+settings-row-notes-detail = Shows each note under its email in the list.
+settings-note-color = Note color
+settings-note-color-detail = Used for notes in the list and in open emails.

@@ -72,6 +72,15 @@ if [[ "$TARGET" == *.app ]] && [ -d "$TARGET/Contents/PlugIns" ]; then
     codesign --force "${NESTED[@]}" --sign "$IDENTITY" --identifier com.riangle.nimbra.docktile "$PLUGIN"
   done
 fi
+# The desktop widgets, with the hardened runtime and their own entitlements (their sandbox,
+# without which macOS does not run them), under the identifier the app answers; and the
+# library the app has them drawn again with.
+WIDGETS="$TARGET/Contents/PlugIns/NimbraWidgets.appex"
+if [[ "$TARGET" == *.app ]] && [ -d "$WIDGETS" ]; then
+  codesign --force "${NESTED[@]}" --sign "$IDENTITY" --identifier com.riangle.nimbra.widgets \
+    --entitlements "$(dirname "$0")/../macos/Widgets/widgets.entitlements" "$WIDGETS"
+  codesign --force "${NESTED[@]}" --sign "$IDENTITY" "$TARGET/Contents/Frameworks/libNimbraWidgets.dylib"
+fi
 # The assistants' helper, with the hardened runtime and no entitlements, under its own
 # identifier: the app checks it by that and the team before it serves an assistant.
 if [[ "$TARGET" == *.app ]] && [ -f "$TARGET/Contents/MacOS/nimbra-mcp" ]; then

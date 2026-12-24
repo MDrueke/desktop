@@ -46,10 +46,17 @@ PREFIX=/opt/nimbra-wpe
 # SHA-256 too); Enchant publishes no signatures.
 ENCHANT_VERSION=2.3.2
 ENCHANT_SHA256=ce9ba47fd4d34031bd69445598a698a6611602b2b0e91d705e91a6f5099ead6e
+# FreeType's headers only: the library stays the system's. Ubuntu 22.04's are 2.11.1, and
+# FreeType 2.13.0 made the structs color emoji (COLRv1) are read into larger, so WebKit built
+# with the older ones crashes on the first emoji where the library is newer (Fedora).
+# patches/wpewebkit-colrv1.patch checks both ends: the headers here, the library at run time.
+# The tarball's SHA-256 was taken from one checked by its maintainer's signature.
+FREETYPE_VERSION=2.13.3
+FREETYPE_SHA256=0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289
 
 options=linux/wpewebkit/nimbra.cmake
 # patches/wpewebkit-*.patch, in order: relocatable (above), gcc12 (an assertion GCC 12, the
-# compiler Ubuntu 22.04 has, rejects).
+# compiler Ubuntu 22.04 has, rejects), colrv1 (FreeType's headers, above).
 patches=(patches/wpewebkit-*.patch)
 key="$(cat "$0" linux/wpe.lock "$options" "${patches[@]}" patches/enchant-relocatable.patch | sed '/_sha256=/{/^source_/!d}' | sha256sum | cut -c1-12)"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/nimbra-wpe"
@@ -77,6 +84,12 @@ enchant_tarball="$cache/enchant-$ENCHANT_VERSION.tar.gz"
   mv "$enchant_tarball.part" "$enchant_tarball"; }
 echo "$ENCHANT_SHA256  $enchant_tarball" | sha256sum -c --quiet - ||
   { rm -f "$enchant_tarball"; echo "error: enchant-$ENCHANT_VERSION.tar.gz is not the expected file" >&2; exit 1; }
+freetype_tarball="$cache/freetype-$FREETYPE_VERSION.tar.xz"
+[ -f "$freetype_tarball" ] || { curl -sSfL --retry 3 -o "$freetype_tarball.part" \
+  "https://download.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VERSION.tar.xz" &&
+  mv "$freetype_tarball.part" "$freetype_tarball"; }
+echo "$FREETYPE_SHA256  $freetype_tarball" | sha256sum -c --quiet - ||
+  { rm -f "$freetype_tarball"; echo "error: freetype-$FREETYPE_VERSION.tar.xz is not the expected file" >&2; exit 1; }
 
 # The build folder (kept with NIMBRA_WPE_KEEP_WORK=1). NIMBRA_WPE_RESUME=1 goes on with one
 # already configured there, after a failed or stopped build, instead of starting over.
@@ -92,12 +105,15 @@ else
     patch -d "$src" -p1 --quiet <"$patch"
   done
 
+  tar -C "$work" -xf "$freetype_tarball" "freetype-$FREETYPE_VERSION/include"
+
   # GCC 12 or newer (WebKit's minimum); Ubuntu 22.04's default is 11.
   if [ -z "${CC:-}" ] && command -v gcc-12 >/dev/null && [ "$(gcc -dumpversion | cut -d. -f1)" -lt 12 ]; then
     export CC=gcc-12 CXX=g++-12
   fi
   cmake -S "$src" -B "$work/build" -G Ninja -C "$PWD/$options" \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib \
+    -DCMAKE_CXX_FLAGS="-I$work/freetype-$FREETYPE_VERSION/include" \
     -Wno-dev >"$work/configure.log" ||
     { tail -40 "$work/configure.log" >&2; exit 1; }
 fi

@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = Verberg in navigatiekolom
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Herstel volgorde van gesplitste inbox
+        [split] Herstel volgorde van inboxcategorieën
         [labels] Herstel volgorde van labels
        *[other] Herstel volgorde van postbussen
     }
@@ -109,6 +109,8 @@ actions-menu-forward-attachment = Stuur door als bijlage
 actions-menu-print-conversation = Druk gesprek af
 actions-menu-print = Druk af
 actions-menu-avatar-color = Avatarkleur
+actions-menu-always-show-in = Altijd tonen in…
+actions-menu-category-automatic = Automatisch
 actions-menu-block-name = Blokkeer { $name }
 actions-menu-unblock-name = Deblokkeer { $name }
 actions-menu-delete-message = Verwijder dit bericht

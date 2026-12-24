@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra 無法儲存或讀取你的登入資訊：金�
 
 app-view-all-inboxes = 所有收件匣
 app-view-inbox = 收件匣
-app-view-primary = 主要
-app-view-updates = 最新快訊
-app-view-promotions = 促銷內容
+app-view-primary = 聯絡人
+app-view-updates = 通知
+app-view-promotions = 電子報
 app-view-social = 社交網路
+app-view-other = 其他
 app-view-starred = 已加星號
 app-view-snoozed = 已延後
 app-view-reminders = 提醒

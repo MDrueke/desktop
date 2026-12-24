@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds target/bundle/Nimbra.app: the release binary plus the Icon Composer icon, the
-# alternate icons and the Dock tile plug-in.
+# alternate icons, the Dock tile plug-in and the desktop widgets.
 # Needs Xcode 26 or newer for `actool` support of .icon files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -98,6 +98,9 @@ cat > "$PLUGIN/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+# The desktop widgets.
+scripts/widgets-macos.sh "$APP" "$VERSION"
 
 # Compile the layered icon into Assets.car (for macOS 26+) and AppIcon.icns (fallback).
 xcrun actool assets/AppIcon.icon \

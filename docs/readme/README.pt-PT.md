@@ -76,7 +76,7 @@
 
 ## Temas
 
-Seis conjuntos de cores, cada um em claro e escuro, e a lista disposta à sua maneira: ao lado do painel de leitura ou a toda a largura da janela, em três densidades. Tudo em Definições › Aspeto. [Experimente-os todos em nimbra.me/themes](https://nimbra.me/themes).
+Dez conjuntos de cores, cada um em claro e escuro, e a lista disposta à sua maneira: ao lado do painel de leitura ou a toda a largura da janela, em três densidades. Tudo em Definições › Aspeto. [Experimente-os todos em nimbra.me/themes](https://nimbra.me/themes).
 
 ### Disposições
 
@@ -107,50 +107,90 @@ Seis conjuntos de cores, cada um em claro e escuro, e a lista disposta à sua ma
   <tr>
     <th>Nimbra</th>
     <th>Mono</th>
-    <th>One</th>
   </tr>
   <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="O Nimbra nas cores Nimbra: a barra lateral, a lista e uma newsletter aberta." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
         <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="O Nimbra nas cores Mono: a barra lateral, a lista e uma newsletter aberta." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>One</th>
+    <th>Nord</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
         <img src="https://nimbra.me/readme/themes/one-light.webp" alt="O Nimbra nas cores One: a barra lateral, a lista e uma newsletter aberta." width="100%" />
       </picture>
     </td>
-  </tr>
-  <tr>
-    <th>Nord</th>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="O Nimbra nas cores Nord: a barra lateral, a lista e uma newsletter aberta." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>JetBrains</th>
+    <th>Meridian</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
         <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="O Nimbra nas cores JetBrains: a barra lateral, a lista e uma newsletter aberta." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
         <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="O Nimbra nas cores Meridian: a barra lateral, a lista e uma newsletter aberta." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Catppuccin</th>
+    <th>Tokyo Night</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="O Nimbra nas cores Catppuccin: a barra lateral, a lista e uma newsletter aberta." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="O Nimbra nas cores Tokyo Night: a barra lateral, a lista e uma newsletter aberta." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Gruvbox</th>
+    <th>Rosé Pine</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="O Nimbra nas cores Gruvbox: a barra lateral, a lista e uma newsletter aberta." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="O Nimbra nas cores Rosé Pine: a barra lateral, a lista e uma newsletter aberta." width="100%" />
       </picture>
     </td>
   </tr>

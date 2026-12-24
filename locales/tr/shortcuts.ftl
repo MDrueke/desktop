@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Yıldızla
 shortcuts-action-snooze = Ertele
 shortcuts-action-move-to = Taşı
 shortcuts-action-label = Etiket ekle
+shortcuts-action-note = Not ekle veya düzenle
 shortcuts-action-trash = Çöp kutusuna taşı
 shortcuts-action-report-spam = Spam bildir
 shortcuts-action-find-from = Gönderenin postalarını bul

@@ -322,6 +322,10 @@ impl Nimbra {
             this.update(cx, |this, cx| {
                 if this.account_gen == generation {
                     this.scheduled_away = lists;
+                    // Sent when due whichever account is shown, as soon as Nimbra opens.
+                    if this.scheduled_away.values().any(|list| !list.is_empty()) {
+                        this.watch_schedule(cx);
+                    }
                     this.scheduled_changed(cx);
                 }
             })
@@ -716,6 +720,7 @@ impl Nimbra {
             }
             NoticeAction::SignInToSend(account) => self.sign_in_again_to_send(account, cx),
             NoticeAction::ChooseSent(account) => self.open_sent_setting(account, cx),
+            NoticeAction::RestoreNote(key, note) => self.restore_note(key, note),
         }
         cx.notify();
     }

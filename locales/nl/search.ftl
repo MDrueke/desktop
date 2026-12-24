@@ -17,6 +17,7 @@ search-tip-from = Van iemand
 search-tip-subject = In het onderwerp
 search-tip-in = In een map of label
 search-tip-attachment = Met bijlagen
+search-tip-note = Met een notitie
 search-tip-unread = Alleen ongelezen
 search-tip-after = Vanaf een datum: 2026, 2026-03-15, maart 2026
 search-tip-combine = Een woord uitsluiten, of een van beide vinden

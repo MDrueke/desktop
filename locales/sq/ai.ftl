@@ -47,6 +47,7 @@ settings-ai-key-placeholder = Ngjitni çelësin tuaj API
 settings-ai-key-detail = Ruhet te { -secrets }, nuk shfaqet më kurrë.
 settings-ai-key-optional = Vetëm nëse shërbimi e kërkon. Ruhet te { -secrets }.
 settings-ai-key-saved = U ruajt te { -secrets }.
+settings-ai-key-elsewhere = Çelësi i ruajtur është për { $address } dhe nuk i dërgohet këtij shërbimi. Ngjitni çelësin e këtij, nëse e kërkon.
 settings-ai-key-save = Ruaj
 settings-ai-key-forget = Hiqe
 settings-ai-model = Modeli

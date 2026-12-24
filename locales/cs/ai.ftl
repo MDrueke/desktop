@@ -81,6 +81,7 @@ settings-ai-key-saved = Uloženo { $os ->
         [windows] ve Správci pověření Windows
        *[linux] v přihlašovací klíčence
     }.
+settings-ai-key-elsewhere = Uložený klíč je pro { $address } a této službě se neposílá. Vložte klíč této služby, pokud ho vyžaduje.
 settings-ai-key-save = Uložit
 settings-ai-key-forget = Zapomenout
 settings-ai-model = Model

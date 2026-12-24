@@ -47,6 +47,7 @@ settings-ai-key-placeholder = 粘贴你的 API 密钥
 settings-ai-key-detail = 保存在{ -secrets }中，不会再次显示。
 settings-ai-key-optional = 仅在服务要求时填写。保存在{ -secrets }中。
 settings-ai-key-saved = 已保存在{ -secrets }中。
+settings-ai-key-elsewhere = 已保存的密钥用于 { $address }，不会发送给此服务。如果此服务要求密钥，请粘贴它的密钥。
 settings-ai-key-save = 存储
 settings-ai-key-forget = 移除
 settings-ai-model = 模型

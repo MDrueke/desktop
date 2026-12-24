@@ -47,6 +47,7 @@ settings-ai-key-placeholder = API 키 붙여넣기
 settings-ai-key-detail = { -secrets }에 보관되며 다시 표시되지 않습니다.
 settings-ai-key-optional = 서비스에서 요구하는 경우에만 입력하십시오. { -secrets }에 보관됩니다.
 settings-ai-key-saved = { -secrets }에 저장되었습니다.
+settings-ai-key-elsewhere = 저장된 키는 { $address }용이며 이 서비스로 전송되지 않습니다. 이 서비스가 키를 요구하면 해당 키를 붙여넣으십시오.
 settings-ai-key-save = 저장
 settings-ai-key-forget = 삭제
 settings-ai-model = 모델

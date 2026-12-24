@@ -27,7 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, RegisterClassW, SPI_GETCLIENTAREAANIMATION,
     SPI_GETHIGHCONTRAST, SPI_SETCLIENTAREAANIMATION, SPI_SETHIGHCONTRAST,
     SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW, WINDOW_EX_STYLE, WINDOW_STYLE,
-    WM_SETTINGCHANGE, WM_SYSCOLORCHANGE, WNDCLASSW,
+    WM_DISPLAYCHANGE, WM_SETTINGCHANGE, WM_SYSCOLORCHANGE, WNDCLASSW,
 };
 use windows::core::{PCWSTR, w};
 
@@ -108,6 +108,8 @@ unsafe extern "system" fn window_proc(
         }
     } else if message == WM_SYSCOLORCHANGE {
         post(Event::DisplayOptions);
+    } else if message == WM_DISPLAYCHANGE {
+        crate::wallpaper_windows::reload();
     }
     // SAFETY: the window's own message, passed on as it came.
     unsafe { DefWindowProcW(window, message, wparam, lparam) }

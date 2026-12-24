@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Yll
 shortcuts-action-snooze = Shtyj
 shortcuts-action-move-to = Zhvendos te
 shortcuts-action-label = Shto një etiketë
+shortcuts-action-note = Shto ose ndrysho një shënim
 shortcuts-action-trash = Hidh në kosh
 shortcuts-action-report-spam = Raporto si spam
 shortcuts-action-find-from = Gjej postën nga dërguesi

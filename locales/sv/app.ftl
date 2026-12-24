@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra kan inte spara eller läsa din inloggning: nyck
 
 app-view-all-inboxes = Alla inkorgar
 app-view-inbox = Inkorg
-app-view-primary = Primärt
-app-view-updates = Uppdateringar
-app-view-promotions = Kampanjer
+app-view-primary = Personer
+app-view-updates = Aviseringar
+app-view-promotions = Nyhetsbrev
 app-view-social = Socialt
+app-view-other = Övrigt
 app-view-starred = Stjärnmärkt
 app-view-snoozed = Snoozat
 app-view-reminders = Påminnelser

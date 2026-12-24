@@ -82,7 +82,8 @@ fn read() -> Option<Read> {
                     crate::contacts::wrap(
                         gmail::Client::new(config, token, account.id.clone())
                             .with_address(&account.email)
-                            .with_mailboxes(&account.mailboxes),
+                            .with_mailboxes(&account.mailboxes)
+                            .with_categories(crate::gmail_sorting::sorts(&settings, &account)),
                         if account.email.contains('@') {
                             &account.email
                         } else {
@@ -98,7 +99,11 @@ fn read() -> Option<Read> {
             } else {
                 None
             };
-            accounts::stored_connection(&account, microsoft.as_ref())
+            accounts::stored_connection(
+                &account,
+                microsoft.as_ref(),
+                crate::gmail_sorting::sorts(&settings, &account),
+            )
         }
     };
     let client = match &connection {

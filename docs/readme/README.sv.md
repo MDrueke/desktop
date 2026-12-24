@@ -76,7 +76,7 @@
 
 ## Teman
 
-Sex färguppsättningar, var och en i ljust och mörkt, och listan upplagd som du vill: bredvid läsrutan eller över hela fönstret, i tre tätheter. Allt finns under Inställningar › Utseende. [Prova alla på nimbra.me/themes](https://nimbra.me/themes).
+Tio färguppsättningar, var och en i ljust och mörkt, och listan upplagd som du vill: bredvid läsrutan eller över hela fönstret, i tre tätheter. Allt finns under Inställningar › Utseende. [Prova alla på nimbra.me/themes](https://nimbra.me/themes).
 
 ### Layouter
 
@@ -107,50 +107,90 @@ Sex färguppsättningar, var och en i ljust och mörkt, och listan upplagd som d
   <tr>
     <th>Nimbra</th>
     <th>Mono</th>
-    <th>One</th>
   </tr>
   <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="Nimbra i färgerna Nimbra: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
         <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="Nimbra i färgerna Mono: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>One</th>
+    <th>Nord</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
         <img src="https://nimbra.me/readme/themes/one-light.webp" alt="Nimbra i färgerna One: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
       </picture>
     </td>
-  </tr>
-  <tr>
-    <th>Nord</th>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="Nimbra i färgerna Nord: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>JetBrains</th>
+    <th>Meridian</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
         <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="Nimbra i färgerna JetBrains: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
         <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="Nimbra i färgerna Meridian: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Catppuccin</th>
+    <th>Tokyo Night</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="Nimbra i färgerna Catppuccin: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Nimbra i färgerna Tokyo Night: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Gruvbox</th>
+    <th>Rosé Pine</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="Nimbra i färgerna Gruvbox: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Nimbra i färgerna Rosé Pine: sidofältet, listan och ett öppet nyhetsbrev." width="100%" />
       </picture>
     </td>
   </tr>

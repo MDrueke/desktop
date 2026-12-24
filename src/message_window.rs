@@ -32,6 +32,8 @@ pub(super) struct MessageWindow {
     had_source: bool,
     /// A reply was docked under the conversation at the last draw.
     had_dock: bool,
+    /// A note was being written here at the last draw (`note_card.rs`).
+    had_note: bool,
     /// The text blocks as last drawn here, for selecting (`selection.rs`).
     layouts: super::selection::Layouts,
     /// A message opening or folding here, for the emails under it (`reading::FoldLead`).
@@ -112,6 +114,12 @@ impl MessageWindow {
             }
         })
         .detach();
+        // A note being written here goes on in the main window's reader (`note_card.rs`).
+        cx.on_release(|this, cx| {
+            let place = this.place();
+            this.owner.update(cx, |n, cx| n.leave_note_in(&place, cx));
+        })
+        .detach();
         MessageWindow {
             owner,
             key: key_of(&mail),
@@ -126,6 +134,7 @@ impl MessageWindow {
             had_reply: false,
             had_source: false,
             had_dock: false,
+            had_note: false,
             layouts: Default::default(),
             fold_lead: Default::default(),
             scroll: gpui::ScrollHandle::new(),
@@ -421,6 +430,24 @@ impl MessageWindow {
         self.on_thread(window, cx, |n, window, cx| n.open_snooze(at, window, cx));
     }
 
+    /// This window, as a place text is selected in and a note written in.
+    fn place(&self) -> super::selection::Place {
+        super::selection::Place::Window(self.key.clone())
+    }
+
+    /// N and the ⋯ menu's Add note: the conversation's note, written here. Not for an email
+    /// from a file, which is in no account to keep it by.
+    pub(super) fn edit_note(&mut self, cx: &mut Context<Self>) {
+        if self.from_file {
+            return;
+        }
+        let subject = self.mail(cx).shown_subject().to_string();
+        let (place, key) = (self.place(), (self.key.clone(), self.account.clone()));
+        self.owner.update(cx, |n, cx| {
+            n.write_note_in(place, key, subject, cx);
+        });
+    }
+
     /// Reply, reply all or forward, written right here in this window.
     pub(super) fn reply(&mut self, kind: ComposeKind, window: &mut Window, cx: &mut Context<Self>) {
         let mail = self.mail(cx);
@@ -588,12 +615,13 @@ impl Render for MessageWindow {
         }
         self.fold_lead.set(None);
         let m = self.mail(cx);
+        let bin = super::reading::in_bin(&m);
         let (dark, darkened, images, text_scale, moving, folders) = {
             let n = self.owner.read(cx);
             (
                 n.dark,
                 n.darkens_mail(),
-                (n.settings.load_images && !self.from_file) || self.images_loaded,
+                (n.settings.load_images && !self.from_file && !bin) || self.images_loaded,
                 crate::webview::zoom_for(n.settings.reader_text),
                 n.folds_moving(),
                 n.only_folders(&self.account),
@@ -635,7 +663,7 @@ impl Render for MessageWindow {
                 false,
                 &owner.history_shown,
                 &owner.light_shown,
-                |header| !from_file && super::reading::sender_trusted(images_from, header, false),
+                |header| !from_file && super::reading::sender_trusted(images_from, header, bin),
             )
         } else {
             Vec::new()
@@ -661,6 +689,7 @@ impl Render for MessageWindow {
             .into_iter()
             .collect();
         self.mail_views.set_notches(notches);
+        self.mail_views.take_over(&self.owner.read(cx).sent_copies);
         if !self.mail_views.sync(
             wanted,
             look,
@@ -964,7 +993,7 @@ impl Render for MessageWindow {
                 .then(|| {
                     let images_from = &self.owner.read(cx).settings.images_from;
                     super::reading::first_held(&m, |header| {
-                        !from_file && super::reading::sender_trusted(images_from, header, false)
+                        !from_file && super::reading::sender_trusted(images_from, header, bin)
                     })
                     .cloned()
                 })
@@ -972,7 +1001,7 @@ impl Render for MessageWindow {
             if let Some(header) = held {
                 // Never "always" for a sender no one vouches for.
                 let always = (!from_file)
-                    .then(|| super::reading::always_offer(&header, false))
+                    .then(|| super::reading::always_offer(&header, bin))
                     .flatten()
                     .map(|offer| {
                         let sender = header.from.address.clone();
@@ -1059,6 +1088,13 @@ impl Render for MessageWindow {
             window.focus(&self.focus, cx);
             self.mail_views.release_keyboard();
         }
+        // A note's field takes the keyboard as it opens here, and gives it back as it goes.
+        let note = self.owner.read(cx).note_field(&self.place(), cx);
+        let had_note = std::mem::replace(&mut self.had_note, note.is_some());
+        if had_note != note.is_some() && compose.is_none() {
+            window.focus(note.as_ref().unwrap_or(&self.focus), cx);
+            self.mail_views.release_keyboard();
+        }
         // Dragging to select follows the pointer over the whole window.
         let watch = self.owner.update(cx, |n, cx| {
             n.selection_watch(self.layouts.clone(), cx)
@@ -1119,22 +1155,24 @@ impl Render for MessageWindow {
                     }
                 }),
             )
-            .capture_any_mouse_down(|_, window, _| {
-                if crate::ui::set_keyboard_focus(false) {
-                    window.refresh();
-                }
-            })
+            .child(crate::ui::clicks_end_keyboard_focus())
             .capture_action(cx.listener(|this, _: &Dismiss, window, cx| {
-                if this.stops.has_focus(window) {
+                // On a button of the note being written, it lets the note go (below).
+                if this.stops.has_focus(window)
+                    && !super::note_card::on_buttons(&this.stops, window)
+                {
                     window.focus(&this.focus, cx);
                     cx.stop_propagation();
                 }
             }))
             .on_action(cx.listener(|this, _: &Dismiss, window, cx| {
-                let here = window.window_handle();
+                let (here, place) = (window.window_handle(), this.place());
+                let stops = this.stops.clone();
                 this.owner.update(cx, |n, cx| {
                     if n.raw_source_in(here) {
                         n.close_raw_source(cx);
+                    } else if n.note_has_keys(&place, &stops, window, cx) {
+                        n.close_note(&place, cx);
                     } else {
                         // The notice over this window (`menus::notices`).
                         n.dismiss_window_notice(here, cx);
@@ -1230,6 +1268,8 @@ impl Render for MessageWindow {
                     n.toggle_menu(Menu::Labels, window, cx)
                 })
             }))
+            // N: the conversation's note, written in this window.
+            .on_action(cx.listener(|this, _: &AddNote, _, cx| this.edit_note(cx)))
             // Z, ⌘Z and Edit › Undo, as in the main window: a reply discarded here comes back
             // here.
             .on_action(

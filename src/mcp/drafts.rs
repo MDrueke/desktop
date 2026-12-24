@@ -191,6 +191,11 @@ pub fn rewritten(
         .filter(|html| !html.trim().is_empty());
     let written = body.unwrap_or_else(|| written_part(&draft.body, signature.as_deref()));
     let quoted = draft.quoted.as_deref();
+    // Keep the saved quote block as the composer does, even on a subject-only edit.
+    let quoted_html = quoted
+        .and(draft.html.as_deref())
+        .and_then(composing::draft_parts)
+        .map(|(_, quote)| quote);
     Outgoing {
         to: to
             .map(|list| list.join(", "))
@@ -203,7 +208,12 @@ pub fn rewritten(
             .unwrap_or_else(|| draft.bcc.clone()),
         subject: subject.unwrap_or_else(|| draft.subject.clone()),
         body: text_body(&written, signature.as_deref(), quoted),
-        html: Some(html_body(&written, signature.as_deref(), quoted, None)),
+        html: Some(html_body(
+            &written,
+            signature.as_deref(),
+            quoted,
+            quoted_html.as_deref(),
+        )),
         files: Vec::new(),
         kept: draft.attachments.clone(),
         reply: draft.reply.clone(),
@@ -350,6 +360,89 @@ mod tests {
         assert_eq!(out.cc, "boss@example.com");
         if !message.message_id.is_empty() {
             assert_eq!(out.reply.as_ref().unwrap().thread_id, "t1");
+        }
+    }
+
+    // Read both alternatives as a saved IMAP draft. The fake provider doesn't split quotes.
+    fn reopen(out: &Outgoing) -> mail::Draft {
+        let raw = format!(
+            "MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=parts\r\n\r\n\
+             --parts\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{}\r\n\
+             --parts\r\nContent-Type: text/html; charset=utf-8\r\n\r\n{}\r\n--parts--\r\n",
+            out.body,
+            out.html.as_deref().unwrap(),
+        );
+        nimbra_core::mime::draft(raw.as_bytes(), "d", "m", "t1", &Default::default()).unwrap()
+    }
+
+    fn edit(draft: &mail::Draft, body: Option<&str>) -> Outgoing {
+        rewritten(
+            &Settings::default(),
+            &account(),
+            draft,
+            Rewrite {
+                to: None,
+                cc: None,
+                bcc: None,
+                subject: Some("Edited".into()),
+                body: body.map(str::to_string),
+            },
+        )
+    }
+
+    #[test]
+    fn updating_replies_and_forwards_keeps_the_original_html_quote() {
+        let mut source = message();
+        let html = r#"<a href="https://example.com/plan"><b>Plan</b></a>"#;
+        source.blocks = nimbra_core::rich::from_html(html);
+        source.html = Some(html.into());
+        let about = About {
+            thread_id: "t1",
+            subject: "Plan",
+            message: &source,
+            date: "Tue".into(),
+        };
+        for kind in [Kind::Reply, Kind::ReplyAll, Kind::Forward] {
+            let asked = Asked {
+                kind,
+                to: vec!["ana@example.com".into()],
+                cc: Vec::new(),
+                bcc: Vec::new(),
+                subject: None,
+                body: "First".into(),
+            };
+            let out = outgoing(&Settings::default(), &account(), &asked, Some(&about)).unwrap();
+            let mut draft = reopen(&out);
+            let (_, quote) = composing::draft_parts(draft.html.as_deref().unwrap()).unwrap();
+            assert!(quote.contains("https://example.com/plan"));
+            let plain = draft.quoted.clone().unwrap();
+            for body in [Some("Second"), None, Some("Third")] {
+                let updated = edit(&draft, body);
+                let html = updated.html.as_deref().unwrap();
+                assert_eq!(composing::draft_parts(html).unwrap().1, quote, "{kind:?}");
+                let expected = body.unwrap_or("Second");
+                assert_eq!(html.matches("https://example.com/plan").count(), 1);
+                assert_eq!(updated.subject, "Edited");
+                assert_eq!(updated.body, format!("{expected}\n\n{plain}"));
+                assert!(html.contains(expected));
+                draft = reopen(&updated);
+                assert_eq!(draft.quoted.as_ref(), Some(&plain));
+            }
+        }
+    }
+
+    #[test]
+    fn updating_without_a_recognizable_html_quote_falls_back_to_text() {
+        let mut draft = reopen(&Outgoing {
+            body: "Old\n\n> Plain quote".into(),
+            html: Some("<div>Old</div>".into()),
+            ..Default::default()
+        });
+        for html in [draft.html.take(), None] {
+            draft.html = html;
+            let updated = edit(&draft, Some("New"));
+            assert_eq!(updated.body, "New\n\n> Plain quote");
+            assert!(updated.html.unwrap().contains("Plain quote"));
         }
     }
 

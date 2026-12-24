@@ -76,7 +76,7 @@
 
 ## Temalar
 
-Her biri açık ve koyu altı renk takımı ve istediğiniz gibi yerleşen bir liste: okuma bölmesinin yanında ya da pencere boyunca, üç farklı yoğunlukta. Hepsi Ayarlar › Görünüm bölümünde. [Tümünü nimbra.me/themes adresinde deneyin](https://nimbra.me/themes).
+Her biri açık ve koyu on renk takımı ve istediğiniz gibi yerleşen bir liste: okuma bölmesinin yanında ya da pencere boyunca, üç farklı yoğunlukta. Hepsi Ayarlar › Görünüm bölümünde. [Tümünü nimbra.me/themes adresinde deneyin](https://nimbra.me/themes).
 
 ### Yerleşimler
 
@@ -107,50 +107,90 @@ Her biri açık ve koyu altı renk takımı ve istediğiniz gibi yerleşen bir l
   <tr>
     <th>Nimbra</th>
     <th>Mono</th>
-    <th>One</th>
   </tr>
   <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="Nimbra renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
         <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="Mono renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>One</th>
+    <th>Nord</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
         <img src="https://nimbra.me/readme/themes/one-light.webp" alt="One renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
       </picture>
     </td>
-  </tr>
-  <tr>
-    <th>Nord</th>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="Nord renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>JetBrains</th>
+    <th>Meridian</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
         <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="JetBrains renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
         <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="Meridian renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Catppuccin</th>
+    <th>Tokyo Night</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="Catppuccin renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Tokyo Night renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Gruvbox</th>
+    <th>Rosé Pine</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="Gruvbox renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Rosé Pine renkleriyle Nimbra: kenar çubuğu, liste ve açık bir bülten." width="100%" />
       </picture>
     </td>
   </tr>

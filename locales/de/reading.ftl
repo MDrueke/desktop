@@ -263,10 +263,25 @@ reading-source-truncated = Es werden die ersten 256 KB angezeigt, damit die Ansi
 reading-source-too-large = Diese Nachricht ist größer als 10 MB und wurde nicht in die Zwischenablage kopiert. Nutze stattdessen Quelltext speichern.
 reading-source-copied = Quelltext kopiert
 reading-source-saved = { $name } gespeichert
+notes-add = Notiz hinzufügen
+notes-edit = Notiz bearbeiten
+notes-placeholder = Schreib dir eine Notiz …
+notes-save = Notiz speichern
+notes-delete = Notiz löschen
+notes-deleted = Notiz gelöscht
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Nachricht von { $sender }, { $when }
 reading-message-draft-a11y = Entwurf von { $sender }, { $when }
 reading-attachments-a11y = Anhänge
+reading-more-files = +{ $n } weitere
+reading-more-files-a11y =
+    { $n ->
+        [one] { $n } weiteren Anhang zeigen
+       *[other] { $n } weitere Anhänge zeigen
+    }
 reading-labels-a11y = Labels
+
+reading-also-in = Auch in { $accounts }

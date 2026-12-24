@@ -61,6 +61,7 @@ settings-ai-key-saved = Αποθηκεύτηκε { $os ->
         [windows] στη Διαχείριση διαπιστευτηρίων των Windows
        *[linux] στην κλειδοθήκη σύνδεσης
     }.
+settings-ai-key-elsewhere = Το αποθηκευμένο κλειδί είναι για { $address } και δεν στέλνεται σε αυτή την υπηρεσία. Επικολλήστε το δικό της κλειδί, αν το ζητά.
 settings-ai-key-save = Αποθήκευση
 settings-ai-key-forget = Αφαίρεση
 settings-ai-model = Μοντέλο

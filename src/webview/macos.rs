@@ -94,6 +94,8 @@ pub struct HtmlView {
     account: std::rc::Rc<std::cell::RefCell<Option<String>>>,
     /// The view that clips it to a scrolling column (`place`), made the first time.
     clip: std::cell::Cell<Option<usize>>,
+    /// Clicks on it are the app's (`set_click_through`).
+    click_through: std::cell::Cell<bool>,
     /// Its id in the window's accessibility tree (`a11y_id`).
     a11y_id: gpui::SharedString,
 }
@@ -185,6 +187,7 @@ impl HtmlView {
             last: std::cell::Cell::new(None),
             account,
             clip: std::cell::Cell::new(None),
+            click_through: std::cell::Cell::new(false),
         })
     }
 
@@ -309,6 +312,7 @@ impl HtmlView {
                         return;
                     };
                     self.clip.set(Some(container as usize));
+                    clip::click_through(container as usize, self.click_through.get());
                     container
                 }
             };
@@ -464,6 +468,20 @@ impl HtmlView {
     /// the web view, and hiding the view (a panel opening over it) does not take it back.
     pub fn blur(&self) {
         let _ = self.view.focus_parent();
+    }
+
+    /// Whether clicks on the email go to the app under it: a draft's, which opens it to be
+    /// written.
+    pub fn set_click_through(&self, through: bool) {
+        if self.click_through.replace(through) == through {
+            return;
+        }
+        if through && self.has_keyboard() {
+            self.blur();
+        }
+        if let Some(container) = self.clip.get() {
+            clip::click_through(container, through);
+        }
     }
 
     pub fn set_visible(&self, visible: bool) {
@@ -890,7 +908,27 @@ mod clip {
     use objc2::runtime::{AnyClass, AnyObject, Bool, Sel};
     use objc2::{class, msg_send, sel};
 
-    /// A plain view, flipped so that its subview's frame reads from the top.
+    thread_local! {
+        /// The containers whose clicks are the app's (`click_through`).
+        static THROUGH: std::cell::RefCell<std::collections::HashSet<usize>> =
+            std::cell::RefCell::default();
+    }
+
+    /// Whether mouse events over `container` go to the app's view under it, as if the
+    /// container and its web view were not there.
+    pub(super) fn click_through(container: usize, through: bool) {
+        THROUGH.with(|set| {
+            let mut set = set.borrow_mut();
+            if through {
+                set.insert(container);
+            } else {
+                set.remove(&container);
+            }
+        });
+    }
+
+    /// A plain view, flipped so that its subview's frame reads from the top; the pointer
+    /// finds nothing in it while its clicks are the app's (`click_through`).
     fn class() -> &'static AnyClass {
         if let Some(class) = AnyClass::get(c"NimbraClipView") {
             return class;
@@ -898,11 +936,24 @@ mod clip {
         extern "C" fn flipped(_: &AnyObject, _: Sel) -> Bool {
             Bool::YES
         }
+        extern "C" fn hit_test(
+            this: &AnyObject,
+            _: Sel,
+            point: crate::appkit::NSPoint,
+        ) -> *mut AnyObject {
+            let container = this as *const AnyObject as usize;
+            if THROUGH.with(|set| set.borrow().contains(&container)) {
+                return std::ptr::null_mut();
+            }
+            // SAFETY: AppKit calls this on the main thread with a live view.
+            unsafe { msg_send![super(this, class!(NSView)), hitTest: point] }
+        }
         let mut decl =
             ClassBuilder::new(c"NimbraClipView", class!(NSView)).expect("class name free");
-        // SAFETY: the signature matches -[NSView isFlipped].
+        // SAFETY: the signatures match -[NSView isFlipped] and -[NSView hitTest:].
         unsafe {
             decl.add_method(sel!(isFlipped), flipped as extern "C" fn(_, _) -> _);
+            decl.add_method(sel!(hitTest:), hit_test as extern "C" fn(_, _, _) -> _);
         }
         decl.register()
     }
@@ -1266,6 +1317,7 @@ impl Drop for HtmlView {
             // leaves with (its own drop takes it out of the container); see `hole::remove`.
             unsafe {
                 hole::remove(container);
+                clip::click_through(container as usize, false);
                 clip::remove(container);
             }
         }

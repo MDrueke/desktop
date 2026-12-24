@@ -909,6 +909,31 @@ impl MailViews {
         true
     }
 
+    /// A reply shown from Send gives way to its own copy (`sent`: the Message-ID it showed
+    /// with, and its copy's): the copy takes over its view, which keeps its height and what
+    /// it shows until the copy's page has loaded, instead of a new one that starts blank.
+    /// Before `sync`.
+    pub fn take_over(&mut self, sent: &[(String, String)]) {
+        for (shown, copy) in sent {
+            let Some((old, new)) = self
+                .slots
+                .keys()
+                .find_map(|key| Some((key.clone(), taken_over(key, shown, copy)?)))
+            else {
+                continue;
+            };
+            // Its copy has a view already: that one shows.
+            if self.slots.contains_key(&new) {
+                continue;
+            }
+            if let Some(slot) = self.slots.remove(&old) {
+                self.left.retain(|left| *left != old);
+                self.restarts.remove(&old);
+                self.slots.insert(new, slot);
+            }
+        }
+    }
+
     /// The key of the view `id`, while there is one.
     fn key_of(&self, id: u64) -> Option<String> {
         self.slots
@@ -1277,7 +1302,14 @@ impl MailViews {
             });
     }
 
+    /// Something of the app's opens over the emails: they go at once, before the next draw,
+    /// where they would sit over it (`webview::OVER_THE_APP`). Elsewhere they stay, and only
+    /// give the keyboard back.
     pub fn hide(&mut self) {
+        if !crate::webview::OVER_THE_APP {
+            self.release_keyboard();
+            return;
+        }
         self.shown = false;
         for slot in self.slots.values() {
             slot.view.set_visible(false);
@@ -1458,9 +1490,30 @@ pub fn message_key(thread: &str, mail: &crate::data::Row, index: usize) -> Strin
     }
 }
 
+/// The key (`message_key`) of a reply's own copy, `copy`, when `key` is the one of the
+/// reply as it showed from Send, `shown`.
+fn taken_over(key: &str, shown: &str, copy: &str) -> Option<String> {
+    let thread = key.strip_suffix(&format!("<{shown}>"))?;
+    Some(format!("{thread}<{copy}>"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reply_s_own_copy_takes_over_its_view() {
+        let mut row = crate::data::Row::default();
+        row.header.message_id = "on-its-way:7".into();
+        let shown = message_key("a/t1", &row, 0);
+        row.header.message_id = "<sent@example.com>".into();
+        let copy = message_key("a/t1", &row, 0);
+        assert_eq!(
+            taken_over(&shown, "on-its-way:7", "<sent@example.com>"),
+            Some(copy)
+        );
+        assert_eq!(taken_over(&shown, "on-its-way:77", "<x@y>"), None);
+    }
 
     #[test]
     fn pictures_are_kept_within_the_platforms_limit_and_memory() {

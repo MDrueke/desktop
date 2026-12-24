@@ -462,7 +462,7 @@ struct Swatches;
 impl Render for Swatches {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let t = crate::theme::Theme::dark();
-        crate::ui::color_swatches(&t, "test-color", Some("#4a86e8"), |_| {
+        crate::ui::color_swatches(&t, "test-color", true, Some("#4a86e8"), |_| {
             Box::new(|_, _, _| {})
         })
         .id("test-swatches")

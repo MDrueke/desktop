@@ -88,6 +88,7 @@ pub(super) const SEARCH_TIPS: &[(&str, &str)] = &[
     ("subject:", "search-tip-subject"),
     ("in:", "search-tip-in"),
     ("has:attachment", "search-tip-attachment"),
+    (crate::notes::HAS_NOTE, "search-tip-note"),
     ("is:unread", "search-tip-unread"),
     ("after:", "search-tip-after"),
     ("-word  a OR b", "search-tip-combine"),
@@ -1135,6 +1136,7 @@ impl Nimbra {
         }
         let asked = self.searched_clients();
         let messages = self.messages_in(View::Search);
+        let here = self.account_id.clone();
         cx.spawn(async move |this, cx| {
             cx.background_executor()
                 .timer(Duration::from_millis(350))
@@ -1152,8 +1154,16 @@ impl Nimbra {
                 .cloned()
                 .map(|(account, client)| {
                     let q = query.clone();
+                    let of = account.clone().unwrap_or_else(|| here.clone());
                     let page = within(&executor, move || {
-                        crate::checking::searching(View::Search, || {
+                        // Conversations found by their notes too, or with has:note only
+                        // those (`notes::Asks`).
+                        let asks = crate::notes::Asks::of(&q);
+                        let noted = crate::notes::found(&*client, &of, &asks);
+                        if matches!(asks, crate::notes::Asks::Only(_)) {
+                            return Ok((noted, None));
+                        }
+                        let (mut found, next) = crate::checking::searching(View::Search, || {
                             super::mailbox::list_page(
                                 &*client,
                                 View::Search,
@@ -1162,7 +1172,9 @@ impl Nimbra {
                                 None,
                                 messages,
                             )
-                        })
+                        })?;
+                        crate::notes::add_found(&mut found, noted);
+                        Ok((found, next))
                     });
                     async move { (account, page.await) }
                 })
@@ -1630,8 +1642,19 @@ impl Nimbra {
     /// is searched at once; a large one off the main thread (`finder_coming`), its hits put
     /// in when they come if nothing was typed since.
     fn local_hits(&mut self, query: &str, generation: u64, cx: &mut Context<Self>) -> Vec<Hit> {
+        // Listed conversations found by their notes; with has:note only those.
+        let asks = crate::notes::Asks::of(query);
+        let noted: Vec<Hit> = self
+            .mails
+            .iter()
+            .filter(|mail| self.note_found(mail, &asks))
+            .map(Hit::from_mail)
+            .collect();
+        if matches!(asks, crate::notes::Asks::Only(_)) {
+            return noted;
+        }
         let Some(query) = read_query(query) else {
-            return Vec::new();
+            return noted;
         };
         let index = match &self.finder_index {
             Some(index) => index.clone(),
@@ -1643,7 +1666,15 @@ impl Nimbra {
         };
         let labels = self.label_ids();
         if index.len() <= SEARCH_INLINE {
-            return self.hits_at(&index, &matching(&index, &query, &labels, LOCAL_HITS));
+            let mut hits = self.hits_at(&index, &matching(&index, &query, &labels, LOCAL_HITS));
+            add_new(
+                &mut hits,
+                noted,
+                |hit| self.hit_key(hit),
+                |hit| hit.mail.timestamp_ms,
+                FINDER_HITS,
+            );
+            return hits;
         }
         self.finder_coming.local = true;
         cx.spawn(async move |this, cx| {
@@ -1665,7 +1696,7 @@ impl Nimbra {
             .ok();
         })
         .detach();
-        Vec::new()
+        noted
     }
 
     /// Every account's labels by name (`LabelIds`).
@@ -2251,8 +2282,16 @@ impl Nimbra {
             let mixed = self.scope() == Scope::All && self.several_accounts();
             // The words the results were found by, lit where they are.
             let found = read_query(&self.finder_query).map_or_else(Vec::new, |q| found_words(&q));
+            let asks = crate::notes::Asks::of(&self.finder_query);
             for (k, hit) in self.finder_hits.iter().enumerate() {
                 let i = k + 1 + people;
+                // Found by its note: the note's first line in place of the preview.
+                let note = self.note_of(&hit.mail).filter(|note| match &asks {
+                    crate::notes::Asks::Only(_) => true,
+                    crate::notes::Asks::Also(words) => crate::notes::has_words(&note.text, words),
+                    crate::notes::Asks::Nothing => false,
+                });
+                let noted = note.is_some();
                 let (q, mail) = (searched.clone(), Some((*hit.mail).clone()));
                 // Who, then whether it is unread, what and when (mail content as the
                 // node's words, never a message's key); only while a screen reader listens.
@@ -2400,7 +2439,32 @@ impl Nimbra {
                                             }),
                                     )
                                 })
-                                .when(hit.has_preview(), |d| {
+                                .when_some(note, |d, note| {
+                                    let words: Vec<String> = asks
+                                        .words()
+                                        .unwrap_or_default()
+                                        .split_whitespace()
+                                        .map(str::to_lowercase)
+                                        .collect();
+                                    let line = crate::notes::one_line(&note.text);
+                                    d.child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(dp(6.))
+                                            .h(dp(lines.second))
+                                            .line_height(dp(lines.line))
+                                            .text_size(dp(12.))
+                                            .text_color(t.text2)
+                                            .child(icon("sticky-note", 12., t.text3).flex_none())
+                                            .child(div().min_w(dp(0.)).truncate().child(lit(
+                                                t,
+                                                fit_at(&line, hit_text(panel_w) - 18., 12., cx),
+                                                &words,
+                                            ))),
+                                    )
+                                })
+                                .when(hit.has_preview() && !noted, |d| {
                                     d.child(
                                         div()
                                             .h(dp(lines.second))
@@ -3461,6 +3525,7 @@ mod tests {
             has_attachments: None,
             has_invite: None,
             people: Vec::new(),
+            shapes: Vec::new(),
         };
         let mails = found_mails(vec![
             (

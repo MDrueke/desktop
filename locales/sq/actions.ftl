@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = Fshih nga shiriti anësor
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Rivendos renditjen e Kutisë hyrëse të ndarë
+        [split] Rivendos renditjen e kategorive të kutisë hyrëse
         [labels] Rivendos renditjen e etiketave
        *[other] Rivendos renditjen e kutive
     }
@@ -109,6 +109,8 @@ actions-menu-forward-attachment = Përcill si bashkëngjitje
 actions-menu-print-conversation = Printo bisedën
 actions-menu-print = Printo
 actions-menu-avatar-color = Ngjyra e avatarit
+actions-menu-always-show-in = Shfaq gjithmonë te…
+actions-menu-category-automatic = Automatike
 actions-menu-block-name = Blloko { $name }
 actions-menu-unblock-name = Zhblloko { $name }
 actions-menu-delete-message = Fshi këtë mesazh

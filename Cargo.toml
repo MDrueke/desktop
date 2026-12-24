@@ -2,7 +2,7 @@
 name = "nimbra"
 # `src/bin/nimbra-mcp.rs` is the assistants' helper; `cargo run` runs the app.
 default-run = "nimbra"
-version = "0.1.83"
+version = "0.1.85"
 edition = "2024"
 # GPUI 0.3 follows the latest stable Rust.
 rust-version = "1.100"
@@ -230,6 +230,7 @@ gpui_platform_linux = { path = "third_party/gpui/gpui_platform_linux" }
 gpui_platform_macos = { path = "third_party/gpui/gpui_platform_macos" }
 gpui_platform_windows = { path = "third_party/gpui/gpui_platform_windows" }
 gpui_renderer_d3d11 = { path = "third_party/gpui/gpui_renderer_d3d11" }
+gpui_renderer_wgpu = { path = "third_party/gpui/gpui_renderer_wgpu" }
 accesskit_unix = { path = "third_party/gpui/accesskit_unix" }
 accesskit_atspi_common = { path = "third_party/gpui/accesskit_atspi_common" }
 # imap-proto 0.16.7 with the NIL transfer encoding iCloud sends accepted, the PREVIEW fetch
@@ -237,4 +238,4 @@ accesskit_atspi_common = { path = "third_party/gpui/accesskit_atspi_common" }
 # than 32 levels deep refused, from nimbra-core (its vendor/imap-proto/NIMBRA.md). Keep its
 # rev on nimbra-core's tag's commit. Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "cd4dfababd6e5639f6639c8873c9697513e884b9" }
+imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "2f6a83ee4d8f147be4dca65c3d7b900d45f0c02c" }

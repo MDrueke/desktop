@@ -3,7 +3,7 @@
 settings-backup = 백업
 settings-backup-title = 설정 백업
 # Shown under the buttons until one is used.
-settings-backup-detail = 환경설정, 계정, 서명, 주소, 라벨 색상, 단축키 및 쓸어넘기기 동작을 하나의 파일에 담습니다. 암호, 로그인 정보와 메일은 포함되지 않습니다. 파일은 암호화되지 않습니다.
+settings-backup-detail = 환경설정, 계정, 서명, 주소, 메모, 라벨 색상, 단축키 및 쓸어넘기기 동작을 하나의 파일에 담습니다. 암호, 로그인 정보와 메일은 포함되지 않습니다. 파일은 암호화되지 않습니다.
 settings-backup-export = 내보내기…
 settings-backup-import = 가져오기…
 # The button of the system's Open dialog.

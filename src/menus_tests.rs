@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::app::app_tests::{
-    asked_of, inbox, launched_after, launched_with, left_on_all_inboxes, open_the_top, rows,
-    server_with, signed_in, signed_in_to,
+    as_gmail_imap, asked_of, inbox, launched_after, launched_with, left_on_all_inboxes,
+    open_the_top, rows, server_with, signed_in, signed_in_to,
 };
 use gpui::VisualTestContext;
 use nimbra_core::testing::Fake;
@@ -264,15 +264,96 @@ fn undo_of_a_move_to_a_label_takes_it_out_of_the_labels_mailbox_too() {
     let picker = shown(&nimbra, cx);
     // Work.
     keys(picker, cx, "down enter");
+    // Back first, then out of Work: an IMAP server without Archive refuses to have it in no
+    // folder on the way. So while the way back is held up, it stays in Work.
+    let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
+    let held: Vec<_> = nimbra.update(cx, |n, _| {
+        (0..crate::turns::AT_ONCE)
+            .filter_map(|_| futures::FutureExt::now_or_never(n.turns.wait(&account)))
+            .collect()
+    });
+    assert_eq!(held.len(), crate::turns::AT_ONCE);
     cx.simulate_keystrokes("z");
     cx.run_until_parked();
+    assert_eq!(fake.labels_of("t3"), ["Label_9"]);
+    drop(held);
+    cx.run_until_parked();
     assert_eq!(fake.labels_of("t3"), ["INBOX"]);
+    assert_eq!(
+        asked_of(&fake, "t3")[2..],
+        ["Unarchive", "relabel +[] -[\"Label_9\"]"]
+    );
     let work = nimbra
         .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
         .expect("Work in the sidebar");
     nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
     cx.run_until_parked();
     assert!(rows(&nimbra, cx).is_empty());
+}
+
+/// Moved out of Work to the inbox, then to Work again: Undo of the last move alone, which
+/// goes back to the inbox. Undo of what came before it is over.
+#[test]
+fn undo_of_a_move_goes_back_to_the_inbox_though_it_had_come_from_that_label() {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", &["Label_9"], 1_000));
+    fake.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("Label_9", "Work"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let work = nimbra
+        .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
+        .expect("Work in the sidebar");
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    cx.run_until_parked();
+    open_the_top(cx);
+    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    keys(menu, cx, "down down enter");
+    assert_eq!(fake.labels_of("t1"), ["INBOX"]);
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    open_the_top(cx);
+    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    keys(menu, cx, "down enter");
+    assert_eq!(fake.labels_of("t1"), ["Label_9"]);
+    cx.simulate_keystrokes("z");
+    cx.run_until_parked();
+    assert_eq!(
+        fake.labels_of("t1"),
+        ["INBOX"],
+        "{:?}",
+        asked_of(&fake, "t1")
+    );
+}
+
+/// Moved to Work, then trashed from there: Undo takes it out of Trash and leaves it in Work.
+#[test]
+fn undo_of_a_trash_leaves_the_label_an_earlier_move_put_on() {
+    let fake = inbox();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let menu = right_click(&nimbra, cx, 2);
+    choose_row(&nimbra, cx, menu, RowAction::MoveTo);
+    let picker = shown(&nimbra, cx);
+    keys(picker, cx, "down enter");
+    assert_eq!(fake.labels_of("t3"), ["Label_9"]);
+    let work = nimbra
+        .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
+        .expect("Work in the sidebar");
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| n.remove_thread(0, mail::Change::Trash, cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("z");
+    cx.run_until_parked();
+    assert!(
+        fake.labels_of("t3").contains(&"Label_9".to_string()),
+        "{:?}",
+        asked_of(&fake, "t3")
+    );
 }
 
 #[test]
@@ -401,6 +482,32 @@ fn a_rows_menu_offers_move_to_but_no_label_on_an_account_of_folders() {
     let actions = nimbra.read_with(cx, |n, _| n.row_actions.clone());
     assert!(actions.contains(&RowAction::MoveTo));
     assert!(!actions.contains(&RowAction::Label));
+}
+
+#[test]
+fn gmail_over_imap_has_labels_and_a_row_keeps_its_place_with_one() {
+    let work = server_with("me@gmail.com", "w1");
+    work.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("f436c69656e74", "Client"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    // On a server of its own, folders.
+    assert!(nimbra.read_with(cx, |n, _| n.shows_folders()));
+    let account = as_gmail_imap(&nimbra, cx);
+    nimbra.read_with(cx, |n, _| {
+        assert!(!n.shows_folders());
+        assert!(!n.has_folders(&account));
+        assert!(!n.only_folders(&account));
+    });
+    let menu = right_click(&nimbra, cx, 0);
+    choose_row(&nimbra, cx, menu, RowAction::Label);
+    let picker = shown(&nimbra, cx);
+    keys(picker, cx, "down enter");
+    // The label goes on, and the mail stays in the inbox.
+    assert_eq!(asked_of(&work, "w1"), ["relabel +[\"f436c69656e74\"] -[]"]);
+    assert_eq!(rows(&nimbra, cx), ["w1"]);
 }
 
 #[test]
@@ -1422,5 +1529,31 @@ fn picked_rows_share_what_they_drag_and_another_row_drags_itself() {
         let other = n.dragged_threads_with(3, false, Some(&picked)).unwrap();
         assert_eq!(other.threads.len(), 1);
         assert_eq!(other.threads[0], n.thread_key(&n.mails[3]));
+    });
+}
+
+#[test]
+fn a_longer_undo_or_cancel_widens_the_pill_not_cuts_its_words() {
+    let mut app = gpui::TestAppContext::single();
+    let cx = app.add_empty_window();
+    cx.update(|_, cx| {
+        // Just past the narrowest pill, whatever the fonts here: a shorter text is held at
+        // that width, and a longer button would not show in it whole. Grown from nothing, as
+        // Ctrl+Z is wider than ⌘Z: a text already long there meets the widest with Cancel.
+        let mut says = String::new();
+        while undo_width(&says, "Undo", None, false, cx) <= 300. {
+            says.push('а');
+        }
+        let button = |label: &str| crate::app::reading::button_width(label, cx);
+        let longer = button("Отменить") - button("Undo");
+        assert!(longer > 0.);
+        for (cancel, sending) in [(None, false), (None, true), (Some("Cancel"), false)] {
+            let width = |undo: &str| undo_width(&says, undo, cancel, sending, cx);
+            let wider = width("Отменить") - width("Undo");
+            // Each width is rounded up to a whole point.
+            assert!((wider - longer).abs() <= 1., "{wider} for {longer}");
+        }
+        let cancel = |label: &str| undo_width(&says, "Undo", Some(label), false, cx);
+        assert!(cancel("Скасувати") > cancel("Cancel"));
     });
 }

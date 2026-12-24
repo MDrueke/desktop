@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Marcar com estrela
 shortcuts-action-snooze = Adiar
 shortcuts-action-move-to = Mover para
 shortcuts-action-label = Adicionar etiqueta
+shortcuts-action-note = Adicionar ou editar uma nota
 shortcuts-action-trash = Mover para o lixo
 shortcuts-action-report-spam = Denunciar spam
 shortcuts-action-find-from = Encontrar emails do remetente

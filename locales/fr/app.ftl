@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra ne peut ni enregistrer ni lire votre connexion 
 
 app-view-all-inboxes = Toutes les boîtes de réception
 app-view-inbox = Boîte de réception
-app-view-primary = Principale
+app-view-primary = Personnes
 app-view-updates = Notifications
-app-view-promotions = Promotions
+app-view-promotions = Newsletters
 app-view-social = Réseaux sociaux
+app-view-other = Autres
 app-view-starred = Suivis
 app-view-snoozed = Reportés
 app-view-reminders = Rappels

@@ -411,3 +411,147 @@ fn the_page_rings_a_link_from_numbers_alone() {
     // None: the last ring goes, and no link is found at -1.
     assert!(crate::webview::mark_link(None, (0, 0, 0)).contains("document.links[-1]"));
 }
+
+/// Puts `text` as the open conversation's note; gives back its key.
+fn noted(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, text: &str) -> ThreadKey {
+    crate::notes::load();
+    let key = nimbra.read_with(cx, |n, _| n.thread_key(&n.mails[n.selected]));
+    crate::notes::set(&key.1, &key.0, text, "");
+    redraw(cx);
+    key
+}
+
+#[test]
+fn tab_walks_the_note_being_written_and_return_presses_its_buttons() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = conversation(&mut app);
+    let key = noted(&nimbra, cx, "Call back");
+    let kept = || crate::notes::get(&key.1, &key.0).map(|n| n.text);
+
+    stroke(cx, "n");
+    let tree = A11yTree::of(cx);
+    let field = tree.expect("MultilineTextInput", &t!("notes-placeholder"));
+    assert_eq!(field.value(), Some("Call back"));
+    assert_eq!(tree.focused().map(|n| n.id()), Some(field.id()));
+    for name in ["notes-save", "app-cancel", "notes-delete"] {
+        tree.expect("Button", &crate::i18n::lookup(name, None));
+    }
+
+    for id in ["note-save", "note-cancel", "note-delete"] {
+        stroke(cx, "tab");
+        assert!(focused(cx).contains(id), "{id}: {}", focused(cx));
+    }
+    for id in ["note-cancel", "note-save"] {
+        stroke(cx, "shift-tab");
+        assert!(focused(cx).contains(id), "{id}: {}", focused(cx));
+    }
+    // Back in the field: typed there, then saved with Return on Save.
+    stroke(cx, "shift-tab");
+    cx.simulate_input(" today");
+    stroke(cx, "tab");
+    stroke(cx, "enter");
+    assert_eq!(kept().as_deref(), Some("Call back today"));
+    assert!(on_window(&nimbra, cx));
+
+    // Esc on a button lets the note go, as in the field.
+    stroke(cx, "n");
+    stroke(cx, "tab");
+    stroke(cx, "escape");
+    assert!(nimbra.read_with(cx, |n, _| n.note_edits.is_empty()));
+    assert!(on_window(&nimbra, cx));
+
+    // Space on the trash deletes it.
+    stroke(cx, "n");
+    for _ in 0..3 {
+        stroke(cx, "tab");
+    }
+    stroke(cx, "space");
+    assert_eq!(kept(), None);
+    assert!(on_window(&nimbra, cx));
+}
+
+#[test]
+fn a_note_is_read_out_and_its_links_and_edit_button_are_stops() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = conversation(&mut app);
+    let text = "Ask Ana\nsee https://example.com/note then https://example.com/two";
+    noted(&nimbra, cx, text);
+    let tree = A11yTree::of(cx);
+    tree.expect("Note", text);
+    assert!(
+        tree.all()
+            .iter()
+            .any(|n| n.label().is_some_and(|l| l.contains("Note: Ask Ana"))),
+        "the row says its note: {}",
+        tree.dump()
+    );
+    let stops = walk(&nimbra, cx, "tab");
+    let edit = place(&stops, "note-edit");
+    assert!(stops[edit + 1].contains("note-link"), "{stops:?}");
+    assert!(stops[edit + 2].contains("note-link"), "{stops:?}");
+    to(cx, "note-edit");
+    stroke(cx, "enter");
+    assert_eq!(nimbra.read_with(cx, |n, _| n.note_edits.len()), 1);
+}
+
+#[test]
+fn a_note_not_saved_stays_with_its_conversation() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = conversation(&mut app);
+    crate::notes::load();
+    let (row, other) = nimbra.read_with(cx, |n, _| {
+        let other = (0..n.mails.len()).find(|&i| i != n.selected);
+        (n.selected, other.expect("another conversation"))
+    });
+    let go = |cx: &mut gpui::VisualTestContext, to: usize| {
+        nimbra.update(cx, |n, cx| {
+            n.open(to);
+            n.open_selected(cx);
+        });
+        cx.run_until_parked();
+        redraw(cx);
+    };
+    let typed = |cx: &mut gpui::VisualTestContext| {
+        A11yTree::of(cx)
+            .find("MultilineTextInput", &t!("notes-placeholder"))
+            .and_then(|n| n.value().map(str::to_string))
+    };
+
+    // Untouched, it goes.
+    stroke(cx, "n");
+    go(cx, other);
+    assert!(nimbra.read_with(cx, |n, _| n.note_edits.is_empty()));
+    go(cx, row);
+
+    stroke(cx, "n");
+    cx.simulate_input("half a thought");
+    go(cx, other);
+    assert_eq!(typed(cx), None, "not on another conversation");
+    assert!(on_window(&nimbra, cx), "the keys are the list's again");
+    go(cx, row);
+    assert_eq!(typed(cx).as_deref(), Some("half a thought"));
+    // N goes on with it, and Esc in it lets it go.
+    stroke(cx, "n");
+    assert_eq!(typed(cx).as_deref(), Some("half a thought"));
+    stroke(cx, "escape");
+    assert_eq!(typed(cx), None);
+
+    // Typed in a window of its own that closes: here again.
+    stroke(cx, "o");
+    let window = nimbra
+        .read_with(cx, |n, _| n.message_windows.last().copied())
+        .expect("a window of its own");
+    let mut own = gpui::VisualTestContext::from_window(window.into(), &cx.cx);
+    own.update(|window, _| window.activate_window());
+    own.run_until_parked();
+    screen_reader_on(&mut own);
+    redraw(&mut own);
+    stroke(&mut own, "n");
+    own.simulate_input("from the window");
+    stroke(&mut own, "tab");
+    assert!(focused(&mut own).contains("note-save"));
+    own.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+    redraw(cx);
+    assert_eq!(typed(cx).as_deref(), Some("from the window"));
+}

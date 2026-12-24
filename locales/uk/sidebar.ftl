@@ -22,7 +22,7 @@ sidebar-tree-a11y = Скриньки
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = РОЗДІЛЕНІ ВХІДНІ
+sidebar-section-split = КАТЕГОРІЇ ВХІДНИХ
 sidebar-section-accounts = ОБЛІКОВІ ЗАПИСИ
 sidebar-section-mailbox = СКРИНЬКА
 sidebar-section-labels = МІТКИ

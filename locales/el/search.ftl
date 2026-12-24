@@ -17,6 +17,7 @@ search-tip-from = Από κάποιον
 search-tip-subject = Στο θέμα
 search-tip-in = Σε φάκελο ή ετικέτα
 search-tip-attachment = Με συνημμένα
+search-tip-note = Με σημείωση
 search-tip-unread = Μόνο μη αναγνωσμένα
 search-tip-after = Από μια ημερομηνία: 2026, 2026-03-15, Μάρτιος 2026
 search-tip-combine = Εξαίρεση λέξης ή εύρεση ενός από τα δύο

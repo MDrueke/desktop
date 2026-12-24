@@ -45,9 +45,9 @@ by the app (`src/webview/wpe/`), on both. See "Building and testing on Linux" an
 | Message editor | `src/editor.rs` | WKWebView | WebView2 | WPE WebKit, drawn by the app as the emails are (`webview::wpe::editor`); the plain editor without it |
 | System events (links, wake, appearance) | `src/integration.rs`, `src/freedesktop.rs` | AppKit | not yet | logind, NetworkManager, the Settings portal; the appearance from GPUI |
 | Notifications | `src/notify.rs`, `src/notify_windows.rs`, `src/freedesktop.rs` | UserNotifications | toasts; a click comes back as a `nimbra:` link | Desktop Notifications over D-Bus (`freedesktop::notifications`) |
-| Unread count on the app's icon | `src/system.rs`, `src/taskbar.rs`, `src/freedesktop.rs` | the Dock's badge | a red count over the taskbar button | Unity's LauncherEntry signal (GNOME's dock, KDE, Plank) |
+| Unread count on the app's icon | `src/system.rs`, `src/taskbar.rs`, `src/tray_badge_windows.rs`, `src/freedesktop.rs` | the Dock's badge | a red count over the taskbar button and on the tray icon | Unity's LauncherEntry signal (GNOME's dock, KDE, Plank) |
 | Open at login | `src/system.rs`, `src/freedesktop.rs` | Login Items | not yet | an XDG autostart entry |
-| Sidebar glass | `src/blur.rs`, `src/wallpaper.rs` | blurred wallpaper | flat | flat |
+| Sidebar glass | `src/blur.rs`, `src/wallpaper.rs`, `src/wallpaper_windows.rs`, `src/erase.rs` | blurred wallpaper | blurred wallpaper, drawn by the app; flat without transparency effects | the desktop's blur on Wayland, else flat |
 | Updates | `src/update.rs`, `src/update_windows.rs` | the DMG, checked by its Developer ID signature | the installer, checked by Nimbra's own Ed25519 signature | the package manager, or itself for the tarball and the AppImage |
 | Apple Contacts | `src/system_contacts.rs` | Contacts framework | none | none |
 | Window frame and title bar | `src/main.rs`, `src/csd.rs`, GPUI | the app's own | the system's | the system's; on a Wayland desktop that draws none (GNOME), the app's own |
@@ -331,7 +331,7 @@ or an attachment's app Nimbra opens still gets the session's Wayland display. Wh
 | Scale | `Xft.dpi`, or each monitor's under XWayland (`patches/gpui.patch`) | each monitor's own, fractional (GPUI's wp-fractional-scale); the X11 patch does not run. A window's last row or column of pixels can be half in it (751 points at 1.5 are 1126.5 pixels): each window draws its colour a point past its edges, under the rest (`ui::backdrop`) |
 | The print dialog (the desktop portal's) | over the window that asked, by its X11 id | over the window that asked, by a handle exported for it (xdg-foreign, `print_linux::parent`); the main window when that is a pop-up (`popup::anchored_popup`), which can't be exported. On its own where the desktop exports nothing |
 | Bringing the window forward (a second launch, the tray, a notification) | X11 focus | an xdg-activation request with the token of what the person acted on, when there is one (`activation`): a second launch hands over its `XDG_ACTIVATION_TOKEN` (or `DESKTOP_STARTUP_ID`) with its links (`one_instance`), a notification server sends `ActivationToken` before the click, a tray that makes one (KDE's) calls `ProvideXdgActivationToken`. Without one, most compositors mark the window as wanting attention rather than raising it |
-| Blur behind the window | none: the windows are opaque, the sidebar solid (`ui::main_window_background`) | the same |
+| Blur behind the window | none: the windows are opaque (`ui::main_window_background`), and the app draws the blurred desktop picture in the sidebar itself (`wallpaper_windows`) | behind the sidebar only (`erase::sidebar`), where the desktop says it blurs (`gpui_platform_linux::background_blur`, followed as it changes); else as on X11 |
 
 Unchanged on Wayland, through GPUI and D-Bus: the clipboard (and the primary selection),
 the input method (text-input-v3), cursor shapes, files dropped on the window, the file
@@ -399,6 +399,14 @@ look for the module beside itself, and for the dictionaries where the system kee
 `hunspell-en-us | hunspell-dictionary` (every Hunspell dictionary provides the latter), the
 .rpm `(hunspell-en-US or myspell-en_US)` (Fedora's and openSUSE's names), the PKGBUILD has
 `hunspell-en_us` as an optional dependency.
+
+FreeType is the system's too, but not the headers WebKit is built with. FreeType 2.13.0 made
+the structs color emoji fonts in the COLRv1 format are read into larger, under the same
+library name, so a WebKit built with Ubuntu 22.04's headers (2.11.1) crashed on the first
+emoji where the library is newer and the emoji font is COLRv1 (Fedora). The script builds with
+FreeType 2.13.3's headers, pinned by their SHA-256, and `patches/wpewebkit-colrv1.patch` stops
+a build with older ones and leaves COLRv1 fonts' colors out where the system's library is older
+than 2.13 (Ubuntu 22.04, Debian 12), whose own emoji fonts are bitmaps.
 
 It is built once per version, not on every push (a WebKit build takes hours), and pinned:
 

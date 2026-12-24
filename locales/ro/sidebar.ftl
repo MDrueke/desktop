@@ -22,7 +22,7 @@ sidebar-tree-a11y = Căsuțe poștale
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = INBOX ÎMPĂRȚIT
+sidebar-section-split = CATEGORIILE CĂSUȚEI DE INTRARE
 sidebar-section-accounts = CONTURI
 sidebar-section-mailbox = CĂSUȚĂ POȘTALĂ
 sidebar-section-labels = ETICHETE

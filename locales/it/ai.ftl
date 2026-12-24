@@ -59,6 +59,7 @@ settings-ai-key-saved = Salvata { $os ->
         [windows] in Gestione credenziali di Windows
        *[linux] nel portachiavi di accesso
     }.
+settings-ai-key-elsewhere = La chiave salvata è per { $address } e non viene inviata a questo servizio. Incolla la sua, se la chiede.
 settings-ai-key-save = Salva
 settings-ai-key-forget = Dimentica
 settings-ai-model = Modello

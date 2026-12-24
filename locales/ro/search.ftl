@@ -17,6 +17,7 @@ search-tip-from = De la cineva
 search-tip-subject = În subiect
 search-tip-in = Într-un dosar sau o etichetă
 search-tip-attachment = Cu atașamente
+search-tip-note = Cu o notă
 search-tip-unread = Doar necitite
 search-tip-after = De la o dată: 2026, 2026-03-15, martie 2026
 search-tip-combine = Excludeți un cuvânt sau găsiți oricare

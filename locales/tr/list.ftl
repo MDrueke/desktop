@@ -149,5 +149,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = Davet
 list-row-attachments-a11y = Ekler
+list-row-note-a11y = Not: { $note }
 list-loading-a11y = Posta yükleniyor
 list-loading-more-a11y = Daha fazla konuşma yükleniyor
+
+list-duplicate-also-in = Şurada da var: { $accounts }

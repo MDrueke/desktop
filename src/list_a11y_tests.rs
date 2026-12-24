@@ -86,7 +86,7 @@ fn the_list_is_a_list_of_its_conversations_named_after_the_mailbox() {
 }
 
 #[test]
-fn a_row_says_its_latest_message_is_a_draft_but_not_in_drafts() {
+fn a_row_says_its_conversation_has_a_draft_but_not_in_drafts() {
     let fake = Fake::new("me@example.com");
     let now = super::composer::now_ms();
     // Saved by an assistant or another mail app: no composer here knows of it.
@@ -94,6 +94,7 @@ fn a_row_says_its_latest_message_is_a_draft_but_not_in_drafts() {
     fake.add_message("t1", "m2", &["DRAFT"], now - 1_000);
     fake.add_message("t2", "m3", &["INBOX"], now - 8_000);
     fake.add_message("t2", "m4", &["SENT"], now - 2_000);
+    // Answered since the draft was written.
     fake.add_message("t3", "m5", &["DRAFT"], now - 7_000);
     fake.add_message("t3", "m6", &["INBOX"], now - 3_000);
     let mut app = gpui::TestAppContext::single();
@@ -109,7 +110,7 @@ fn a_row_says_its_latest_message_is_a_draft_but_not_in_drafts() {
             })
             .collect()
     };
-    assert_eq!(says(cx), [true, false, false]);
+    assert_eq!(says(cx), [true, false, true]);
     // Every row there is one.
     nimbra.update(cx, |nimbra, cx| nimbra.go_to(View::Drafts, cx));
     cx.run_until_parked();
@@ -364,4 +365,32 @@ fn the_palette_over_the_list_takes_the_announced_focus_from_the_row() {
     cx.run_until_parked();
     redraw(cx);
     assert!(!row_focused(cx), "{}", A11yTree::of(cx).dump());
+}
+
+/// A row that stands for copies in several accounts says which others have it (its "+1" is
+/// only a picture of that), and so does the open email.
+#[test]
+fn a_combined_row_and_its_email_say_which_other_accounts_have_a_copy() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    nimbra.update(cx, |n, cx| {
+        let mut copy = n.mails[0].raw_primary();
+        copy.id = Some("elsewhere".into());
+        copy.account = Some("other@home.example".into());
+        n.mails[0].duplicates = vec![copy];
+        cx.notify();
+    });
+    screen_reader_on(cx);
+    let tree = A11yTree::of(cx);
+    let words = t!("list-duplicate-also-in", accounts = "other@home.example");
+    let rows = options(&tree);
+    let first = rows[0].label().unwrap_or_default();
+    assert!(first.contains(&*words), "{words:?} in {first:?}");
+    let second = rows[1].label().unwrap_or_default();
+    assert!(!second.contains("other@home.example"), "{second}");
+
+    super::app_tests::open_the_top(cx);
+    redraw(cx);
+    let said = t!("reading-also-in", accounts = "other@home.example");
+    A11yTree::of(cx).expect("Label", &said);
 }

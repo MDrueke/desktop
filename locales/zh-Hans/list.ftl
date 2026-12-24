@@ -142,5 +142,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = 邀请
 list-row-attachments-a11y = 附件
+list-row-note-a11y = 备注：{ $note }
 list-loading-a11y = 正在载入邮件
 list-loading-more-a11y = 正在载入更多会话
+
+list-duplicate-also-in = 同时位于 { $accounts }

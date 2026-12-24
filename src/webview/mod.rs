@@ -544,6 +544,11 @@ pub fn follow_pressed_link(link: &str, account: Option<String>, window: gpui::An
     }
 }
 
+/// Whether an email's web view is a native one that sits over everything the app draws, so it
+/// has to go for a sheet or menu to show. Not on Linux: the app draws the email itself
+/// (`wpe`), and what it draws after it is over it.
+pub const OVER_THE_APP: bool = !cfg!(target_os = "linux");
+
 mod shallow;
 pub(crate) use shallow::shallow;
 

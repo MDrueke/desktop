@@ -474,6 +474,9 @@ pub fn pointing_cursor(on: bool) {
     cursor::pointing(on);
 }
 
+#[cfg(target_os = "windows")]
+pub use platform::hwnd;
+
 /// Windows: GPUI opens a pop-up always on top of every app (`WS_EX_TOPMOST`), so a notice
 /// ("Update ready", the sending pill) showed over a full-screen game, and Do not disturb
 /// can't hold an app's own windows back. Each pop-up belongs to Nimbra instead, as on the
@@ -499,7 +502,7 @@ mod platform {
         static OPENED: RefCell<Vec<(isize, gpui::WindowId)>> = const { RefCell::new(Vec::new()) };
     }
 
-    fn hwnd(window: &gpui::Window) -> Option<HWND> {
+    pub fn hwnd(window: &gpui::Window) -> Option<HWND> {
         let handle = HasWindowHandle::window_handle(window).ok()?;
         let RawWindowHandle::Win32(handle) = handle.as_raw() else {
             return None;

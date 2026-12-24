@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Hvězdička
 shortcuts-action-snooze = Odložit
 shortcuts-action-move-to = Přesunout do
 shortcuts-action-label = Přidat štítek
+shortcuts-action-note = Přidat nebo upravit poznámku
 shortcuts-action-trash = Přesunout do koše
 shortcuts-action-report-spam = Nahlásit spam
 shortcuts-action-find-from = Najít poštu od odesílatele

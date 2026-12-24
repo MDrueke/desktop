@@ -26,7 +26,7 @@ sidebar-tree-a11y = Buzones
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = BANDEJA DIVIDIDA
+sidebar-section-split = CATEGORÍAS DE LA BANDEJA DE ENTRADA
 sidebar-section-accounts = CUENTAS
 sidebar-section-mailbox = BUZÓN
 sidebar-section-labels = ETIQUETAS

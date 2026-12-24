@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra oturum açma bilgilerinizi saklayamıyor veya o
 
 app-view-all-inboxes = Tüm gelen kutuları
 app-view-inbox = Gelen Kutusu
-app-view-primary = Birincil
-app-view-updates = Güncellemeler
-app-view-promotions = Promosyonlar
+app-view-primary = Kişiler
+app-view-updates = Bildirimler
+app-view-promotions = Bültenler
 app-view-social = Sosyal
+app-view-other = Diğer
 app-view-starred = Yıldızlı
 app-view-snoozed = Ertelenenler
 app-view-reminders = Anımsatıcılar

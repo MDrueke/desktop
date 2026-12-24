@@ -149,5 +149,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = Meghívó
 list-row-attachments-a11y = Mellékletek
+list-row-note-a11y = Jegyzet: { $note }
 list-loading-a11y = Levelek betöltése
 list-loading-more-a11y = További beszélgetések betöltése
+
+list-duplicate-also-in = Itt is: { $accounts }
