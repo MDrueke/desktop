@@ -338,7 +338,8 @@ impl EmailDoc {
         let mut recoloured = false;
         if first && self.look.dark && self.look.darken {
             let darkening = Instant::now();
-            self.darkened = dark::darken(doc, self.look.surface);
+            let asks = asks_dark(doc, true);
+            self.darkened = dark::darken(doc, self.look.surface, asks);
             recoloured = self.darkened.is_some();
             if debug() {
                 eprintln!(
