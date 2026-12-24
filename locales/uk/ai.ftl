@@ -61,6 +61,7 @@ settings-ai-key-saved = Збережено { $os ->
         [windows] у Диспетчері облікових даних Windows
        *[linux] у в’язці ключів входу
     }.
+settings-ai-key-elsewhere = Збережений ключ належить до { $address } і цьому сервісу не надсилається. Вставте ключ цього сервісу, якщо він його вимагає.
 settings-ai-key-save = Зберегти
 settings-ai-key-forget = Забути
 settings-ai-model = Модель

@@ -60,7 +60,17 @@ impl Line {
 /// Where the history at the end of `lines` starts, if there is one and something was
 /// written above it.
 fn history(lines: &[Line]) -> Option<usize> {
-    let next = |i: usize| (i + 1..lines.len()).find(|&j| !lines[j].blank());
+    // The next line with something on it, for every line, found in one pass: looked for from
+    // each line, a mail of only blank lines took minutes to open.
+    let mut following = vec![None; lines.len()];
+    for i in (1..lines.len()).rev() {
+        following[i - 1] = if lines[i].blank() {
+            following[i]
+        } else {
+            Some(i)
+        };
+    }
+    let next = |i: usize| following.get(i).copied().flatten();
     // An attribution, alone or with the line before it (plain text wraps a long one).
     let attribution = |i: usize| {
         if !next(i).is_some_and(|j| lines[j].quoted()) {
@@ -551,6 +561,15 @@ mod tests {
         let html = "<p>Agreed.</p><p><b>From:</b> Ben<br><b>Sent:</b> Friday<br><b>To:</b> Ana</p>\
             <p>Why not?</p><p><b>From:</b> Ana<br><b>Sent:</b> Thursday<br><b>To:</b> Ben</p><p>No.</p>";
         assert_eq!(shown(html), "Agreed.");
+    }
+
+    /// A mail of a few hundred kilobytes of blank lines froze the app for minutes.
+    #[test]
+    fn a_mail_of_blank_lines_opens_at_once() {
+        let blank = "<br>".repeat(50_000);
+        let started = std::time::Instant::now();
+        assert!(split(&format!("<p>Hi</p>{blank}<p>Bye</p>")).is_none());
+        assert!(started.elapsed() < std::time::Duration::from_secs(20));
     }
 
     #[test]

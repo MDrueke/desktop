@@ -47,6 +47,7 @@ settings-ai-key-placeholder = Wklej swój klucz API
 settings-ai-key-detail = Zapisywany do { -secrets }, nigdy więcej nie jest wyświetlany.
 settings-ai-key-optional = Tylko jeśli usługa go wymaga. Zapisywany do { -secrets }.
 settings-ai-key-saved = Zapisano do { -secrets }.
+settings-ai-key-elsewhere = Zapisany klucz jest dla { $address } i nie jest wysyłany do tej usługi. Wklej klucz tej usługi, jeśli go wymaga.
 settings-ai-key-save = Zapisz
 settings-ai-key-forget = Zapomnij
 settings-ai-model = Model

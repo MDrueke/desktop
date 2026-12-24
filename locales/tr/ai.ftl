@@ -47,6 +47,7 @@ settings-ai-key-placeholder = API anahtarınızı yapıştırın
 settings-ai-key-detail = { -secrets } içinde saklanır, bir daha gösterilmez.
 settings-ai-key-optional = Yalnızca hizmet isterse. { -secrets } içinde saklanır.
 settings-ai-key-saved = { -secrets } içine kaydedildi.
+settings-ai-key-elsewhere = Kayıtlı anahtar { $address } içindir ve bu hizmete gönderilmez. Bu hizmet isterse onun anahtarını yapıştırın.
 settings-ai-key-save = Kaydet
 settings-ai-key-forget = Kaldır
 settings-ai-model = Model

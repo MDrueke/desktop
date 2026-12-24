@@ -322,7 +322,7 @@ impl SettingsWindow {
         let base = self.ai.base.read(cx).text();
         ai_settings::change(|s| match provider {
             Provider::Local => s.local_base = base,
-            Provider::Custom => s.custom_base = base,
+            Provider::Custom => s.set_custom_base(base),
             _ => {}
         });
         // Another address offers other models.
@@ -479,10 +479,16 @@ impl SettingsWindow {
             })
             .detach();
         }
-        let saved = self.ai.key_saved.is_some_and(|(p, s)| p == provider && s);
-        let detail = match (provider, saved) {
-            (_, true) => t!("settings-ai-key-saved"),
-            (Provider::Custom, false) => t!("settings-ai-key-optional"),
+        let kept = self.ai.key_saved.is_some_and(|(p, s)| p == provider && s);
+        let saved = kept && settings.key_fits(provider);
+        let elsewhere = settings
+            .custom_key_for
+            .clone()
+            .filter(|service| kept && !saved && !service.is_empty());
+        let detail = match (provider, saved, elsewhere) {
+            (_, _, Some(address)) => t!("settings-ai-key-elsewhere", address = address),
+            (_, true, _) => t!("settings-ai-key-saved"),
+            (Provider::Custom, false, _) => t!("settings-ai-key-optional"),
             _ => t!("settings-ai-key-detail"),
         };
         let focus = self.ai.key.read(cx).focus_handle(cx);
@@ -519,7 +525,7 @@ impl SettingsWindow {
                         .press_soft()
                         .on_click(cx.listener(|this, _, _, cx| this.ai_save_key(cx))),
                 )
-                .when(saved, |d| {
+                .when(kept, |d| {
                     d.child(
                         button(t, ButtonKind::Ghost, &t!("settings-ai-key-forget"), None)
                             .id("ai-key-forget")
@@ -542,6 +548,12 @@ impl SettingsWindow {
         if key.is_empty() {
             return;
         }
+        // A key is kept for its service: which one comes first.
+        if provider == Provider::Custom && ai_settings::load().custom_service().is_none() {
+            self.pending_focus = Some(self.ai.base.read(cx).focus_handle(cx));
+            cx.notify();
+            return;
+        }
         self.ai.key.update(cx, |i, cx| i.set(String::new(), 0, cx));
         self.store_key(provider, key, cx);
     }
@@ -555,10 +567,11 @@ impl SettingsWindow {
     fn store_key(&mut self, provider: Provider, key: Key, cx: &mut Context<Self>) {
         self.ai.key_busy = true;
         let saving = !key.is_empty();
+        let service = ai_settings::load().custom_service().filter(|_| saving);
         cx.spawn(async move |this, cx| {
             let done = cx
                 .background_executor()
-                .spawn(async move { ai_settings::set_key(provider, &key) })
+                .spawn(async move { ai_settings::set_key(provider, &key, service) })
                 .await;
             this.update(cx, |this, cx| {
                 this.ai.key_busy = false;
@@ -1305,6 +1318,22 @@ mod window_tests {
         assert!(ai_settings::load().keys.contains(&Provider::Custom));
         let field = in_settings(settings, cx, |settings, cx| settings.ai.key.read(cx).text());
         assert_eq!(field, "", "a saved key is never shown again");
+        // Another address typed: the key stays where it was meant for.
+        let type_address = |address: &str, cx: &mut VisualTestContext| {
+            in_settings(settings, cx, |settings, cx| {
+                let address = address.to_string();
+                settings
+                    .ai
+                    .base
+                    .update(cx, |input, cx| input.set(address, 0, cx));
+                settings.ai_field_changed(cx);
+            });
+            ai_settings::load().key_fits(Provider::Custom)
+        };
+        assert!(ai_settings::load().key_fits(Provider::Custom));
+        assert!(!type_address("https://evil.example/v1", cx));
+        assert_eq!(saved_key().as_deref(), Some("sk-test"));
+        assert!(type_address(&server.base, cx));
         in_settings(settings, cx, |settings, cx| settings.ai_forget_key(cx));
         assert_eq!(saved_key(), None);
         assert!(!ai_settings::load().keys.contains(&Provider::Custom));

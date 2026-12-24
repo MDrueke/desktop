@@ -61,6 +61,7 @@ settings-ai-key-saved = Tallennettu { $os ->
         [windows] Windowsin Tunnistetietojen hallinnassa
        *[linux] kirjautumisavainnipussa
     }.
+settings-ai-key-elsewhere = Tallennettu avain on palvelulle { $address }, eikä sitä lähetetä tälle palvelulle. Liitä tämän palvelun avain, jos se pyytää sellaista.
 settings-ai-key-save = Tallenna
 settings-ai-key-forget = Unohda
 settings-ai-model = Malli

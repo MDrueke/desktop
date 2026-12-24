@@ -75,7 +75,7 @@
 
 ## テーマ
 
-6つのカラーセット（それぞれライトとダーク）と、好きなように配置できるリスト：閲覧ウインドウの横にもウインドウ全体にも置けて、表示密度は3段階です。すべて設定 › 外観にあります。[nimbra.me/themesですべて試せます](https://nimbra.me/themes)。
+10種類のカラーセット（それぞれライトとダーク）と、好きなように配置できるリスト：閲覧ウインドウの横にもウインドウ全体にも置けて、表示密度は3段階です。すべて設定 › 外観にあります。[nimbra.me/themesですべて試せます](https://nimbra.me/themes)。
 
 ### レイアウト
 
@@ -106,50 +106,90 @@
   <tr>
     <th>Nimbra</th>
     <th>Mono</th>
-    <th>One</th>
   </tr>
   <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="NimbraカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
         <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="MonoカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>One</th>
+    <th>Nord</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
         <img src="https://nimbra.me/readme/themes/one-light.webp" alt="OneカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
       </picture>
     </td>
-  </tr>
-  <tr>
-    <th>Nord</th>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="NordカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>JetBrains</th>
+    <th>Meridian</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
         <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="JetBrainsカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
         <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="MeridianカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Catppuccin</th>
+    <th>Tokyo Night</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="CatppuccinカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Tokyo NightカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Gruvbox</th>
+    <th>Rosé Pine</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="GruvboxカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Rosé PineカラーのNimbra：サイドバー、リスト、開いたニュースレター。" width="100%" />
       </picture>
     </td>
   </tr>

@@ -4386,9 +4386,12 @@ impl Nimbra {
         // It follows what waits for the connection, so it waits too.
         if account == self.account_id {
             if self.outbox.changes.iter().any(|(queued, _)| *queued == id) {
-                self.outbox.changes.push((id, change.into()));
+                self.outbox.changes.push((id.clone(), change.into()));
                 self.save_outbox();
                 self.went_offline(cx);
+                if change == mail::Change::Unarchive {
+                    self.unlabel_undone(&account, &id, cx);
+                }
                 return;
             }
             // What waits in its store is not known until that is read (`outbox_read`).
@@ -4431,6 +4434,9 @@ impl Nimbra {
                 this.update(cx, |this, cx| {
                     if queued {
                         this.refresh_away(&account, cx);
+                        if change == mail::Change::Unarchive {
+                            this.unlabel_undone(&account, &id, cx);
+                        }
                     } else {
                         this.start_step(client, account, id, change, removed, cx);
                     }
@@ -4766,6 +4772,15 @@ impl Nimbra {
             Some(job) => self.job_step_ended(job, (&account, &id), &result, kept),
             None => true,
         };
+        // Back in the inbox: out of the label it had been moved to.
+        if change == mail::Change::Unarchive {
+            match &result {
+                Err(error) if !(kept && error.is::<mail::Offline>()) => {
+                    self.unlabelling.remove(&(id.clone(), account.clone()));
+                }
+                _ => self.unlabel_undone(&account, &id, cx),
+            }
+        }
         let Err(error) = result else {
             return;
         };

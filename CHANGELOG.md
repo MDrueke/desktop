@@ -6,6 +6,15 @@
 
 - **Four more color sets.** Catppuccin, Tokyo Night, Gruvbox and Rosé Pine join Settings › Appearance › Colors, each with a light and a dark version, and Custom can start from any of them. Thanks, [MDrueke](https://github.com/MDrueke).
 
+### Fixed
+
+- **An API key goes only to the service it was saved for.** With Another service in Settings › AI, the saved key was sent to any address typed after it, or set by a restored settings backup. It now stays with its own service, Settings says which one that is, and Nimbra asks again before mail goes to another. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **An email full of blank lines no longer freezes Nimbra.** One made of nothing else could stop the window for a minute or more, even when only the email next to it was open. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **A moving picture can't fill the memory.** In the reader view, a small GIF or WebP with thousands of frames could take all of it. A picture that large now shows its first frame only. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **A draft can't stop the message editor.** Some HTML quoted in a draft kept the editor from working, or opened the draft empty. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Undo of a move puts the email back in the inbox only.** It could stay in the folder as well, on servers without an Archive folder, or go back to a folder it had been in before. Thanks, [kurrat](https://github.com/kurrat).
+- **An assistant's edit keeps the quoted email as it was.** When an assistant changed a reply or forward it had drafted, the quoted email lost its links, formatting and pictures. Thanks, [huwan](https://github.com/huwan).
+
 ## [0.1.85] - 2026-12-24
 
 ### New

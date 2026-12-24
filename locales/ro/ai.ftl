@@ -47,6 +47,7 @@ settings-ai-key-placeholder = Lipiți cheia API
 settings-ai-key-detail = Păstrată în { -secrets }, nu mai este afișată niciodată.
 settings-ai-key-optional = Doar dacă serviciul cere una. Păstrată în { -secrets }.
 settings-ai-key-saved = Salvată în { -secrets }.
+settings-ai-key-elsewhere = Cheia salvată este pentru { $address } și nu este trimisă acestui serviciu. Lipiți cheia acestuia, dacă cere una.
 settings-ai-key-save = Salvează
 settings-ai-key-forget = Uită
 settings-ai-model = Model

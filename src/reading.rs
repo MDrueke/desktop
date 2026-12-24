@@ -2151,7 +2151,11 @@ impl Nimbra {
                 let fetch_url = url.clone();
                 let result = cx
                     .background_executor()
-                    .spawn(async move { rich::fetch_image(&fetch_url) })
+                    .spawn(async move {
+                        let (kind, bytes) = rich::fetch_image(&fetch_url)?;
+                        crate::app::pictures::within_memory(kind, bytes)
+                            .ok_or_else(|| anyhow::anyhow!("too large a picture to draw"))
+                    })
                     .await;
                 this.update(cx, |this, cx| this.image_fetched(url, result, cx))
                     .ok();

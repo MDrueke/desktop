@@ -2173,9 +2173,12 @@ impl Nimbra {
             self.relabel_on_server(&account, thread, from, to, cx);
             return;
         }
-        // The label it was moved to comes off first: going back to its mailbox (`sync`
-        // below) shows it there at once as it is now, so without its label.
-        if let Some(key) = &key
+        // The label it was moved to comes off here first: going back to its mailbox (`sync`
+        // below) shows it there at once as it is now, so without its label. On the server
+        // it comes off once it is back (`unlabel_undone`). A move is an archive too: any
+        // other change was made after a move not undone, and leaves its label on.
+        if change == mail::Change::Archive
+            && let Some(key) = &key
             && let Some(label) = self.moved.remove(key)
         {
             let (thread, account) = key.clone();
@@ -2189,12 +2192,14 @@ impl Nimbra {
                     .remove(View::Label(position), &account, &thread);
             }
             // The thread's own account: in All inboxes it may be another than the one shown.
-            if let Some(client) = self.client_at(index) {
-                self.unlabel(client, account, thread, label, cx);
-            }
+            self.unlabelling.insert((thread, account), label);
         }
-        // Moved out of a label to the inbox (`leave_label`): back in the label.
-        let left = key.as_ref().and_then(|key| self.left_label.remove(key));
+        // Moved out of a label to the inbox (`leave_label`): back in the label. Not what was
+        // archived or moved since: that goes back to the inbox.
+        let left = key
+            .as_ref()
+            .filter(|_| change == mail::Change::Unarchive)
+            .and_then(|key| self.left_label.remove(key));
         let dups = key
             .as_ref()
             .and_then(|key| self.removed_duplicates.remove(key))

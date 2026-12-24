@@ -47,6 +47,7 @@ settings-ai-key-placeholder = Plak je API-sleutel
 settings-ai-key-detail = Bewaard in { -secrets }, nooit meer getoond.
 settings-ai-key-optional = Alleen als de dienst erom vraagt. Bewaard in { -secrets }.
 settings-ai-key-saved = Bewaard in { -secrets }.
+settings-ai-key-elsewhere = De bewaarde sleutel is voor { $address } en wordt niet naar deze dienst gestuurd. Plak de sleutel van deze dienst als die erom vraagt.
 settings-ai-key-save = Bewaar
 settings-ai-key-forget = Vergeet
 settings-ai-model = Model

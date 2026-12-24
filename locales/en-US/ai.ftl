@@ -47,6 +47,8 @@ settings-ai-key-placeholder = Paste your API key
 settings-ai-key-detail = Kept in { -secrets }, never shown again.
 settings-ai-key-optional = Only if the service asks for one. Kept in { -secrets }.
 settings-ai-key-saved = Saved in { -secrets }.
+# { $address }: the address of the service the key was saved for ("https://openrouter.ai").
+settings-ai-key-elsewhere = The saved key is for { $address } and isn't sent to this service. Paste this one's key if it asks for one.
 settings-ai-key-save = Save
 settings-ai-key-forget = Forget
 settings-ai-model = Model

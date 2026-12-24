@@ -14,7 +14,9 @@
 //! in and only when most of what it shows would be lost on the dark one (`Darkened::pictures`).
 //!
 //! Blitz paints no dark canvas of its own for mail that declares it can be dark (WebKit
-//! does), and its default text stays black: so every page starts from white here.
+//! does), and its default text stays black: so every page starts from white here, and text
+//! such mail left to the canvas' light colour is made light on a dark box of its own, too
+//! (`Backdrop::dark`).
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -210,9 +212,10 @@ struct Picture {
 }
 
 /// Darkens the laid-out `doc` around the app's dark `surface`: the inline styles are set,
-/// to be resolved before it is painted. `None`: shown as sent, on white.
-pub(super) fn darken(doc: &mut BaseDocument, surface: Rgb) -> Option<Darkened> {
-    let (changes, darkened) = plan(doc, surface)?;
+/// to be resolved before it is painted. `asks_dark`: the email declares it can be dark, so
+/// it counts on light default text. `None`: shown as sent, on white.
+pub(super) fn darken(doc: &mut BaseDocument, surface: Rgb, asks_dark: bool) -> Option<Darkened> {
+    let (changes, darkened) = plan(doc, surface, asks_dark)?;
     let style = QualName::new(None, ns!(), local_name!("style"));
     let mut mutator = doc.mutate();
     for (id, set, own) in changes {
@@ -252,7 +255,7 @@ fn own_style(doc: &BaseDocument, node: &blitz_dom::Node) -> String {
 type Change = (NodeId, Vec<(&'static str, String)>, String);
 
 /// Every change to make, worked out before any is made.
-fn plan(doc: &BaseDocument, surface: Rgb) -> Option<(Vec<Change>, Darkened)> {
+fn plan(doc: &BaseDocument, surface: Rgb, asks_dark: bool) -> Option<(Vec<Change>, Darkened)> {
     let started = Instant::now();
     let surface_lab = to_lab(surface);
     let root = doc.try_root_element()?;
@@ -267,6 +270,8 @@ fn plan(doc: &BaseDocument, surface: Rgb) -> Option<(Vec<Change>, Darkened)> {
     if has_background_image(&root_style) {
         return None;
     }
+    // What text has where the email gives it no colour.
+    let (default_text, _) = rgba(&root_style.clone_color());
     let (mut fill, mut alpha) = background(&root_style);
     drop(root_style);
     let mut source = root.id;
@@ -406,6 +411,14 @@ fn plan(doc: &BaseDocument, surface: Rgb) -> Option<(Vec<Change>, Darkened)> {
             if contrast(over(colour, alpha, was), was) < 1.15 {
                 (colour, alpha) = (now, 1.);
             } else if to_lab(colour)[0] < was_l {
+                colour = light_text(colour);
+            }
+        } else if asks_dark && dark && !kept && alpha > 0. && to_lab(colour)[0] < DARK {
+            // Text hard to read on a dark box of the mail's own: it left the colour to the
+            // dark canvas, whose text is light, or its dark styles missed this text. Any
+            // other colour that does not show at all was meant to be hidden.
+            let seen = contrast(over(colour, alpha, was), was);
+            if seen < 3. && (seen >= 1.15 || colour == default_text) {
                 colour = light_text(colour);
             }
         }
@@ -602,9 +615,14 @@ mod tests {
 
     /// `body` laid out and darkened, and the inline style each element was given.
     fn darkened(html: &str) -> (Option<Darkened>, blitz_html::HtmlDocument) {
+        darkened_as(html, false)
+    }
+
+    /// As `darkened`, for an email that declares it can be dark when `asks_dark`.
+    fn darkened_as(html: &str, asks_dark: bool) -> (Option<Darkened>, blitz_html::HtmlDocument) {
         let mut doc = blitz_html::HtmlDocument::from_html(html, Default::default());
         doc.resolve_frame(blitz_traits::time::Timestamp::ZERO);
-        let dark = darken(&mut doc, SURFACE);
+        let dark = darken(&mut doc, SURFACE, asks_dark);
         doc.resolve_frame(blitz_traits::time::Timestamp::ZERO);
         (dark, doc)
     }
@@ -671,6 +689,28 @@ mod tests {
         let page = dark.expect("darkened").page;
         let (text, _) = colour_of(&doc, "p");
         assert!(contrast(text, page) > 7., "{text:?} on {page:?}");
+    }
+
+    #[test]
+    fn text_left_to_the_dark_canvas_is_light_on_the_emails_own_dark_box() {
+        let html = "<body><div id=\"note\" style=\"background:#3a2f1f\">Note</div>\
+             <div id=\"black\" style=\"background:#000\">Black</div>\
+             <div id=\"dim\" style=\"background:#3a2f1f;color:#555\">Dim</div>\
+             <div id=\"own\" style=\"background:#3a2f1f;color:#ffb86b\">Own</div>\
+             <div style=\"background:#3a2f1f\">\
+             <div id=\"card\" style=\"background:#fff\">Card</div></div>\
+             <div id=\"filler\" style=\"background:#111;color:#121212\">Filler</div></body>";
+        let (_, doc) = darkened_as(html, true);
+        for id in ["note", "black", "dim", "card"] {
+            let (text, back) = colour_of(&doc, id);
+            assert!(contrast(text, back) > 4.5, "{id}: {text:?} on {back:?}");
+        }
+        assert_eq!(colour_of(&doc, "own").0, [255., 184., 107.]);
+        let (text, back) = colour_of(&doc, "filler");
+        assert!(contrast(text, back) < 1.15, "hidden text stays hidden");
+        // One that does not declare it is shown as every reader shows it.
+        let (_, doc) = darkened(html);
+        assert_eq!(colour_of(&doc, "note").0, [0., 0., 0.]);
     }
 
     #[test]

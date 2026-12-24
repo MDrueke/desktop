@@ -47,6 +47,7 @@ settings-ai-key-placeholder = Lim inn API-nøkkelen din
 settings-ai-key-detail = Oppbevares i { -secrets } og vises aldri igjen.
 settings-ai-key-optional = Bare hvis tjenesten ber om en. Oppbevares i { -secrets }.
 settings-ai-key-saved = Lagret i { -secrets }.
+settings-ai-key-elsewhere = Den lagrede nøkkelen er for { $address } og sendes ikke til denne tjenesten. Lim inn nøkkelen til denne tjenesten hvis den ber om en.
 settings-ai-key-save = Lagre
 settings-ai-key-forget = Glem
 settings-ai-model = Modell

@@ -76,7 +76,7 @@
 
 ## Θέματα
 
-Έξι σετ χρωμάτων, το καθένα σε ανοιχτόχρωμη και σκουρόχρωμη εκδοχή, και η λίστα στη θέση που θέλετε: δίπλα στο πλαίσιο ανάγνωσης ή σε όλο το πλάτος του παραθύρου, σε τρεις πυκνότητες. Όλα στις Ρυθμίσεις › Εμφάνιση. [Δοκιμάστε τα όλα στο nimbra.me/themes](https://nimbra.me/themes).
+Δέκα σετ χρωμάτων, το καθένα σε ανοιχτόχρωμη και σκουρόχρωμη εκδοχή, και η λίστα στη θέση που θέλετε: δίπλα στο πλαίσιο ανάγνωσης ή σε όλο το πλάτος του παραθύρου, σε τρεις πυκνότητες. Όλα στις Ρυθμίσεις › Εμφάνιση. [Δοκιμάστε τα όλα στο nimbra.me/themes](https://nimbra.me/themes).
 
 ### Διατάξεις
 
@@ -107,50 +107,90 @@
   <tr>
     <th>Nimbra</th>
     <th>Mono</th>
-    <th>One</th>
   </tr>
   <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nimbra-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nimbra-light.webp" alt="Το Nimbra με τα χρώματα Nimbra: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/mono-dark.webp" />
         <img src="https://nimbra.me/readme/themes/mono-light.webp" alt="Το Nimbra με τα χρώματα Mono: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>One</th>
+    <th>Nord</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/one-dark.webp" />
         <img src="https://nimbra.me/readme/themes/one-light.webp" alt="Το Nimbra με τα χρώματα One: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
       </picture>
     </td>
-  </tr>
-  <tr>
-    <th>Nord</th>
-    <th>JetBrains</th>
-    <th>Meridian</th>
-  </tr>
-  <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/nord-dark.webp" />
         <img src="https://nimbra.me/readme/themes/nord-light.webp" alt="Το Nimbra με τα χρώματα Nord: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+  </tr>
+  <tr>
+    <th>JetBrains</th>
+    <th>Meridian</th>
+  </tr>
+  <tr>
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/jetbrains-dark.webp" />
         <img src="https://nimbra.me/readme/themes/jetbrains-light.webp" alt="Το Nimbra με τα χρώματα JetBrains: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
       </picture>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/meridian-dark.webp" />
         <img src="https://nimbra.me/readme/themes/meridian-light.webp" alt="Το Nimbra με τα χρώματα Meridian: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Catppuccin</th>
+    <th>Tokyo Night</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/catppuccin-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/catppuccin-light.webp" alt="Το Nimbra με τα χρώματα Catppuccin: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/tokyonight-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/tokyonight-light.webp" alt="Το Nimbra με τα χρώματα Tokyo Night: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Gruvbox</th>
+    <th>Rosé Pine</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/gruvbox-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/gruvbox-light.webp" alt="Το Nimbra με τα χρώματα Gruvbox: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://nimbra.me/readme/themes/rosepine-dark.webp" />
+        <img src="https://nimbra.me/readme/themes/rosepine-light.webp" alt="Το Nimbra με τα χρώματα Rosé Pine: η πλαϊνή στήλη, η λίστα και ένα ανοιχτό ενημερωτικό δελτίο." width="100%" />
       </picture>
     </td>
   </tr>

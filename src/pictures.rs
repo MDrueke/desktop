@@ -135,6 +135,62 @@ fn limits() -> image::Limits {
     limits
 }
 
+/// The most pixels the frames of a moving picture in a mail may come to: GPUI decodes them
+/// all and keeps them, at 4 bytes a pixel (160 MB).
+const MOST_MOVING: u64 = 40_000_000;
+
+/// A mail's picture as it can be drawn: a moving one past `MOST_MOVING` is its first frame
+/// alone, since a small file can hold thousands of frames, each as large as the picture.
+/// `None` when even that one is too large, or can't be read. Off the main thread.
+pub(super) fn within_memory(kind: ImageKind, bytes: Vec<u8>) -> Option<(ImageKind, Vec<u8>)> {
+    within(kind, bytes, MOST_MOVING)
+}
+
+fn within(kind: ImageKind, bytes: Vec<u8>, most: u64) -> Option<(ImageKind, Vec<u8>)> {
+    use image::codecs::{gif::GifDecoder, webp::WebPDecoder};
+    use image::{AnimationDecoder as _, ImageDecoder as _};
+    let file = || std::io::Cursor::new(bytes.as_slice());
+    let ((width, height), frames) = match kind {
+        ImageKind::Gif => {
+            let decoder = GifDecoder::new(file()).ok()?;
+            (decoder.dimensions(), decoder.into_frames())
+        }
+        ImageKind::Webp => {
+            let decoder = WebPDecoder::new(file()).ok()?;
+            if !decoder.has_animation() {
+                return Some((kind, bytes));
+            }
+            (decoder.dimensions(), decoder.into_frames())
+        }
+        ImageKind::Png | ImageKind::Jpeg => return Some((kind, bytes)),
+    };
+    let pixels = u64::from(width) * u64::from(height);
+    if pixels == 0 || pixels > most {
+        return None;
+    }
+    // Counted one at a time, each let go before the next, and no further than the limit. A
+    // broken one counts: GPUI passes over it and goes on.
+    let room = usize::try_from(most / pixels).unwrap_or(usize::MAX);
+    let mut first = None;
+    let mut count = 0;
+    for frame in frames.take(room.saturating_add(1)) {
+        count += 1;
+        if first.is_none() {
+            first = frame.ok();
+        }
+    }
+    let first = first?;
+    if count <= room {
+        return Some((kind, bytes));
+    }
+    let mut png = Vec::new();
+    first
+        .into_buffer()
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .ok()?;
+    Some((ImageKind::Png, png))
+}
+
 /// The most pixels an account's photo keeps on its longer side: the largest it is drawn is
 /// 36 pt, 72 pixels on a Retina screen and 90 at Windows' 250 %.
 const PHOTO_PIXELS: u32 = 128;
@@ -1156,6 +1212,35 @@ impl Nimbra {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A few kilobytes of a mail's picture filled the memory, all its frames decoded.
+    #[test]
+    fn a_moving_picture_too_large_to_keep_is_its_first_frame() {
+        let gif = |frames: u8| {
+            let mut bytes = Vec::new();
+            let mut encoder = image::codecs::gif::GifEncoder::new(&mut bytes);
+            for n in 0..frames {
+                let shade = image::Rgba([n * 20, 0, 0, 255]);
+                let frame = image::RgbaImage::from_pixel(10, 10, shade);
+                encoder.encode_frame(image::Frame::new(frame)).unwrap();
+            }
+            drop(encoder);
+            bytes
+        };
+        // Five frames of 100 pixels each fit in 500, a sixth does not.
+        let kept = within(ImageKind::Gif, gif(5), 500).unwrap();
+        assert_eq!(kept, (ImageKind::Gif, gif(5)));
+        let (kind, still) = within(ImageKind::Gif, gif(6), 500).unwrap();
+        assert_eq!(kind, ImageKind::Png);
+        let still = image::load_from_memory(&still).unwrap();
+        assert_eq!((still.width(), still.height()), (10, 10));
+        // Not even one frame fits, or it is no picture at all.
+        assert!(within(ImageKind::Gif, gif(1), 99).is_none());
+        assert!(within(ImageKind::Gif, b"GIF89a".to_vec(), 500).is_none());
+        // One that does not move is GPUI's to read.
+        let png = (ImageKind::Png, vec![1, 2, 3]);
+        assert_eq!(within(png.0, png.1.clone(), 1), Some(png));
+    }
 
     fn face(address: &str) -> Face {
         Face::new(address, Authenticity::Unknown).unwrap()

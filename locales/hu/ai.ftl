@@ -61,6 +61,7 @@ settings-ai-key-saved = Mentve { $os ->
         [windows] a Windows Hitelesítőadat-kezelőben
        *[linux] a bejelentkezési kulcstartóban
     }.
+settings-ai-key-elsewhere = A mentett kulcs ehhez tartozik: { $address }, ennek a szolgáltatásnak nem küldjük el. Illessze be ennek a kulcsát, ha kéri.
 settings-ai-key-save = Mentés
 settings-ai-key-forget = Elfelejtés
 settings-ai-model = Modell
