@@ -210,6 +210,7 @@ pub(super) fn sample_spaces(settings: &mut crate::settings::Settings) {
 fn plain_account(id: &str, email: &str) -> crate::settings::AccountRef {
     crate::settings::AccountRef {
         mailboxes: Default::default(),
+        default_from: String::new(),
         id: id.to_string(),
         email: email.to_string(),
         name: String::new(),

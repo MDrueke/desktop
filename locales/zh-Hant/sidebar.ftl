@@ -22,7 +22,7 @@ sidebar-tree-a11y = 信箱
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = 分類收件匣
+sidebar-section-split = 收件匣類別
 sidebar-section-accounts = 帳號
 sidebar-section-mailbox = 信箱
 sidebar-section-labels = 標籤

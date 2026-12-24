@@ -17,6 +17,7 @@ search-tip-from = 特定の人から
 search-tip-subject = 件名に含む
 search-tip-in = フォルダまたはラベル内
 search-tip-attachment = 添付ファイルあり
+search-tip-note = メモあり
 search-tip-unread = 未読のみ
 search-tip-after = 指定日以降: 2026、2026-03-15、2026年3月
 search-tip-combine = 単語を除外、またはいずれかを検索

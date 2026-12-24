@@ -17,6 +17,7 @@ search-tip-from = Od určité osoby
 search-tip-subject = V předmětu
 search-tip-in = Ve složce nebo štítku
 search-tip-attachment = S přílohami
+search-tip-note = S poznámkou
 search-tip-unread = Jen nepřečtené
 search-tip-after = Od data: 2026, 2026-03-15, březen 2026
 search-tip-combine = Vynechat slovo, nebo najít jedno z nich

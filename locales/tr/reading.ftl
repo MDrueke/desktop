@@ -263,10 +263,25 @@ reading-source-truncated = Görüntüleyicinin akıcı kalması için ilk 256 KB
 reading-source-too-large = Bu ileti 10 MB boyutundan büyük olduğu için panoya kopyalanmadı. Bunun yerine Kaynağı kaydet kullanın.
 reading-source-copied = Kaynak kopyalandı
 reading-source-saved = { $name } kaydedildi
+notes-add = Not ekle
+notes-edit = Notu düzenle
+notes-placeholder = Kendine bir not yaz…
+notes-save = Notu kaydet
+notes-delete = Notu sil
+notes-deleted = Not silindi
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = { $sender } kişisinden ileti, { $when }
 reading-message-draft-a11y = { $sender } kişisinin taslağı, { $when }
 reading-attachments-a11y = Ekler
+reading-more-files = +{ $n } daha
+reading-more-files-a11y =
+    { $n ->
+        [one] { $n } ek daha göster
+       *[other] { $n } ek daha göster
+    }
 reading-labels-a11y = Etiketler
+
+reading-also-in = Şurada da var: { $accounts }

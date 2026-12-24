@@ -358,20 +358,24 @@ mod tests {
     fn five_accounts_are_listened_to_and_the_rest_checked_on_the_timer() {
         let mut app = gpui::TestAppContext::single();
         let (_one, servers, ids, nimbra, cx) = launched(&mut app, 7, &[0, 1, 2, 3, 4, 5, 6]);
-        assert_eq!(waited_on(cx, &servers), [0, 1, 2, 3, 4]);
-        arrives(&servers[6], "new6");
+        // The one shown, and the first four of the others whose check ended: in any order.
+        let five = waited_on(cx, &servers);
+        assert_eq!(five.len(), MOST);
+        assert!(five.contains(&0));
+        let left = (0..servers.len()).find(|at| !five.contains(at)).unwrap();
+        arrives(&servers[left], "new");
         wait(cx, Duration::from_secs(60));
-        assert_eq!(feed(&nimbra, cx, &ids[6]).as_deref(), Some("new6"));
+        assert_eq!(feed(&nimbra, cx, &ids[left]).as_deref(), Some("new"));
         // The same five, slice after slice.
-        assert_eq!(waited_on(cx, &servers), [0, 1, 2, 3, 4]);
+        assert_eq!(waited_on(cx, &servers), five);
     }
 
     #[test]
     fn accounts_that_cannot_say_take_no_place() {
         let mut app = gpui::TestAppContext::single();
         let (_one, servers, _, _, cx) = launched(&mut app, 9, &[3, 4, 5, 6, 7, 8]);
-        // The one shown cannot either.
-        assert_eq!(waited_on(cx, &servers), [3, 4, 5, 6, 7]);
+        // The one shown cannot either. (`waited_on` names only those that can.)
+        assert_eq!(waited_on(cx, &servers).len(), MOST);
     }
 
     #[test]

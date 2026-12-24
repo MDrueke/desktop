@@ -23,11 +23,15 @@ pub(super) enum MoreAction {
     /// Writing help's summary and translation of the whole conversation (`ai_ui`).
     AiSummarize,
     AiTranslate,
+    /// The conversation's note, to write or change (`note_card.rs`).
+    Note,
 }
 
 /// What a message's own ⋯ menu (in its header, beside Reply) can do, to that message.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum MessageAction {
+    /// A draft, opened to be written (`edit_message`).
+    EditDraft,
     /// To Trash, the rest of the conversation staying (`delete_message`).
     Delete,
     /// A message deleted alone, back among the others (`restore_message`).
@@ -51,6 +55,9 @@ pub(super) enum MessageAction {
     /// The link to it (`message_links`), by its Message-ID.
     CopyLink,
     Print,
+    /// The inbox category its sender always goes to, where the inbox is sorted on
+    /// this device (`Menu::Category`).
+    Category,
 }
 
 impl MessageAction {
@@ -58,10 +65,10 @@ impl MessageAction {
     /// message on, how it reads, what is seldom wanted, and what removes it.
     fn group(self) -> u8 {
         match self {
-            Self::MarkUnreadFromHere | Self::ForwardAsAttachment => 0,
+            Self::EditDraft | Self::MarkUnreadFromHere | Self::ForwardAsAttachment => 0,
             Self::AiSummarize | Self::AiTranslate | Self::TextSize | Self::ToggleLight => 1,
             Self::Print | Self::CopyLink | Self::ViewSource => 2,
-            Self::Block | Self::Delete | Self::Restore => 3,
+            Self::Category | Self::Block | Self::Delete | Self::Restore => 3,
         }
     }
 }
@@ -81,6 +88,9 @@ pub(super) enum RowAction {
     /// Opens Move to or Labels beside the menu, for the thread (`row_sub`).
     MoveTo,
     Label,
+    /// The thread's note, to write or change (whether it has one), in the reader
+    /// (`note_card.rs`).
+    Note(bool),
     OpenInGmail,
     /// The link to the conversation's latest email (`message_links`).
     CopyLink,
@@ -103,6 +113,8 @@ impl RowAction {
             RowAction::ReportSpam => ("ban", t!("actions-menu-report-spam")),
             RowAction::MoveTo => ("folder-input", t!("reading-move-to")),
             RowAction::Label => ("tag", t!("reading-add-label")),
+            RowAction::Note(false) => ("sticky-note", t!("notes-add")),
+            RowAction::Note(true) => ("sticky-note", t!("notes-edit")),
             RowAction::OpenInGmail => ("link", t!("actions-menu-open-in-gmail")),
             RowAction::CopyLink => ("link", t!("actions-menu-copy-nimbra-link")),
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
@@ -121,6 +133,7 @@ impl RowAction {
             RowAction::ReportSpam => "report-spam",
             RowAction::MoveTo => "move-to",
             RowAction::Label => "label",
+            RowAction::Note(_) => "note",
             RowAction::Find(super::finder::Related::From) => "find-from",
             RowAction::Find(super::finder::Related::With) => "find-with",
             RowAction::Find(super::finder::Related::Subject) => "find-subject",
@@ -155,6 +168,7 @@ impl Menu {
             Menu::Ai(_) => t!("settings-ai-on"),
             Menu::Queue => t!("queue-title"),
             Menu::AvatarColor(_) => t!("actions-menu-avatar-color"),
+            Menu::Category(_) => t!("actions-menu-always-show-in"),
         }
     }
 }
@@ -209,6 +223,9 @@ pub(super) enum Menu {
     /// The colours for the initials of a message's sender, from a click on their avatar
     /// in the reader (`set_avatar_color`), by the message's place as `Message`'s.
     AvatarColor(usize),
+    /// Automatic or a inbox category for a message's sender, from its ⋯
+    /// (`choose_category`), by the message's place as `Message`'s.
+    Category(usize),
 }
 
 /// What an item of the signature menu does.
@@ -1411,6 +1428,22 @@ impl Render for NoticeToast {
                     ),
             )
     }
+}
+
+/// How wide the Undo pill is to show `says` whole beside its `undo` button: 300 at least.
+/// A bulk action's has `cancel` too; a message's (`sending`), Send now.
+fn undo_width(says: &str, undo: &str, cancel: Option<&str>, sending: bool, cx: &App) -> f32 {
+    use super::reading::{button_width, key_width};
+    let undo = button_width(undo, cx) + key_width(&t!("actions-menu-undo-key"), cx);
+    // The padding, the gaps and a little air; an action's ring and rule, Send now's icon.
+    let rest = match cancel {
+        Some(cancel) => 146. + button_width(cancel, cx),
+        None if sending => 152.,
+        None => 52.,
+    };
+    (text_width(says, 13., crate::theme::SANS, cx) + undo + rest)
+        .clamp(300., 560.)
+        .ceil()
 }
 
 /// The "Undo" pill shown after a thread is removed (see `Nimbra::offer_undo`).
@@ -2876,6 +2909,44 @@ impl Nimbra {
                 self.ai_menu_items(page, &t)
             }
             Menu::Email => self.email_menu_items(&t),
+            // The one the sender goes to has a tick (the one that holds the category they
+            // were put in): Automatic when none was picked.
+            Menu::Category(at) => {
+                let sender = self.category_sender(at);
+                let chosen = sender
+                    .as_ref()
+                    .and_then(|(address, client)| client.chosen_category(address));
+                let item = |choice: Option<(nimbra_core::sorting::Category, View)>| {
+                    let (icon, label, picked) = match choice {
+                        None => (
+                            "sparkles",
+                            t!("actions-menu-category-automatic"),
+                            chosen.is_none(),
+                        ),
+                        Some((_, view)) => (
+                            super::sidebar::category_icon(view),
+                            self.title(view),
+                            chosen.is_some_and(|c| {
+                                view.holds(&["INBOX".into(), c.label().into()], None) == Some(true)
+                            }),
+                        ),
+                    };
+                    if picked {
+                        ("done", label, t.text)
+                    } else {
+                        (icon, label, t.text2)
+                    }
+                };
+                std::iter::once(None)
+                    .chain(
+                        menu_categories(self.category_style())
+                            .iter()
+                            .copied()
+                            .map(Some),
+                    )
+                    .map(item)
+                    .collect()
+            }
             // The one it is has a tick.
             Menu::Answer => {
                 let now = self.compose.as_ref().and_then(|c| c.answer_kind());
@@ -3045,6 +3116,10 @@ impl Nimbra {
                     if !(accounts.all(|a| a == first) && self.only_folders(first)) {
                         actions.push(RowAction::Label);
                     }
+                }
+                if !many {
+                    let noted = self.note_of(&self.mails[index]).is_some();
+                    actions.push(RowAction::Note(noted));
                 }
                 // Outlook's Find Related, for one thread: what it would search is said.
                 let person = (!many)
@@ -3307,6 +3382,7 @@ impl Nimbra {
             | Menu::Hidden(_)
             | Menu::Signature
             | Menu::Answer
+            | Menu::Category(_)
             | Menu::Copy
             | Menu::Email
             | Menu::Ai(_) => (
@@ -3833,6 +3909,15 @@ impl Nimbra {
         if !draft && self.sent_last(self.selected) {
             items.push(remind_item());
         }
+        // Its note, in a card under the subject (`note_card.rs`).
+        if let Some(mail) = self.mails.get(self.selected) {
+            let label = if self.note_of(mail).is_some() {
+                t!("notes-edit")
+            } else {
+                t!("notes-add")
+            };
+            items.push((MoreAction::Note, "sticky-note", label));
+        }
         // The whole conversation; each message prints alone from its own ⋯.
         let conversation = self
             .mails
@@ -3876,6 +3961,9 @@ impl Nimbra {
         // In groups (`MessageAction::group`), each under a line: what keeps or passes it on,
         // how it reads, what is seldom wanted, then what removes it last, away from the
         // harmless ones.
+        if self.draft_message(mail) == Some(at) {
+            items.push((MessageAction::EditDraft, "pencil", t!("reading-edit-draft")));
+        }
         if !draft {
             items.push((
                 MessageAction::MarkUnreadFromHere,
@@ -3931,6 +4019,13 @@ impl Nimbra {
                 ));
             }
         }
+        if self.category_sender(at).is_some() {
+            items.push((
+                MessageAction::Category,
+                "inbox",
+                t!("actions-menu-always-show-in"),
+            ));
+        }
         // Someone else's: no blocking yourself.
         let address = header.from.address.trim().to_lowercase();
         if !demo && mail::is_address(&address) && !self.shown_owns(&address) {
@@ -3968,6 +4063,70 @@ impl Nimbra {
             ));
         }
         items
+    }
+
+    /// The inbox categories of the open conversation's account (`menu_categories`).
+    fn category_style(&self) -> nimbra_core::settings::CategoryStyle {
+        self.mails
+            .get(self.selected)
+            .and_then(|mail| self.account_ref(self.account_of(mail)))
+            .map_or(nimbra_core::settings::CategoryStyle::Off, |a| {
+                self.settings.categories(a)
+            })
+    }
+
+    /// The sender of the message at `at`, whose inbox category can be picked, and the
+    /// connection that keeps it: someone else, on an account whose inbox Nimbra sorts
+    /// (`gmail_sorting::sorts`; on Gmail, the choice moves their mail there on Gmail too).
+    fn category_sender(&self, at: usize) -> Option<(String, Arc<mail::Client>)> {
+        let account = self.account_of(self.mails.get(self.selected)?);
+        let sorted = self
+            .account_ref(account)
+            .is_some_and(|a| crate::gmail_sorting::sorts(&self.settings, a));
+        let address = self
+            .message_header_at(at)?
+            .from
+            .address
+            .trim()
+            .to_lowercase();
+        if self.is_demo() || !sorted || !mail::is_address(&address) || self.shown_owns(&address) {
+            return None;
+        }
+        Some((address, self.client_for(Some(account))?))
+    }
+
+    /// Opens the categories for the sender of the message at `at`, under its ⋯.
+    fn open_category_menu(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let width = from_screen(crate::csd::content_size(window).width);
+        let anchored = self
+            .menu_anchors
+            .borrow()
+            .get(&(window.window_handle().window_id(), Menu::Message(at)))
+            .copied();
+        self.menu_at = match anchored {
+            Some((_, bottom, right)) => ((right - MENU_WIDTH).max(8.), bottom + 4.),
+            None => ((width - MENU_WIDTH - 24.).max(8.), 56.),
+        };
+        self.toggle_menu(Menu::Category(at), window, cx);
+    }
+
+    /// Puts the sender of the message at `at` in a category (`None`: back to Automatic).
+    /// Their threads are sorted again, and the open mailbox and the counts checked.
+    fn choose_category(
+        &mut self,
+        at: usize,
+        category: Option<nimbra_core::sorting::Category>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((address, client)) = self.category_sender(at) else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            cx.background_spawn(async move { client.choose_category(&address, category) })
+                .await;
+            this.update(cx, |this, cx| this.reload(cx)).ok();
+        })
+        .detach();
     }
 
     /// Whether the latest message of the thread in that row is your own: a reply to it is
@@ -4016,7 +4175,7 @@ impl Nimbra {
         })
     }
 
-    fn menu_choice(&mut self, menu: Menu, index: usize, cx: &mut Context<Self>) {
+    pub(super) fn menu_choice(&mut self, menu: Menu, index: usize, cx: &mut Context<Self>) {
         // Chosen beside a row's menu, which goes too; chosen in that menu, the one beside
         // it goes.
         if self.sub_menu() == Some(menu) {
@@ -4133,6 +4292,14 @@ impl Nimbra {
                     }
                 }
                 Some(MoreAction::ToggleImages) => self.flip_open_images(cx),
+                Some(MoreAction::Note) => {
+                    match self.more_from.and_then(|h| h.downcast::<MessageWindow>()) {
+                        Some(host) => cx.defer(move |cx| {
+                            host.update(cx, |host, _, cx| host.edit_note(cx)).ok();
+                        }),
+                        None => self.edit_open_note(cx),
+                    }
+                }
                 Some(MoreAction::Remind) => self.open_remind_menu(cx),
                 Some(MoreAction::Print) => {
                     self.print_selected(crate::print::Scope::Conversation, cx)
@@ -4152,6 +4319,13 @@ impl Nimbra {
                 None => {}
             },
             (Menu::Message(at), index) => match self.message_actions.get(index).copied() {
+                Some(MessageAction::EditDraft) => {
+                    // From a message window: in a window of its own, not under that one.
+                    let in_window = self
+                        .more_from
+                        .is_some_and(|h| h.downcast::<MessageWindow>().is_some());
+                    self.edit_message(at, in_window, cx)
+                }
                 Some(MessageAction::Delete) => self.delete_message(at, cx),
                 Some(MessageAction::Restore) => self.restore_message(at, cx),
                 Some(MessageAction::MarkUnreadFromHere) => self.mark_unread_from(at, cx),
@@ -4190,8 +4364,19 @@ impl Nimbra {
                 Some(MessageAction::Print) => {
                     self.print_chosen(crate::print::Scope::Message, Some(at), cx)
                 }
+                Some(MessageAction::Category) => self.in_menu_host(cx, move |this, window, cx| {
+                    this.open_category_menu(at, window, cx)
+                }),
                 None => {}
             },
+            // Automatic, then the categories the menu showed (`menu_categories`).
+            (Menu::Category(at), index) => {
+                let category = index
+                    .checked_sub(1)
+                    .and_then(|i| menu_categories(self.category_style()).get(i))
+                    .map(|(category, _)| *category);
+                self.choose_category(at, category, cx)
+            }
             // The same list the menu showed (`toggle_menu`).
             (Menu::From, index) => match self.from_choices.get(index).cloned() {
                 Some(FromChoice::Address { account, alias }) => {
@@ -4399,6 +4584,7 @@ impl Nimbra {
             // Offered for one thread only; the pickers open from `menu_choice`.
             RowAction::OpenInGmail
             | RowAction::CopyLink
+            | RowAction::Note(_)
             | RowAction::Find(_)
             | RowAction::MoveTo
             | RowAction::Label => {}
@@ -4412,13 +4598,7 @@ impl Nimbra {
             RowAction::MarkUnread => self.set_unread(row, true, cx),
             RowAction::Star | RowAction::Unstar => {
                 let starred = action == RowAction::Star;
-                self.mails[row].starred = starred;
-                let change = if starred {
-                    mail::Change::Star
-                } else {
-                    mail::Change::Unstar
-                };
-                self.sync(row, change, false, cx);
+                self.set_row_starred(row, starred, cx);
             }
             RowAction::Done
             | RowAction::MoveToInbox
@@ -4449,6 +4629,7 @@ impl Nimbra {
                 }
             }
             RowAction::Find(related) => self.find_related(row, related, cx),
+            RowAction::Note(_) => self.edit_note(row, cx),
             // Opened from `menu_choice`.
             RowAction::MoveTo | RowAction::Label => {}
         }
@@ -4548,19 +4729,13 @@ impl Nimbra {
             }
             None => label.to_string(),
         };
-        // Wide enough for the label, the Undo button and the padding; 300 at least.
-        // A message's has Send now beside Undo; an action's, Cancel and its icon.
-        let buttons = if job.is_some() {
-            // Its ring, a rule, Cancel, and Undo with its key.
-            320.
-        } else if countdown.is_some() {
-            250.
-        } else {
-            150.
-        };
-        let width = (text_width(&widest, 13., crate::theme::SANS, cx) + buttons)
-            .clamp(300., 560.)
-            .ceil();
+        let width = undo_width(
+            &widest,
+            &t!("actions-menu-undo"),
+            job.is_some().then(|| t!("queue-cancel")).as_deref(),
+            countdown.is_some(),
+            cx,
+        );
         // Room for the bar under the label and the button.
         let size = (width, if countdown.is_some() { 62. } else { 44. });
         self.close_undo(cx);
@@ -4721,14 +4896,23 @@ impl Nimbra {
         };
         let (width, height) = (toast.width, toast.height);
         // Long enough to read it (`notices`); a failure, or one with a button to act on,
-        // stays until it is put away.
+        // stays until it is put away. Undo of a deleted note goes as Undo send does (its
+        // default, "5 s", when that is off).
         let said = self
             .notice_shown
             .clone()
             .unwrap_or_else(|| toast.text.clone());
         let failed = self.is_failure(&said);
-        let keep = failed || toast.action.is_some();
-        let shown_for = reading_time(&said);
+        let undoes = matches!(toast.action, Some(NoticeAction::RestoreNote(..)));
+        let keep = failed || toast.action.is_some() && !undoes;
+        let shown_for = if undoes {
+            Duration::from_secs(match self.settings.undo_send {
+                0 => 6,
+                s => s.into(),
+            })
+        } else {
+            reading_time(&said)
+        };
         // With where its button is on the keyboard, for a screen reader.
         let said = self.notice_spoken(&said);
         // Above the Undo pill when that is showing too.
@@ -5184,6 +5368,7 @@ impl Nimbra {
             | Menu::From
             | Menu::Signature
             | Menu::Answer
+            | Menu::Category(_)
             | Menu::Copy
             | Menu::Email
             | Menu::Ai(_)
@@ -5321,6 +5506,26 @@ pub(super) fn signature_name(name: &str) -> SharedString {
         t!("actions-menu-untitled-signature")
     } else {
         SharedString::from(name.to_string())
+    }
+}
+
+/// The categories "Always show in…" offers after Automatic in an account's `style`, each
+/// with its mailbox: People, Notifications (a list's mail) and Newsletters; or Important
+/// (one-off system mail) and Other.
+fn menu_categories(
+    style: nimbra_core::settings::CategoryStyle,
+) -> &'static [(nimbra_core::sorting::Category, View)] {
+    use nimbra_core::sorting::Category;
+    match style {
+        nimbra_core::settings::CategoryStyle::ImportantOther => &[
+            (Category::Updates, View::Priority),
+            (Category::Forums, View::Other),
+        ],
+        _ => &[
+            (Category::Primary, View::Primary),
+            (Category::Forums, View::Updates),
+            (Category::Promotions, View::Promotions),
+        ],
     }
 }
 

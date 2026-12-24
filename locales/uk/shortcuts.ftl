@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = Позначити зірочкою
 shortcuts-action-snooze = Відкласти
 shortcuts-action-move-to = Перемістити
 shortcuts-action-label = Додати мітку
+shortcuts-action-note = Додати або змінити нотатку
 shortcuts-action-trash = Перемістити в кошик
 shortcuts-action-report-spam = Позначити як спам
 shortcuts-action-find-from = Знайти листи відправника

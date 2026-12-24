@@ -20,6 +20,8 @@ impl HtmlView {
     pub fn when_ready(&self, _answer: impl Fn(String) + Send + 'static) {}
     pub fn set_bounds(&self, _x: f32, _y: f32, _width: f32, _height: f32) {}
     pub fn set_visible(&self, _visible: bool) {}
+    /// Whether clicks on the email go to the app under it.
+    pub fn set_click_through(&self, _through: bool) {}
     /// GPUI's scale for the view's window: only Linux places views in pixels itself.
     pub fn set_scale(&self, _scale: f32) {}
 

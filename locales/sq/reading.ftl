@@ -266,10 +266,25 @@ reading-source-truncated = Po shfaqen 256 KB e para që pamja të mbetet e shpej
 reading-source-too-large = Ky mesazh është më i madh se 10 MB, ndaj nuk u kopjua në kujtesën e përkohshme. Përdor Ruaj burimin.
 reading-source-copied = Burimi u kopjua
 reading-source-saved = U ruajt: { $name }
+notes-add = Shto shënim
+notes-edit = Ndrysho shënimin
+notes-placeholder = Shkruaj një shënim për veten…
+notes-save = Ruaj shënimin
+notes-delete = Fshi shënimin
+notes-deleted = Shënimi u fshi
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Mesazh nga { $sender }, { $when }
 reading-message-draft-a11y = Skicë nga { $sender }, { $when }
 reading-attachments-a11y = Bashkëngjitjet
+reading-more-files = +{ $n } të tjera
+reading-more-files-a11y =
+    { $n ->
+        [one] Shfaq edhe { $n } bashkëngjitje
+       *[other] Shfaq edhe { $n } bashkëngjitje
+    }
 reading-labels-a11y = Etiketat
+
+reading-also-in = Edhe në { $accounts }

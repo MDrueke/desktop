@@ -3,7 +3,7 @@
 settings-backup = Резервная копия
 settings-backup-title = Резервная копия настроек
 # Shown under the buttons until one is used.
-settings-backup-detail = Параметры, аккаунты, подписи, адреса, цвета ярлыков, сочетания клавиш и действия смахивания в одном файле. Пароли, данные входа и почта в него не попадают. Файл не зашифрован.
+settings-backup-detail = Параметры, аккаунты, подписи, адреса, заметки, цвета ярлыков, сочетания клавиш и действия смахивания в одном файле. Пароли, данные входа и почта в него не попадают. Файл не зашифрован.
 settings-backup-export = Экспорт…
 settings-backup-import = Импорт…
 # The button of the system's Open dialog.

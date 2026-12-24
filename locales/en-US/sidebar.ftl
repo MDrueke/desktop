@@ -27,7 +27,7 @@ sidebar-tree-a11y = Mailboxes
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = SPLIT INBOX
+sidebar-section-split = INBOX CATEGORIES
 sidebar-section-accounts = ACCOUNTS
 sidebar-section-mailbox = MAILBOX
 sidebar-section-labels = LABELS

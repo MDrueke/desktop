@@ -26,7 +26,7 @@ sidebar-tree-a11y = Postkasser
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = OPDELT INDBAKKE
+sidebar-section-split = INDBAKKEKATEGORIER
 sidebar-section-accounts = KONTI
 sidebar-section-mailbox = POSTKASSE
 sidebar-section-labels = ETIKETTER

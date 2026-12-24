@@ -26,7 +26,7 @@ sidebar-tree-a11y = Γραμματοκιβώτια
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = ΔΙΑΧΩΡΙΣΜΕΝΑ ΕΙΣΕΡΧΟΜΕΝΑ
+sidebar-section-split = ΚΑΤΗΓΟΡΙΕΣ ΕΙΣΕΡΧΟΜΕΝΩΝ
 sidebar-section-accounts = ΛΟΓΑΡΙΑΣΜΟΙ
 sidebar-section-mailbox = ΓΡΑΜΜΑΤΟΚΙΒΩΤΙΟ
 sidebar-section-labels = ΕΤΙΚΕΤΕΣ

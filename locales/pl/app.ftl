@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra nie może zapisać ani odczytać Twojego logowa
 
 app-view-all-inboxes = Wszystkie odebrane
 app-view-inbox = Odebrane
-app-view-primary = Główne
+app-view-primary = Osoby
 app-view-updates = Powiadomienia
-app-view-promotions = Oferty
+app-view-promotions = Newslettery
 app-view-social = Społeczności
+app-view-other = Inne
 app-view-starred = Oznaczone gwiazdką
 app-view-snoozed = Odłożone
 app-view-reminders = Przypomnienia

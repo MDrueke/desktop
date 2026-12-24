@@ -93,7 +93,7 @@ actions-menu-hide-from-sidebar = Skrýt z postranního panelu
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Obnovit pořadí rozdělené pošty
+        [split] Obnovit pořadí kategorií doručené pošty
         [labels] Obnovit pořadí štítků
        *[other] Obnovit pořadí schránek
     }
@@ -111,6 +111,8 @@ actions-menu-forward-attachment = Přeposlat jako přílohu
 actions-menu-print-conversation = Tisknout konverzaci
 actions-menu-print = Tisknout
 actions-menu-avatar-color = Barva avataru
+actions-menu-always-show-in = Vždy zobrazit v…
+actions-menu-category-automatic = Automaticky
 actions-menu-block-name = Blokovat { $name }
 actions-menu-unblock-name = Odblokovat { $name }
 actions-menu-delete-message = Smazat tuto zprávu

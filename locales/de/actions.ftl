@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = In der Seitenleiste ausblenden
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Reihenfolge im geteilten Posteingang zurücksetzen
+        [split] Reihenfolge der Posteingangskategorien zurücksetzen
         [labels] Reihenfolge der Labels zurücksetzen
        *[other] Reihenfolge der Postfächer zurücksetzen
     }
@@ -109,6 +109,8 @@ actions-menu-forward-attachment = Als Anhang weiterleiten
 actions-menu-print-conversation = Konversation drucken
 actions-menu-print = Drucken
 actions-menu-avatar-color = Avatarfarbe
+actions-menu-always-show-in = Immer anzeigen in…
+actions-menu-category-automatic = Automatisch
 actions-menu-block-name = { $name } blockieren
 actions-menu-unblock-name = { $name } nicht mehr blockieren
 actions-menu-delete-message = Diese Nachricht löschen

@@ -17,6 +17,7 @@ search-tip-from = Valakitől
 search-tip-subject = A tárgyban
 search-tip-in = Mappában vagy címkében
 search-tip-attachment = Melléklettel
+search-tip-note = Jegyzettel
 search-tip-unread = Csak olvasatlan
 search-tip-after = Egy dátumtól: 2026, 2026-03-15, 2026 március
 search-tip-combine = Szó kizárása, vagy bármelyik megtalálása

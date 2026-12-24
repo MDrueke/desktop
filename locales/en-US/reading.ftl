@@ -281,6 +281,14 @@ reading-source-too-large = This message is larger than 10 MB, so it wasn’t cop
 reading-source-copied = Source copied
 reading-source-saved = Saved { $name }
 
+## A conversation's note (`note_card.rs`).
+notes-add = Add note
+notes-edit = Edit note
+notes-placeholder = Write a note to yourself…
+notes-save = Save note
+notes-delete = Delete note
+notes-deleted = Note deleted
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 # One message of a conversation: who sent it and when; { $when } is a date or time as the reader shows it.
@@ -289,5 +297,17 @@ reading-message-a11y = Message from { $sender }, { $when }
 reading-message-draft-a11y = Draft from { $sender }, { $when }
 # A message's attached files.
 reading-attachments-a11y = Attachments
+# Over a message's text (Settings › Reading), the button after the attachments two lines
+# hold: it shows the rest.
+reading-more-files = +{ $n } more
+reading-more-files-a11y =
+    { $n ->
+        [one] Show { $n } more attachment
+       *[other] Show { $n } more attachments
+    }
 # The labels on a conversation, under its subject.
 reading-labels-a11y = Labels
+
+# On an open email that came to other accounts too. { $accounts } is their addresses, separated
+# by commas.
+reading-also-in = Also in { $accounts }

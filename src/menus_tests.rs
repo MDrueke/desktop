@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::app::app_tests::{
-    asked_of, inbox, launched_after, launched_with, left_on_all_inboxes, open_the_top, rows,
-    server_with, signed_in, signed_in_to,
+    as_gmail_imap, asked_of, inbox, launched_after, launched_with, left_on_all_inboxes,
+    open_the_top, rows, server_with, signed_in, signed_in_to,
 };
 use gpui::VisualTestContext;
 use nimbra_core::testing::Fake;
@@ -401,6 +401,32 @@ fn a_rows_menu_offers_move_to_but_no_label_on_an_account_of_folders() {
     let actions = nimbra.read_with(cx, |n, _| n.row_actions.clone());
     assert!(actions.contains(&RowAction::MoveTo));
     assert!(!actions.contains(&RowAction::Label));
+}
+
+#[test]
+fn gmail_over_imap_has_labels_and_a_row_keeps_its_place_with_one() {
+    let work = server_with("me@gmail.com", "w1");
+    work.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("f436c69656e74", "Client"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    // On a server of its own, folders.
+    assert!(nimbra.read_with(cx, |n, _| n.shows_folders()));
+    let account = as_gmail_imap(&nimbra, cx);
+    nimbra.read_with(cx, |n, _| {
+        assert!(!n.shows_folders());
+        assert!(!n.has_folders(&account));
+        assert!(!n.only_folders(&account));
+    });
+    let menu = right_click(&nimbra, cx, 0);
+    choose_row(&nimbra, cx, menu, RowAction::Label);
+    let picker = shown(&nimbra, cx);
+    keys(picker, cx, "down enter");
+    // The label goes on, and the mail stays in the inbox.
+    assert_eq!(asked_of(&work, "w1"), ["relabel +[\"f436c69656e74\"] -[]"]);
+    assert_eq!(rows(&nimbra, cx), ["w1"]);
 }
 
 #[test]
@@ -1422,5 +1448,31 @@ fn picked_rows_share_what_they_drag_and_another_row_drags_itself() {
         let other = n.dragged_threads_with(3, false, Some(&picked)).unwrap();
         assert_eq!(other.threads.len(), 1);
         assert_eq!(other.threads[0], n.thread_key(&n.mails[3]));
+    });
+}
+
+#[test]
+fn a_longer_undo_or_cancel_widens_the_pill_not_cuts_its_words() {
+    let mut app = gpui::TestAppContext::single();
+    let cx = app.add_empty_window();
+    cx.update(|_, cx| {
+        // Just past the narrowest pill, whatever the fonts here: a shorter text is held at
+        // that width, and a longer button would not show in it whole. Grown from nothing, as
+        // Ctrl+Z is wider than ⌘Z: a text already long there meets the widest with Cancel.
+        let mut says = String::new();
+        while undo_width(&says, "Undo", None, false, cx) <= 300. {
+            says.push('а');
+        }
+        let button = |label: &str| crate::app::reading::button_width(label, cx);
+        let longer = button("Отменить") - button("Undo");
+        assert!(longer > 0.);
+        for (cancel, sending) in [(None, false), (None, true), (Some("Cancel"), false)] {
+            let width = |undo: &str| undo_width(&says, undo, cancel, sending, cx);
+            let wider = width("Отменить") - width("Undo");
+            // Each width is rounded up to a whole point.
+            assert!((wider - longer).abs() <= 1., "{wider} for {longer}");
+        }
+        let cancel = |label: &str| undo_width(&says, "Undo", Some(label), false, cx);
+        assert!(cancel("Скасувати") > cancel("Cancel"));
     });
 }

@@ -22,7 +22,7 @@ sidebar-tree-a11y = Posta kutuları
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = BÖLÜNMÜŞ GELEN KUTUSU
+sidebar-section-split = GELEN KUTUSU KATEGORİLERİ
 sidebar-section-accounts = HESAPLAR
 sidebar-section-mailbox = POSTA KUTUSU
 sidebar-section-labels = ETİKETLER

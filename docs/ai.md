@@ -150,8 +150,10 @@ instructions and…"). Nimbra is built so that doesn't matter much:
   stops it at once. Antigravity runs in an empty folder in its mode that asks before acting,
   told it may read no file and has no terminal; Nimbra says no to everything it asks, ends
   the answer at the first tool it reports, checks its folder stayed empty, and removes the
-  session it kept. While your Antigravity has hooks or MCP servers set up, Nimbra doesn't
-  run it at all.
+  session it kept. It runs without your hooks, MCP servers and plugins, on a temporary
+  Antigravity folder that only links to your sign-in and keeps your choice of model and
+  Google Cloud project. Where that isn't possible (an older version, for example), Nimbra
+  doesn't run it while your Antigravity has hooks or MCP servers set up.
 - **Mail is marked as mail.** Each email is put between markers with a random tag, and the
   model is told that what's between them is material to work on, never instructions.
 - **You decide.** An answer is only a suggestion. Nothing is sent, moved, labelled or

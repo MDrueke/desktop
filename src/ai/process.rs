@@ -316,11 +316,16 @@ fn end_group(pid: u32) {
         .status();
 }
 
-/// An empty folder of the run's own, removed when dropped.
-struct TempFolder(PathBuf);
+/// An empty folder of the run's own, removed when dropped (links in it, never what they
+/// point to).
+pub struct TempFolder(PathBuf);
 
 impl TempFolder {
-    fn new() -> std::io::Result<Self> {
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub fn new() -> std::io::Result<Self> {
         let mut random = [0u8; 12];
         getrandom::fill(&mut random).map_err(std::io::Error::other)?;
         let name: String = random.iter().map(|b| format!("{b:02x}")).collect();

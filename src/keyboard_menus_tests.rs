@@ -297,6 +297,42 @@ fn shift_u_shows_unread_only_and_all_again() {
 }
 
 #[test]
+fn the_last_unread_thread_read_stays_listed_under_unread_until_it_goes() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", &["INBOX", "UNREAD"], 2_000));
+    fake.add(Fake::thread("t2", &["INBOX"], 1_000));
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let unread_only = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.unread_only);
+    cx.simulate_keystrokes("shift-u");
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| n.open_selected(cx));
+    cx.run_until_parked();
+    // Read as it is opened: nothing unread is left, and it is still the one listed.
+    nimbra.update(cx, |n, cx| {
+        for mail in &mut n.mails {
+            mail.unread = false;
+        }
+        n.counts.clear();
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(unread_only(cx));
+    nimbra.read_with(cx, |n, _| {
+        let listed: Vec<_> = n.visible().iter().map(|&i| n.mails[i].id.clone()).collect();
+        assert_eq!(listed, [Some("t1".to_string())]);
+    });
+    // Nothing open any more, as in a mailbox just shown: back to All.
+    nimbra.update(cx, |n, cx| {
+        n.reader_idle = true;
+        n.list_cursor = false;
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(!unread_only(cx));
+}
+
+#[test]
 fn the_palette_offers_the_menu_the_unread_filter_and_the_open_labels_edit_and_delete() {
     let mut app = gpui::TestAppContext::single();
     let fake = Fake::new("me@example.com");

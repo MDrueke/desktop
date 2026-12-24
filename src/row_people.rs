@@ -48,6 +48,18 @@ fn names_of(named: &[Named], more: usize) -> (String, Option<String>) {
     (names, (more > 0).then(|| format!("+{more}")))
 }
 
+/// `person` with the name `known` has for their address when the mail gave none: Nimbra
+/// sends to addresses alone, so its own mail names nobody in To. A name the mail has stays.
+fn with_name(person: &Person, known: impl FnOnce(&str) -> Option<String>) -> Person {
+    let mut person = person.clone();
+    if person.name.trim().is_empty()
+        && let Some(name) = known(&person.address)
+    {
+        person.name = name;
+    }
+    person
+}
+
 /// Each of two faces stacked in an avatar's room of `size` points (`stacked`).
 fn stacked_face(size: f32) -> f32 {
     (size * 0.75).round()
@@ -81,13 +93,28 @@ impl Nimbra {
         matches!(self.mailbox.base(), View::Sent | View::Drafts)
     }
 
+    /// The name saved for `address` in Apple Contacts (while it is on), else the one learnt
+    /// from the mail of row `m`'s account (`contacts.rs`). Shown only, never sent. Memory
+    /// only.
+    fn known_name(&self, m: &Mail, address: &str) -> Option<String> {
+        crate::system_contacts::book()
+            .and_then(|book| book.name_of(address))
+            .or_else(|| {
+                self.client_for(m.account.as_deref())?
+                    .contacts()?
+                    .name_of(address)
+            })
+    }
+
     /// Who row `m` names, in order, and how many more there are: its senders, newest
-    /// first, or in Sent and Drafts its recipients (To, then Cc), from
-    /// `Row::cast`. The user comes after everyone else, so the row is about who they
-    /// write with; alone, they are Me. Empty for a row that does not know them yet (kept
-    /// before it did), which names its sender as before.
+    /// first, or in Sent and Drafts its recipients (To, then Cc), from `Row::cast`, by the
+    /// name known for them when the mail has only their address (`known_name`). The user
+    /// comes after everyone else, so the row is about who they write with; alone, they are
+    /// Me. Empty for a row that does not know them yet (kept before it did), which names
+    /// its sender as before.
     fn named(&self, m: &Mail) -> (Vec<Named>, usize) {
-        let people = if self.lists_recipients() {
+        let recipients = self.lists_recipients();
+        let people = if recipients {
             &m.cast.recipients
         } else {
             &m.cast.senders
@@ -102,7 +129,12 @@ impl Nimbra {
             .chain(mine.into_iter().take(1).map(|p| (p, true)))
             .take(NAMED)
             .map(|(person, own)| Named {
-                person: person.clone(),
+                // Recipients only: a sender shows as their own mail has them.
+                person: if recipients && !own {
+                    with_name(person, |address| self.known_name(m, address))
+                } else {
+                    person.clone()
+                },
                 own,
             })
             .collect::<Vec<_>>();
@@ -176,6 +208,20 @@ mod tests {
             },
             own,
         }
+    }
+
+    #[test]
+    fn a_recipient_with_an_address_alone_takes_the_name_known_for_it() {
+        let person = |name: &str| Person {
+            name: name.into(),
+            address: "john@example.com".into(),
+        };
+        let known = |address: &str| (address == "john@example.com").then(|| "John Doe".to_string());
+        assert_eq!(with_name(&person(""), known).label(), "John Doe");
+        // The name the mail has stays.
+        assert_eq!(with_name(&person("Johnny"), known).label(), "Johnny");
+        // Nobody known: the address.
+        assert_eq!(with_name(&person(""), |_| None).label(), "john@example.com");
     }
 
     #[test]

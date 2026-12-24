@@ -149,5 +149,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = Convite
 list-row-attachments-a11y = Anexos
+list-row-note-a11y = Nota: { $note }
 list-loading-a11y = Carregando e-mails
 list-loading-more-a11y = Carregando mais conversas
+
+list-duplicate-also-in = Também em { $accounts }

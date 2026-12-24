@@ -17,6 +17,7 @@ search-tip-from = Lähettäjältä
 search-tip-subject = Aiheessa
 search-tip-in = Kansiossa tai tunnisteessa
 search-tip-attachment = Liitteelliset
+search-tip-note = Muistiinpanollinen
 search-tip-unread = Vain lukemattomat
 search-tip-after = Päivästä alkaen: 2026, 2026-03-15, maaliskuu 2026
 search-tip-combine = Jätä sana pois tai etsi jompaakumpaa

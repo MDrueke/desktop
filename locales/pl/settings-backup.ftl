@@ -3,7 +3,7 @@
 settings-backup = Kopia zapasowa
 settings-backup-title = Kopia zapasowa ustawień
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferencje, konta, podpisy, adresy, kolory etykiet, skróty i czynności przesunięcia w jednym pliku. Hasła, logowania i poczta nie są w nim zapisywane. Plik nie jest zaszyfrowany.
+settings-backup-detail = Preferencje, konta, podpisy, adresy, notatki, kolory etykiet, skróty i czynności przesunięcia w jednym pliku. Hasła, logowania i poczta nie są w nim zapisywane. Plik nie jest zaszyfrowany.
 settings-backup-export = Eksportuj…
 settings-backup-import = Importuj…
 # The button of the system's Open dialog.

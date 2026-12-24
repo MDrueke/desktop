@@ -127,13 +127,14 @@ impl Refresh {
             if touched.any(|id| self.below.contains(id)) {
                 depth = depth.max(self.listed);
             }
-            (synced.counts, synced.changed.len() + synced.gone.len())
+            let counts = synced.counts.map(|c| super::drafts_listed(Some(db), c));
+            (counts, synced.changed.len() + synced.gone.len())
         };
         let page = super::rows_down_to(client, db, self.view, label, depth, self.messages)?;
         let counts = match synced_counts {
             Some(counts) => counts,
             None if !after && self.count && (self.need_labels || page.fetched) => {
-                client.counts(&ids)
+                super::counts_of(client, Some(db), &ids)
             }
             None => Counts::new(),
         };

@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra nuk mund ta ruajë ose ta lexojë hyrjen tuaj: 
 
 app-view-all-inboxes = Të gjitha kutitë hyrëse
 app-view-inbox = Kutia hyrëse
-app-view-primary = Kryesore
-app-view-updates = Përditësime
-app-view-promotions = Promovime
+app-view-primary = Njerëz
+app-view-updates = Njoftime
+app-view-promotions = Buletine
 app-view-social = Sociale
+app-view-other = Të tjera
 app-view-starred = Të preferuarat
 app-view-snoozed = Të shtyrat
 app-view-reminders = Kujtesat

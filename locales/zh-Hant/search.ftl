@@ -17,6 +17,7 @@ search-tip-from = 來自某人
 search-tip-subject = 主旨中包含
 search-tip-in = 在資料夾或標籤中
 search-tip-attachment = 含有附件
+search-tip-note = 有備註
 search-tip-unread = 僅限未讀
 search-tip-after = 某日期及之後：2026、2026-03-15、2026年3月
 search-tip-combine = 排除某個字詞，或符合其中之一

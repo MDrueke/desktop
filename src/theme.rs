@@ -78,13 +78,13 @@ pub struct Theme {
     pub heightened: bool,
 }
 
-/// How much of the desktop the sidebar lets through: 88% over the window's blur on macOS,
-/// none once the system reduces transparency or contrast is increased
-/// (`display_prefs::opaque_sidebar`). Elsewhere the main window is opaque
-/// (`ui::main_window_background`): Linux compositors give it no blur, and Windows draws its
-/// content opaque. There the sidebar is solid.
+/// How opaque the sidebar is: 88% over the blur on macOS, and on Linux where the desktop
+/// blurs what is behind windows; solid once the system reduces transparency, the desktop has
+/// no blur or contrast is increased (`display_prefs::opaque_sidebar`). On Windows the window
+/// is opaque (`ui::main_window_background`), and so is this colour: the app lays the blurred
+/// desktop picture over it (`wallpaper_windows`).
 fn sidebar_alpha() -> f32 {
-    if cfg!(target_os = "macos") && !crate::display_prefs::opaque_sidebar() {
+    if !cfg!(target_os = "windows") && !crate::display_prefs::opaque_sidebar() {
         0.88
     } else {
         1.
@@ -243,6 +243,83 @@ fn palette(colors: Colors, dark: bool) -> Palette {
             ([0x3b608f, 0xb8694a, 0xb7862f, 0x3f8a64, 0x3f7fb5], 0xa65e41),
             0x1b2330,
             0xe2e5ea,
+        ),
+        // Catppuccin Mocha and Latte, with Mauve.
+        (Colors::Catppuccin, true) => p(
+            0x181825,
+            0x1e1e2e,
+            0x313244,
+            [0xcdd6f4, 0xbac2de, 0xa6adc8, 0xa2a7bd],
+            ([0xcba6f7, 0xf38ba8, 0xf9e2af, 0xa6e3a1, 0x89b4fa], 0xf38ba8),
+            0x000000,
+            0x11111b,
+        ),
+        (Colors::Catppuccin, false) => p(
+            0xe6e9ef,
+            0xeff1f5,
+            0xf8f9fc,
+            [0x4c4f69, 0x53566d, 0x5c5e71, 0x5d5f70],
+            ([0x8839ef, 0xd20f39, 0xdf8e1d, 0x40a02b, 0x1e66f5], 0xc80e36),
+            0x4c4f69,
+            0xdce0e8,
+        ),
+        // Tokyo Night and Day; Day's text is darker than the original's, to read as well.
+        (Colors::TokyoNight, true) => p(
+            0x16161e,
+            0x1a1b26,
+            0x24283b,
+            [0xc0caf5, 0xa9b1d6, 0x9ba0bc, 0x9a9fbc],
+            ([0x7aa2f7, 0xf7768e, 0xe0af68, 0x9ece6a, 0x7dcfff], 0xf7768e),
+            0x000000,
+            0x0c0e14,
+        ),
+        (Colors::TokyoNight, false) => p(
+            0xd0d5e3,
+            0xe1e2e7,
+            0xeef0f5,
+            [0x27438a, 0x3f4d7f, 0x505678, 0x515779],
+            ([0x186de3, 0xf52a65, 0x8c6c3e, 0x587539, 0x007197], 0xa63232),
+            0x27438a,
+            0xc1c9df,
+        ),
+        // Gruvbox, medium contrast, with its orange.
+        (Colors::Gruvbox, true) => p(
+            0x1d2021,
+            0x282828,
+            0x3c3836,
+            [0xebdbb2, 0xd5c4a1, 0xbdae93, 0xb9ad9c],
+            ([0xfe8019, 0xfb4934, 0xfabd2f, 0xb8bb26, 0x83a598], 0xfd9083),
+            0x000000,
+            0x1d2021,
+        ),
+        (Colors::Gruvbox, false) => p(
+            0xf2e5bc,
+            0xfbf1c7,
+            0xf9f5d7,
+            [0x3c3836, 0x504945, 0x665c54, 0x685d54],
+            ([0xaf3a03, 0xcc241d, 0xb57614, 0x79740e, 0x076678], 0x9d0006),
+            0x3c3836,
+            0xebdbb2,
+        ),
+        // Rosé Pine and Rosé Pine Dawn, with Love, on plum and blush: their own backgrounds
+        // are close to Tokyo Night's.
+        (Colors::RosePine, true) => p(
+            0x271c2b,
+            0x1e1621,
+            0x322437,
+            [0xe0def4, 0xc8bdd3, 0xa797b0, 0xa797b0],
+            ([0xeb6f92, 0xea9a97, 0xf6c177, 0x95b1ac, 0xc4a7e7], 0xea9a97),
+            0x000000,
+            0x19121c,
+        ),
+        (Colors::RosePine, false) => p(
+            0xf5e6e8,
+            0xfcf3f2,
+            0xfffafa,
+            [0x464261, 0x5e5270, 0x6a5f74, 0x6b5f75],
+            ([0xb4637a, 0xd7827e, 0xea9d34, 0x6d8f89, 0x907aa9], 0xb83f39),
+            0x464261,
+            0xecd8dc,
         ),
     }
 }
@@ -733,6 +810,10 @@ fn button_for(colors: Colors, brand: (u32, u32)) -> (u32, u32) {
         Colors::Nord => (0x5477a3, 0x4f78a1),
         Colors::JetBrains => (0x2c6def, 0x2c6def),
         Colors::Meridian => (0x3b608f, 0x5177a8),
+        Colors::Catppuccin => (0x8839ef, 0x1e66f5),
+        Colors::TokyoNight => (0x3d59a1, 0x1b71e7),
+        Colors::Gruvbox => (0xaf3a03, 0xc1540d),
+        Colors::RosePine => (0xaf5972, 0x82699e),
     }
 }
 
@@ -757,6 +838,10 @@ fn preset_primary(colors: Colors) -> (u32, u32) {
         Colors::Nord => (0x5e81ac, 0x81a1c1),
         Colors::JetBrains => (0x3574f0, 0x3574f0),
         Colors::Meridian => (0x3b608f, 0x6b8db8),
+        Colors::Catppuccin => (0x8839ef, 0x1e66f5),
+        Colors::TokyoNight => (0x3d59a1, 0x7aa2f7),
+        Colors::Gruvbox => (0xd65d0e, 0xfe8019),
+        Colors::RosePine => (0xeb6f92, 0xc4a7e7),
     }
 }
 
@@ -1366,6 +1451,10 @@ mod tests {
             Some(Colors::Nimbra),
             Some(Colors::One),
             Some(Colors::Nord),
+            Some(Colors::Catppuccin),
+            Some(Colors::TokyoNight),
+            Some(Colors::Gruvbox),
+            Some(Colors::RosePine),
         ] {
             let custom = from.map(custom_from).unwrap_or_default();
             for dark in [false, true] {

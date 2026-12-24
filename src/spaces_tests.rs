@@ -377,6 +377,97 @@ fn an_empty_space_is_shown_empty_until_accounts_move_in() {
 }
 
 #[test]
+fn a_new_space_is_made_from_the_keyboard_alone() {
+    use super::space_sheet::Stop;
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx, _, _) = launched_in_spaces(&mut app);
+    nimbra.update(cx, |n, cx| n.open_space_sheet(None, cx));
+    cx.run_until_parked();
+    let on = |cx: &mut gpui::VisualTestContext, stop: Stop| {
+        frames(cx, 1);
+        cx.update(|window, cx| {
+            let sheet = nimbra.read(cx).space_sheet.as_ref().expect("the sheet");
+            sheet.stop(stop, cx).is_focused(window)
+        })
+    };
+    // Without a name there is no Create to go to: back from the name is Cancel.
+    cx.simulate_keystrokes("shift-tab");
+    assert!(on(cx, Stop::Cancel));
+    cx.simulate_keystrokes("tab");
+    assert!(on(cx, Stop::Name));
+    cx.simulate_input("Family");
+    // The icons: the arrows pick, → along the row and ↓ to the one below.
+    cx.simulate_keystrokes("tab");
+    assert!(on(cx, Stop::Icon));
+    cx.simulate_keystrokes("right");
+    assert!(on(cx, Stop::Icon), "the focus follows the picked icon");
+    cx.simulate_keystrokes("down");
+    assert!(on(cx, Stop::Icon));
+    // The colours: ← to none, then → to the first.
+    cx.simulate_keystrokes("tab");
+    assert!(on(cx, Stop::Color));
+    for _ in 0..nimbra_core::label_colors::PALETTE.len() + 1 {
+        cx.simulate_keystrokes("left");
+    }
+    cx.simulate_keystrokes("right");
+    assert!(on(cx, Stop::Color));
+    // The accounts: ↓ goes to the last, Space ticks it, and Return creates.
+    cx.simulate_keystrokes("tab");
+    assert!(on(cx, Stop::Account(0)));
+    cx.simulate_keystrokes("down down down");
+    assert!(on(cx, Stop::Account(2)));
+    cx.simulate_keystrokes("space");
+    cx.update(|window, cx| {
+        let up = gpui::KeyUpEvent {
+            keystroke: gpui::Keystroke::parse("space").expect("a key"),
+        };
+        window.dispatch_event(gpui::PlatformInput::KeyUp(up), cx);
+    });
+    cx.simulate_keystrokes("tab tab");
+    assert!(on(cx, Stop::Create), "Create, now that it has a name");
+    cx.simulate_keystrokes("shift-tab shift-tab");
+    assert!(on(cx, Stop::Account(2)));
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.space_sheet.is_none());
+        let made = n.settings.spaces.last().expect("a Space");
+        assert_eq!(made.name, "Family");
+        // One along the first row, then one row of eight down.
+        assert_eq!(made.icon.as_deref(), Some(super::spaces::ICONS[8]));
+        assert_eq!(
+            made.color.as_deref(),
+            Some(nimbra_core::label_colors::PALETTE[0].1)
+        );
+        assert_eq!(n.settings.space_of(&ids[2]), made.id);
+        assert_ne!(n.settings.space_of(&ids[0]), made.id);
+    });
+}
+
+/// The focus ring is the keyboard's: a click in the sheet, which covers the window, puts it
+/// away until a key moves the focus again.
+#[test]
+fn a_click_in_the_new_space_sheet_shows_no_focus_ring() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx, _, _) = launched_in_spaces(&mut app);
+    nimbra.update(cx, |n, cx| n.open_space_sheet(None, cx));
+    frames(cx, 2);
+    cx.simulate_keystrokes("tab");
+    frames(cx, 1);
+    assert!(crate::ui::keyboard_focus());
+    let row = cx.debug_bounds("space-sheet-account-0").expect("a row");
+    cx.simulate_click(row.center(), gpui::Modifiers::none());
+    frames(cx, 1);
+    assert!(!crate::ui::keyboard_focus());
+    nimbra.read_with(cx, |n, _| {
+        let sheet = n.space_sheet.as_ref().expect("the sheet");
+        assert_eq!(sheet.accounts, [ids[0].clone()], "the click ticked it");
+    });
+    cx.simulate_keystrokes("down");
+    assert!(crate::ui::keyboard_focus());
+}
+
+#[test]
 fn new_space_takes_the_keyboard_and_creates_with_the_accounts_ticked() {
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, nimbra, cx, _, _) = launched_in_spaces(&mut app);
@@ -981,6 +1072,31 @@ fn the_badge_leaves_out_muted_accounts_and_spaces() {
         let every = n.badge_count();
         n.settings.muted_accounts.insert(ids[2].clone());
         assert_eq!(n.badge_count(), every - 5 - 7);
+    });
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn the_tray_icon_counts_what_the_taskbar_button_does() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx, _work, home) = launched_in_spaces(&mut app);
+    nimbra.update(cx, |n, cx| {
+        n.settings.badge_count = crate::settings::BadgeCount::Inbox;
+        n.settings.dock_badge = true;
+        n.account_unread.insert(ids[2].clone(), 5);
+        n.badge_changed(cx);
+        let all = n.badge_count();
+        assert!(all >= 5, "{all}");
+        assert_eq!(crate::tray::count(), all);
+        // A Space kept off the badge is off the tray icon too.
+        n.toggle_space_badge(&home, cx);
+        n.badge_changed(cx);
+        assert_eq!(crate::tray::count(), all - 5);
+        n.toggle_space_badge(&home, cx);
+        // Badge app icon turned off: neither shows a number.
+        n.settings.dock_badge = false;
+        n.badge_changed(cx);
+        assert_eq!(crate::tray::count(), 0);
     });
 }
 
@@ -1895,6 +2011,28 @@ fn an_empty_space_hides_the_emails_of_the_space_left() {
     nimbra.read_with(cx, |n, _| assert!(n.original_shown()));
     in_an_empty_space(&nimbra, cx);
     nimbra.read_with(cx, |n, _| assert!(!n.original_shown()));
+}
+
+/// New Space opens over the email: it stays where the app draws it (Linux), and goes where a
+/// native web view would sit over the sheet.
+#[test]
+fn the_email_stays_behind_the_new_space_sheet_where_it_can() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx, _, _) = launched_in_spaces(&mut app);
+    nimbra.update(cx, |n, cx| {
+        n.open(0);
+        n.open_selected(cx);
+    });
+    frames(cx, 3);
+    nimbra.read_with(cx, |n, _| assert!(n.original_shown()));
+    nimbra.update(cx, |n, cx| n.open_space_sheet(None, cx));
+    frames(cx, 3);
+    nimbra.read_with(cx, |n, _| {
+        assert_eq!(n.original_shown(), !crate::webview::OVER_THE_APP);
+    });
+    nimbra.update(cx, |n, cx| n.close_space_sheet(cx));
+    frames(cx, 3);
+    nimbra.read_with(cx, |n, _| assert!(n.original_shown()));
 }
 
 #[test]

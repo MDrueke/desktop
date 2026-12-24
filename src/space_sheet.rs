@@ -5,6 +5,59 @@
 use super::spaces::{ICONS, space_color, space_glyph};
 use super::*;
 
+gpui::actions!(
+    space_sheet,
+    [
+        /// Tab on a control of the sheet: the next one.
+        SpaceSheetNext,
+        /// Shift-Tab: the one before.
+        SpaceSheetPrev,
+        /// ← on the icons or the colours: the choice before.
+        SpaceSheetLeft,
+        /// →: the next choice.
+        SpaceSheetRight,
+        /// ↑: the icon above, the colour before, the account above.
+        SpaceSheetUp,
+        /// ↓: the icon below, the next colour, the account below.
+        SpaceSheetDown,
+        /// Return on a choice or an account: Create or Save, as in the name.
+        SpaceSheetSubmit,
+    ]
+);
+
+/// The sheet's keys, on its controls (`Stop`): Tab and Shift-Tab go through them, the
+/// arrows through the icons, the colours and the accounts, and Return creates or saves.
+/// Space ticks an account, and Return or Space presses a button (GPUI clicks a focused
+/// element on either).
+pub(crate) fn sheet_bindings() -> Vec<gpui::KeyBinding> {
+    let stop = Some("SpaceSheetStop");
+    let choice = Some("SpaceSheetChoice");
+    vec![
+        gpui::KeyBinding::new("tab", SpaceSheetNext, stop),
+        gpui::KeyBinding::new("shift-tab", SpaceSheetPrev, stop),
+        gpui::KeyBinding::new("left", SpaceSheetLeft, choice),
+        gpui::KeyBinding::new("right", SpaceSheetRight, choice),
+        gpui::KeyBinding::new("up", SpaceSheetUp, choice),
+        gpui::KeyBinding::new("down", SpaceSheetDown, choice),
+        gpui::KeyBinding::new("enter", SpaceSheetSubmit, choice),
+    ]
+}
+
+/// A place the keyboard can be in the sheet, in the order Tab goes.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub(super) enum Stop {
+    Name,
+    /// The icons: one stop, on the picked one; the arrows pick.
+    Icon,
+    /// The colours, the same.
+    Color,
+    /// An account's row, by its place.
+    Account(usize),
+    Cancel,
+    /// Only with a name: greyed until then.
+    Create,
+}
+
 /// What the sheet holds while it is open.
 pub(super) struct SpaceSheet {
     /// The Space being edited; `None` for a new one.
@@ -18,7 +71,59 @@ pub(super) struct SpaceSheet {
     pub(super) in_settings: bool,
     /// The Color row's swatches, scrolled sideways when they don't all fit.
     swatches: crate::side_scroll::SideScroll,
+    /// Its controls' focus handles, made once each (the name has its own).
+    stops: std::cell::RefCell<HashMap<Stop, FocusHandle>>,
     _name_events: gpui::Subscription,
+}
+
+impl SpaceSheet {
+    pub(super) fn stop(&self, stop: Stop, cx: &App) -> FocusHandle {
+        if stop == Stop::Name {
+            return self.name.read(cx).focus_handle(cx);
+        }
+        self.stops
+            .borrow_mut()
+            .entry(stop)
+            .or_insert_with(|| cx.focus_handle())
+            .clone()
+    }
+}
+
+/// The icons to pick from, in order: the letter, then the glyphs.
+fn icon_options() -> Vec<Option<&'static str>> {
+    std::iter::once(None)
+        .chain(ICONS.iter().copied().map(Some))
+        .collect()
+}
+
+/// The place in `icon_options` of a Space's `icon`: the letter for none, or for one there
+/// is no glyph for.
+fn icon_at(icon: Option<&str>) -> usize {
+    icon.and_then(|icon| ICONS.iter().position(|i| *i == icon))
+        .map_or(0, |at| at + 1)
+}
+
+/// The colours to pick from, in order: none, then the palette.
+fn color_options() -> Vec<Option<&'static str>> {
+    std::iter::once(None)
+        .chain(
+            nimbra_core::label_colors::PALETTE
+                .iter()
+                .map(|(_, hex)| Some(*hex)),
+        )
+        .collect()
+}
+
+/// The icon an arrow goes to from `at` of `count`, in rows of `FIRST_ROW`: `across` and
+/// `down` cells along. Past an end it stays; down to a shorter row, it takes its last.
+fn icon_step(at: usize, across: isize, down: isize, count: usize) -> usize {
+    let last = count.saturating_sub(1);
+    match down {
+        0 => at.saturating_add_signed(across).min(last),
+        d if d < 0 => at.checked_sub(FIRST_ROW).unwrap_or(at),
+        _ if at / FIRST_ROW < last / FIRST_ROW => (at + FIRST_ROW).min(last),
+        _ => at,
+    }
 }
 
 /// The popover: its width, padding, radius and the gap between its parts.
@@ -31,6 +136,8 @@ const CELL: f32 = 28.;
 const CELL_RADIUS: f32 = 7.;
 /// The gap between colour swatches.
 const SWATCH_GAP: f32 = 8.;
+/// How far the focus ring is from the icons and the colours it goes round.
+const ROW_RING: f32 = 4.;
 /// Icon cells in the first row (the letter and seven icons); the rest go in the second.
 const FIRST_ROW: usize = 8;
 
@@ -101,6 +208,7 @@ impl Nimbra {
             accounts: Vec::new(),
             in_settings,
             swatches: Default::default(),
+            stops: Default::default(),
             _name_events: events,
         });
         self.close_menu_window(cx);
@@ -180,6 +288,114 @@ impl Nimbra {
         }
     }
 
+    /// The accounts the sheet offers: every one on that isn't in its Space already.
+    fn sheet_accounts(&self) -> Vec<&crate::settings::AccountRef> {
+        let editing = self.space_sheet.as_ref().and_then(|s| s.editing.as_deref());
+        self.settings
+            .on_accounts()
+            .filter(|a| editing.is_none_or(|id| self.settings.space_of(&a.id) != id))
+            .collect()
+    }
+
+    /// The keys to the sheet's place `to`, in the window it is in.
+    fn sheet_focus(&self, to: Stop, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(sheet) = &self.space_sheet else {
+            return;
+        };
+        crate::ui::set_keyboard_focus(true);
+        window.focus(&sheet.stop(to, cx), cx);
+        cx.notify();
+    }
+
+    /// Tab (`by` 1) or Shift-Tab from `from`: the keys to the sheet's next place, round.
+    fn space_sheet_step(
+        &mut self,
+        from: Stop,
+        by: isize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(sheet) = &self.space_sheet else {
+            return;
+        };
+        let named = !sheet.name.read(cx).text().trim().is_empty();
+        let mut order = vec![Stop::Name, Stop::Icon, Stop::Color];
+        order.extend((0..self.sheet_accounts().len()).map(Stop::Account));
+        order.push(Stop::Cancel);
+        if named {
+            order.push(Stop::Create);
+        }
+        let at = order.iter().position(|s| *s == from).unwrap_or(0) as isize;
+        let to = order[(at + by).rem_euclid(order.len() as isize) as usize];
+        self.sheet_focus(to, window, cx);
+    }
+
+    /// An arrow on the sheet's `stop`: the icon or colour that way picked, as a click on it
+    /// picks it, or the account above or below. Past an end nothing moves.
+    fn space_sheet_arrow(
+        &mut self,
+        stop: Stop,
+        (across, down): (isize, isize),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        crate::ui::set_keyboard_focus(true);
+        match stop {
+            Stop::Icon => self.sheet_change(cx, |sheet| {
+                let options = icon_options();
+                let to = icon_step(icon_at(sheet.icon.as_deref()), across, down, options.len());
+                sheet.icon = options[to].map(str::to_string);
+            }),
+            Stop::Color => self.sheet_change(cx, |sheet| {
+                let options = color_options();
+                let at = options.iter().position(|c| *c == sheet.color.as_deref());
+                // One row: ↑ and ↓ go along it as ← and → do.
+                let to = at.map_or(0, |at| {
+                    at.saturating_add_signed(across + down)
+                        .min(options.len() - 1)
+                });
+                sheet.color = options[to].map(str::to_string);
+                sheet.swatches.reveal(to);
+            }),
+            Stop::Account(at) => {
+                let to = at.saturating_add_signed(down);
+                if to != at && to < self.sheet_accounts().len() {
+                    self.sheet_focus(Stop::Account(to), window, cx);
+                }
+            }
+            Stop::Name | Stop::Cancel | Stop::Create => {}
+        }
+    }
+
+    /// `el` as the sheet's place `stop`: Tab on it, and the arrows and Return where it is a
+    /// choice. What has the focus is tracked apart: in a row of choices, the picked one.
+    fn space_sheet_keys(&self, el: Stateful<Div>, stop: Stop, cx: &Context<Self>) -> Stateful<Div> {
+        let el = el
+            .on_action(cx.listener(move |this, _: &SpaceSheetNext, window, cx| {
+                this.space_sheet_step(stop, 1, window, cx)
+            }))
+            .on_action(cx.listener(move |this, _: &SpaceSheetPrev, window, cx| {
+                this.space_sheet_step(stop, -1, window, cx)
+            }));
+        if matches!(stop, Stop::Cancel | Stop::Create) {
+            return el.key_context("SpaceSheetStop");
+        }
+        el.key_context("SpaceSheetStop SpaceSheetChoice")
+            .on_action(cx.listener(move |this, _: &SpaceSheetLeft, window, cx| {
+                this.space_sheet_arrow(stop, (-1, 0), window, cx)
+            }))
+            .on_action(cx.listener(move |this, _: &SpaceSheetRight, window, cx| {
+                this.space_sheet_arrow(stop, (1, 0), window, cx)
+            }))
+            .on_action(cx.listener(move |this, _: &SpaceSheetUp, window, cx| {
+                this.space_sheet_arrow(stop, (0, -1), window, cx)
+            }))
+            .on_action(cx.listener(move |this, _: &SpaceSheetDown, window, cx| {
+                this.space_sheet_arrow(stop, (0, 1), window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &SpaceSheetSubmit, _, cx| this.submit_space_sheet(cx)))
+    }
+
     /// The popover, over the window, its bottom 2 pt above the switcher (or the footer, when
     /// there is no switcher yet). A click outside it cancels.
     pub(super) fn space_sheet_view(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
@@ -200,13 +416,21 @@ impl Nimbra {
         // The picked icon on its wash: readable in every colour (`space_ink`).
         let picked_ink = super::spaces::space_ink(t, &shown, t.raised);
         let hover = t.hover;
+        let ring = |stop: Stop, radius: f32, cx: &App| {
+            super::keyboard_menus::focus_ring(sheet.stop(stop, cx), radius, t.focus)
+        };
+        // The ring round a row of choices, clear of them.
+        let row_ring = |stop: Stop, cx: &App| {
+            div()
+                .absolute()
+                .inset(dp(-ROW_RING))
+                .child(ring(stop, CELL_RADIUS + ROW_RING, cx))
+        };
+        let (icon_ring, color_ring) = (row_ring(Stop::Icon, cx), row_ring(Stop::Color, cx));
+        let icon_focus = sheet.stop(Stop::Icon, cx);
+        let color_focus = sheet.stop(Stop::Color, cx);
         let cell = |n: usize, name: Option<&'static str>, cx: &mut Context<Self>| {
-            let picked = shown.icon.as_deref() == name
-                || (name.is_none()
-                    && !shown
-                        .icon
-                        .as_deref()
-                        .is_some_and(|icon| ICONS.contains(&icon)));
+            let picked = icon_at(shown.icon.as_deref()) == n;
             let face = crate::settings::Space {
                 icon: name.map(str::to_string),
                 ..shown.clone()
@@ -217,6 +441,7 @@ impl Nimbra {
                 .role(gpui::Role::RadioButton)
                 .aria_label(super::spaces::icon_name(name))
                 .aria_selected(picked)
+                .when(picked, |d| d.track_focus(&icon_focus))
                 .flex()
                 .flex_none()
                 .items_center()
@@ -232,9 +457,7 @@ impl Nimbra {
                     this.sheet_change(cx, |sheet| sheet.icon = name.map(str::to_string))
                 }))
         };
-        let options: Vec<Option<&'static str>> = std::iter::once(None)
-            .chain(ICONS.iter().copied().map(Some))
-            .collect();
+        let options = icon_options();
         let (first, rest) = options.split_at(FIRST_ROW.min(options.len()));
         let first: Vec<_> = first
             .iter()
@@ -250,13 +473,21 @@ impl Nimbra {
             .id("space-sheet-icons")
             .role(gpui::Role::RadioGroup)
             .aria_label(t!("spaces-icon"))
+            .map(|d| self.space_sheet_keys(d, Stop::Icon, cx))
+            .relative()
             .flex()
             .flex_col()
             .gap(dp(4.))
             .child(div().flex().gap(dp(4.)).children(first))
-            .child(div().flex().gap(dp(4.)).children(rest));
+            .child(div().flex().gap(dp(4.)).children(rest))
+            .child(icon_ring);
         // Edge to edge of the popover, its swatches resting in line with the rest.
         let side = sheet.swatches.clone();
+        // The focus is on the picked swatch, or the first with a colour not among them.
+        let color_at = color_options()
+            .iter()
+            .position(|hex| *hex == shown.color.as_deref())
+            .unwrap_or(0);
         let swatches = crate::side_scroll::strip(
             "space-sheet-swatches",
             &sheet.swatches,
@@ -274,6 +505,7 @@ impl Nimbra {
                         .role(gpui::Role::RadioButton)
                         .aria_label(label)
                         .aria_selected(picked)
+                        .when(n == color_at, |d| d.track_focus(&color_focus))
                         .on_click(cx.listener({
                             let side = side.clone();
                             move |this, event, _, cx| {
@@ -290,12 +522,7 @@ impl Nimbra {
         .mx(dp(-SHEET_PAD));
         let heading = |text: SharedString| meta(text, t.text3);
         // Every account on that isn't in it already: ticked, it moves here.
-        let editing_id = sheet.editing.clone().unwrap_or_default();
-        let candidates: Vec<&crate::settings::AccountRef> = self
-            .settings
-            .on_accounts()
-            .filter(|a| sheet.editing.is_none() || self.settings.space_of(&a.id) != editing_id)
-            .collect();
+        let candidates = self.sheet_accounts();
         let accounts = (!candidates.is_empty()).then(|| {
             let rows: Vec<AnyElement> = candidates
                 .into_iter()
@@ -314,6 +541,7 @@ impl Nimbra {
                     let id = account.id.clone();
                     div()
                         .id(("space-sheet-account", n))
+                        .debug_selector(move || format!("space-sheet-account-{n}"))
                         .role(gpui::Role::CheckBox)
                         .aria_label(account.shown_name().to_string())
                         // The Space it is in now, as the row says.
@@ -323,6 +551,10 @@ impl Nimbra {
                         } else {
                             gpui::Toggled::False
                         })
+                        .map(|d| self.space_sheet_keys(d, Stop::Account(n), cx))
+                        .track_focus(&sheet.stop(Stop::Account(n), cx))
+                        .relative()
+                        .child(ring(Stop::Account(n), CELL_RADIUS, cx))
                         .flex()
                         .items_center()
                         .gap(dp(10.))
@@ -398,6 +630,10 @@ impl Nimbra {
         } else {
             t!("spaces-create")
         })
+        .map(|d| self.space_sheet_keys(d, Stop::Create, cx))
+        .track_focus(&sheet.stop(Stop::Create, cx))
+        .relative()
+        .child(ring(Stop::Create, 10., cx))
         .press_soft()
         .when(name_empty, |d| d.opacity(0.4).cursor_default())
         // Greyed until it has a name.
@@ -450,6 +686,15 @@ impl Nimbra {
             ))
             .child(
                 div()
+                    // Tab in the name goes on through the sheet, in either window.
+                    .capture_action(cx.listener(|this, _: &crate::input::Tab, window, cx| {
+                        cx.stop_propagation();
+                        this.space_sheet_step(Stop::Name, 1, window, cx);
+                    }))
+                    .capture_action(cx.listener(|this, _: &crate::input::BackTab, window, cx| {
+                        cx.stop_propagation();
+                        this.space_sheet_step(Stop::Name, -1, window, cx);
+                    }))
                     .h(dp(36.))
                     .flex()
                     .items_center()
@@ -473,11 +718,12 @@ impl Nimbra {
                     .id("space-sheet-colors")
                     .role(gpui::Role::RadioGroup)
                     .aria_label(t!("spaces-color"))
+                    .map(|d| self.space_sheet_keys(d, Stop::Color, cx))
                     .flex()
                     .flex_col()
                     .gap(dp(8.))
                     .child(heading(t!("spaces-color")))
-                    .child(swatches),
+                    .child(div().relative().child(swatches).child(color_ring)),
             )
             .children(accounts)
             .child(crate::ui::dialog_buttons(
@@ -486,6 +732,10 @@ impl Nimbra {
                     button(t, ButtonKind::Ghost, &t!("app-cancel"), None)
                         .id("space-sheet-cancel")
                         .a11y_button(t!("app-cancel"))
+                        .map(|d| self.space_sheet_keys(d, Stop::Cancel, cx))
+                        .track_focus(&sheet.stop(Stop::Cancel, cx))
+                        .relative()
+                        .child(ring(Stop::Cancel, 10., cx))
                         .press_soft()
                         .on_click(cx.listener(|this, _, _, cx| this.close_space_sheet(cx)))
                         .into_any_element(),

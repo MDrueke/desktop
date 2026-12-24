@@ -3,7 +3,7 @@
 settings-backup = Säkerhetskopia
 settings-backup-title = Säkerhetskopiera inställningar
 # Shown under the buttons until one is used.
-settings-backup-detail = Inställningar, konton, signaturer, adresser, etikettfärger, kortkommandon och svepåtgärder, i en fil. Lösenord, inloggningar och e-post ingår inte. Filen är inte krypterad.
+settings-backup-detail = Inställningar, konton, signaturer, adresser, anteckningar, etikettfärger, kortkommandon och svepåtgärder, i en fil. Lösenord, inloggningar och e-post ingår inte. Filen är inte krypterad.
 settings-backup-export = Exportera…
 settings-backup-import = Importera…
 # The button of the system's Open dialog.

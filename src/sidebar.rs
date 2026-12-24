@@ -307,22 +307,39 @@ impl Nimbra {
     /// `every_count` as a number, with whether it counts every thread (Drafts) rather than
     /// the unread. None for a mailbox with no count.
     pub(super) fn every_sum(&self, view: View) -> Option<(u32, bool)> {
-        let (id, total) = nimbra_core::listing::count_of(view, None)?;
-        let of = |counts: Option<&HashMap<String, (u32, u32)>>| {
-            counts
+        let (id, total) = match view.base() {
+            base if super::mailbox::in_split(base) && base != View::Inbox => (String::new(), false),
+            _ => nimbra_core::listing::count_of(view, None)?,
+        };
+        let of = |counts: Option<&HashMap<String, (u32, u32)>>| match view.base() {
+            base if id.is_empty() => counts
+                .and_then(|counts| category_unread(base, counts))
+                .unwrap_or(0),
+            _ => counts
                 .and_then(|counts| counts.get(&id))
-                .map_or(0, |(unread, all)| if total { *all } else { *unread })
+                .map_or(0, |(unread, all)| if total { *all } else { *unread }),
         };
         let sum: u32 = self
             .settings
             .space_accounts()
-            .filter(|a| nimbra_core::listing::takes_part(view, a.kind() != AccountKind::Gmail))
+            .filter(|a| {
+                nimbra_core::listing::takes_part(
+                    view,
+                    a.kind() != AccountKind::Gmail,
+                    self.settings.has_split(a),
+                )
+            })
             .map(|a| match (a.id == self.account_id, id == "INBOX") {
                 (_, true) => self.inbox_unread_of(&a.id),
                 (true, false) => of(Some(&self.counts)),
                 (false, false) => of(self.account_counts.get(&a.id)),
             })
             .sum();
+        let sum = if view == View::ALL_INBOXES && self.look.deduplicate_mail {
+            sum.saturating_sub(self.duplicate_unread_overlap)
+        } else {
+            sum
+        };
         Some((sum, total))
     }
 
@@ -397,6 +414,7 @@ impl Nimbra {
             } else {
                 self.own_servers()
             },
+            split: self.shown_split(),
             demo: self.is_demo(),
             labels: if every {
                 self.every_labels.len()
@@ -1636,7 +1654,8 @@ impl Nimbra {
         let split_toggle =
             self.section_toggle(t, "split", t!("sidebar-section-split"), &cursor, cx);
         // Titled only where it is not every account's inbox already (All inboxes), and not
-        // for an IMAP account, whose inbox heads MAILBOX (`keyboard::Sidebar::titled`).
+        // for an account without inbox categories, whose inbox heads MAILBOX
+        // (`keyboard::Sidebar::titled`).
         let split_titled = bar.titled("split");
         // How deep a section's rows are in the sidebar's tree, for a screen reader: a level
         // in from its title, or at the top where it has none (Split Inbox's, at times).
@@ -1935,10 +1954,8 @@ impl Nimbra {
         let mailbox = |view: View, icon_name: &'static str, count: Option<String>| {
             // A folded section still shows the mailbox that is open.
             let section: &'static str = match view.base() {
-                View::Inbox if !demo && self.own_servers() => "mailbox",
-                View::Inbox | View::Primary | View::Updates | View::Promotions | View::Social => {
-                    "split"
-                }
+                View::Inbox if !demo && bar.split.is_empty() => "mailbox",
+                view if super::mailbox::in_split(view) => "split",
                 View::Label(_) => "labels",
                 _ => "mailbox",
             };
@@ -1948,11 +1965,7 @@ impl Nimbra {
             let selected = self.mailbox == view;
             // Its count is its unread (not Drafts' or Scheduled's total). Spam keeps
             // its count but not the bold: unread there is almost always junk.
-            let unread = count.is_some()
-                && matches!(
-                    view.base(),
-                    View::Inbox | View::Primary | View::Updates | View::Promotions | View::Social
-                );
+            let unread = count.is_some() && super::mailbox::in_split(view.base());
             let look: crate::glide::Look = {
                 let (dark, title, count) = (t.dark, title.to_string(), count.clone());
                 std::rc::Rc::new(move || {
@@ -2041,10 +2054,14 @@ impl Nimbra {
                     ("inbox", unread.filter(|n| *n > 0).map(|n| n.to_string()))
                 }
                 View::Inbox => ("inbox", unread_in("INBOX")),
-                View::Primary => ("users", unread_in("CATEGORY_PERSONAL")),
-                View::Updates => ("bell", unread_in("CATEGORY_UPDATES")),
-                View::Promotions => ("tag", unread_in("CATEGORY_PROMOTIONS")),
-                View::Social => ("news", unread_in("CATEGORY_SOCIAL")),
+                View::Primary | View::Updates | View::Promotions | View::Priority | View::Other => {
+                    (
+                        category_icon(view),
+                        category_unread(view, &self.counts)
+                            .filter(|n| *n > 0)
+                            .map(|n| n.to_string()),
+                    )
+                }
                 View::Starred => ("star", None),
                 View::Important => ("pulse", None),
                 View::Snoozed => ("clock", fake("3")),
@@ -2247,7 +2264,7 @@ impl Nimbra {
                 .children(demo_row(
                     912,
                     "split",
-                    "news",
+                    "mails",
                     t!("sidebar-demo-newsletters"),
                     fake("31"),
                     None,
@@ -2430,7 +2447,19 @@ impl Nimbra {
                     t.sidebar,
                     self.sidebar_scroll.clone(),
                 ))
-            })
+            });
+        // The desktop picture on both fades too (`wallpaper_windows`).
+        #[cfg(target_os = "windows")]
+        let page = {
+            use crate::erase::Edge;
+            let glass = |edge| {
+                let scroll = self.sidebar_scroll.clone();
+                crate::wallpaper_windows::fade(edge, SIDEBAR_FADE, SIDEBAR_CLEAR, scroll)
+            };
+            page.children(glass(Edge::Top))
+                .when(self.band_shown(), |d| d.children(glass(Edge::Bottom)))
+        };
+        let page = page
             .child(crate::scrollbars::bar(t, &self.sidebar_scroll))
             .into_any_element();
         (page, cursor)
@@ -2607,6 +2636,7 @@ impl Nimbra {
             let hover = t.hover;
             // Why it waits, and when it goes on, under the bar.
             let paused = self.fills_paused().filter(|_| !done);
+            let waits = paused.is_some();
             let note = div()
                 .id("downloading-mail")
                 // What it is doing, and how far (the bar says it too) or why it waits.
@@ -2690,9 +2720,13 @@ impl Nimbra {
                             )
                         }),
                 )
-                .child(match bar {
-                    Some(bar) => crate::ui::progress_bar(t, "downloading-bar", bar, 3.),
-                    None => div().w_full().h(dp(3.)).rounded_full().bg(t.hover),
+                // With no total yet the bar goes back and forth, and there is none while that
+                // would be wrong (it waits) or unwanted (Reduce motion): an empty track
+                // looks stuck.
+                .children(match bar {
+                    Some(bar) => Some(crate::ui::progress_bar(t, "downloading-bar", bar, 3.)),
+                    None if waits || crate::system::reduces_motion() => None,
+                    None => Some(crate::ui::busy_bar(t, "counting-bar", 3.)),
                 })
                 .children(paused.map(|paused| meta(paused, t.text3)));
             let shown = div().pb(dp(6.)).child(note).into_any_element();
@@ -2921,6 +2955,15 @@ impl Nimbra {
                 )
             });
 
+        // On Windows the app draws the desktop picture itself, over the sidebar's colour.
+        #[cfg(target_os = "windows")]
+        let glass = {
+            let inset = self.sidebar_place(0.).map_or(0., |place| place.inset);
+            crate::wallpaper_windows::sidebar(inset, FLOAT_RADIUS * inset / FLOAT_INSET)
+        };
+        #[cfg(not(target_os = "windows"))]
+        let glass = None::<gpui::Div>;
+
         div()
             .flex()
             .flex_col()
@@ -2936,6 +2979,7 @@ impl Nimbra {
                 t.border
             })
             .when(!floating, |d| d.bg(t.sidebar))
+            .children(glass)
             // Its own text colour (custom colours can give the sidebar one).
             .text_color(t.text)
             // Space for the native traffic lights; dragging here moves the window.
@@ -3546,6 +3590,37 @@ fn every_label_unread(
                 .map_or(0, |(unread, _)| *unread)
         })
         .sum()
+}
+
+/// An inbox category's icon (`View::Primary` and the rest of `SPLIT_TABS`).
+pub(super) fn category_icon(view: View) -> &'static str {
+    match view.base() {
+        View::Primary => "users",
+        View::Updates => "bell",
+        View::Promotions => "mails",
+        View::Priority => "zap",
+        _ => "circle-ellipsis",
+    }
+}
+
+/// The unread of an inbox category: its labels' together (Notifications is Gmail's
+/// Updates, Forums and Social; Important, People and Updates). `None` when none of them
+/// is counted, or for another mailbox.
+pub(super) fn category_unread(view: View, counts: &HashMap<String, (u32, u32)>) -> Option<u32> {
+    let labels: &[&str] = match view.base() {
+        View::Primary => &["CATEGORY_PERSONAL"],
+        View::Updates => &["CATEGORY_UPDATES", "CATEGORY_FORUMS", "CATEGORY_SOCIAL"],
+        View::Promotions => &["CATEGORY_PROMOTIONS"],
+        View::Priority => &["CATEGORY_PERSONAL", "CATEGORY_UPDATES"],
+        View::Other => &["CATEGORY_FORUMS", "CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL"],
+        _ => return None,
+    };
+    let found: Vec<u32> = labels
+        .iter()
+        .filter_map(|id| counts.get(*id))
+        .map(|(unread, _)| *unread)
+        .collect();
+    (!found.is_empty()).then(|| found.iter().sum())
 }
 
 #[cfg(test)]

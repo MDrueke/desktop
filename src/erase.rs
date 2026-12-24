@@ -2,7 +2,8 @@
 //! to the window's blurred background. The floating sidebar needs one, with round corners:
 //! GPUI clips to rectangles only, and the content under the panel has to follow its curve.
 //!
-//! GPUI has no such blend mode. Neither it nor Nimbra draws paths, so the Metal pipeline
+//! GPUI has no such blend mode. On Linux, Nimbra's patch gives it one (`Window::erase_path`).
+//! On macOS, neither it nor Nimbra draws paths, so the Metal pipeline
 //! that draws paths to the window (labelled "path_tiles") is built with an erasing blend.
 //! **A path therefore erases: do not draw anything else with `paint_path`.** Where the
 //! pipeline is not the one expected (another GPUI, not macOS) a path is painted as usual,
@@ -21,13 +22,24 @@ pub fn install() {
     platform::install();
 }
 
-/// Erases a rounded rectangle the size of the element it is in.
-pub fn rounded(radius: f32, fallback: Hsla) -> impl IntoElement {
+/// Erases `path` by its colour's opacity, or paints it where nothing erases.
+fn erase(window: &mut gpui::Window, path: gpui::Path, color: Hsla) {
+    #[cfg(target_os = "linux")]
+    window.erase_path(path, color.a);
+    #[cfg(not(target_os = "linux"))]
+    window.paint_path(path, color);
+}
+
+/// Erases what is under the sidebar, a rounded rectangle the size of the element it is in. It
+/// is the one part of the main window that is see-through, so the desktop is told to blur
+/// what is behind it and nothing more (Wayland).
+pub fn sidebar(radius: f32, fallback: Hsla) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |bounds, _, window, _| {
+            window.set_background_blur_bounds(bounds);
             if let Some(path) = shape(bounds, radius) {
-                window.paint_path(path, fallback);
+                erase(window, path, fallback);
             }
         },
     )
@@ -144,7 +156,8 @@ pub fn fade_at(
                 for row in 0..lines {
                     if let Some(path) = shape(line(row), 0.) {
                         let erased = erased(covered(row), material.a);
-                        window.paint_path(
+                        erase(
+                            window,
                             path,
                             Hsla {
                                 a: erased,
@@ -191,7 +204,7 @@ pub fn glass(radius: f32, material: Hsla, tint: Hsla, opacity: f32) -> impl Into
             window.paint_layer(|window| {
                 if let Some(path) = shape(bounds, radius) {
                     let a = thinned(material.a, tint.a, opacity);
-                    window.paint_path(path, Hsla { a, ..material });
+                    erase(window, path, Hsla { a, ..material });
                 }
             });
             window.paint_layer(|window| {
@@ -214,7 +227,7 @@ fn thinned(material: f32, added: f32, opacity: f32) -> f32 {
 }
 
 /// How much of what is under the fade is hidden, `at` of the way down it: eased at both ends.
-fn covered(at: f32) -> f32 {
+pub fn covered(at: f32) -> f32 {
     let at = at.clamp(0., 1.);
     1. - at * at * (3. - 2. * at)
 }

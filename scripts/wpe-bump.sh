@@ -72,7 +72,7 @@ case "${1:-}" in
     # The workflow reads the lock from the branch on GitHub: it must be this one.
     git diff --quiet "origin/$branch" -- "$LOCK" ||
       { echo "error: $LOCK differs from origin/$branch: commit and push it first" >&2; exit 1; }
-    gh workflow run wpe.yml -R "$REPO" --ref "$branch" -f version="$version"
+    gh workflow run wpe.yml -R "$REPO" --ref "$branch" -f version="$version" -f publish=true
     sleep 5
     run="$(gh run list -R "$REPO" --workflow wpe.yml --branch "$branch" --limit 1 --json databaseId -q '.[0].databaseId')"
     echo "Building WPE WebKit $version: run $run (this takes hours)"

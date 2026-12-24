@@ -272,10 +272,26 @@ reading-source-truncated = Se afișează primii 256 KB pentru a păstra vizualiz
 reading-source-too-large = Acest mesaj depășește 10 MB, așa că nu a fost copiat în clipboard. Folosește Salvează sursa.
 reading-source-copied = Sursa a fost copiată
 reading-source-saved = Salvat: { $name }
+notes-add = Adaugă o notă
+notes-edit = Editează nota
+notes-placeholder = Scrie-ți o notă…
+notes-save = Salvează nota
+notes-delete = Șterge nota
+notes-deleted = Notă ștearsă
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Mesaj de la { $sender }, { $when }
 reading-message-draft-a11y = Ciornă de la { $sender }, { $when }
 reading-attachments-a11y = Atașamente
+reading-more-files = Încă { $n }
+reading-more-files-a11y =
+    { $n ->
+        [one] Arată încă { $n } atașament
+        [few] Arată încă { $n } atașamente
+       *[other] Arată încă { $n } de atașamente
+    }
 reading-labels-a11y = Etichete
+
+reading-also-in = Și în { $accounts }

@@ -36,6 +36,7 @@ pub fn install() {
         .name("nimbra-settings".into())
         .spawn(watch_settings)
         .ok();
+    gpui_platform_linux::on_background_blur_changed(|| post(Event::DisplayOptions));
     notifications::listen();
     refresh_open_at_login();
 }
@@ -342,12 +343,13 @@ static INCREASE_CONTRAST: AtomicBool = AtomicBool::new(false);
 static TEXT_SCALE: AtomicU16 = AtomicU16::new(100);
 
 /// The display options as last read from the Settings portal. Linux desktops have no
-/// Reduce Transparency: Nimbra's windows are opaque there.
+/// Reduce Transparency: it stands for one that doesn't blur what is behind windows (X11, or
+/// blur turned off), where a see-through sidebar would show the desktop sharp.
 pub fn display_options() -> DisplayOptions {
     DisplayOptions {
         reduce_motion: NO_ANIMATIONS.load(Ordering::Relaxed)
             || REDUCED_MOTION.load(Ordering::Relaxed),
-        reduce_transparency: false,
+        reduce_transparency: !gpui_platform_linux::background_blur(),
         increase_contrast: INCREASE_CONTRAST.load(Ordering::Relaxed),
         text_scale: followed_text_scale(
             TEXT_SCALE.load(Ordering::Relaxed),

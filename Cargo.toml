@@ -2,7 +2,7 @@
 name = "nimbra"
 # `src/bin/nimbra-mcp.rs` is the assistants' helper; `cargo run` runs the app.
 default-run = "nimbra"
-version = "0.1.83"
+version = "0.1.85"
 edition = "2024"
 # GPUI 0.3 follows the latest stable Rust.
 rust-version = "1.100"
@@ -14,7 +14,7 @@ license = "GPL-3.0-or-later"
 # The mail engine, shared with the iOS app (github.com/nimbra-mail/core), pinned to a
 # release tag. To build against a local checkout in ../core instead, run
 # `scripts/local-core.sh on` (a gitignored Cargo patch; see docs/development.md).
-nimbra-core = { git = "https://github.com/MDrueke/core", branch = "composer-editor" }
+nimbra-core = { git = "https://github.com/MDrueke/core", branch = "daily" }
 anyhow = "1.0.105"
 base64 = "0.23"
 # With month and day names in each language Nimbra speaks, for dates off macOS (`when.rs`).
@@ -77,7 +77,7 @@ rmcp = { version = "~3.15", default-features = false, features = ["client", "ser
 # Reads the translations' syntax, to check every language's messages against English's.
 fluent-syntax = "0.12"
 # The same engine with its test helpers (temporary stores), for the app's own tests.
-nimbra-core = { git = "https://github.com/MDrueke/core", branch = "composer-editor", features = ["test-support"] }
+nimbra-core = { git = "https://github.com/MDrueke/core", branch = "daily", features = ["test-support"] }
 # GPUI's test app and windows (`TestAppContext`), to drive the app's views in tests.
 gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
 
@@ -238,6 +238,7 @@ gpui_platform_linux = { path = "third_party/gpui/gpui_platform_linux" }
 gpui_platform_macos = { path = "third_party/gpui/gpui_platform_macos" }
 gpui_platform_windows = { path = "third_party/gpui/gpui_platform_windows" }
 gpui_renderer_d3d11 = { path = "third_party/gpui/gpui_renderer_d3d11" }
+gpui_renderer_wgpu = { path = "third_party/gpui/gpui_renderer_wgpu" }
 accesskit_unix = { path = "third_party/gpui/accesskit_unix" }
 accesskit_atspi_common = { path = "third_party/gpui/accesskit_atspi_common" }
 # imap-proto 0.16.7 with the NIL transfer encoding iCloud sends accepted, the PREVIEW fetch
@@ -245,4 +246,4 @@ accesskit_atspi_common = { path = "third_party/gpui/accesskit_atspi_common" }
 # than 32 levels deep refused, from nimbra-core (its vendor/imap-proto/NIMBRA.md). Keep its
 # rev on nimbra-core's tag's commit. Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "cd4dfababd6e5639f6639c8873c9697513e884b9" }
+imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "2f6a83ee4d8f147be4dca65c3d7b900d45f0c02c" }

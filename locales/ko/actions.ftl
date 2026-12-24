@@ -90,7 +90,7 @@ actions-menu-hide-from-sidebar = 사이드바에서 가리기
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] 분할 받은 편지함 순서 재설정
+        [split] 받은편지함 카테고리 순서 재설정
         [labels] 라벨 순서 재설정
        *[other] 편지함 순서 재설정
     }
@@ -108,6 +108,8 @@ actions-menu-forward-attachment = 첨부 파일로 전달
 actions-menu-print-conversation = 대화 프린트
 actions-menu-print = 프린트
 actions-menu-avatar-color = 아바타 색상
+actions-menu-always-show-in = 항상 표시할 위치…
+actions-menu-category-automatic = 자동
 actions-menu-block-name = { $name } 차단
 actions-menu-unblock-name = { $name } 차단 해제
 actions-menu-delete-message = 이 메시지 삭제

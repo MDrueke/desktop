@@ -27,10 +27,11 @@ app-keyring-unavailable = O Nimbra não consegue guardar nem ler o seu início d
 
 app-view-all-inboxes = Todas as caixas de entrada
 app-view-inbox = Caixa de entrada
-app-view-primary = Principal
-app-view-updates = Atualizações
-app-view-promotions = Promoções
+app-view-primary = Pessoas
+app-view-updates = Notificações
+app-view-promotions = Newsletters
 app-view-social = Social
+app-view-other = Outros
 app-view-starred = Com estrela
 app-view-snoozed = Adiados
 app-view-reminders = Lembretes

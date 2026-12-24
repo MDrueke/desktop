@@ -27,10 +27,11 @@ app-keyring-unavailable = サインイン情報を保存または読み取れま
 
 app-view-all-inboxes = すべての受信ボックス
 app-view-inbox = 受信ボックス
-app-view-primary = メイン
-app-view-updates = 新着
-app-view-promotions = プロモーション
+app-view-primary = 人
+app-view-updates = 通知
+app-view-promotions = ニュースレター
 app-view-social = ソーシャル
+app-view-other = その他
 app-view-starred = スター付き
 app-view-snoozed = スヌーズ中
 app-view-reminders = リマインダー

@@ -240,6 +240,8 @@ pub struct HtmlView {
     /// Whether its column has put it in place (`place`). Until then it sits where wry
     /// made it, at the window's top-left corner, so it is not put on screen.
     placed: Cell<bool>,
+    /// Clicks on it are the app's (`set_click_through`).
+    click_through: Cell<bool>,
     /// The hole cut in it, and how far from the window's left edge the app draws over it
     /// (window points), with where it was last placed (full, clip), to place it again when
     /// either changes.
@@ -334,6 +336,7 @@ impl HtmlView {
             darkened: Cell::new(false),
             shown: Cell::new(false),
             placed: Cell::new(false),
+            click_through: Cell::new(false),
             hole: Cell::new(None),
             left: Cell::new(0.),
             last: Cell::new(None),
@@ -596,6 +599,24 @@ impl HtmlView {
     /// the web view, and hiding the view (a panel opening over it) does not take it back.
     pub fn blur(&self) {
         let _ = self.view.focus_parent();
+    }
+
+    /// Whether clicks on the email go to the app under it: a draft's, which opens it to be
+    /// written. Windows gives a disabled child window's mouse to its parent, the app's.
+    pub fn set_click_through(&self, through: bool) {
+        if self.click_through.replace(through) == through {
+            return;
+        }
+        if through && self.keyboard.get() {
+            self.blur();
+        }
+        // SAFETY: the live window wry made.
+        unsafe {
+            let _ = windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow(
+                self.view.hwnd(),
+                !through,
+            );
+        }
     }
 
     pub fn set_visible(&self, visible: bool) {

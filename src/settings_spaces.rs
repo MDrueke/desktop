@@ -1269,6 +1269,7 @@ impl SettingsWindow {
                             from_screen(bounds.origin.x),
                             from_screen(bounds.origin.y + bounds.size.height),
                             from_screen(bounds.size.width),
+                            from_screen(bounds.size.height),
                         ));
                     },
                     |_, _, _, _| {},

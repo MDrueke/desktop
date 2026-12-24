@@ -149,5 +149,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = Invitasjon
 list-row-attachments-a11y = Vedlegg
+list-row-note-a11y = Notat: { $note }
 list-loading-a11y = Laster inn e-post
 list-loading-more-a11y = Laster inn flere samtaler
+
+list-duplicate-also-in = Også i { $accounts }

@@ -15,6 +15,11 @@ use crate::data::sample_accounts;
 /// n its place among the sample's rows), for a click on it (`open_sample_thread`).
 const NOTIFIED: &str = "sample-";
 
+/// The thread id `open_sample_thread` opens the sample's mail `index` by.
+pub(super) fn sample_thread(index: usize) -> String {
+    format!("{NOTIFIED}{index}")
+}
+
 /// The sample's arrivals: the next one's place in the schedule and when it is due.
 pub(super) struct Arrivals {
     next: usize,
@@ -255,7 +260,7 @@ impl Nimbra {
     fn sample_arrived(&mut self, account: &str, row: Mail, cx: &mut Context<Self>) {
         let index = self.mails.len();
         let summary = mail::Summary {
-            id: format!("{NOTIFIED}{index}"),
+            id: sample_thread(index),
             sender: row.sender.clone(),
             sender_address: row.sender_address.clone(),
             brand_domain: None,
@@ -273,6 +278,7 @@ impl Nimbra {
             has_attachments: Some(false),
             has_invite: Some(false),
             people: Vec::new(),
+            shapes: Vec::new(),
         };
         // In the lists first, so the notification opens a thread that is there.
         self.mails.push(row);

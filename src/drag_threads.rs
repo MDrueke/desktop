@@ -358,10 +358,7 @@ impl Nimbra {
                 let targets = self.targets();
                 self.gather(cx, |this, cx| {
                     for i in targets {
-                        if !this.mails[i].starred {
-                            this.mails[i].starred = true;
-                            this.sync(i, mail::Change::Star, false, cx);
-                        }
+                        this.set_row_starred(i, true, cx);
                     }
                 });
                 cx.notify();

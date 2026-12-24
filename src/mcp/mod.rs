@@ -17,7 +17,8 @@ pub mod access;
 pub mod connect;
 mod drafts;
 pub mod local;
-mod peer;
+mod notes;
+pub(crate) mod peer;
 pub mod place;
 pub mod relay;
 #[cfg(test)]
@@ -191,7 +192,7 @@ pub fn start_if_on() {
 
 /// Whether this Nimbra shows sample mail (`NIMBRA_DEMO`, `NIMBRA_SCREEN`): it has no
 /// accounts to offer and must not take the socket from the Nimbra the user runs.
-fn sample_mail() -> bool {
+pub(crate) fn sample_mail() -> bool {
     std::env::var_os("NIMBRA_DEMO").is_some()
         || std::env::var_os("NIMBRA_SCREEN").is_some_and(|screen| !screen.is_empty())
 }

@@ -728,15 +728,9 @@ impl Nimbra {
     }
 
     /// S for one row, open or not.
-    fn star_row(&mut self, index: usize, cx: &mut Context<Self>) {
+    pub(super) fn star_row(&mut self, index: usize, cx: &mut Context<Self>) {
         let starred = !self.mails[index].starred;
-        self.mails[index].starred = starred;
-        let change = if starred {
-            mail::Change::Star
-        } else {
-            mail::Change::Unstar
-        };
-        self.sync(index, change, false, cx);
+        self.set_row_starred(index, starred, cx);
         // Starred first moves its row to the other section: the open one is kept in view.
         if index == self.selected {
             self.reveal_row.set(true);

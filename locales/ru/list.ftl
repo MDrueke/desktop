@@ -163,5 +163,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = Приглашение
 list-row-attachments-a11y = Вложения
+list-row-note-a11y = Заметка: { $note }
 list-loading-a11y = Загрузка почты
 list-loading-more-a11y = Загрузка других цепочек
+
+list-duplicate-also-in = Также в { $accounts }

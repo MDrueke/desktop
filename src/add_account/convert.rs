@@ -673,6 +673,7 @@ mod tests {
     fn imap() -> AccountRef {
         let mut account = AccountRef {
             mailboxes: Default::default(),
+            default_from: String::new(),
             shared_mailboxes: Vec::new(),
             space: None,
             id: "ab".into(),

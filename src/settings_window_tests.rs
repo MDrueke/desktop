@@ -938,6 +938,27 @@ fn a_choice_moved_with_the_arrow_keys_is_saved() {
 }
 
 #[test]
+fn a_note_colour_is_picked_with_the_arrow_keys() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    settings
+        .update(cx, |s, _, cx| {
+            s.tab = Tab::Appearance;
+            cx.notify();
+        })
+        .expect("the Settings window is open");
+    cx.run_until_parked();
+    let color = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.look.note_color);
+    assert_eq!(color(cx), None, "yellow");
+    press(settings, cx, "note-color", "right");
+    let next = color(cx);
+    assert!(next.is_some());
+    press(settings, cx, "note-color", "left");
+    assert_eq!(color(cx), None);
+}
+
+#[test]
 fn with_the_attachment_reminder_off_a_message_that_mentions_one_is_sent() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();
@@ -3035,4 +3056,26 @@ fn clear_log_asks_first_and_empties_both_logs() {
         })
         .unwrap();
     assert_eq!(log, Some(super::super::diagnostics::Log::Empty));
+}
+
+#[test]
+fn a_list_stays_on_the_screen() {
+    let screen = (-100., 900.);
+    // Room under the field: there, whole.
+    assert_eq!(list_place((200., 230.), 378., screen), (234., 378.));
+    // Only over it.
+    assert_eq!(list_place((700., 730.), 378., screen), (318., 378.));
+    // A short one still fits under the same field.
+    assert_eq!(list_place((700., 730.), 74., screen), (734., 74.));
+    // On neither side: the roomier one, as tall as that is.
+    let small = (0., 500.);
+    assert_eq!(list_place((180., 210.), 378., small), (214., 278.));
+    assert_eq!(list_place((300., 330.), 378., small), (8., 288.));
+
+    // Across: with its field, or as far left as it takes, never past the left edge.
+    assert_eq!(list_left(200., 280., (-100., 900.)), 200.);
+    assert_eq!(list_left(700., 280., (-100., 900.)), 612.);
+    assert_eq!(list_left(50., 600., (0., 500.)), 8.);
+    // A window hanging off the left keeps its list with it.
+    assert_eq!(list_left(-40., 280., (0., 900.)), -40.);
 }

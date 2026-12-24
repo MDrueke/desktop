@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra nu poate păstra sau citi autentificarea dumnea
 
 app-view-all-inboxes = Toate inboxurile
 app-view-inbox = Inbox
-app-view-primary = Principale
-app-view-updates = Noutăți
-app-view-promotions = Promoții
+app-view-primary = Persoane
+app-view-updates = Notificări
+app-view-promotions = Buletine informative
 app-view-social = Social
+app-view-other = Altele
 app-view-starred = Cu stea
 app-view-snoozed = Amânate
 app-view-reminders = Mementouri

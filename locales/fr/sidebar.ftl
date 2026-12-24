@@ -26,7 +26,7 @@ sidebar-tree-a11y = Boîtes aux lettres
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = BOÎTE DE RÉCEPTION RÉPARTIE
+sidebar-section-split = CATÉGORIES DE LA BOÎTE DE RÉCEPTION
 sidebar-section-accounts = COMPTES
 sidebar-section-mailbox = BOÎTE AUX LETTRES
 sidebar-section-labels = LIBELLÉS

@@ -263,10 +263,25 @@ reading-source-truncated = Visar de första 256 KB för att hålla visningen sna
 reading-source-too-large = Det här meddelandet är större än 10 MB och kopierades inte till urklipp. Använd Spara källkod i stället.
 reading-source-copied = Källkod kopierad
 reading-source-saved = Sparade { $name }
+notes-add = Lägg till anteckning
+notes-edit = Redigera anteckning
+notes-placeholder = Skriv en anteckning till dig själv …
+notes-save = Spara anteckning
+notes-delete = Radera anteckning
+notes-deleted = Anteckning raderad
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Meddelande från { $sender }, { $when }
 reading-message-draft-a11y = Utkast från { $sender }, { $when }
 reading-attachments-a11y = Bilagor
+reading-more-files = +{ $n } till
+reading-more-files-a11y =
+    { $n ->
+        [one] Visa { $n } bilaga till
+       *[other] Visa { $n } bilagor till
+    }
 reading-labels-a11y = Etiketter
+
+reading-also-in = Även i { $accounts }

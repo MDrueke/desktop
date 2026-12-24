@@ -17,6 +17,7 @@ search-tip-from = От кого-то
 search-tip-subject = В теме
 search-tip-in = В папке или ярлыке
 search-tip-attachment = С вложениями
+search-tip-note = С заметкой
 search-tip-unread = Только непрочитанные
 search-tip-after = С даты: 2026, 2026-03-15, март 2026
 search-tip-combine = Исключить слово или найти любое из двух

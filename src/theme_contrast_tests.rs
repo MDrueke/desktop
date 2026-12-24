@@ -20,6 +20,10 @@ fn every_theme() -> Vec<(String, Theme)> {
         Some(Colors::Nimbra),
         Some(Colors::One),
         Some(Colors::Nord),
+        Some(Colors::Catppuccin),
+        Some(Colors::TokyoNight),
+        Some(Colors::Gruvbox),
+        Some(Colors::RosePine),
     ] {
         let custom = from.map(custom_from).unwrap_or_default();
         for dark in [false, true] {

@@ -26,7 +26,7 @@ sidebar-tree-a11y = Caselle
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = POSTA IN ARRIVO DIVISA
+sidebar-section-split = CATEGORIE DELLA POSTA IN ARRIVO
 sidebar-section-accounts = ACCOUNT
 sidebar-section-mailbox = CASELLA
 sidebar-section-labels = ETICHETTE

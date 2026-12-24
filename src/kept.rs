@@ -33,6 +33,37 @@ const FILL_TICK: Duration = Duration::from_secs(2);
 /// How long the sidebar says the download finished before it folds the note away.
 const DOWNLOADED_FOR: Duration = Duration::from_secs(4);
 
+/// The most drafts the kept mail is looked at for (`drafts_listed`).
+const DRAFTS_LOOKED_AT: usize = 500;
+
+/// The sidebar's counts of `ids` as the server has them, Drafts' put right by the kept mail
+/// (`drafts_listed`). Blocking (network).
+pub(super) fn counts_of(
+    client: &mail::Client,
+    db: Option<&MailStore>,
+    ids: &[String],
+) -> crate::tally::Counts {
+    drafts_listed(db, client.counts(ids))
+}
+
+/// `counts` with no more drafts than Drafts lists, where the kept mail has all of it: Gmail
+/// can go on counting a conversation whose draft was sent or deleted, which showed a number
+/// beside an empty Drafts until it was opened, and again after. Blocking (disk).
+pub(super) fn drafts_listed(
+    db: Option<&MailStore>,
+    mut counts: crate::tally::Counts,
+) -> crate::tally::Counts {
+    if let Some((_, total)) = counts.get_mut("DRAFT")
+        && *total > 0
+        && let Some(db) = db
+        && let Ok(kept) = db.page_of(View::Drafts, None, None, DRAFTS_LOOKED_AT, false)
+        && kept.end
+    {
+        *total = (*total).min(kept.rows.len() as u32);
+    }
+    counts
+}
+
 /// Whether the server asked to slow down (too many requests, or the quota used up), after
 /// the engine's own tries.
 pub(super) fn is_busy(error: &anyhow::Error) -> bool {
@@ -2166,6 +2197,7 @@ mod tests {
             has_attachments: None,
             has_invite: None,
             people: Vec::new(),
+            shapes: Vec::new(),
         });
         row.account = Some(account.into());
         Mail::from(row)

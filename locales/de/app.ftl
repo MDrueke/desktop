@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra kann deine Anmeldung weder sichern noch lesen: 
 
 app-view-all-inboxes = Alle Posteingänge
 app-view-inbox = Posteingang
-app-view-primary = Allgemein
+app-view-primary = Personen
 app-view-updates = Benachrichtigungen
-app-view-promotions = Werbung
+app-view-promotions = Newsletter
 app-view-social = Soziale Netzwerke
+app-view-other = Sonstiges
 app-view-starred = Markiert
 app-view-snoozed = Zurückgestellt
 app-view-reminders = Erinnerungen

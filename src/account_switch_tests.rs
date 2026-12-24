@@ -394,3 +394,51 @@ fn a_new_message_in_its_own_window_stays_with_its_account_when_the_space_changes
     assert_eq!(sent(&home), []);
     assert_eq!(sent(&work).len(), 1);
 }
+
+/// All inboxes with home not answering, reached by `go`: whether home's kept mail is in it.
+#[cfg(test)]
+fn home_kept_in_all_inboxes(
+    go: impl FnOnce(&Entity<Nimbra>, &mut gpui::VisualTestContext, &[String]),
+) -> (bool, Vec<String>) {
+    let mut app = gpui::TestAppContext::single();
+    let (work, home) = (
+        inbox_of("me@work.example", "w", 7),
+        inbox_of("me@home.example", "h", 18),
+    );
+    let (_one, ids, nimbra, cx) = connected(&mut app, &[work, home.clone()]);
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::ALL_INBOXES, cx));
+    cx.run_until_parked();
+    wait(cx, Duration::from_secs(5));
+    home.offline
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    go(&nimbra, cx, &ids);
+    cx.run_until_parked();
+    let rows = rows(&nimbra, cx);
+    (rows.iter().any(|id| id.starts_with('h')), rows)
+}
+
+#[test]
+fn an_account_that_cannot_be_checked_keeps_its_mail_in_all_inboxes() {
+    let kept = [
+        home_kept_in_all_inboxes(|n, cx, _| {
+            n.update(cx, |n, cx| n.refresh(cx));
+        }),
+        home_kept_in_all_inboxes(|n, cx, ids| {
+            n.update(cx, |n, cx| n.switch_account(ids[1].clone(), cx));
+            cx.run_until_parked();
+            n.update(cx, |n, cx| n.switch_account(ids[0].clone(), cx));
+            cx.run_until_parked();
+            n.update(cx, |n, cx| n.select_mailbox(View::ALL_INBOXES, cx));
+        }),
+        // Its rows not on screen as the check answers (a list let go of).
+        home_kept_in_all_inboxes(|n, cx, _| {
+            n.update(cx, |n, cx| {
+                n.mails
+                    .retain(|m| m.id.as_deref().is_some_and(|id| id.starts_with('w')));
+                n.done = vec![false; n.mails.len()];
+                n.refresh(cx);
+            });
+        }),
+    ];
+    assert!(kept.iter().all(|(home, _)| *home), "{kept:?}");
+}

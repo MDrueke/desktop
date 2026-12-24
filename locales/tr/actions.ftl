@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = Kenar çubuğunda gizle
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Bölünmüş Gelen Kutusu sırasını sıfırla
+        [split] Gelen kutusu kategorilerinin sırasını sıfırla
         [labels] Etiket sırasını sıfırla
        *[other] Posta kutusu sırasını sıfırla
     }
@@ -109,6 +109,8 @@ actions-menu-forward-attachment = Ek olarak ilet
 actions-menu-print-conversation = Görüşmeyi yazdır
 actions-menu-print = Yazdır
 actions-menu-avatar-color = Avatar rengi
+actions-menu-always-show-in = Her zaman şurada göster…
+actions-menu-category-automatic = Otomatik
 actions-menu-block-name = Engelle: { $name }
 actions-menu-unblock-name = Engeli kaldır: { $name }
 actions-menu-delete-message = Bu iletiyi sil

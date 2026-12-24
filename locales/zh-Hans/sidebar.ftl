@@ -22,7 +22,7 @@ sidebar-tree-a11y = 邮箱
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = 分类收件箱
+sidebar-section-split = 收件箱类别
 sidebar-section-accounts = 账户
 sidebar-section-mailbox = 邮箱
 sidebar-section-labels = 标签

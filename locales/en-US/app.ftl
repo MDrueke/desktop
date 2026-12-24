@@ -27,10 +27,12 @@ app-keyring-unavailable = Nimbra can’t keep or read your sign-in: the keyring 
 
 app-view-all-inboxes = All inboxes
 app-view-inbox = Inbox
-app-view-primary = Primary
-app-view-updates = Updates
-app-view-promotions = Promotions
+app-view-primary = People
+app-view-updates = Notifications
+app-view-promotions = Newsletters
 app-view-social = Social
+# The inbox categories' second part in their Important & Other style: the inbox's mail outside Important.
+app-view-other = Other
 app-view-starred = Starred
 app-view-snoozed = Snoozed
 app-view-reminders = Reminders

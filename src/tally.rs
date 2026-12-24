@@ -166,6 +166,17 @@ pub fn latest_is_draft(messages: &[Vec<String>], listed_in: Option<crate::mail::
         .is_some_and(|labels| has(labels, "DRAFT") && !has(labels, "SENT"))
 }
 
+/// How many of a thread's messages (`messages`, each one's labels) were written but never
+/// sent, answered since or not. Those in Trash or Spam count as in `latest_is_draft`.
+pub fn drafts_in(messages: &[Vec<String>], listed_in: Option<crate::mail::Bin>) -> usize {
+    let has = |labels: &[String], label: &str| labels.iter().any(|l| l == label);
+    messages
+        .iter()
+        .filter(|labels| crate::mail::Bin::of_labels(labels) == listed_in)
+        .filter(|labels| has(labels, "DRAFT") && !has(labels, "SENT"))
+        .count()
+}
+
 /// What `change` to a thread does to its account's unread outside the inbox (the badge's
 /// Count: All folders, `listing::unread_elsewhere`): -1, 0 or +1. Counted there while it is
 /// unread, in one of the user's own folders or labels, and not in the inbox, Spam or Trash;
@@ -685,5 +696,26 @@ mod tests {
         assert!(!ends(deleted, None));
         assert!(ends(deleted, Some(Bin::Trash)));
         assert!(!ends(&[], None), "a row kept before it knew");
+    }
+
+    #[test]
+    fn a_threads_drafts_count_answered_since_or_not_until_they_are_sent_or_deleted() {
+        use crate::mail::Bin;
+        let drafts = |messages: &[&[&str]], listed_in: Option<Bin>| {
+            let messages: Vec<Vec<String>> = messages.iter().map(|ids| labels(ids)).collect();
+            drafts_in(&messages, listed_in)
+        };
+        assert_eq!(drafts(&[&["INBOX"], &["DRAFT"]], None), 1);
+        let answered: &[&[&str]] = &[&["INBOX"], &["DRAFT"], &["INBOX"]];
+        assert_eq!(drafts(answered, None), 1, "answered since");
+        assert_eq!(drafts(&[&["DRAFT"], &["DRAFT"]], None), 2);
+        assert_eq!(drafts(&[&["INBOX"], &["SENT"]], None), 0, "sent");
+        let left_behind: &[&[&str]] = &[&["INBOX"], &["DRAFT", "SENT"]];
+        assert_eq!(drafts(left_behind, None), 0, "sent, its draft left behind");
+        // A deleted draft is not in the conversation, but in Trash.
+        let deleted: &[&[&str]] = &[&["DRAFT", "TRASH"], &["INBOX"]];
+        assert_eq!(drafts(deleted, None), 0);
+        assert_eq!(drafts(deleted, Some(Bin::Trash)), 1);
+        assert_eq!(drafts(&[], None), 0, "a row kept before it knew");
     }
 }

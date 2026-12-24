@@ -27,10 +27,11 @@ app-keyring-unavailable = Το Nimbra δεν μπορεί να αποθηκεύ�
 
 app-view-all-inboxes = Όλα τα εισερχόμενα
 app-view-inbox = Εισερχόμενα
-app-view-primary = Κύρια
-app-view-updates = Ενημερώσεις
-app-view-promotions = Προωθήσεις
+app-view-primary = Άτομα
+app-view-updates = Ειδοποιήσεις
+app-view-promotions = Ενημερωτικά δελτία
 app-view-social = Κοινωνικά
+app-view-other = Άλλα
 app-view-starred = Με αστέρι
 app-view-snoozed = Σε αναβολή
 app-view-reminders = Υπενθυμίσεις

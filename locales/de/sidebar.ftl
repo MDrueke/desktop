@@ -26,7 +26,7 @@ sidebar-tree-a11y = Postfächer
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = GETEILTER POSTEINGANG
+sidebar-section-split = POSTEINGANGSKATEGORIEN
 sidebar-section-accounts = KONTEN
 sidebar-section-mailbox = POSTFACH
 sidebar-section-labels = LABELS

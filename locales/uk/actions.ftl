@@ -93,7 +93,7 @@ actions-menu-hide-from-sidebar = Сховати з бічної панелі
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Скинути порядок розділених вхідних
+        [split] Скинути порядок категорій вхідних
         [labels] Скинути порядок міток
        *[other] Скинути порядок скриньок
     }
@@ -111,6 +111,8 @@ actions-menu-forward-attachment = Переслати як вкладення
 actions-menu-print-conversation = Друкувати розмову
 actions-menu-print = Друкувати
 actions-menu-avatar-color = Колір аватара
+actions-menu-always-show-in = Завжди показувати в…
+actions-menu-category-automatic = Автоматично
 actions-menu-block-name = Заблокувати { $name }
 actions-menu-unblock-name = Розблокувати { $name }
 actions-menu-delete-message = Видалити цей лист

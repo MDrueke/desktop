@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = Elrejtés az oldalsávból
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] A Felosztott bejövő sorrendjének visszaállítása
+        [split] A beérkezett kategóriák sorrendjének visszaállítása
         [labels] A címkék sorrendjének visszaállítása
        *[other] A postafiókok sorrendjének visszaállítása
     }
@@ -109,6 +109,8 @@ actions-menu-forward-attachment = Továbbítás mellékletként
 actions-menu-print-conversation = Beszélgetés nyomtatása
 actions-menu-print = Nyomtatás
 actions-menu-avatar-color = Avatar színe
+actions-menu-always-show-in = Mindig itt jelenjen meg…
+actions-menu-category-automatic = Automatikus
 actions-menu-block-name = { $name } letiltása
 actions-menu-unblock-name = { $name } tiltásának feloldása
 actions-menu-delete-message = Ez az üzenet törlése

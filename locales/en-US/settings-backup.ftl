@@ -3,7 +3,7 @@
 settings-backup = Backup
 settings-backup-title = Back up settings
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferences, accounts, signatures, addresses, label colours, shortcuts and swipe actions, in one file. Passwords, sign-ins and mail stay out. The file is not encrypted.
+settings-backup-detail = Preferences, accounts, signatures, addresses, notes, label colours, shortcuts and swipe actions, in one file. Passwords, sign-ins and mail stay out. The file is not encrypted.
 settings-backup-export = Export…
 settings-backup-import = Import…
 # The button of the system's Open dialog.

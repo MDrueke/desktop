@@ -212,6 +212,48 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 
   const post = (message) => window.ipc.postMessage(JSON.stringify(message));
 
+  // Text put in as typed, at the cursor. WebKit types each line of it on its own and tells
+  // of every one, so what follows an edit (the whole message read again) ran twice a line
+  // and a long paste froze the page. It is told of once, at the end. Typing slows with each
+  // line too, so a long text on an empty line goes in whole, as the lines typing would make.
+  const LONG = 50;
+  let inserting = false;
+  window.addEventListener('input', (event) => { if (inserting) event.stopImmediatePropagation(); }, true);
+  function insertText(text) {
+    const lines = String(text).split(/\r\n|\r|\n/);
+    if (lines.length === 1) return document.execCommand('insertText', false, lines[0]);
+    const into = document.activeElement;
+    const whole = lines.length > LONG && emptyLine(into);
+    inserting = true;
+    try {
+      if (whole) document.execCommand('insertHTML', false, lines.map(lineHtml).join(''));
+      else document.execCommand('insertText', false, lines.join('\n'));
+    } finally {
+      inserting = false;
+    }
+    into.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+  }
+  // Whether the cursor in `into` is on an empty line with no formatting to carry on: not in
+  // a list, a quote, a table or styled text, nor about to type in bold.
+  function emptyLine(into) {
+    const selection = window.getSelection();
+    if (into === source || !into.isContentEditable || !selection.isCollapsed) return false;
+    let line = selection.anchorNode;
+    if (!line || !into.contains(line)) return false;
+    if (line.nodeType !== 1 || line.tagName === 'BR') line = line.parentNode;
+    if (line.textContent || line.querySelector('img, hr, table, li') || line.querySelectorAll('br').length > 1) return false;
+    for (let at = line; at !== into; at = at.parentNode) {
+      if (!/^(DIV|P)$/.test(at.tagName) || at.getAttribute('style')) return false;
+    }
+    return !['bold', 'italic', 'underline', 'strikeThrough'].some((name) => document.queryCommandState(name));
+  }
+  // A line as typing leaves it: spaces HTML would drop are kept, and so are tabs.
+  const lineHtml = (line) => {
+    const div = document.createElement('div');
+    div.textContent = line.replace(/^ | (?= |$)/g, '\u00a0');
+    return `<div>${div.innerHTML.replace(/\t+/g, '<span style="white-space:pre">$&</span>') || '<br>'}</div>`;
+  };
+
   // The app's shortcuts the page runs itself, as the app writes keys ("cmd-shift-f"); the
   // app sends the ones in effect (Settings › Shortcuts) with every load.
   let keys = {
@@ -1786,7 +1828,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // Pasted as plain text: a signature takes only what it can send.
   sig.addEventListener('paste', (event) => {
     event.preventDefault();
-    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    insertText(event.clipboardData.getData('text/plain'));
   });
   chip.addEventListener('mousedown', (event) => event.preventDefault());
   chip.addEventListener('click', askSignature);
@@ -1797,7 +1839,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // Pasted as text: the source is what was copied, never what it looks like.
   const pasteText = (event) => {
     event.preventDefault();
-    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    insertText(event.clipboardData.getData('text/plain'));
   };
   source.addEventListener('paste', pasteText);
   source.addEventListener('keydown', (event) => {
@@ -2029,7 +2071,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // The clipboard's text, from the app, pasted without any formatting (⇧⌘V, ⌥⇧⌘V).
     insertPlain(text) {
       restore();
-      document.execCommand('insertText', false, String(text));
+      insertText(text);
       changed();
       state();
     },
@@ -2186,7 +2228,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       box.appendChild(clean(html));
       document.execCommand('insertHTML', false, box.innerHTML);
     } else {
-      document.execCommand('insertText', false, text || '');
+      insertText(text || '');
     }
   };
   // Whether HTML shows any text (not just an <img>, styles or comments).

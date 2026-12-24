@@ -36,6 +36,7 @@ shortcuts-action-toggle-star = スター
 shortcuts-action-snooze = スヌーズ
 shortcuts-action-move-to = 移動
 shortcuts-action-label = ラベルを追加
+shortcuts-action-note = メモを追加・編集
 shortcuts-action-trash = ゴミ箱に入れる
 shortcuts-action-report-spam = 迷惑メールとして報告
 shortcuts-action-find-from = 送信者からのメールを検索

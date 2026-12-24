@@ -127,8 +127,8 @@ pub fn main_screen_room(cx: &gpui::App) -> Option<gpui::Size<Pixels>> {
     crate::popup::usable_size(display, cx)
 }
 
-/// A colour to pick: none first (a dashed ring: the app's own, or a label's automatic
-/// one), then each of `label_colors::PALETTE`, the one `picked` ringed. They wrap onto
+/// A colour to pick: none first where there is an `automatic` one (a dashed ring: the
+/// app's own, or a label's), then each of `label_colors::PALETTE`, the one `picked` ringed. They wrap onto
 /// another line where the row is too narrow. `on_pick(color)` makes each one's click.
 ///
 /// Each is a radio button named by its colour (as the Space sheet names them), the picked
@@ -137,13 +137,14 @@ pub fn main_screen_room(cx: &gpui::App) -> Option<gpui::Size<Pixels>> {
 pub fn color_swatches(
     t: &crate::theme::Theme,
     id: &'static str,
+    automatic: bool,
     picked: Option<&str>,
     mut on_pick: impl FnMut(
         Option<&'static str>,
     )
         -> Box<dyn Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static>,
 ) -> Div {
-    let colors = std::iter::once((None, None)).chain(
+    let colors = automatic.then_some((None, None)).into_iter().chain(
         nimbra_core::label_colors::PALETTE
             .iter()
             .map(|(name, color)| (Some(*color), Some(*name))),
@@ -221,9 +222,10 @@ pub fn app_window(
     }
 }
 
-/// The main window's background: blurred on a Mac, where the sidebar lets the desktop
-/// through. Opaque elsewhere, where the sidebar is solid (`theme::SIDEBAR_ALPHA`) and nothing
-/// shows through, so the system is told no pixel of it is see-through.
+/// The main window's background: blurred on a Mac, and on Linux while the sidebar lets the
+/// desktop through (`display_prefs::opaque_sidebar`). Opaque elsewhere, where the sidebar is
+/// solid (`theme::sidebar_alpha`) and nothing shows through, so the system is told no pixel of
+/// it is see-through.
 ///
 /// Windows draws the window without DirectComposition (`GPUI_DISABLE_DIRECT_COMPOSITION`,
 /// for WebView2), so its content is opaque whatever this says: blurred, only the system's
@@ -240,7 +242,8 @@ pub fn sidebar_blur() -> i64 {
 }
 
 pub fn main_window_background() -> gpui::WindowBackgroundAppearance {
-    if cfg!(target_os = "macos") {
+    let glass = cfg!(target_os = "linux") && !crate::display_prefs::opaque_sidebar();
+    if cfg!(target_os = "macos") || glass {
         gpui::WindowBackgroundAppearance::Blurred
     } else {
         gpui::WindowBackgroundAppearance::Opaque
@@ -747,16 +750,37 @@ fn icon_button_of(t: &Theme, glyph: Svg) -> Div {
 }
 
 /// Whether the keyboard moved the focus last (Tab, the arrows), rather than a click: the
-/// focus ring shows only then, as macOS and Windows do. A mouse down turns it off.
-static KEYBOARD_FOCUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
+/// focus ring shows only then, as macOS and Windows do. A mouse down turns it off
+/// (`clicks_end_keyboard_focus`). The app draws on one thread.
 pub fn keyboard_focus() -> bool {
-    KEYBOARD_FOCUS.load(std::sync::atomic::Ordering::Relaxed)
+    KEYBOARD_FOCUS.get()
+}
+
+thread_local! {
+    static KEYBOARD_FOCUS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Sets `keyboard_focus`; whether it changed.
 pub fn set_keyboard_focus(on: bool) -> bool {
-    KEYBOARD_FOCUS.swap(on, std::sync::atomic::Ordering::Relaxed) != on
+    KEYBOARD_FOCUS.replace(on) != on
+}
+
+/// In a window's root: a press anywhere in the window puts the focus ring away until a key
+/// moves the focus again. Heard from the window itself, as a sheet drawn over it (`occlude`)
+/// keeps its presses from the root's own `capture_any_mouse_down`.
+pub fn clicks_end_keyboard_focus() -> impl IntoElement {
+    gpui::canvas(
+        |_, _, _| {},
+        |_, _, window, _| {
+            window.on_mouse_event(|_: &gpui::MouseDownEvent, phase, window, _| {
+                if phase == gpui::DispatchPhase::Capture && set_keyboard_focus(false) {
+                    window.refresh();
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_0()
 }
 
 /// Where the keyboard is, on a row or a control with `radius` corners: two points of the
@@ -1040,6 +1064,39 @@ pub fn progress_bar(t: &Theme, id: &'static str, (from, to): (f32, f32), height:
         );
     // A `Div` still, as its callers take it.
     div().w_full().child(track)
+}
+
+/// `progress_bar` while there is no total yet: a short bar gliding from one end of the track
+/// to the other and back, so it never looks stuck. The text beside it says what is going on.
+pub fn busy_bar(t: &Theme, id: &'static str, height: f32) -> Div {
+    /// The bar's width, as a share of the track's.
+    const WIDTH: f32 = 0.35;
+    /// There and back.
+    const ROUND: std::time::Duration = std::time::Duration::from_millis(2600);
+    div()
+        .relative()
+        .w_full()
+        .h(dp(height))
+        .rounded_full()
+        .bg(t.hover)
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .h_full()
+                .w(gpui::relative(WIDTH))
+                .rounded_full()
+                .bg(bar_fill(t))
+                .with_animation(
+                    id,
+                    gpui::Animation::new(ROUND).repeat().with_max_fps(60.),
+                    |bar, delta| {
+                        // Slows into each end.
+                        let at = 0.5 - 0.5 * (std::f32::consts::TAU * delta).cos();
+                        bar.left(gpui::relative(at * (1. - WIDTH)))
+                    },
+                ),
+        )
 }
 
 /// Each primary button's glow, by key: whether the pointer is on it, and the fade toward

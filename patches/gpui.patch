@@ -1,7 +1,8 @@
 Nimbra's patch to GPUI, and to accesskit_unix (the AT-SPI adapter GPUI's Linux windows use).
 
 Base: GPUI 0.3.0 from crates.io: gpui, gpui_platform_apple, gpui_platform_linux,
-gpui_platform_macos, gpui_platform_windows and gpui_renderer_d3d11; and accesskit_unix 0.22.1
+gpui_platform_macos, gpui_platform_windows, gpui_renderer_d3d11 and gpui_renderer_wgpu; and
+accesskit_unix 0.22.1
 (versions and checksums in scripts/gpui-patch.sh).
 scripts/gpui-patch.sh sync unpacks each into third_party/gpui/<crate> (gitignored) and applies
 this patch; Cargo uses those folders through [patch.crates-io] in Cargo.toml.
@@ -18,6 +19,13 @@ gpui_platform_windows:
 - hold_main_thread_tasks: runs a closure with the app's main-thread tasks held until it
   returns. Building WebView2 pumps messages while it waits, which would otherwise run tasks
   inside whatever has the app borrowed (a render) and panic. Nimbra's editor calls it.
+  A window's callbacks into the app (input, frames, moves) hold them too, also from the
+  timer that runs them while a window is dragged or resized: a message loop inside one, such
+  as Windows' own for a resize, ran a task with the app borrowed, and Nimbra crashed.
+  What has Windows move or resize a window or open its menu meanwhile waits for the callback's
+  end, and a new size that came anyway is said again then: the app kept the old one.
+  So does a key: GPUI reads keys in its own message loop, and one that another loop handed
+  out (typed while a web view is made) was lost, with a beep from Windows for one with Alt.
 - A click on the window's own drawing takes the keyboard back from a child window (a web
   view).
 - Pop-ups: one that is not to take the keyboard is never activated (WS_EX_NOACTIVATE, and
@@ -96,6 +104,16 @@ gpui_platform_linux (platform.rs): compositor_gpu() gives the device of the GPU 
 server draws with (the Wayland dmabuf feedback's main device, or X11's DRI3 one), which GPUI
 already reads to pick the GPU its windows draw on, so the app can draw its WebKit views on
 the same one (src/webview/wpe/gpu.rs).
+
+gpui, gpui_platform_linux (Wayland) and gpui_renderer_wgpu, for the see-through sidebar:
+- background_blur() says whether the desktop blurs what is behind windows now, from the
+  capabilities event of ext-background-effect-v1 (GPUI ignored it) or KDE's older protocol
+  being there; on_background_blur_changed hears it change.
+- Window::set_background_blur_bounds: the one see-through part of a blurred window. Only that
+  is blurred, and the rest is given to the compositor as opaque.
+- Window::erase_path takes away what is painted under a path (its own pipeline, path_erase).
+- An underline's opacity was applied twice (shaders.wgsl), so a see-through one came out too
+  faint; Metal's shader applies it once.
 
 gpui (accessibility: view.rs, element.rs, elements/div.rs, window.rs, window/a11y.rs, the test
 platform), for screen readers in Nimbra's windows:
@@ -2032,7 +2050,7 @@ index 1ca888b67bc592a742e6ab684e319872c91de420..e2b3a4132e28a86c10b0421664ff6357
          keystrokes: &'a str,
          action: Box<dyn Action>,
 diff --git a/third_party/gpui/gpui/src/platform.rs b/third_party/gpui/gpui/src/platform.rs
-index 5607135c957c8cdea4416833bf61834366b82fdf..5b277ea5a670106c051f77d850c3c68766a4e724 100644
+index 5607135c957c8cdea4416833bf61834366b82fdf..97106ae57310f46ad9ffbc23613d13e4fd9dc3db 100644
 --- a/third_party/gpui/gpui/src/platform.rs
 +++ b/third_party/gpui/gpui/src/platform.rs
 @@ -314,6 +314,30 @@ pub enum WindowingRequest {
@@ -2087,7 +2105,16 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..5b277ea5a670106c051f77d850c3c687
      /// Requests that the operating system draw attention to this window.
      fn request_attention(&self) {}
      fn is_active(&self) -> bool;
-@@ -3379,6 +3410,9 @@ pub enum ClipboardEntry {
+@@ -1344,6 +1375,8 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
+     fn background_appearance(&self) -> WindowBackgroundAppearance;
+     fn set_title(&mut self, title: &str);
+     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance);
++    /// Nimbra: see [`Window::set_background_blur_bounds`].
++    fn set_background_blur_bounds(&self, _bounds: Bounds<Pixels>) {}
+     fn minimize(&self);
+     fn zoom(&self);
+     fn toggle_fullscreen(&self);
+@@ -3379,6 +3412,9 @@ pub enum ClipboardEntry {
      ExternalPaths(crate::ExternalPaths),
  }
  
@@ -2097,7 +2124,7 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..5b277ea5a670106c051f77d850c3c687
  impl ClipboardItem {
      /// Create a new ClipboardItem::String with no associated metadata
      pub fn new_string(text: String) -> Self {
-@@ -3406,6 +3440,18 @@ impl ClipboardItem {
+@@ -3406,6 +3442,18 @@ impl ClipboardItem {
          }
      }
  
@@ -2169,6 +2196,41 @@ index 23603daa0e51476c8a06324efec6af87e09ed873..1a059c14d0aae05ac4ab912cb4a3398e
      #[cfg(any(test, feature = "test-support"))]
      pub(crate) fn simulate_accessibility_activation(&self) {
          let callbacks = self.0.lock().a11y_callbacks.take();
+diff --git a/third_party/gpui/gpui/src/scene.rs b/third_party/gpui/gpui/src/scene.rs
+index b9f2d823e78be238364d7b3809af8992a0d5fedd..625fb9c38af1d19a378d1898b8bb7eb2c5ee6d06 100644
+--- a/third_party/gpui/gpui/src/scene.rs
++++ b/third_party/gpui/gpui/src/scene.rs
+@@ -1254,6 +1254,7 @@ pub struct PaintedPath {
+     bounds: Bounds<ScaledPixels>,
+     tiles: Rc<PathTiles>,
+     paint: PathPaint,
++    erases: bool,
+ }
+ 
+ #[expect(missing_docs)]
+@@ -1280,9 +1281,22 @@ impl PaintedPath {
+             bounds: tiles.painted_bounds(),
+             tiles: Rc::new(tiles),
+             paint,
++            erases: false,
+         }
+     }
+ 
++    /// Nimbra: takes away what is under the path, by its colour's opacity, instead of
++    /// painting it. Only the wgpu renderer knows it; others paint the path.
++    pub fn erasing(mut self) -> Self {
++        self.erases = true;
++        self
++    }
++
++    /// Nimbra: whether the path erases (`erasing`).
++    pub fn erases(&self) -> bool {
++        self.erases
++    }
++
+     pub fn tile_count(&self) -> usize {
+         self.tiles.tiles().len()
+     }
 diff --git a/third_party/gpui/gpui/src/view.rs b/third_party/gpui/gpui/src/view.rs
 index 8173b28fdd4f641830333013764d2547be1651f1..36e21f7c40dce20507455b8c16801923023720f4 100644
 --- a/third_party/gpui/gpui/src/view.rs
@@ -2188,7 +2250,7 @@ index 8173b28fdd4f641830333013764d2547be1651f1..36e21f7c40dce20507455b8c16801923
                      let prepaint_start = window.prepaint_index();
                      window.reuse_prepaint(element_state.prepaint_range.clone());
 diff --git a/third_party/gpui/gpui/src/window.rs b/third_party/gpui/gpui/src/window.rs
-index 1e993e6493892a51fa90956743cc259efdbeb32e..9017dafc2c40a86ae4306ac43a59662426f85bb1 100644
+index 1e993e6493892a51fa90956743cc259efdbeb32e..faf7d48cae78baf7c1c068dd4ec24708441c322f 100644
 --- a/third_party/gpui/gpui/src/window.rs
 +++ b/third_party/gpui/gpui/src/window.rs
 @@ -3454,17 +3454,24 @@ impl Window {
@@ -2219,7 +2281,41 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..9017dafc2c40a86ae4306ac43a596624
  
          self.bounds_observers
              .clone()
-@@ -6613,6 +6620,15 @@ impl Window {
+@@ -3762,6 +3769,13 @@ impl Window {
+             .set_background_appearance(background_appearance);
+     }
+ 
++    /// Nimbra: the only part of a `Blurred` window that is see-through, empty for none: the
++    /// desktop blurs just that, and is told the rest is opaque. All of it until this is
++    /// called. Wayland only.
++    pub fn set_background_blur_bounds(&self, bounds: Bounds<Pixels>) {
++        self.platform_window.set_background_blur_bounds(bounds);
++    }
++
+     /// Mark the window as dirty at the platform level.
+     pub fn set_window_edited(&mut self, edited: bool) {
+         self.platform_window.set_edited(edited);
+@@ -5617,6 +5631,19 @@ impl Window {
+         ));
+     }
+ 
++    /// Nimbra: takes away what is painted under `path`, all of it at an `amount` of 1, down to
++    /// what is behind a see-through window. Only with the wgpu renderer (`PaintedPath::erasing`).
++    pub fn erase_path(&mut self, path: Path, amount: f32) {
++        self.invalidator.debug_assert_paint();
++
++        let scale_factor = self.scale_factor();
++        let content_mask = self.content_mask();
++        let color: Background = crate::black().opacity(amount * self.element_opacity()).into();
++        self.next_frame.scene.insert_primitive(
++            PaintedPath::new(path, scale_factor, content_mask, color).erasing(),
++        );
++    }
++
+     /// Paint an underline into the scene for the next frame at the current z-index.
+     ///
+     /// This method should only be called as part of the paint phase of element drawing.
+@@ -6613,6 +6640,15 @@ impl Window {
          self.last_input_modality = match &event {
              PlatformInput::KeyDown(_) => InputModality::Keyboard,
              PlatformInput::MouseMove(_) | PlatformInput::MouseDown(_) => InputModality::Mouse,
@@ -2235,7 +2331,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..9017dafc2c40a86ae4306ac43a596624
              PlatformInput::Touch(_) => InputModality::Touch,
              _ => self.last_input_modality,
          };
-@@ -7661,6 +7677,13 @@ impl Window {
+@@ -7661,6 +7697,13 @@ impl Window {
          self.platform_window.activate();
      }
  
@@ -2249,7 +2345,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..9017dafc2c40a86ae4306ac43a596624
      /// Requests that the operating system draw attention to this window.
      pub fn request_attention(&self) {
          self.platform_window.request_attention();
-@@ -8088,7 +8111,16 @@ impl Window {
+@@ -8088,7 +8131,16 @@ impl Window {
  
          // Fall back to built-in action handling.
          match request.action {
@@ -2266,7 +2362,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..9017dafc2c40a86ae4306ac43a596624
                  if let Some(bounds) = self.a11y.node_bounds.get(&request.target_node).copied() {
                      let center = bounds.center();
                      let mouse_down = PlatformInput::MouseDown(crate::MouseDownEvent {
-@@ -8128,6 +8160,106 @@ impl Window {
+@@ -8128,6 +8180,106 @@ impl Window {
          }
      }
  
@@ -2834,7 +2930,7 @@ index 58286d27e63ce8c3de2c679a4a2631d0fc942797..03c2335954ff81943af4bed7fdb9a9f1
      "async-io",
      "inhibit",
 diff --git a/third_party/gpui/gpui_platform_linux/src/gpui_platform_linux.rs b/third_party/gpui/gpui_platform_linux/src/gpui_platform_linux.rs
-index a5390e77f87710f448cabda4d802253a66ea74ee..b3d9246adfc232024b62fbb8d9fd8551ff917b7c 100644
+index a5390e77f87710f448cabda4d802253a66ea74ee..77b8ce35038121e3504f2e32e846cc7339c2d3dd 100644
 --- a/third_party/gpui/gpui_platform_linux/src/gpui_platform_linux.rs
 +++ b/third_party/gpui/gpui_platform_linux/src/gpui_platform_linux.rs
 @@ -1,4 +1,4 @@
@@ -2842,21 +2938,21 @@ index a5390e77f87710f448cabda4d802253a66ea74ee..b3d9246adfc232024b62fbb8d9fd8551
  mod linux;
  
 -pub use linux::{current_platform, linux_platform};
-+pub use linux::{compositor_gpu, current_platform, linux_platform};
++pub use linux::{background_blur, compositor_gpu, on_background_blur_changed, current_platform, linux_platform};
 diff --git a/third_party/gpui/gpui_platform_linux/src/linux.rs b/third_party/gpui/gpui_platform_linux/src/linux.rs
-index 7d434d8b67db1a0e5b3712fd99ccf57d008b7dda..a9a409e6743e9839780a4b4eb84be62dc19d5133 100644
+index 7d434d8b67db1a0e5b3712fd99ccf57d008b7dda..47e84b5666026a6a8275bb65ec656e3f4145b207 100644
 --- a/third_party/gpui/gpui_platform_linux/src/linux.rs
 +++ b/third_party/gpui/gpui_platform_linux/src/linux.rs
 @@ -21,6 +21,7 @@ pub(crate) use display_connection::{Backend, DisplayConnection, select_backend};
  pub(crate) use headless::*;
  pub(crate) use keyboard::*;
  pub(crate) use platform::*;
-+pub use platform::compositor_gpu;
++pub use platform::{background_blur, compositor_gpu, on_background_blur_changed};
  #[cfg(any(feature = "wayland", feature = "x11"))]
  pub(crate) use text_system::*;
  #[cfg(feature = "wayland")]
 diff --git a/third_party/gpui/gpui_platform_linux/src/linux/platform.rs b/third_party/gpui/gpui_platform_linux/src/linux/platform.rs
-index f5d8bcccb0aec7895d5322220b81195c3c71081e..0edd2dbfdbc099448bf5595989494f4ec9cb20ba 100644
+index f5d8bcccb0aec7895d5322220b81195c3c71081e..8d48e2614fb5b9ca774427e7f7b054c6b12d85e2 100644
 --- a/third_party/gpui/gpui_platform_linux/src/linux/platform.rs
 +++ b/third_party/gpui/gpui_platform_linux/src/linux/platform.rs
 @@ -14,12 +14,9 @@ use std::{io::Read as _, os::fd::AsRawFd};
@@ -2875,7 +2971,7 @@ index f5d8bcccb0aec7895d5322220b81195c3c71081e..0edd2dbfdbc099448bf5595989494f4e
  };
  use calloop::{EventLoop, LoopHandle, LoopSignal, channel::Sender};
  use futures::channel::oneshot;
-@@ -1673,10 +1670,19 @@ pub(super) fn capslock_from_xkb(keymap_state: &State) -> gpui::Capslock {
+@@ -1673,10 +1670,44 @@ pub(super) fn capslock_from_xkb(keymap_state: &State) -> gpui::Capslock {
  /// Resolve a Linux `dev_t` to PCI vendor/device IDs via sysfs, returning a
  /// [`CompositorGpuHint`] that the GPU adapter selection code can use to
  /// prioritize the compositor's rendering device.
@@ -2887,6 +2983,31 @@ index f5d8bcccb0aec7895d5322220b81195c3c71081e..0edd2dbfdbc099448bf5595989494f4e
 +
 +static COMPOSITOR_GPU: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
 +
++/// Nimbra: whether the desktop blurs what is behind a window that asks for it
++/// (`WindowBackgroundAppearance::Blurred`) now: its compositor says so, and again when it
++/// changes. Never on X11.
++pub fn background_blur() -> bool {
++    BACKGROUND_BLUR.load(std::sync::atomic::Ordering::Relaxed)
++}
++
++/// Nimbra: calls `changed` when `background_blur` does, from the platform's event loop. Once.
++pub fn on_background_blur_changed(changed: fn()) {
++    let _ = BACKGROUND_BLUR_CHANGED.set(changed);
++}
++
++#[cfg(feature = "wayland")]
++pub(super) fn set_background_blur(available: bool) {
++    let was = BACKGROUND_BLUR.swap(available, std::sync::atomic::Ordering::Relaxed);
++    if was != available
++        && let Some(changed) = BACKGROUND_BLUR_CHANGED.get()
++    {
++        changed();
++    }
++}
++
++static BACKGROUND_BLUR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++static BACKGROUND_BLUR_CHANGED: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
++
  #[cfg(any(feature = "wayland", feature = "x11"))]
  pub(super) fn compositor_gpu_hint_from_dev_t(
      dev: u64,
@@ -2895,7 +3016,7 @@ index f5d8bcccb0aec7895d5322220b81195c3c71081e..0edd2dbfdbc099448bf5595989494f4e
      fn dev_major(dev: u64) -> u32 {
          ((dev >> 8) & 0xfff) as u32 | (((dev >> 32) & !0xfff) as u32)
      }
-@@ -1720,7 +1726,7 @@ async fn inhibit_idle_sleep(reason: String, executor: BackgroundExecutor) -> Res
+@@ -1720,7 +1751,7 @@ async fn inhibit_idle_sleep(reason: String, executor: BackgroundExecutor) -> Res
      let request = proxy
          .inhibit(
              None,
@@ -2942,7 +3063,7 @@ index cbc962bcffe742c4a2f7ba84906eaf68aa3ff77d..e7ac5463213fe4796447a10b01a2e83c
  mod serial;
  mod window;
 diff --git a/third_party/gpui/gpui_platform_linux/src/linux/wayland/client.rs b/third_party/gpui/gpui_platform_linux/src/linux/wayland/client.rs
-index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a10b7108e 100644
+index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf07b593a4 100644
 --- a/third_party/gpui/gpui_platform_linux/src/linux/wayland/client.rs
 +++ b/third_party/gpui/gpui_platform_linux/src/linux/wayland/client.rs
 @@ -19,6 +19,9 @@ use calloop::{
@@ -2964,7 +3085,34 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
          cursor::Cursor,
          serial::{ActivationContext, Serial, SerialKind, SerialTracker},
          to_shape,
-@@ -402,6 +405,14 @@ pub(crate) struct WaylandClientState {
+@@ -276,6 +279,15 @@ impl Globals {
+         frame_ping: Ping,
+     ) -> anyhow::Result<Self> {
+         let dialog_v = XdgWmDialogV1::interface().version;
++        let kde_blur_manager = globals.bind(&qh, 1..=1, ()).ok();
++        let background_effects_manager: Option<
++            ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1,
++        > = globals.bind(&qh, 1..=1, ()).ok();
++        // Nimbra: KDE's own protocol is there only while its blur is on; the other one says
++        // (its `capabilities` event).
++        if background_effects_manager.is_none() && kde_blur_manager.is_some() {
++            crate::linux::platform::set_background_blur(true);
++        }
+         Ok(Globals {
+             activation: globals.bind(&qh, 1..=1, ()).ok(),
+             compositor: globals
+@@ -308,8 +320,8 @@ impl Globals {
+             fractional_scale_manager: globals.bind(&qh, 1..=1, ()).ok(),
+             decoration_manager: globals.bind(&qh, 1..=1, ()).ok(),
+             layer_shell: globals.bind(&qh, 1..=5, ()).ok(),
+-            kde_blur_manager: globals.bind(&qh, 1..=1, ()).ok(),
+-            background_effects_manager: globals.bind(&qh, 1..=1, ()).ok(),
++            kde_blur_manager,
++            background_effects_manager,
+             text_input_manager: globals.bind(&qh, 1..=1, ()).ok(),
+             gesture_manager: globals.bind(&qh, 1..=3, ()).ok(),
+             dialog: globals.bind(&qh, dialog_v..=dialog_v, ()).ok(),
+@@ -402,6 +414,14 @@ pub(crate) struct WaylandClientState {
      vertical_modifier: f32,
      horizontal_modifier: f32,
      scroll_event_received: bool,
@@ -2979,7 +3127,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
      enter_token: Option<()>,
      button_pressed: Option<MouseButton>,
      mouse_focused_window: Option<WaylandWindowStatePtr>,
-@@ -1119,6 +1130,11 @@ impl WaylandConnection {
+@@ -1119,6 +1139,11 @@ impl WaylandConnection {
              },
              capslock: Capslock { on: false },
              scroll_event_received: false,
@@ -2991,7 +3139,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
              axis_source: AxisSource::Wheel,
              mouse_location: None,
              continuous_scroll_delta: None,
-@@ -1502,6 +1518,9 @@ impl WaylandConnection {
+@@ -1502,6 +1527,9 @@ impl WaylandConnection {
              for mime_type in TEXT_MIME_TYPES {
                  data_source.offer(mime_type.to_string());
              }
@@ -3001,7 +3149,41 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
              data_source.offer(state.clipboard.self_mime());
              data_device.set_selection(Some(&data_source), serial.as_raw());
          }
-@@ -2471,6 +2490,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
+@@ -1696,13 +1724,32 @@ delegate_noop!(WaylandClientStatePtr: ignore zxdg_decoration_manager_v1::ZxdgDec
+ delegate_noop!(WaylandClientStatePtr: ignore zwlr_layer_shell_v1::ZwlrLayerShellV1);
+ delegate_noop!(WaylandClientStatePtr: ignore xdg_positioner::XdgPositioner);
+ delegate_noop!(WaylandClientStatePtr: ignore org_kde_kwin_blur_manager::OrgKdeKwinBlurManager);
+-delegate_noop!(WaylandClientStatePtr: ignore ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1);
+ delegate_noop!(WaylandClientStatePtr: ignore ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1);
+ delegate_noop!(WaylandClientStatePtr: ignore zwp_text_input_manager_v3::ZwpTextInputManagerV3);
+ delegate_noop!(WaylandClientStatePtr: ignore org_kde_kwin_blur::OrgKdeKwinBlur);
+ delegate_noop!(WaylandClientStatePtr: ignore wp_viewporter::WpViewporter);
+ delegate_noop!(WaylandClientStatePtr: ignore wp_viewport::WpViewport);
+ 
++/// Nimbra: whether the compositor blurs now (`background_blur`).
++impl Dispatch<ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1, ()>
++    for WaylandClientStatePtr
++{
++    fn event(
++        _: &mut Self,
++        _: &ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1,
++        event: ext_background_effect_manager_v1::Event,
++        _: &(),
++        _: &Connection,
++        _: &QueueHandle<Self>,
++    ) {
++        if let ext_background_effect_manager_v1::Event::Capabilities { flags } = event {
++            let blurs = matches!(flags, WEnum::Value(flags)
++                if flags.contains(ext_background_effect_manager_v1::Capability::Blur));
++            crate::linux::platform::set_background_blur(blurs);
++        }
++    }
++}
++
+ impl Dispatch<WlCallback, ObjectId> for WaylandClientStatePtr {
+     fn event(
+         state: &mut WaylandClientStatePtr,
+@@ -2471,6 +2518,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                      state.mouse_location = None;
                      state.button_pressed = None;
                      state.cursor_hidden_window = None;
@@ -3010,7 +3192,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
  
                      drop(state);
                      focused_window.handle_input(input);
-@@ -2556,6 +2577,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
+@@ -2556,6 +2605,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                  }
                  match button_state {
                      wl_pointer::ButtonState::Pressed => {
@@ -3019,7 +3201,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
                          if let Some(window) = state.keyboard_focused_window.clone() {
                              if state.composing && state.text_input.is_some() {
                                  drop(state);
-@@ -2640,6 +2663,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
+@@ -2640,6 +2691,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                  if state.axis_source == AxisSource::Wheel {
                      return;
                  }
@@ -3028,7 +3210,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
                  let axis = if state.modifiers.shift {
                      wl_pointer::Axis::HorizontalScroll
                  } else {
-@@ -2665,6 +2690,11 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
+@@ -2665,6 +2718,11 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                      _ => unreachable!(),
                  }
              }
@@ -3040,7 +3222,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
              wl_pointer::Event::AxisDiscrete {
                  axis: WEnum::Value(axis),
                  discrete,
-@@ -2721,36 +2751,86 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
+@@ -2721,36 +2779,86 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                  }
              }
              wl_pointer::Event::Frame => {
@@ -3151,7 +3333,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e016ccab68d5792eefe75c7005ea3c7a
              }
              _ => {}
          }
-@@ -3540,3 +3620,60 @@ mod tests {
+@@ -3540,3 +3648,60 @@ mod tests {
          );
      }
  }
@@ -3496,10 +3678,27 @@ index 0000000000000000000000000000000000000000..52ea55cfb4a3f377424f8a258e57793f
 +    }
 +}
 diff --git a/third_party/gpui/gpui_platform_linux/src/linux/wayland/window.rs b/third_party/gpui/gpui_platform_linux/src/linux/wayland/window.rs
-index d3df641e19c1717b94cf0fd83d1de8899c7b6546..a83f803caa6e06a869c5effdf6ef8ea5e56c35d5 100644
+index d3df641e19c1717b94cf0fd83d1de8899c7b6546..4a4d106f3594c78b4636c9150016c08373144786 100644
 --- a/third_party/gpui/gpui_platform_linux/src/linux/wayland/window.rs
 +++ b/third_party/gpui/gpui_platform_linux/src/linux/wayland/window.rs
-@@ -1930,6 +1930,14 @@ impl PlatformWindow for WaylandWindow {
+@@ -128,6 +128,8 @@ pub struct WaylandWindowState {
+     input_handler: Option<PlatformInputHandler>,
+     decorations: WindowDecorations,
+     background_appearance: WindowBackgroundAppearance,
++    /// Nimbra: the see-through part of a blurred window (`set_background_blur_bounds`).
++    background_blur_bounds: Option<Bounds<Pixels>>,
+     fullscreen: bool,
+     maximized: bool,
+     /// `Hidden` while the `xdg_toplevel` `suspended` state (xdg-shell v6) is set.
+@@ -633,6 +635,7 @@ impl WaylandWindowState {
+             input_handler: None,
+             decorations: WindowDecorations::Client,
+             background_appearance: WindowBackgroundAppearance::Opaque,
++            background_blur_bounds: None,
+             fullscreen: false,
+             maximized: false,
+             visibility: WindowVisibility::Visible,
+@@ -1930,6 +1933,14 @@ impl PlatformWindow for WaylandWindow {
          }
      }
  
@@ -3514,6 +3713,103 @@ index d3df641e19c1717b94cf0fd83d1de8899c7b6546..a83f803caa6e06a869c5effdf6ef8ea5
      fn request_attention(&self) {}
  
      fn is_active(&self) -> bool {
+@@ -1968,6 +1979,15 @@ impl PlatformWindow for WaylandWindow {
+         self.0.request_redraw();
+     }
+ 
++    fn set_background_blur_bounds(&self, bounds: Bounds<Pixels>) {
++        let mut state = self.borrow_mut();
++        if state.background_blur_bounds != Some(bounds) {
++            state.background_blur_bounds = Some(bounds);
++            // Goes with the frame being drawn, at its commit.
++            update_window(state);
++        }
++    }
++
+     fn background_appearance(&self) -> WindowBackgroundAppearance {
+         self.borrow().background_appearance
+     }
+@@ -2500,9 +2520,23 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
+         .compositor
+         .create_region(&state.globals.qh, ());
+ 
++    // Nimbra: the see-through part of a blurred window, out to whole points.
++    let see_through = state.background_blur_bounds.map(|bounds| {
++        let (left, top) = (bounds.left().as_f32().floor(), bounds.top().as_f32().floor());
++        let (right, bottom) = (bounds.right().as_f32().ceil(), bounds.bottom().as_f32().ceil());
++        (
++            left as i32,
++            top as i32,
++            ((right - left) as i32).max(0),
++            ((bottom - top) as i32).max(0),
++        )
++    });
++    let blurred = state.background_appearance == WindowBackgroundAppearance::Blurred;
++
+     // Client decorations include transparent shadows and antialiased corners,
+     // so don't promise the compositor an opaque region.
+-    if state.background_appearance == WindowBackgroundAppearance::Opaque
++    if (state.background_appearance == WindowBackgroundAppearance::Opaque
++        || (blurred && see_through.is_some()))
+         && state.decorations == WindowDecorations::Server
+     {
+         region.add(
+@@ -2512,6 +2546,10 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
+             area.size.height,
+         );
+ 
++        if blurred && let Some((x, y, width, height)) = see_through {
++            region.subtract(x, y, width, height);
++        }
++
+         // Promise the compositor that this region of the window surface
+         // contains no transparent pixels. This allows the compositor to skip
+         // updating whatever is behind the surface for better performance.
+@@ -2536,15 +2574,24 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
+                 state.background_effects = Some(background_effects);
+             }
+ 
+-            add_rounded_rect(area, state.client_corner_radii, |x, y, width, height| {
+-                region.add(x, y, width, height);
+-            });
++            // Its own region: `region` may hold the opaque part.
++            let blur = state
++                .globals
++                .compositor
++                .create_region(&state.globals.qh, ());
++            match see_through {
++                Some((x, y, width, height)) => blur.add(x, y, width, height),
++                None => add_rounded_rect(area, state.client_corner_radii, |x, y, width, height| {
++                    blur.add(x, y, width, height);
++                }),
++            }
+ 
+             state
+                 .background_effects
+                 .as_ref()
+                 .unwrap()
+-                .set_blur_region(Some(&region));
++                .set_blur_region(Some(&blur));
++            blur.destroy();
+         } else if let Some(background_effects) = state.background_effects.take() {
+             background_effects.destroy();
+         }
+@@ -2555,6 +2602,15 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
+                 let blur = blur_manager.create(&state.surface, &state.globals.qh, ());
+                 state.kde_blur = Some(blur);
+             }
++            if let Some((x, y, width, height)) = see_through {
++                let blur = state
++                    .globals
++                    .compositor
++                    .create_region(&state.globals.qh, ());
++                blur.add(x, y, width, height);
++                state.kde_blur.as_ref().unwrap().set_region(Some(&blur));
++                blur.destroy();
++            }
+             state.kde_blur.as_ref().unwrap().commit();
+         } else {
+             blur_manager.unset(&state.surface);
 diff --git a/third_party/gpui/gpui_platform_linux/src/linux/x11.rs b/third_party/gpui/gpui_platform_linux/src/linux/x11.rs
 index f9b97273309b4a344a1312cc22bc3c47bc227783..c4e6c4fc8ea3d1112a52467bd2122359f540f4be 100644
 --- a/third_party/gpui/gpui_platform_linux/src/linux/x11.rs
@@ -5862,10 +6158,52 @@ index 9c55262ce920a58b6c395b9528460abd9e7a2073..cb471f1ab8d9c463d983310357b00831
      fn tab_intervals_are_cached_by_font_and_size() -> Result<()> {
          let fonts = DirectWriteTextSystem::new()?;
 diff --git a/third_party/gpui/gpui_platform_windows/src/events.rs b/third_party/gpui/gpui_platform_windows/src/events.rs
-index b28715e329040cff78bad8f03e398da0d3976041..b8c9eed4282ddc959846949b4e4fb1664950c8ac 100644
+index b28715e329040cff78bad8f03e398da0d3976041..1a763056c17e5c32d2b7f2eb2ad25186b6ad8adb 100644
 --- a/third_party/gpui/gpui_platform_windows/src/events.rs
 +++ b/third_party/gpui/gpui_platform_windows/src/events.rs
-@@ -94,6 +94,9 @@ impl WindowsWindowInner {
+@@ -30,6 +30,8 @@ pub(crate) const WM_GPUI_KEYBOARD_LAYOUT_CHANGED: u32 = WM_GPUI_FORCE_UPDATE_WIN
+ pub(crate) const WM_GPUI_GPU_DEVICE_LOST: u32 = WM_GPUI_KEYBOARD_LAYOUT_CHANGED + 1;
+ pub(crate) const WM_GPUI_DISPLAYS_CHANGED: u32 = WM_GPUI_GPU_DEVICE_LOST + 1;
+ pub(crate) const WM_GPUI_PRESENTABILITY_CHANGED: u32 = WM_GPUI_DISPLAYS_CHANGED + 1;
++/// Nimbra: the keys kept for this window (`keep_key`) are due.
++pub(crate) const WM_GPUI_KEPT_KEYS: u32 = WM_GPUI_PRESENTABILITY_CHANGED + 1;
+ 
+ const SIZE_MOVE_LOOP_TIMER_ID: usize = 1;
+ 
+@@ -88,17 +90,47 @@ impl WindowsWindowInner {
+         lparam: LPARAM,
+     ) -> LRESULT {
+         let handled = match msg {
++            // Nimbra: what has Windows move or resize the window, or open its menu, while the
++            // app is busy with a call from a window (`hold_main_thread_tasks`), waits for it.
++            WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK
++                if matches!(wparam.0 as u32, HTCAPTION | HTLEFT..=HTBOTTOMRIGHT)
++                    && (crate::platform::after_hold(handle, msg, wparam, lparam)
++                        || crate::platform::grab_is_over(msg)) =>
++            {
++                Some(0)
++            }
++            WM_NCRBUTTONUP | WM_SYSCOMMAND
++                if crate::platform::after_hold(handle, msg, wparam, lparam) =>
++            {
++                Some(0)
++            }
++            // Nimbra: a key handed out by another loop than the app's while the app is busy
++            // comes when it is not, and the character made of it with it.
++            WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP
++                if crate::platform::keep_key(handle, msg, wparam, lparam) =>
++            {
++                Some(0)
++            }
++            WM_CHAR | WM_SYSCHAR | WM_DEADCHAR | WM_SYSDEADCHAR
++                if crate::platform::keys_kept(handle) =>
++            {
++                Some(0)
++            }
++            WM_GPUI_KEPT_KEYS => self.handle_kept_keys(handle),
+             // `DefWindowProc` answers `MA_NOACTIVATE` for a left click on `HTCAPTION`.
+             // The activation is only triggered when `DefWindowProc` handles the following `WM_NCLBUTTONDOWN`.
+             // The GPUI event is dispatched in between, so a click handler runs while `active_window` is still
              // whichever window was active before the click. If that handler consumes the
              // press, `DefWindowProc` never sees it, so the window is never activated at all.
              // So, let's eagerly activate the window.
@@ -5875,7 +6213,88 @@ index b28715e329040cff78bad8f03e398da0d3976041..b8c9eed4282ddc959846949b4e4fb166
              WM_MOUSEACTIVATE => Some(MA_ACTIVATE as isize),
              WM_ACTIVATE => self.handle_activate_msg(wparam),
              WM_CREATE => self.handle_create_msg(handle),
-@@ -486,7 +489,14 @@ impl WindowsWindowInner {
+             WM_MOVE => self.handle_move_msg(handle, lparam),
+-            WM_SIZE => self.handle_size_msg(wparam, lparam),
++            WM_SIZE => self.handle_size_msg(handle, wparam, lparam),
+             WM_GETMINMAXINFO => self.handle_get_min_max_info_msg(lparam),
+             WM_ENTERSIZEMOVE | WM_ENTERMENULOOP => self.handle_size_move_loop(handle),
+             WM_EXITSIZEMOVE | WM_EXITMENULOOP => self.handle_size_move_loop_exit(handle),
+@@ -223,7 +255,7 @@ impl WindowsWindowInner {
+         Some(0)
+     }
+ 
+-    fn handle_size_msg(self: &Rc<Self>, wparam: WPARAM, lparam: LPARAM) -> Option<isize> {
++    fn handle_size_msg(self: &Rc<Self>, handle: HWND, wparam: WPARAM, lparam: LPARAM) -> Option<isize> {
+         // Minimizing and restoring both arrive as `WM_SIZE`; the deferred report
+         // reads `IsIconic` at delivery, so one call covers both directions.
+         self.report_visibility();
+@@ -253,6 +285,8 @@ impl WindowsWindowInner {
+         }
+ 
+         self.handle_size_change(new_size, scale_factor, should_resize_renderer);
++        // Nimbra: the app is busy and could not take it in: said again once it is not.
++        crate::platform::after_hold(handle, WM_SIZE, wparam, lparam);
+         Some(0)
+     }
+ 
+@@ -301,9 +335,13 @@ impl WindowsWindowInner {
+ 
+     fn handle_timer_msg(&self, handle: HWND, wparam: WPARAM) -> Option<isize> {
+         if wparam.0 == SIZE_MOVE_LOOP_TIMER_ID {
+-            let mut runnables = self.main_receiver.clone().try_iter();
+-            while let Some(Ok(runnable)) = runnables.next() {
+-                WindowsDispatcher::execute_runnable(runnable);
++            // Nimbra: held (`hold_main_thread_tasks`): the next tick runs them, or the wake
++            // posted when it ends.
++            if !crate::platform::main_thread_tasks_held() {
++                let mut runnables = self.main_receiver.clone().try_iter();
++                while let Some(Ok(runnable)) = runnables.next() {
++                    WindowsDispatcher::execute_runnable(runnable);
++                }
+             }
+             self.handle_paint_msg(handle)
+         } else {
+@@ -454,6 +492,39 @@ impl WindowsWindowInner {
+         if handled { Some(0) } else { Some(1) }
+     }
+ 
++    /// Nimbra: the keys kept while the app was busy, as the app's own loop handles keys, each
++    /// with Shift, Ctrl and Alt as they were when it was pressed.
++    fn handle_kept_keys(&self, handle: HWND) -> Option<isize> {
++        for key in crate::platform::take_keys(handle) {
++            key.with_its_modifiers(|message| {
++                let down = matches!(message.message, WM_KEYDOWN | WM_SYSKEYDOWN);
++                if !(down && self.handle_keydown_msg(message.wParam, message.lParam) == Some(0)) {
++                    // Characters of keys kept since are dropped (`keys_kept`): they come again
++                    // with their keys.
++                    each_character(handle, |typed| {
++                        // SAFETY: as the app's loop, on its thread.
++                        unsafe { DispatchMessageW(typed) };
++                    });
++                    // SAFETY: as above.
++                    unsafe {
++                        let _ = TranslateMessage(message);
++                        DispatchMessageW(message);
++                    }
++                    // The character this key made, before the next key (a Tab, a Backspace).
++                    each_character(handle, |typed| {
++                        if typed.message == WM_CHAR {
++                            self.handle_char_msg(typed.wParam);
++                        } else {
++                            // SAFETY: as above.
++                            unsafe { DispatchMessageW(typed) };
++                        }
++                    });
++                }
++            });
++        }
++        Some(0)
++    }
++
+     fn handle_keyup_msg(&self, wparam: WPARAM, lparam: LPARAM) -> Option<isize> {
+         let Some(input) = handle_key_event(wparam, lparam, &self.state, |keystroke, _| {
+             PlatformInput::KeyUp(KeyUpEvent { keystroke })
+@@ -486,7 +557,14 @@ impl WindowsWindowInner {
          button: MouseButton,
          lparam: LPARAM,
      ) -> Option<isize> {
@@ -5891,7 +6310,25 @@ index b28715e329040cff78bad8f03e398da0d3976041..b8c9eed4282ddc959846949b4e4fb166
  
          let Some(mut func) = self.state.callbacks.input.take() else {
              return Some(1);
-@@ -1855,3 +1865,9 @@ fn notify_frame_changed(handle: HWND) {
+@@ -1540,6 +1618,17 @@ impl Drop for ImeContext {
+     }
+ }
+ 
++/// Nimbra: takes the characters waiting for this window, in order, and gives each to `f`.
++fn each_character(handle: HWND, f: impl Fn(&MSG)) {
++    for (first, last) in [(WM_CHAR, WM_DEADCHAR), (WM_SYSCHAR, WM_SYSDEADCHAR)] {
++        let mut typed = MSG::default();
++        // SAFETY: a plain call for this thread's own messages.
++        while unsafe { PeekMessageW(&mut typed, Some(handle), first, last, PM_REMOVE) }.as_bool() {
++            f(&typed);
++        }
++    }
++}
++
+ fn handle_key_event<F>(
+     wparam: WPARAM,
+     lparam: LPARAM,
+@@ -1855,3 +1944,9 @@ fn notify_frame_changed(handle: HWND) {
          .log_err();
      }
  }
@@ -5934,10 +6371,10 @@ index 8051572aa29ec7dbde6d4ff9d81c7d521b1b4d20..cbcd86f8c9bacc1b9d33e610405325db
  
      pub(crate) enum GraphicsRenderer {}
 diff --git a/third_party/gpui/gpui_platform_windows/src/platform.rs b/third_party/gpui/gpui_platform_windows/src/platform.rs
-index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..4acce817a900e043cb41559c6eb50859970467c4 100644
+index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341e74d0337 100644
 --- a/third_party/gpui/gpui_platform_windows/src/platform.rs
 +++ b/third_party/gpui/gpui_platform_windows/src/platform.rs
-@@ -181,6 +181,42 @@ impl Drop for PowerRequest {
+@@ -181,6 +181,239 @@ impl Drop for PowerRequest {
      }
  }
  
@@ -5947,6 +6384,196 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..4acce817a900e043cb41559c6eb50859
 +    static HELD: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 +    static MISSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 +    static TASK_TARGET: std::cell::Cell<Option<(isize, usize)>> = const { std::cell::Cell::new(None) };
++    /// The messages of `after_hold`: window, message and parameters.
++    static LATER: std::cell::RefCell<Vec<(isize, u32, usize, isize)>> = const { std::cell::RefCell::new(Vec::new()) };
++    /// The keys of `keep_key`, in the order pressed.
++    static KEYS: std::cell::RefCell<Vec<KeptKey>> = const { std::cell::RefCell::new(Vec::new()) };
++    /// While a kept key is handled: the keyboard shown for it, and the real one before.
++    static REPLAYED: std::cell::Cell<Option<([u8; 256], [u8; 256])>> = const { std::cell::Cell::new(None) };
++    /// A grab of `LATER` was posted and has not come in yet.
++    static GRABBED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
++
++/// Nimbra: whether the app's main-thread tasks are held now. If so, they are woken when the
++/// hold ends.
++pub(crate) fn main_thread_tasks_held() -> bool {
++    let held = HELD.with(|held| held.get()) > 0;
++    if held {
++        MISSED.with(|missed| missed.set(true));
++    }
++    held
++}
++
++/// Nimbra: keeps a window's message for when the hold ends, if there is one (the last of its
++/// kind). Moved or resized inside it, the window could tell the app nothing of its new size.
++pub(crate) fn after_hold(handle: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> bool {
++    let held = HELD.with(|held| held.get()) > 0;
++    if held {
++        let hwnd = handle.0 as isize;
++        LATER.with_borrow_mut(|later| {
++            later.retain(|(window, kind, ..)| (*window, *kind) != (hwnd, message));
++            later.push((hwnd, message, wparam.0, lparam.0));
++        });
++    }
++    held
++}
++
++/// Nimbra: whether this press is one kept (`after_hold`) whose button was let go since: there
++/// is nothing to drag, and the window would follow the mouse.
++pub(crate) fn grab_is_over(message: u32) -> bool {
++    message == WM_NCLBUTTONDOWN && GRABBED.with(|grabbed| grabbed.take()) && !button_held()
++}
++
++/// The left mouse button, as the user has them.
++fn button_held() -> bool {
++    // SAFETY: plain queries.
++    unsafe {
++        let left = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON };
++        GetAsyncKeyState(left.0 as i32) < 0
++    }
++}
++
++/// Nimbra: a key message kept for later, and the keyboard as it was with it.
++pub(crate) struct KeptKey {
++    message: MSG,
++    keyboard: [u8; 256],
++}
++
++/// The keyboard as this thread knows it, which follows the messages it has read.
++fn thread_keyboard() -> Option<[u8; 256]> {
++    let mut keyboard = [0; 256];
++    // SAFETY: a plain query for this thread.
++    unsafe { GetKeyboardState(&mut keyboard) }.log_err()?;
++    Some(keyboard)
++}
++
++/// `keyboard` with each key that is still as in `shown` as it is in `real`: what changed
++/// while `shown` stood in for `real` stays.
++fn unshown(mut keyboard: [u8; 256], shown: &[u8; 256], real: &[u8; 256]) -> [u8; 256] {
++    for ((key, shown), real) in keyboard.iter_mut().zip(shown).zip(real) {
++        if key == shown {
++            *key = *real;
++        }
++    }
++    keyboard
++}
++
++impl KeptKey {
++    /// Runs `f` with the keyboard as it was, then sets it back, with what changed meanwhile.
++    /// Not as the keys are held by now: that is ahead of the messages still to be read, and a
++    /// Ctrl+F among them would be read as an F.
++    pub(crate) fn with_its_modifiers(&self, f: impl FnOnce(&MSG)) {
++        let Some(before) = thread_keyboard() else {
++            return f(&self.message);
++        };
++        let real = REPLAYED.with(|replayed| match replayed.get() {
++            Some((shown, real)) => unshown(before, &shown, &real),
++            None => before,
++        });
++        let outer = REPLAYED.with(|replayed| replayed.replace(Some((self.keyboard, real))));
++        // SAFETY: a plain call for this thread's own keyboard state.
++        unsafe { SetKeyboardState(&self.keyboard) }.log_err();
++        f(&self.message);
++        REPLAYED.with(|replayed| replayed.set(outer));
++        if let Some(after) = thread_keyboard() {
++            // SAFETY: as above.
++            unsafe { SetKeyboardState(&unshown(after, &self.keyboard, &before)) }.log_err();
++        }
++    }
++}
++
++/// Nimbra: keeps a key for when the hold ends, if there is one. The app reads key presses in
++/// its own message loop only (`translate_accelerator`): one that another loop hands out, as
++/// WebView2 being made does, never reached it, and Windows beeped for one with Alt.
++pub(crate) fn keep_key(handle: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> bool {
++    // An input method's own keys are its to answer, and text sent as keys comes as text.
++    let key = VIRTUAL_KEY(wparam.0 as u16);
++    if HELD.with(|held| held.get()) == 0 || key == VK_PROCESSKEY || key == VK_PACKET {
++        return false;
++    }
++    // One held down repeats: kept, the repeats would go on after it is let go.
++    if matches!(message, WM_KEYDOWN | WM_SYSKEYDOWN) && lparam.0 & (1 << 30) != 0 {
++        return true;
++    }
++    let Some(mut keyboard) = thread_keyboard() else {
++        return false;
++    };
++    if let Some((shown, real)) = REPLAYED.with(|replayed| replayed.get()) {
++        keyboard = unshown(keyboard, &shown, &real);
++    }
++    KEYS.with_borrow_mut(|keys| {
++        keys.push(KeptKey {
++            message: MSG {
++                hwnd: handle,
++                message,
++                wParam: wparam,
++                lParam: lparam,
++                ..Default::default()
++            },
++            keyboard,
++        })
++    });
++    true
++}
++
++/// Nimbra: whether keys of this window are kept, so that a character now is one of theirs:
++/// it is made again when they come.
++pub(crate) fn keys_kept(handle: HWND) -> bool {
++    KEYS.with_borrow(|keys| keys.iter().any(|key| key.message.hwnd == handle))
++}
++
++/// Nimbra: the keys kept for this window, unless the app is busy again (they are posted anew
++/// when that ends).
++pub(crate) fn take_keys(handle: HWND) -> Vec<KeptKey> {
++    if HELD.with(|held| held.get()) > 0 {
++        return Vec::new();
++    }
++    KEYS.with_borrow_mut(|keys| {
++        let (ours, others) = (keys.drain(..)).partition(|key| key.message.hwnd == handle);
++        *keys = others;
++        ours
++    })
++}
++
++/// Posts what `after_hold` and `keep_key` kept.
++fn post_later() {
++    KEYS.with_borrow_mut(|keys| {
++        let mut told: Vec<HWND> = Vec::new();
++        keys.retain(|key| {
++            let window = key.message.hwnd;
++            if !told.contains(&window) {
++                // SAFETY: a plain call; one to a window that is gone only fails.
++                let posted =
++                    unsafe { PostMessageW(Some(window), WM_GPUI_KEPT_KEYS, WPARAM(0), LPARAM(0)) };
++                if posted.log_err().is_none() {
++                    return false;
++                }
++                told.push(window);
++            }
++            true
++        });
++    });
++    for (hwnd, message, wparam, mut lparam) in LATER.with_borrow_mut(std::mem::take) {
++        let window = HWND(hwnd as _);
++        // SAFETY: plain Win32 calls; those to a window that is gone only fail.
++        unsafe {
++            if message == WM_NCLBUTTONDOWN {
++                if !button_held() {
++                    continue;
++                }
++                GRABBED.with(|grabbed| grabbed.set(true));
++            }
++            if message == WM_SIZE {
++                // As it is by now.
++                let mut client = RECT::default();
++                if IsIconic(window).as_bool() || GetClientRect(window, &mut client).is_err() {
++                    continue;
++                }
++                lparam = (client.right & 0xffff | (client.bottom & 0xffff) << 16) as isize;
++            }
++            PostMessageW(Some(window), message, WPARAM(wparam), LPARAM(lparam)).log_err();
++        }
++    }
 +}
 +
 +/// Nimbra: runs `f` with the app's main-thread tasks held until it returns. A Windows call
@@ -5961,16 +6588,23 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..4acce817a900e043cb41559c6eb50859
 +        held.set(held.get() - 1);
 +        held.get()
 +    });
++    if depth == 0 {
++        post_later();
++    }
 +    if depth == 0 && MISSED.with(|missed| missed.replace(false)) {
 +        if let Some((hwnd, validation)) = TASK_TARGET.with(|target| target.get()) {
-+            unsafe {
++            let posted = unsafe {
 +                PostMessageW(
 +                    Some(HWND(hwnd as _)),
 +                    WM_GPUI_TASK_DISPATCHED_ON_MAIN_THREAD,
 +                    WPARAM(validation),
 +                    LPARAM(0),
 +                )
-+                .log_err();
++                .log_err()
++            };
++            // No room in the queue: the next hold's end tries again.
++            if posted.is_none() {
++                MISSED.with(|missed| missed.set(true));
 +            }
 +        }
 +    }
@@ -5980,7 +6614,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..4acce817a900e043cb41559c6eb50859
  impl WindowsPlatform {
      pub fn new(headless: bool) -> Result<Self> {
          anyhow::ensure!(
-@@ -238,6 +274,9 @@ impl WindowsPlatform {
+@@ -238,6 +471,9 @@ impl WindowsPlatform {
              .inner
              .take()
              .context("CreateWindowExW did not run correctly")??;
@@ -5990,20 +6624,19 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..4acce817a900e043cb41559c6eb50859
          let mut power_status = SYSTEM_POWER_STATUS::default();
          match unsafe { GetSystemPowerStatus(&mut power_status) } {
              Ok(()) => inner
-@@ -1329,6 +1368,11 @@ impl WindowsPlatformInner {
+@@ -1329,6 +1565,10 @@ impl WindowsPlatformInner {
  
      #[inline]
      fn run_foreground_task(&self) -> Option<isize> {
 +        // Nimbra: held (`hold_main_thread_tasks`): they stay queued and run when it ends.
-+        if HELD.with(|held| held.get()) > 0 {
-+            MISSED.with(|missed| missed.set(true));
++        if main_thread_tasks_held() {
 +            return Some(0);
 +        }
          const MAIN_TASK_TIMEOUT: u128 = 10;
  
          let start = std::time::Instant::now();
 diff --git a/third_party/gpui/gpui_platform_windows/src/window.rs b/third_party/gpui/gpui_platform_windows/src/window.rs
-index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..5e2198e8f71ec8117ecebab9ad4dc9164626dfaf 100644
+index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb31ece8b6b 100644
 --- a/third_party/gpui/gpui_platform_windows/src/window.rs
 +++ b/third_party/gpui/gpui_platform_windows/src/window.rs
 @@ -147,7 +147,10 @@ impl WindowsWindowState {
@@ -6053,7 +6686,63 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..5e2198e8f71ec8117ecebab9ad4dc916
          if params.show {
              let mut placement = placement;
              if !params.focus {
-@@ -944,6 +960,11 @@ impl PlatformWindow for WindowsWindow {
+@@ -631,12 +647,21 @@ impl Drop for WindowsWindow {
+         self.inner.state.callbacks.active_status_change.take();
+         self.inner.state.callbacks.visibility_change.take();
+         self.inner.dialog_owner.close();
+-        unsafe { ShowWindowAsync(self.inner.hwnd, SW_HIDE).ok().log_err() };
++        // Nimbra: a window that belongs to another hides in the task below, once its owner
++        // has the keyboard (`activate_owner`).
++        let owned = owner_of(self.inner.hwnd).is_some();
++        if !owned {
++            unsafe { ShowWindowAsync(self.inner.hwnd, SW_HIDE).ok().log_err() };
++        }
+         // clone this `Rc` to prevent early release of the pointer
+         let this = self.inner.clone();
+         self.inner
+             .executor
+             .spawn(async move {
++                if owned && !this.destroyed.get() {
++                    activate_owner(this.hwnd);
++                    unsafe { ShowWindowAsync(this.hwnd, SW_HIDE).ok().log_err() };
++                }
+                 this.dialog_owner.when_idle().await;
+                 if this.destroyed.get() {
+                     return;
+@@ -651,6 +676,32 @@ impl Drop for WindowsWindow {
+     }
+ }
+ 
++/// Nimbra: the window `hwnd` belongs to, if any.
++fn owner_of(hwnd: HWND) -> Option<HWND> {
++    unsafe { GetWindow(hwnd, GW_OWNER) }
++        .ok()
++        .filter(|owner| !owner.is_invalid())
++}
++
++/// Nimbra: passes the keyboard from a closing window to its owner. Left to choose as the
++/// front window hides, Windows goes back to the one active before it: for a menu opened
++/// from another menu that one is gone, and another app came to the front instead. Does
++/// nothing when another window is in front, so it never brings Nimbra forward. Runs from
++/// a task, never while GPUI is busy: activating a window calls back into it.
++fn activate_owner(hwnd: HWND) {
++    let Some(owner) = owner_of(hwnd) else {
++        return;
++    };
++    unsafe {
++        if GetForegroundWindow() == hwnd
++            && IsWindowVisible(owner).as_bool()
++            && IsWindowEnabled(owner).as_bool()
++        {
++            SetActiveWindow(owner).log_err();
++        }
++    }
++}
++
+ impl PlatformWindow for WindowsWindow {
+     fn bounds(&self) -> Bounds<Pixels> {
+         self.state.bounds()
+@@ -944,6 +995,11 @@ impl PlatformWindow for WindowsWindow {
              WindowBackgroundAppearance::Opaque => {
                  set_window_composition_attribute(hwnd, build_number, None, 0);
              }
@@ -6065,7 +6754,99 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..5e2198e8f71ec8117ecebab9ad4dc916
              WindowBackgroundAppearance::Transparent => {
                  set_window_composition_attribute(hwnd, build_number, None, 2);
              }
-@@ -1605,6 +1626,7 @@ fn retrieve_window_placement(
+@@ -989,15 +1045,19 @@ impl PlatformWindow for WindowsWindow {
+         self.state.is_fullscreen()
+     }
+ 
+-    fn on_request_frame(&self, callback: Box<dyn FnMut(RequestFrameOptions)>) {
++    // Nimbra: the app is borrowed while one of these runs (`hold_main_thread_tasks`).
++    fn on_request_frame(&self, mut callback: Box<dyn FnMut(RequestFrameOptions)>) {
++        let callback = Box::new(move |options| hold_main_thread_tasks(|| callback(options)));
+         self.state.callbacks.request_frame.set(Some(callback));
+     }
+ 
+-    fn on_input(&self, callback: Box<dyn FnMut(PlatformInput) -> DispatchEventResult>) {
++    fn on_input(&self, mut callback: Box<dyn FnMut(PlatformInput) -> DispatchEventResult>) {
++        let callback = Box::new(move |input| hold_main_thread_tasks(|| callback(input)));
+         self.state.callbacks.input.set(Some(callback));
+     }
+ 
+-    fn on_active_status_change(&self, callback: Box<dyn FnMut(bool)>) {
++    fn on_active_status_change(&self, mut callback: Box<dyn FnMut(bool)>) {
++        let callback = Box::new(move |active| hold_main_thread_tasks(|| callback(active)));
+         self.inner
+             .state
+             .callbacks
+@@ -1005,7 +1065,8 @@ impl PlatformWindow for WindowsWindow {
+             .set(Some(callback));
+     }
+ 
+-    fn on_visibility_change(&self, callback: Box<dyn FnMut(WindowVisibility)>) {
++    fn on_visibility_change(&self, mut callback: Box<dyn FnMut(WindowVisibility)>) {
++        let callback = Box::new(move |visibility| hold_main_thread_tasks(|| callback(visibility)));
+         self.inner
+             .state
+             .last_visibility
+@@ -1017,7 +1078,8 @@ impl PlatformWindow for WindowsWindow {
+             .set(Some(callback));
+     }
+ 
+-    fn on_hover_status_change(&self, callback: Box<dyn FnMut(bool)>) {
++    fn on_hover_status_change(&self, mut callback: Box<dyn FnMut(bool)>) {
++        let callback = Box::new(move |hovered| hold_main_thread_tasks(|| callback(hovered)));
+         self.inner
+             .state
+             .callbacks
+@@ -1025,27 +1087,33 @@ impl PlatformWindow for WindowsWindow {
+             .set(Some(callback));
+     }
+ 
+-    fn on_resize(&self, callback: Box<dyn FnMut(Size<Pixels>, f32)>) {
++    fn on_resize(&self, mut callback: Box<dyn FnMut(Size<Pixels>, f32)>) {
++        let callback = Box::new(move |size, scale| hold_main_thread_tasks(|| callback(size, scale)));
+         self.state.callbacks.resize.set(Some(callback));
+     }
+ 
+-    fn on_display_changed(&self, callback: Box<dyn FnMut()>) {
++    fn on_display_changed(&self, mut callback: Box<dyn FnMut()>) {
++        let callback = Box::new(move || hold_main_thread_tasks(|| callback()));
+         self.state.callbacks.display_changed.set(Some(callback));
+     }
+ 
+-    fn on_moved(&self, callback: Box<dyn FnMut()>) {
++    fn on_moved(&self, mut callback: Box<dyn FnMut()>) {
++        let callback = Box::new(move || hold_main_thread_tasks(|| callback()));
+         self.state.callbacks.moved.set(Some(callback));
+     }
+ 
+-    fn on_should_close(&self, callback: Box<dyn FnMut() -> bool>) {
++    fn on_should_close(&self, mut callback: Box<dyn FnMut() -> bool>) {
++        let callback = Box::new(move || hold_main_thread_tasks(|| callback()));
+         self.state.callbacks.should_close.set(Some(callback));
+     }
+ 
+     fn on_close(&self, callback: Box<dyn FnOnce()>) {
++        let callback = Box::new(move || hold_main_thread_tasks(|| callback()));
+         self.state.callbacks.close.set(Some(callback));
+     }
+ 
+-    fn on_hit_test_window_control(&self, callback: Box<dyn FnMut() -> Option<WindowControlArea>>) {
++    fn on_hit_test_window_control(&self, mut callback: Box<dyn FnMut() -> Option<WindowControlArea>>) {
++        let callback = Box::new(move || hold_main_thread_tasks(|| callback()));
+         self.inner
+             .state
+             .callbacks
+@@ -1053,7 +1121,8 @@ impl PlatformWindow for WindowsWindow {
+             .set(Some(callback));
+     }
+ 
+-    fn on_appearance_changed(&self, callback: Box<dyn FnMut()>) {
++    fn on_appearance_changed(&self, mut callback: Box<dyn FnMut()>) {
++        let callback = Box::new(move || hold_main_thread_tasks(|| callback()));
+         self.inner
+             .state
+             .callbacks
+@@ -1605,6 +1674,7 @@ fn retrieve_window_placement(
      hwnd: HWND,
      display: WindowsDisplay,
      initial_bounds: Bounds<Pixels>,
@@ -6073,7 +6854,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..5e2198e8f71ec8117ecebab9ad4dc916
      border_offset: &WindowBorderOffset,
  ) -> Result<WINDOWPLACEMENT> {
      let mut placement = WINDOWPLACEMENT {
-@@ -1613,7 +1635,10 @@ fn retrieve_window_placement(
+@@ -1613,7 +1683,10 @@ fn retrieve_window_placement(
      };
      unsafe { GetWindowPlacement(hwnd, &mut placement)? };
      // the bounds may be not inside the display
@@ -6085,7 +6866,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..5e2198e8f71ec8117ecebab9ad4dc916
          initial_bounds
      } else {
          display.default_bounds()
-@@ -1651,6 +1676,35 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
+@@ -1651,6 +1724,35 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
      }
  }
  
@@ -6150,3 +6931,117 @@ index ae8cac64608a7d7f76df44db7abe5b6e2f1b09d0..961e56b9f03720f17324640c2e5aad59
              font_params,
              self.invalidate_devices.clone(),
          )
+diff --git a/third_party/gpui/gpui_renderer_wgpu/src/shaders.wgsl b/third_party/gpui/gpui_renderer_wgpu/src/shaders.wgsl
+index 8dd2d02232995c162ac8d4bed05016368cccefda..cfe7e70f16742f072ff62b0d7a9d2e2a106d8d6a 100644
+--- a/third_party/gpui/gpui_renderer_wgpu/src/shaders.wgsl
++++ b/third_party/gpui/gpui_renderer_wgpu/src/shaders.wgsl
+@@ -1342,7 +1342,8 @@ fn fs_underline(input: UnderlineVarying) -> @location(0) vec4<f32> {
+     const WAVE_HEIGHT_RATIO: f32 = 0.8;
+ 
+     if ((input.underline_id & SIMPLE_PRIMITIVE_FLAG) != 0u) {
+-        return blend_color(input.color, input.color.a);
++        // Nimbra: blend_color applies the colour's own alpha; given here too, it was squared.
++        return blend_color(input.color, 1.0);
+     }
+ 
+     let underline = load_underline(input.underline_id);
+@@ -1359,7 +1360,7 @@ fn fs_underline(input: UnderlineVarying) -> @location(0) vec4<f32> {
+     let distance_from_top_border = distance_in_pixels - half_thickness;
+     let distance_from_bottom_border = distance_in_pixels + half_thickness;
+     let alpha = saturate(0.5 - max(-distance_from_bottom_border, distance_from_top_border));
+-    return blend_color(input.color, alpha * input.color.a);
++    return blend_color(input.color, alpha);
+ }
+ 
+ // --- monochrome sprites --- //
+diff --git a/third_party/gpui/gpui_renderer_wgpu/src/wgpu_renderer.rs b/third_party/gpui/gpui_renderer_wgpu/src/wgpu_renderer.rs
+index b25f2f440f395823e004a2353b3f569263e4ec74..7fdba0c95f99a726c137e1d128bebf4f7cc461a1 100644
+--- a/third_party/gpui/gpui_renderer_wgpu/src/wgpu_renderer.rs
++++ b/third_party/gpui/gpui_renderer_wgpu/src/wgpu_renderer.rs
+@@ -127,6 +127,8 @@ struct WgpuPipelines {
+     opaque_quads: wgpu::RenderPipeline,
+     shadows: wgpu::RenderPipeline,
+     path_tiles: wgpu::RenderPipeline,
++    /// Nimbra: paths that erase (`PaintedPath::erases`).
++    path_erase: wgpu::RenderPipeline,
+     underlines: wgpu::RenderPipeline,
+     mono_sprites: wgpu::RenderPipeline,
+     subpixel_sprites: Option<wgpu::RenderPipeline>,
+@@ -897,6 +899,32 @@ impl WgpuRendererCore {
+             &shader_module,
+         );
+ 
++        // Nimbra: nothing of the path, and what is there less the path's coverage.
++        let erase = wgpu::BlendComponent {
++            src_factor: wgpu::BlendFactor::Zero,
++            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
++            operation: wgpu::BlendOperation::Add,
++        };
++        let path_erase = create_pipeline(
++            "path_erase",
++            "vs_path_tile",
++            "fs_path_tile",
++            &layouts.globals,
++            &layouts.path_tiles,
++            None,
++            wgpu::PrimitiveTopology::TriangleStrip,
++            &[Some(wgpu::ColorTargetState {
++                format: surface_format,
++                blend: Some(wgpu::BlendState {
++                    color: erase,
++                    alpha: erase,
++                }),
++                write_mask: wgpu::ColorWrites::ALL,
++            })],
++            false,
++            &shader_module,
++        );
++
+         let underlines = create_pipeline(
+             "underlines",
+             "vs_underline",
+@@ -988,6 +1016,7 @@ impl WgpuRendererCore {
+             opaque_quads,
+             shadows,
+             path_tiles,
++            path_erase,
+             underlines,
+             mono_sprites,
+             subpixel_sprites,
+@@ -1507,17 +1536,25 @@ impl WgpuRendererCore {
+                         &mut pass,
+                     ),
+                     PrimitiveBatch::Paths(range) => {
+-                        let tiles_start = path_tile_cursor;
+-                        path_tile_cursor += scene.paths[range]
+-                            .iter()
+-                            .map(PaintedPath::tile_count)
+-                            .sum::<usize>();
+-                        self.draw_instances(
+-                            &instance_bindings.path_tiles.tiles,
+-                            &self.resources().pipelines.path_tiles,
+-                            instance_range(tiles_start..path_tile_cursor),
+-                            &mut pass,
+-                        )
++                        // Nimbra: in runs, as those that erase have a pipeline of their own.
++                        for run in
++                            scene.paths[range].chunk_by(|a, b| a.erases() == b.erases())
++                        {
++                            let tiles_start = path_tile_cursor;
++                            path_tile_cursor +=
++                                run.iter().map(PaintedPath::tile_count).sum::<usize>();
++                            let pipelines = &self.resources().pipelines;
++                            self.draw_instances(
++                                &instance_bindings.path_tiles.tiles,
++                                if run[0].erases() {
++                                    &pipelines.path_erase
++                                } else {
++                                    &pipelines.path_tiles
++                                },
++                                instance_range(tiles_start..path_tile_cursor),
++                                &mut pass,
++                            )
++                        }
+                     }
+                     PrimitiveBatch::Underlines(range) => self.draw_instances(
+                         &instance_bindings.underlines,

@@ -26,7 +26,7 @@ sidebar-tree-a11y = Caixas de correio
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = CAIXA DE ENTRADA DIVIDIDA
+sidebar-section-split = CATEGORIAS DA CAIXA DE ENTRADA
 sidebar-section-accounts = CONTAS
 sidebar-section-mailbox = CAIXA DE CORREIO
 sidebar-section-labels = ETIQUETAS

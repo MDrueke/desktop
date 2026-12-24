@@ -60,7 +60,7 @@
 - **One key for everything.** `E` done, `H` snooze, `R` reply, `⌘K` any action.
 - **Every account, one inbox.** Gmail, Microsoft, IMAP and JMAP, one search.
 - **[Spaces](https://nimbra.me/spaces).** Work, Personal and more, each with its own inbox.
-- **Split inbox.** Primary, Updates, Promotions and Social, each with a count.
+- **Inbox categories.** People, Notifications and Newsletters, or Important and Other, each with a count, per account.
 - **Snooze, reminders,** undo send and send later.
 - **Private.** Your mail stays on your computer, encrypted, offline too.
 - **[AI writing help](https://nimbra.me/ai).** With the model you choose, off until you want it.

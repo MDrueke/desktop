@@ -595,3 +595,57 @@ fn esc_closes_the_source_sheet_over_the_window_even_with_the_keyboard_let_go() {
         assert!(is_open(window, cx), "and only the sheet");
     }
 }
+
+/// N in the thread's window writes its note there, with the keyboard: the main window's
+/// reader gets no field, ⌘Return keeps the note, and Esc lets a change go. After each, the
+/// window's own keys work again.
+#[test]
+fn n_in_the_window_writes_the_note_there_not_in_the_main_window() {
+    use super::super::selection::Place;
+    let work = server_with("notes-window@work.example", "note-w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    crate::notes::load();
+    let window = open_in_window(&nimbra, cx);
+    let place = Place::Window("note-w1".into());
+    let account = window
+        .read_with(cx, |w, _| w.account().to_string())
+        .expect("the window is open");
+    let note = || crate::notes::get(&account, "note-w1").map(|n| n.text);
+    let writing = |cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, cx| {
+            assert!(
+                n.note_edits
+                    .iter()
+                    .all(|e| matches!(e.place(), Place::Window(_))),
+                "nothing in the main window"
+            );
+            n.note_field(&place, cx).is_some()
+        })
+    };
+
+    keys(window, cx, "n");
+    assert!(writing(cx));
+    // Letters that are keys of the window are text in the field.
+    keys(window, cx, "s e e secondary-enter");
+    assert!(!writing(cx));
+    assert_eq!(note().as_deref(), Some("see"));
+    assert!(asked_of(&work, "note-w1").is_empty());
+
+    keys(window, cx, "n");
+    keys(window, cx, "x escape");
+    assert!(!writing(cx));
+    assert_eq!(note().as_deref(), Some("see"));
+
+    keys(window, cx, "s");
+    assert_eq!(asked_of(&work, "note-w1"), ["Star"]);
+
+    // One being written goes with its window.
+    keys(window, cx, "n");
+    assert!(writing(cx));
+    window
+        .update(cx, |_, window, _| window.remove_window())
+        .expect("the window is open");
+    cx.run_until_parked();
+    assert!(!writing(cx));
+}

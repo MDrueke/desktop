@@ -40,6 +40,9 @@ pub struct Sidebar<'a> {
     /// The account has its own servers (IMAP): folders, and none of Gmail's categories or
     /// Important. Under All inboxes: every account has.
     pub folders: bool,
+    /// The inbox and its categories, when the account has them (`Nimbra::shown_split`):
+    /// Gmail's, or sorted on this device. Under All inboxes, at least its inbox.
+    pub split: Vec<View>,
     pub labels: usize,
     /// The labels' ids, by index (`View::Label(i)` is `label_ids[i]`), for their order.
     /// Under All inboxes, their names in lower case.
@@ -246,6 +249,8 @@ pub fn view_name(view: View) -> Option<&'static str> {
         View::Updates => "updates",
         View::Promotions => "promotions",
         View::Social => "social",
+        View::Other => "other",
+        View::Priority => "priority",
         View::Starred => "starred",
         View::Important => "important",
         View::Snoozed => "snoozed",
@@ -297,11 +302,12 @@ impl Sidebar<'_> {
     }
 
     /// Whether the section has a title drawn over its rows, which folds them (and which the
-    /// keys stop on, `rows`). Split Inbox's has none with folders, nor under All inboxes.
+    /// keys stop on, `rows`). The inbox categories' has none while the account has none, nor
+    /// under All inboxes.
     pub fn titled(&self, section: &str) -> bool {
         match section {
             "accounts" => self.several(),
-            "split" => (self.demo || !self.folders) && !self.every,
+            "split" => (self.demo || !self.split.is_empty()) && !self.every,
             "mailbox" | "labels" => true,
             "tags" => self.proton() || (!self.demo && (self.has_tags() || self.keeps_tags)),
             "shared" => !self.demo && !self.shared_groups().is_empty(),
@@ -341,7 +347,7 @@ impl Sidebar<'_> {
     fn listed_defaults(&self, section: &str) -> Vec<View> {
         match section {
             "split" if self.demo => vec![View::Inbox],
-            "split" => nimbra_core::listing::split_mailboxes(self.folders),
+            "split" => self.split.clone(),
             "mailbox" if self.demo => vec![
                 View::Starred,
                 View::Snoozed,
@@ -350,7 +356,7 @@ impl Sidebar<'_> {
                 View::Sent,
                 View::Done,
             ],
-            "mailbox" => nimbra_core::listing::mailboxes(self.folders),
+            "mailbox" => nimbra_core::listing::mailboxes(self.folders, !self.split.is_empty()),
             // An IMAP account's folders are its labels; every account's labels by name
             // (folders too) are listed under All inboxes. The sample's are drawn as they are.
             "labels" if self.demo => Vec::new(),
@@ -447,6 +453,7 @@ impl Sidebar<'_> {
             label_names: self.label_names.clone(),
             label_tags: self.label_tags.clone(),
             label_shared: self.label_shared.clone(),
+            split: self.split.clone(),
             ..*self
         }
         .section(section)
@@ -1114,6 +1121,9 @@ mod tests {
             demo: false,
             every: accounts.len() >= 2 && mailbox.is_every(),
             folders: false,
+            split: nimbra_core::listing::split_mailboxes(
+                nimbra_core::settings::CategoryStyle::Categories,
+            ),
             labels: 3,
             label_ids: vec!["L0".into(), "L1".into(), "L2".into()],
             label_names: vec!["Clients".into(), "Finance".into(), "Travel".into()],
@@ -1355,6 +1365,7 @@ mod tests {
     ) -> Sidebar<'a> {
         Sidebar {
             folders: true,
+            split: Vec::new(),
             labels: names.len(),
             label_ids: (0..names.len()).map(|i| format!("L{i}")).collect(),
             label_names: names.iter().map(|n| n.to_string()).collect(),
@@ -1820,6 +1831,7 @@ mod tests {
         let one = ids(1);
         let bar = Sidebar {
             folders: true,
+            split: Vec::new(),
             ..sidebar(&one, &[], View::Inbox)
         };
         assert_eq!(
@@ -1912,7 +1924,7 @@ mod tests {
         assert!(!rows.contains(&Row::Section("accounts")));
         assert_eq!(rows[rows.len() - 2], Row::Mailbox(View::Label(2)));
         assert_eq!(rows.last(), Some(&Row::Settings));
-        assert_eq!(rows.len(), 1 + 1 + 5 + 1 + 10 + 1 + 3 + 1);
+        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 10 + 1 + 3 + 1);
     }
 
     #[test]
@@ -1929,6 +1941,7 @@ mod tests {
         assert!(!every.rows().contains(&Row::Section("split")));
         let folders = Sidebar {
             folders: true,
+            split: Vec::new(),
             ..sidebar(&accounts, &[], View::Inbox)
         };
         assert!(!folders.rows().contains(&Row::Section("split")));

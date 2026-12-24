@@ -17,6 +17,7 @@ search-tip-from = From someone
 search-tip-subject = In the subject
 search-tip-in = In a folder or label
 search-tip-attachment = With attachments
+search-tip-note = With a note
 search-tip-unread = Unread only
 search-tip-after = On or after a date: 2026, 2026-03-15, March 2026
 search-tip-combine = Leave a word out, or find either

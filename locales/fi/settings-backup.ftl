@@ -3,7 +3,7 @@
 settings-backup = Varmuuskopio
 settings-backup-title = Varmuuskopioi asetukset
 # Shown under the buttons until one is used.
-settings-backup-detail = Asetukset, tilit, allekirjoitukset, osoitteet, tunnisteiden värit, pikanäppäimet ja pyyhkäisytoiminnot yhdessä tiedostossa. Salasanat, kirjautumiset ja viestit jäävät pois. Tiedostoa ei salata.
+settings-backup-detail = Asetukset, tilit, allekirjoitukset, osoitteet, muistiinpanot, tunnisteiden värit, pikanäppäimet ja pyyhkäisytoiminnot yhdessä tiedostossa. Salasanat, kirjautumiset ja viestit jäävät pois. Tiedostoa ei salata.
 settings-backup-export = Vie…
 settings-backup-import = Tuo…
 # The button of the system's Open dialog.

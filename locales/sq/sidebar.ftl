@@ -26,7 +26,7 @@ sidebar-tree-a11y = Kutitë postare
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = KUTIA HYRËSE E NDARË
+sidebar-section-split = KATEGORITË E KUTISË HYRËSE
 sidebar-section-accounts = LLOGARITË
 sidebar-section-mailbox = KUTIA POSTARE
 sidebar-section-labels = ETIKETAT

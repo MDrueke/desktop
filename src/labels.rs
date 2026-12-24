@@ -1736,13 +1736,18 @@ impl Nimbra {
     /// `label_colors::PALETTE`, the one picked ringed. Under it, where the colour is kept
     /// when not on the mail server.
     fn color_choice(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let swatches =
-            crate::ui::color_swatches(t, "label-color", self.label_color.as_deref(), |color| {
+        let swatches = crate::ui::color_swatches(
+            t,
+            "label-color",
+            true,
+            self.label_color.as_deref(),
+            |color| {
                 Box::new(cx.listener(move |this, _, _, cx| {
                     this.label_color = color.map(str::to_string);
                     cx.notify();
                 }))
-            });
+            },
+        );
         div()
             .flex()
             .flex_col()

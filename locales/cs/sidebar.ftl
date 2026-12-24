@@ -22,7 +22,7 @@ sidebar-tree-a11y = Schránky
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = ROZDĚLENÁ POŠTA
+sidebar-section-split = KATEGORIE DORUČENÉ POŠTY
 sidebar-section-accounts = ÚČTY
 sidebar-section-mailbox = SCHRÁNKA
 sidebar-section-labels = ŠTÍTKY

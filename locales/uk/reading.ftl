@@ -281,10 +281,27 @@ reading-source-truncated = Показано перші 256 КБ, щоб пере
 reading-source-too-large = Цей лист більший за 10 МБ, тому його не скопійовано до буфера обміну. Використовуйте Зберегти вихідний код.
 reading-source-copied = Вихідний код скопійовано
 reading-source-saved = Збережено: { $name }
+notes-add = Додати нотатку
+notes-edit = Змінити нотатку
+notes-placeholder = Напишіть нотатку для себе…
+notes-save = Зберегти нотатку
+notes-delete = Видалити нотатку
+notes-deleted = Нотатку видалено
+
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Лист від { $sender }, { $when }
 reading-message-draft-a11y = Чернетка від { $sender }, { $when }
 reading-attachments-a11y = Вкладення
+reading-more-files = Ще { $n }
+reading-more-files-a11y =
+    { $n ->
+        [one] Показати ще { $n } вкладення
+        [few] Показати ще { $n } вкладення
+        [many] Показати ще { $n } вкладень
+       *[other] Показати ще { $n } вкладення
+    }
 reading-labels-a11y = Мітки
+
+reading-also-in = Також у { $accounts }

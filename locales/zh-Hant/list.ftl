@@ -142,5 +142,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = 邀請
 list-row-attachments-a11y = 附件
+list-row-note-a11y = 備註：{ $note }
 list-loading-a11y = 正在載入郵件
 list-loading-more-a11y = 正在載入更多對話
+
+list-duplicate-also-in = 同時位於 { $accounts }

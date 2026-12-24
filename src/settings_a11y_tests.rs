@@ -137,6 +137,41 @@ fn greyed_controls_say_they_are_unavailable() {
 }
 
 #[test]
+fn a_signature_picture_on_the_local_network_says_why_it_is_missing() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Composing);
+    let hint = |scx: &mut VisualTestContext, html: &str| {
+        settings
+            .update(scx, |s, _, cx| {
+                s.new_signature(cx);
+                let id = s.sig_editing(cx).expect("a signature").id;
+                s.change_signature(&id, cx, |s| s.html = html.to_string());
+                s.sig_mode = SigMode::Preview;
+                cx.notify();
+            })
+            .expect("the Settings window is open");
+        redraw(scx);
+        // The download is refused in the background, then the Preview is drawn again.
+        redraw(scx);
+        let tree = A11yTree::of(scx);
+        let hint = tree.by_element_id("sig-hint").expect("the hint is drawn");
+        hint.label().expect("the hint has words").to_string()
+    };
+    assert_eq!(
+        hint(&mut scx, "<p>Mira</p>"),
+        t!("settings-signature-preview-hint").as_ref()
+    );
+    // Refused before anything is asked: this computer.
+    let logo = r#"<p>Mira</p><p><img src="https://localhost/logo.png"></p>"#;
+    assert_eq!(
+        hint(&mut scx, logo),
+        t!("settings-signature-image-private").as_ref()
+    );
+}
+
+#[test]
 fn choices_are_radio_groups_and_lists_say_what_is_picked() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);

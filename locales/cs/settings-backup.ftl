@@ -3,7 +3,7 @@
 settings-backup = Záloha
 settings-backup-title = Zálohovat nastavení
 # Shown under the buttons until one is used.
-settings-backup-detail = Předvolby, účty, podpisy, adresy, barvy štítků, zkratky a akce přejetí v jednom souboru. Hesla, přihlášení a pošta se nezálohují. Soubor není šifrovaný.
+settings-backup-detail = Předvolby, účty, podpisy, adresy, poznámky, barvy štítků, zkratky a akce přejetí v jednom souboru. Hesla, přihlášení a pošta se nezálohují. Soubor není šifrovaný.
 settings-backup-export = Exportovat…
 settings-backup-import = Importovat…
 # The button of the system's Open dialog.

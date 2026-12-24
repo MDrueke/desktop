@@ -96,10 +96,10 @@ actions-menu-show-mailbox = Show { $name }
 actions-menu-show-all-hidden = Show all
 actions-menu-sidebar-settings = Sidebar settings…
 actions-menu-hide-from-sidebar = Hide from sidebar
-# Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
+# Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the inbox categories), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] Reset Split Inbox order
+        [split] Reset inbox categories order
         [labels] Reset Labels order
        *[other] Reset Mailbox order
     }
@@ -118,6 +118,10 @@ actions-menu-print-conversation = Print conversation
 actions-menu-print = Print
 # Colours the initials of the message's sender, on all their mail.
 actions-menu-avatar-color = Avatar color
+# Opens the inbox categories (People, Notifications, Newsletters, or Important and Other) for the message's sender, on an account whose inbox Nimbra sorts on the device.
+actions-menu-always-show-in = Always show in…
+# The first of those choices: the category their mail says, as Nimbra sorts it.
+actions-menu-category-automatic = Automatic
 actions-menu-block-name = Block { $name }
 actions-menu-unblock-name = Unblock { $name }
 actions-menu-delete-message = Delete this message

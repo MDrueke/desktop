@@ -23,7 +23,7 @@ use windows::core::{HSTRING, w};
 const SIZE: i32 = 32;
 
 /// The badge's red (Windows' own, as in its notification badges).
-const RED: (u8, u8, u8) = (0xc4, 0x2b, 0x1c);
+pub const RED: (u8, u8, u8) = (0xc4, 0x2b, 0x1c);
 
 thread_local! {
     static TASKBAR: RefCell<Option<ITaskbarList3>> = const { RefCell::new(None) };
@@ -67,7 +67,7 @@ pub fn set_badge(count: u32) {
 }
 
 /// The text on the badge: up to 99, then 99+.
-fn label(count: u32) -> String {
+pub fn label(count: u32) -> String {
     if count > 99 {
         "99+".into()
     } else {
@@ -103,7 +103,18 @@ fn main_window() -> Option<HWND> {
 
 /// Draws the badge: a red circle with `text` in white, its edges smoothed.
 fn badge(text: &str) -> Option<HICON> {
-    let words = text_coverage(text)?;
+    let font = match text.chars().count() {
+        1 => 24,
+        2 => 20,
+        _ => 15,
+    };
+    let area = RECT {
+        left: 0,
+        top: 0,
+        right: SIZE,
+        bottom: SIZE,
+    };
+    let words = text_coverage(text, SIZE, font, area)?;
     let center = (SIZE as f32 - 1.) / 2.;
     let radius = SIZE as f32 / 2.;
     let mut pixels = vec![0u8; (SIZE * SIZE * 4) as usize];
@@ -121,12 +132,21 @@ fn badge(text: &str) -> Option<HICON> {
             pixels[i * 4 + 3] = (circle * 255.).round() as u8;
         }
     }
+    icon_of(&pixels, SIZE)
+}
+
+/// An icon of `pixels`, `size` wide and high: BGRA, not premultiplied, from the top. The
+/// caller's to destroy.
+pub fn icon_of(pixels: &[u8], size: i32) -> Option<HICON> {
+    if pixels.len() != (size * size * 4) as usize {
+        return None;
+    }
     // SAFETY: a DIB section of our own, written then handed to the icon, which copies it;
     // both bitmaps are deleted after.
     unsafe {
-        let (color, bits) = dib()?;
+        let (color, bits) = dib(size)?;
         std::ptr::copy_nonoverlapping(pixels.as_ptr(), bits, pixels.len());
-        let mask = CreateBitmap(SIZE, SIZE, 1, 1, None);
+        let mask = CreateBitmap(size, size, 1, 1, None);
         let info = ICONINFO {
             fIcon: true.into(),
             xHotspot: 0,
@@ -141,21 +161,17 @@ fn badge(text: &str) -> Option<HICON> {
     }
 }
 
-/// How much of each pixel the text covers (0 to 255), drawn by Windows in white on black.
-fn text_coverage(text: &str) -> Option<Vec<u8>> {
-    let height = match text.chars().count() {
-        1 => 24,
-        2 => 20,
-        _ => 15,
-    };
+/// How much of each pixel the text covers (0 to 255), drawn by Windows in white on black
+/// in the middle of `area`, `font` pixels high, on a square of `size`.
+pub fn text_coverage(text: &str, size: i32, font: i32, mut area: RECT) -> Option<Vec<u8>> {
     // SAFETY: a memory DC with our bitmap and font selected, all deleted before returning;
     // the bitmap's bits are read after GdiFlush.
     unsafe {
-        let (bitmap, bits) = dib()?;
+        let (bitmap, bits) = dib(size)?;
         let dc = CreateCompatibleDC(None);
         let old_bitmap = SelectObject(dc, bitmap.into());
         let font = CreateFontW(
-            -height,
+            -font,
             0,
             0,
             0,
@@ -174,12 +190,6 @@ fn text_coverage(text: &str) -> Option<Vec<u8>> {
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, COLORREF(0x00ff_ffff));
         let mut text: Vec<u16> = text.encode_utf16().collect();
-        let mut area = RECT {
-            left: 0,
-            top: 0,
-            right: SIZE,
-            bottom: SIZE,
-        };
         DrawTextW(
             dc,
             &mut text,
@@ -187,7 +197,7 @@ fn text_coverage(text: &str) -> Option<Vec<u8>> {
             DT_CENTER | DT_VCENTER | DT_SINGLELINE,
         );
         let _ = GdiFlush();
-        let pixels = std::slice::from_raw_parts(bits, (SIZE * SIZE * 4) as usize);
+        let pixels = std::slice::from_raw_parts(bits, (size * size * 4) as usize);
         // The green channel: grey anti-aliasing is the same in all three.
         let coverage = pixels.as_chunks::<4>().0.iter().map(|p| p[1]).collect();
         SelectObject(dc, old_font);
@@ -199,13 +209,13 @@ fn text_coverage(text: &str) -> Option<Vec<u8>> {
     }
 }
 
-/// A SIZE × SIZE, 32-bit, top-down bitmap, zeroed, and its pixels.
-unsafe fn dib() -> Option<(HBITMAP, *mut u8)> {
+/// A `size` × `size`, 32-bit, top-down bitmap, zeroed, and its pixels.
+unsafe fn dib(size: i32) -> Option<(HBITMAP, *mut u8)> {
     let info = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: SIZE,
-            biHeight: -SIZE,
+            biWidth: size,
+            biHeight: -size,
             biPlanes: 1,
             biBitCount: 32,
             biCompression: BI_RGB.0,

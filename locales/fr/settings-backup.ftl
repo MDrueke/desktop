@@ -3,7 +3,7 @@
 settings-backup = Sauvegarde
 settings-backup-title = Sauvegarder les réglages
 # Shown under the buttons until one is used.
-settings-backup-detail = Préférences, comptes, signatures, adresses, couleurs des libellés, raccourcis et actions de balayage, dans un seul fichier. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
+settings-backup-detail = Préférences, comptes, signatures, adresses, notes, couleurs des libellés, raccourcis et actions de balayage, dans un seul fichier. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
 settings-backup-export = Exporter…
 settings-backup-import = Importer…
 # The button of the system's Open dialog.

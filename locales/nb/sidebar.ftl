@@ -26,7 +26,7 @@ sidebar-tree-a11y = Postbokser
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = DELT INNBOKS
+sidebar-section-split = INNBOKSKATEGORIER
 sidebar-section-accounts = KONTOER
 sidebar-section-mailbox = POSTBOKS
 sidebar-section-labels = ETIKETTER

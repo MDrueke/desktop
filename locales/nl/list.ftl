@@ -149,5 +149,8 @@ list-row-messages-a11y =
     }
 list-row-invite-a11y = Uitnodiging
 list-row-attachments-a11y = Bijlagen
+list-row-note-a11y = Notitie: { $note }
 list-loading-a11y = E-mail laden
 list-loading-more-a11y = Meer gesprekken laden
+
+list-duplicate-also-in = Ook in { $accounts }

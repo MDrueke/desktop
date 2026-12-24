@@ -90,7 +90,7 @@ actions-menu-hide-from-sidebar = サイドバーで非表示
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] 分割受信ボックスの順序をリセット
+        [split] 受信トレイのカテゴリの順序をリセット
         [labels] ラベルの順序をリセット
        *[other] メールボックスの順序をリセット
     }
@@ -108,6 +108,8 @@ actions-menu-forward-attachment = 添付ファイルとして転送
 actions-menu-print-conversation = 会話をプリント
 actions-menu-print = プリント
 actions-menu-avatar-color = アバターの色
+actions-menu-always-show-in = 常に表示する場所…
+actions-menu-category-automatic = 自動
 actions-menu-block-name = { $name }をブロック
 actions-menu-unblock-name = { $name }のブロックを解除
 actions-menu-delete-message = このメッセージを削除

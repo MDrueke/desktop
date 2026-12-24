@@ -69,6 +69,26 @@ fn put_back<T: Clone>(old: &[T], fresh: Vec<T>, absent: &[usize]) -> Vec<T> {
     list
 }
 
+impl<T> Relisted<T> {
+    /// For rows that stand for several accounts' copies (`copies`, each one's key): an old
+    /// row that is not found by its own thread is where any of its copies is, as when
+    /// another account's copy is the one shown now. What was cleared is never found so
+    /// (`back`): Undo is for that thread, not for a copy that came to another account since.
+    pub fn follow_copies<K: Hash + Eq>(&mut self, old: &[T], copies: impl Fn(&T) -> Vec<K>) {
+        let mut rows: HashMap<K, usize> = HashMap::new();
+        for (row, thread) in self.list.iter().enumerate() {
+            for key in copies(thread) {
+                rows.entry(key).or_insert(row);
+            }
+        }
+        for (thread, now) in old.iter().zip(&mut self.moved) {
+            if now.is_none() {
+                *now = copies(thread).iter().find_map(|key| rows.get(key).copied());
+            }
+        }
+    }
+}
+
 /// Puts rows that came late (an account that answered a search after the others) into
 /// `list`, newest first, each just after the last row as new as it (so a row kept at the top
 /// out of date order stays there). Rows already listed (by `key`) are left out, and the
@@ -412,5 +432,66 @@ mod tests {
                 "search {search}, done {done}, answered {answered}, heard {heard}, failed {failed}"
             );
         }
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    struct GroupRow {
+        primary: (&'static str, &'static str),
+        copies: Vec<(&'static str, &'static str)>,
+        at: i64,
+    }
+
+    #[test]
+    fn a_combined_row_is_followed_by_its_copies_and_a_cleared_one_only_by_itself() {
+        let old = vec![
+            GroupRow {
+                primary: ("a1", "acc-a"),
+                copies: vec![("a1", "acc-a"), ("b1", "acc-b")],
+                at: 100,
+            },
+            GroupRow {
+                primary: ("a2", "acc-a"),
+                copies: vec![("a2", "acc-a")],
+                at: 50,
+            },
+        ];
+        // Primary swapped from acc-a to acc-b; cleared row a2 is absent from fresh.
+        let fresh = vec![GroupRow {
+            primary: ("b1", "acc-b"),
+            copies: vec![("b1", "acc-b"), ("a1", "acc-a")],
+            at: 100,
+        }];
+        let mut out = relist(
+            &old,
+            fresh,
+            &[1],
+            |r| (r.primary.0, Some(r.primary.1)),
+            |r| r.at,
+        );
+        out.follow_copies(&old, |r| r.copies.clone());
+        assert_eq!(out.list.len(), 2);
+        assert_eq!(out.moved[0], Some(0));
+        assert_eq!(out.moved[1], Some(1));
+        assert!(out.back.is_empty());
+
+        // Another account's copy that comes after a row was cleared is a row of its own: the
+        // cleared one stays, for its Undo.
+        let fresh_newer = vec![GroupRow {
+            primary: ("b2", "acc-b"),
+            copies: vec![("b2", "acc-b")],
+            at: 200,
+        }];
+        let mut out = relist(
+            &old,
+            fresh_newer,
+            &[1],
+            |r| (r.primary.0, Some(r.primary.1)),
+            |r| r.at,
+        );
+        out.follow_copies(&old, |r| r.copies.clone());
+        assert!(out.back.is_empty());
+        assert_eq!(out.list.len(), 2);
+        let cleared = out.moved[1].expect("still listed");
+        assert_eq!(out.list[cleared].primary, ("a2", "acc-a"));
     }
 }

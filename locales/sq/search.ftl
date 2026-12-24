@@ -17,6 +17,7 @@ search-tip-from = Nga dikush
 search-tip-subject = Në subjekt
 search-tip-in = Në një dosje ose etiketë
 search-tip-attachment = Me bashkëngjitje
+search-tip-note = Me shënim
 search-tip-unread = Vetëm të palexuarat
 search-tip-after = Nga një datë: 2026, 2026-03-15, mars 2026
 search-tip-combine = Përjashtoni një fjalë, ose gjeni njërën

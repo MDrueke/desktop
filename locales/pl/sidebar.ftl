@@ -22,7 +22,7 @@ sidebar-tree-a11y = Skrzynki
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = PODZIELONA SKRZYNKA
+sidebar-section-split = KATEGORIE ODEBRANYCH
 sidebar-section-accounts = KONTA
 sidebar-section-mailbox = SKRZYNKA
 sidebar-section-labels = ETYKIETY

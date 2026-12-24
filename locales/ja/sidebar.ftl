@@ -22,7 +22,7 @@ sidebar-tree-a11y = メールボックス
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = 分割受信ボックス
+sidebar-section-split = 受信トレイのカテゴリ
 sidebar-section-accounts = アカウント
 sidebar-section-mailbox = メールボックス
 sidebar-section-labels = ラベル

@@ -136,6 +136,29 @@ impl Scope {
         }
     }
 
+    /// A text field in the conversation, which has a focus of its own (`focus`), in the
+    /// stops' order: laid over the field, it says where it is. The field's own Tab goes on
+    /// from it (`StopNext`, `StopPrev`).
+    pub(crate) fn field(&self, focus: FocusHandle) -> impl IntoElement + use<> {
+        let scope = self.clone();
+        canvas(
+            move |bounds, window, _| scope.placed(&focus, bounds, window),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
+    /// Whether the stop of control `id` has the keys.
+    pub(crate) fn is_on(&self, id: &'static str, window: &Window) -> bool {
+        let handles = self.0.handles.borrow();
+        handles
+            .get(&ElementId::from(id))
+            .is_some_and(|h| h.is_focused(window))
+    }
+
     /// Whether `focus` is one of these stops.
     pub(crate) fn owns(&self, focus: &FocusHandle) -> bool {
         self.0.handles.borrow().values().any(|h| h == focus)

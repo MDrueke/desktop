@@ -97,7 +97,7 @@ system-login-item-save-failed = Could not save the login item.
 system-mail-app-not-installed = Nimbra is not installed for this desktop.
 system-mail-app-failed = Could not make Nimbra the default mail app.
 
-# Windows: what the taskbar button's badge says to a screen reader; macOS: the menu bar icon's tooltip, under Nimbra. $n is the unread count.
+# Windows: what the taskbar button's badge says to a screen reader, and the tray icon's tooltip, under Nimbra; macOS: the menu bar icon's tooltip, under Nimbra. $n is the unread count.
 system-taskbar-unread = { $n } unread
 
 # Nimbra › About Nimbra: the paragraph under the version, and the links after it.

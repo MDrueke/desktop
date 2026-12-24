@@ -36,10 +36,22 @@ pub enum Event {
     /// Reduce Motion, Reduce Transparency, Increase Contrast or the system's text size
     /// changed (read them again: `read_display_options`).
     DisplayOptions,
+    /// The desktop picture was read again (`wallpaper_windows`).
+    #[cfg(target_os = "windows")]
+    Wallpaper,
     /// The system switched between light and dark.
     Appearance,
     /// Badges were allowed or disallowed in System Settings › Notifications.
     BadgeSetting,
+    /// A desktop widget asks what to show (`widgets`). Dropping `answer` leaves it as it is.
+    #[cfg(target_os = "macos")]
+    WidgetAsked {
+        kind: crate::widgets::Kind,
+        answer: std::sync::mpsc::SyncSender<crate::widgets::Content>,
+    },
+    /// The last desktop widget of this kind was taken away.
+    #[cfg(target_os = "macos")]
+    WidgetGone(crate::widgets::Kind),
     /// The assistants' server (`mcp`) asks for the signed-in accounts and their connections.
     #[cfg_attr(test, allow(dead_code))]
     McpAccounts(oneshot::Sender<Vec<crate::mcp::Linked>>),
@@ -59,6 +71,8 @@ pub enum Event {
         client: String,
         on: bool,
     },
+    /// The conversations' notes were read, or one changed (`notes`).
+    Notes,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

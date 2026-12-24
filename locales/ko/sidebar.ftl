@@ -22,7 +22,7 @@ sidebar-tree-a11y = 편지함
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = 분할 받은 편지함
+sidebar-section-split = 받은편지함 카테고리
 sidebar-section-accounts = 계정
 sidebar-section-mailbox = 편지함
 sidebar-section-labels = 라벨

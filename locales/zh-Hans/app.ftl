@@ -27,10 +27,11 @@ app-keyring-unavailable = Nimbra 无法保存或读取你的登录信息：密�
 
 app-view-all-inboxes = 所有收件箱
 app-view-inbox = 收件箱
-app-view-primary = 主要
-app-view-updates = 动态
-app-view-promotions = 推广
+app-view-primary = 联系人
+app-view-updates = 通知
+app-view-promotions = 新闻通讯
 app-view-social = 社交
+app-view-other = 其他
 app-view-starred = 已加星标
 app-view-snoozed = 已延后
 app-view-reminders = 提醒

@@ -3,7 +3,7 @@
 settings-backup = Backup
 settings-backup-title = Fă backup setărilor
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferințe, conturi, semnături, adrese, culorile etichetelor, scurtături și acțiuni de glisare, într-un singur fișier. Parolele, conectările și e-mailurile nu sunt incluse. Fișierul nu este criptat.
+settings-backup-detail = Preferințe, conturi, semnături, adrese, note, culorile etichetelor, scurtături și acțiuni de glisare, într-un singur fișier. Parolele, conectările și e-mailurile nu sunt incluse. Fișierul nu este criptat.
 settings-backup-export = Exportă…
 settings-backup-import = Importă…
 # The button of the system's Open dialog.
