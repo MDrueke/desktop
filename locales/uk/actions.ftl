@@ -113,6 +113,7 @@ actions-menu-print = Друкувати
 actions-menu-avatar-color = Колір аватара
 actions-menu-always-show-in = Завжди показувати в…
 actions-menu-category-automatic = Автоматично
+actions-menu-filter-like-this = Фільтрувати схожі листи
 actions-menu-block-name = Заблокувати { $name }
 actions-menu-unblock-name = Розблокувати { $name }
 actions-menu-delete-message = Видалити цей лист
@@ -238,6 +239,7 @@ actions-menu-appearance = Оформлення
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Дії з розмовою
 actions-menu-mailbox-a11y = Дії зі скринькою
+actions-menu-account-a11y = Дії з обліковим записом
 actions-menu-label-a11y = Дії з міткою
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Попередній місяць

@@ -35,6 +35,9 @@ app-view-other = Autres
 app-view-starred = Suivis
 app-view-snoozed = Reportés
 app-view-reminders = Rappels
+# Gatekeeper is the feature's name, the same in every language: mail from people the user
+# does not know waits there for an answer.
+app-view-screener = Gatekeeper
 app-view-scheduled = Programmés
 app-view-drafts = Brouillons
 app-view-sent = Envoyés
@@ -94,6 +97,10 @@ app-assistant-send-subject = Objet
 app-assistant-send-files = Fichiers
 app-assistant-sending = Envoi pour { $name }…
 app-assistant-unsent = Non envoyé. Le brouillon est toujours dans Brouillons.
+app-assistant-filter-title = Autoriser { $name } à ajouter un filtre ?
+app-assistant-filter-body = { $name } souhaite ajouter ce filtre à { $account }. Il y triera désormais les nouveaux e-mails. Vous pouvez le modifier dans Réglages › Filtres.
+app-assistant-filter-delete-title = Autoriser { $name } à supprimer un filtre ?
+app-assistant-filter-delete-body = { $name } souhaite supprimer ce filtre de { $account }. Les e-mails déjà triés restent où ils sont.
 app-full-access-title = Une autorisation de plus
 app-full-access-body = La suppression définitive demande l’accès complet de Google à votre courrier, que Nimbra ne demande qu’en cas de besoin. Google s’ouvre dans votre navigateur pour l’autoriser ; rien n’est supprimé avant votre accord.
 app-full-access-continue = Continuer dans le navigateur
@@ -179,10 +186,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Pas encore de réponse
 app-mailbox-back-from-snooze = De retour après report
-app-mailbox-not-checked = { $n ->
-        [one] { $n } compte n’a pas pu être relevé ; voici les autres.
-       *[other] { $n } comptes n’ont pas pu être relevés ; voici les autres.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account } : dernière mise à jour { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account } : impossible de vérifier les nouveaux e-mails
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Le brouillon n’a pas été supprimé : { $error }
 app-mailbox-account-offline = Ce compte est hors ligne. La modification sera faite à son retour.
@@ -268,3 +276,4 @@ app-cooldown-body = { $account } a atteint la limite de son service de messageri
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Conversations
+app-file-window-failed = Impossible d’ouvrir la fenêtre de fichiers : { $error }

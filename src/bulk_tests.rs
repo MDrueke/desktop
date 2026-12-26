@@ -89,7 +89,20 @@ fn two_accounts(
         server("me@work.example", "work", now),
         server("me@home.example", "at-home", now),
     ];
-    let (one, ids, nimbra, cx) = launched_with(app, &servers);
+    both_connected(app, &servers)
+}
+
+/// Signed in to these two servers' accounts, both connected, the first shown.
+pub(super) fn both_connected<'a>(
+    app: &'a mut gpui::TestAppContext,
+    servers: &[Arc<Fake>; 2],
+) -> (
+    OneApp,
+    Vec<String>,
+    Entity<Nimbra>,
+    &'a mut gpui::VisualTestContext,
+) {
+    let (one, ids, nimbra, cx) = launched_with(app, servers);
     for _ in 0..50 {
         let ready = nimbra.read_with(cx, |nimbra, _| {
             nimbra.others.contains_key(&ids[1]) && nimbra.other_stores.contains_key(&ids[1])

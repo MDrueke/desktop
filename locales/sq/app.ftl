@@ -35,6 +35,7 @@ app-view-other = Të tjera
 app-view-starred = Të preferuarat
 app-view-snoozed = Të shtyrat
 app-view-reminders = Kujtesat
+app-view-screener = Gatekeeper
 app-view-scheduled = Të planifikuara
 app-view-drafts = Skicat
 app-view-sent = Të dërguarat
@@ -94,6 +95,10 @@ app-assistant-send-subject = Subjekti
 app-assistant-send-files = Skedarët
 app-assistant-sending = Po dërgohet për { $name }…
 app-assistant-unsent = Nuk u dërgua. Skica është ende te Skicat.
+app-assistant-filter-title = Ta lejoni { $name } të shtojë një filtër?
+app-assistant-filter-body = { $name } do të shtojë këtë filtër te { $account }. Tani e tutje do të rendisë postën e re atje. Mund ta ndryshoni te Preferencat › Filtrat.
+app-assistant-filter-delete-title = Ta lejoni { $name } të fshijë një filtër?
+app-assistant-filter-delete-body = { $name } do të fshijë këtë filtër nga { $account }. Posta që ka renditur tashmë mbetet aty ku është.
 app-full-access-title = Edhe një leje
 app-full-access-body = Fshirja përgjithmonë kërkon qasje të plotë të Google në postë, të cilën Nimbra nuk e kërkon derisa të duhet. Google hapet në shfletues për ta lejuar; nuk fshihet asgjë derisa ta lejoni.
 app-full-access-continue = Vazhdo në shfletues
@@ -179,10 +184,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ende pa përgjigje
 app-mailbox-back-from-snooze = U kthye nga shtyrja
-app-mailbox-not-checked = { $n ->
-        [one] { $n } llogari nuk u kontrollua dot; po shfaqen të tjerat.
-       *[other] { $n } llogari nuk u kontrolluan dot; po shfaqen të tjerat.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: përditësuar së fundi { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: nuk u kontrollua dot për email-e të reja
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Skica nuk u fshi: { $error }
 app-mailbox-account-offline = Ajo llogari është jashtë linje. Ndryshimi bëhet kur të kthehet.
@@ -271,3 +277,4 @@ app-cooldown-body = { $account } arriti kufirin e shërbimit të vet të postës
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Biseda
+app-file-window-failed = Dritarja e skedarëve nuk u hap dot: { $error }

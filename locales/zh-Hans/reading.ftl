@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = 在浏览器中打开该列表的页面以退�
 reading-unsubscribe-prepares = 准备一封退订邮件供你发送
 reading-unsubscribe-invalid = 此列表的退订地址无效。
 reading-unsubscribe-busy = 请完成或关闭你正在撰写的内容，然后再次点按“退订”。
+reading-unsubscribe-asks = 请求 { $host } 为你退订，无需打开其页面
+reading-unsubscribed = 已退订
+reading-unsubscribe-sent = 已请求 { $host } 为你退订。
+reading-unsubscribe-refused = { $host } 未接受请求。再次点按“退订”可打开其页面。
 reading-expand-all = 全部展开
 reading-collapse-all = 全部折叠
 # The button on a reply's quoted history.
@@ -275,3 +279,12 @@ reading-more-files-a11y =
 reading-labels-a11y = 标签
 
 reading-also-in = 同时位于 { $accounts }
+
+screener-ask = { $name } 首次给你发邮件。要接受其邮件吗？
+screener-yes = 接受
+screener-no = 阻止
+screener-yes-tip = 接受：其邮件今后会进入收件箱
+screener-no-tip = 阻止：其邮件今后会进入“已阻止”
+screener-let-in = { $name } 现在可以给你发邮件了
+screener-offline = 你已离线。阻止发件人需要网络连接。
+screener-not-saved = 无法更改此设置。

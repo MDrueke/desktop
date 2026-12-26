@@ -25,7 +25,6 @@ sending-not-sent-error = Nuk u dërgua: { $error }
 sending-offline-queued = Jeni jashtë linje. Mesazhi do të dërgohet kur të kthehet lidhja.
 sending-offline-not-kept = Jeni jashtë linje dhe mesazhi nuk mund të ruhet në këtë { -device }. Mos e mbyllni Nimbra-n derisa të dërgohet.
 sending-busy-queued = Serveri i postës është i zënë. Mesazhi do të dërgohet pas pak.
-sending-when-account-opens = “{ $subject }” do të dërgohet herën tjetër që hapni llogarinë e tij.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -59,8 +58,17 @@ sending-why-in-drafts = { $why } Është te Skicat.
 sending-why-kept = { $why } Ruhet në këtë { -device }.
 sending-why-lost = { $why } Nuk u ruajt dot askund, ndaj mbyllja e Nimbra-s e humb.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Mesazhi nuk do të dërgohet. Do të kalojë te Skicat kur të kthehet lidhja.
+       *[other] Mesazhet nuk do të dërgohen. Do të kalojnë te Skicat kur të kthehet lidhja.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Një mesazh
 sending-quoted-subject = “{ $subject }”
 sending-quit-writing = { $what } po shkruhej kur Nimbra u mbyll.
 sending-quit-unscheduled = { $what } nuk u planifikua para se Nimbra të mbyllej.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Është ruajtur lokalisht dhe shkon te Skicat sapo serveri të përgjigjet.

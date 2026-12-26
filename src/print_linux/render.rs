@@ -34,6 +34,25 @@ pub struct Fns {
     pub free: unsafe extern "C" fn(view: *mut c_void),
 }
 
+impl Fns {
+    /// Every function, from what `symbol` finds under its name in the shared object.
+    #[allow(clippy::missing_transmute_annotations)] // each field's type says it
+    pub fn find(symbol: impl Fn(&str) -> Result<*mut c_void, String>) -> Result<Self, String> {
+        // SAFETY: each is of its field's type in `wpe_print.c`.
+        Ok(unsafe {
+            Fns {
+                new: std::mem::transmute(symbol("nimbra_print_new")?),
+                resize: std::mem::transmute(symbol("nimbra_print_resize")?),
+                load: std::mem::transmute(symbol("nimbra_print_load")?),
+                eval: std::mem::transmute(symbol("nimbra_print_eval")?),
+                snapshot: std::mem::transmute(symbol("nimbra_print_snapshot")?),
+                wait: std::mem::transmute(symbol("nimbra_print_wait")?),
+                free: std::mem::transmute(symbol("nimbra_print_free")?),
+            }
+        })
+    }
+}
+
 /// `nimbra_print_done`.
 pub type Done = unsafe extern "C" fn(
     ctx: *mut c_void,

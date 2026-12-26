@@ -25,7 +25,6 @@ sending-not-sent-error = Ei lähetetty: { $error }
 sending-offline-queued = Olet offline-tilassa. Viesti lähetetään, kun yhteys palaa.
 sending-offline-not-kept = Olet offline-tilassa, eikä viestiä voi säilyttää tässä { -device }. Älä lopeta ennen kuin se on lähetetty.
 sending-busy-queued = Sähköpostipalvelin on kiireinen. Viesti lähetetään hetken päästä.
-sending-when-account-opens = ”{ $subject }” lähetetään, kun seuraavan kerran avaat sen tilin.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -59,8 +58,17 @@ sending-why-in-drafts = { $why } Se on luonnoksissa.
 sending-why-kept = { $why } Se säilytetään tässä { -device }.
 sending-why-lost = { $why } Sitä ei voitu tallentaa minnekään, joten se katoaa, jos lopetat.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Viestiä ei lähetetä. Se siirtyy luonnoksiin, kun yhteys palaa.
+       *[other] Viestejä ei lähetetä. Ne siirtyvät luonnoksiin, kun yhteys palaa.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Viesti
 sending-quoted-subject = ”{ $subject }”
 sending-quit-writing = { $what } oli kesken, kun Nimbra lopetettiin.
 sending-quit-unscheduled = { $what } jäi ajastamatta, kun Nimbra lopetettiin.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Se on tallennettu paikallisesti ja siirtyy luonnoksiin, kun palvelin vastaa.

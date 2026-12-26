@@ -68,7 +68,7 @@
 - **Yksityinen.** Postisi pysyy koneellasi, salattuna, myös ilman verkkoa.
 - **[Kirjoitusapu](https://nimbra.me/ai).** Valitsemallasi mallilla, pois päältä kunnes haluat.
 - **[Avustajat](https://nimbra.me/assistants).** Claude, Cursor tai MCP-sovellus, sallimillasi tileillä.
-- **Vaalea ja tumma,** ja sähköpostit tummenevat sopimaan.
+- **Vaaleat ja tummat [teemat](https://nimbra.me/themes),** ja lisäksi [yhteisön teemat](https://themes.nimbra.me/).
 - **Puhuu kieltäsi,** järjestelmäsi kieltä.
 - **[Saavutettava kaikille](https://nimbra.me/accessibility).** Ruudunlukijat ja näppäimistö, kaikkialla.
 
@@ -195,6 +195,8 @@ Kymmenen värisarjaa, kukin vaaleana ja tummana, ja luettelo asetettuna haluamal
     </td>
   </tr>
 </table>
+
+Haluatko lisää? [Selaa yhteisön teemoja](https://themes.nimbra.me/) tai jaa omasi.
 
 ## Tilit
 

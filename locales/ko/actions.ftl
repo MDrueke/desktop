@@ -110,6 +110,7 @@ actions-menu-print = 프린트
 actions-menu-avatar-color = 아바타 색상
 actions-menu-always-show-in = 항상 표시할 위치…
 actions-menu-category-automatic = 자동
+actions-menu-filter-like-this = 이와 같은 메시지 필터링
 actions-menu-block-name = { $name } 차단
 actions-menu-unblock-name = { $name } 차단 해제
 actions-menu-delete-message = 이 메시지 삭제
@@ -228,6 +229,7 @@ actions-menu-appearance = 화면 모드
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 대화 동작
 actions-menu-mailbox-a11y = 메일함 동작
+actions-menu-account-a11y = 계정 동작
 actions-menu-label-a11y = 라벨 동작
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 이전 달

@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Otwiera stronę listy w przeglądarce, aby wypi
 reading-unsubscribe-prepares = Przygotowuje wiadomość z prośbą o wypisanie do wysłania
 reading-unsubscribe-invalid = Adres wypisania z tej listy jest nieprawidłowy.
 reading-unsubscribe-busy = Dokończ lub zamknij to, co piszesz, i ponownie kliknij Wypisz się.
+reading-unsubscribe-asks = Prosi { $host } o wypisanie cię, bez otwierania strony
+reading-unsubscribed = Wypisano
+reading-unsubscribe-sent = Wysłano do { $host } prośbę o wypisanie cię.
+reading-unsubscribe-refused = { $host } nie przyjmuje tej prośby. Kliknij ponownie Wypisz się, aby otworzyć stronę.
 reading-expand-all = Rozwiń wszystko
 reading-collapse-all = Zwiń wszystko
 # The button on a reply's quoted history.
@@ -305,3 +309,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Etykiety
 
 reading-also-in = Także w { $accounts }
+
+screener-ask = { $name } pisze do Ciebie po raz pierwszy. Przyjmować pocztę od tego nadawcy?
+screener-yes = Przyjmij
+screener-no = Zablokuj
+screener-yes-tip = Przyjmij: poczta od tego nadawcy będzie trafiać do Odebranych
+screener-no-tip = Zablokuj: poczta od tego nadawcy będzie trafiać do Zablokowanych
+screener-let-in = { $name } może już do Ciebie pisać
+screener-offline = Jesteś offline. Zablokowanie nadawcy wymaga połączenia.
+screener-not-saved = Nie udało się zmienić tego ustawienia.

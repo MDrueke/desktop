@@ -213,6 +213,44 @@ fn the_undo_pill_waits_under_the_pointer() {
 }
 
 #[test]
+fn the_undo_pill_never_covers_a_notice_whichever_came_first() {
+    let message = Some((1, Duration::from_secs(5)));
+    let cases = [true, false].map(|first| [(first, None), (first, message)]);
+    for (notice_first, sending) in cases.into_iter().flatten() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = launched_accessible(&mut app);
+        let notice = |cx: &mut VisualTestContext| {
+            nimbra.update(cx, |n, cx| {
+                n.say_failure("You're offline.");
+                cx.notify();
+            });
+            redraw(cx);
+        };
+        if notice_first {
+            notice(cx);
+        }
+        nimbra.update(cx, |n, cx| n.offer_undo_for("Sending…", sending, cx));
+        redraw(cx);
+        if !notice_first {
+            notice(cx);
+        }
+        nimbra.read_with(cx, |n, _| {
+            let (notice, pill) = (n.notice_window.as_ref(), n.undo_window.as_ref());
+            let (notice, pill) = (notice.expect("the notice"), pill.expect("the pill"));
+            // In pop-ups of their own (macOS, Windows), they are placed by the same sum.
+            let at = |bounds: Option<menus::Bounds4>| bounds.map(|(_, y, _, h)| (y, y + h));
+            let (window, left) = ((1000., 800.), 0.);
+            if let (Some((_, bottom)), Some((top, _))) = (
+                at(notice.inline_bounds(window, left)),
+                at(pill.inline_bounds(window, left)),
+            ) {
+                assert!(bottom <= top, "{notice_first} {sending:?}: {bottom} {top}");
+            }
+        });
+    }
+}
+
+#[test]
 fn a_failure_over_a_message_window_stays_is_said_there_and_esc_there_puts_it_away() {
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = launched_accessible(&mut app);

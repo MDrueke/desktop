@@ -35,6 +35,7 @@ app-view-other = Annet
 app-view-starred = Stjernemerket
 app-view-snoozed = Slumret
 app-view-reminders = Påminnelser
+app-view-screener = Gatekeeper
 app-view-scheduled = Planlagt
 app-view-drafts = Utkast
 app-view-sent = Sendt
@@ -94,6 +95,10 @@ app-assistant-send-subject = Emne
 app-assistant-send-files = Filer
 app-assistant-sending = Sender for { $name }…
 app-assistant-unsent = Ikke sendt. Utkastet ligger fortsatt i Utkast.
+app-assistant-filter-title = La { $name } legge til et filter?
+app-assistant-filter-body = { $name } vil legge til dette filteret i { $account }. Det sorterer ny e-post der fra nå av. Du kan endre det i Innstillinger › Filtre.
+app-assistant-filter-delete-title = La { $name } slette et filter?
+app-assistant-filter-delete-body = { $name } vil slette dette filteret fra { $account }. E-post det allerede har sortert, blir der den er.
 app-full-access-title = Én tillatelse til
 app-full-access-body = Permanent sletting krever full e-posttilgang fra Google, som Nimbra ikke ber om før det trengs. Google åpnes i nettleseren slik at du kan gi tillatelse; ingenting slettes før du gjør det.
 app-full-access-continue = Fortsett i nettleseren
@@ -179,10 +184,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ingen svar ennå
 app-mailbox-back-from-snooze = Tilbake fra slumring
-app-mailbox-not-checked = { $n ->
-        [one] { $n } konto kunne ikke sjekkes; viser resten.
-       *[other] { $n } kontoer kunne ikke sjekkes; viser resten.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: sist oppdatert { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: kunne ikke sjekkes for ny e-post
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Utkastet ble ikke slettet: { $error }
 app-mailbox-account-offline = Den kontoen er frakoblet. Endringen gjøres når den er tilbake.
@@ -268,3 +274,4 @@ app-cooldown-body = { $account } har nådd grensen til e-posttjenesten sin. Nimb
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Samtaler
+app-file-window-failed = Kunne ikke åpne filvinduet: { $error }

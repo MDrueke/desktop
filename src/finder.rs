@@ -643,9 +643,6 @@ pub(super) fn lit(t: &Theme, text: impl Into<SharedString>, words: &[String]) ->
         .into_any_element()
 }
 
-/// The key of the search panel's Trash and Spam switch, as shown (`input::AltTab`).
-const ANYWHERE_KEY: &str = "⌥⇥";
-
 /// The search the accounts are asked for `typed`: with `in:anywhere` added when it looks in
 /// Trash and Spam too (unless typed already).
 pub(super) fn sent_query(typed: &str, anywhere: bool) -> String {
@@ -1055,6 +1052,7 @@ impl Nimbra {
     /// Lets go of the panel's search: answers still on their way are no longer wanted.
     fn reset_finder_search(&mut self) {
         self.finder_gen += 1;
+        std::mem::take(&mut self.finder_stop).store(true, std::sync::atomic::Ordering::SeqCst);
         self.finder_coming = Coming::default();
         self.finder_held = None;
         self.finder_more = false;
@@ -1135,6 +1133,7 @@ impl Nimbra {
             return;
         }
         let asked = self.searched_clients();
+        let kept_count = self.kept_count(&query, &asked);
         let messages = self.messages_in(View::Search);
         let here = self.account_id.clone();
         cx.spawn(async move |this, cx| {
@@ -1237,7 +1236,10 @@ impl Nimbra {
             // Then how many results each account has in all, asked once every page is in so
             // that counting never holds the results back (an IMAP account answers from the
             // search it has just run). The row's words change once, with every count in.
-            let total = count_search(&executor, asked, &query).await;
+            let total = match kept_count {
+                Some(counting) => executor.spawn(counting).await,
+                None => count_search(&executor, asked, &query).await,
+            };
             this.update(cx, |this, cx| {
                 if this.finder_gen == generation {
                     this.finder_count = total;
@@ -2595,6 +2597,10 @@ impl Nimbra {
             .child(
                 panel(t, panel_w)
                     .id("finder")
+                    .key_context(crate::shortcuts::FINDER)
+                    .on_action(
+                        cx.listener(|this, _: &SearchAnywhere, _, cx| this.toggle_anywhere(cx)),
+                    )
                     .role(gpui::Role::Dialog)
                     .aria_label(t!("search-a11y"))
                     .own_press()
@@ -2701,7 +2707,7 @@ impl Nimbra {
                             .children(rows),
                     )
                     .child({
-                        let anywhere = crate::shortcuts::shown(ANYWHERE_KEY);
+                        let anywhere = crate::shortcuts::label("search-anywhere");
                         let (navigate, open, account, trash, close) = (
                             t!("search-hint-navigate"),
                             t!("search-hint-open"),
@@ -2714,8 +2720,11 @@ impl Nimbra {
                         if several {
                             hints.push((&["tab"], &account));
                         }
-                        let anywhere = [anywhere.as_str()];
-                        hints.push((&anywhere, &trash));
+                        let anywhere = [anywhere.as_ref()];
+                        // Taken away in Settings, it has no key to show.
+                        if !anywhere[0].is_empty() {
+                            hints.push((&anywhere, &trash));
+                        }
                         hints.push((&["esc"], &close));
                         panel_footer(t, panel_w, &hints, cx)
                     }),
@@ -2768,8 +2777,7 @@ impl Nimbra {
         } else {
             self.mails.clear();
             self.done.clear();
-            self.history.clear();
-            self.history_groups.clear();
+            self.forget_undo();
             self.selected = 0;
             // A result clicked in the search panel is listed (and opened) straight away, so
             // only the reading pane loads instead of the whole window.
@@ -2781,9 +2789,13 @@ impl Nimbra {
             // How many there are in all, for the list's header: an IMAP account answers
             // from the search just run, once it is done.
             let query = self.query.clone();
+            let kept_count = self.kept_count(&query, &asked);
             cx.spawn(async move |this, cx| {
                 let executor = cx.background_executor().clone();
-                let total = count_search(&executor, asked, &query).await;
+                let total = match kept_count {
+                    Some(counting) => executor.spawn(counting).await,
+                    None => count_search(&executor, asked, &query).await,
+                };
                 this.update(cx, |this, cx| {
                     if let Some(total) = total.filter(|_| this.query == query) {
                         this.search_total = Some((query, total));
@@ -2852,15 +2864,19 @@ impl Nimbra {
         } else {
             gpui::Toggled::False
         })
-        .labelled_tip(t.dark, t!("search-trash-and-spam-tip"), ANYWHERE_KEY)
+        .labelled_tip(
+            t.dark,
+            t!("search-trash-and-spam-tip"),
+            crate::shortcuts::label("search-anywhere"),
+        )
         .on_click(cx.listener(|this, _, _, cx| {
             this.toggle_anywhere(cx);
             this.pending_focus = Some(this.finder.read(cx).focus_handle(cx));
         }))
     }
 
-    /// Turns the search panel's Trash and Spam switch on or off (a click, or Option-Tab
-    /// in the panel's field), and searches again.
+    /// Turns the search panel's Trash and Spam switch on or off (a click, or its
+    /// shortcut, `search-anywhere`), and searches again.
     pub(super) fn toggle_anywhere(&mut self, cx: &mut Context<Self>) {
         self.search_anywhere = !self.search_anywhere;
         // The mail in memory is looked through again, with or without them.
@@ -3515,6 +3531,8 @@ mod tests {
             subject: String::new(),
             snippet: String::new(),
             timestamp_ms,
+            received_ms: None,
+            arrived_ms: None,
             message_count: 1,
             unread: false,
             starred: false,

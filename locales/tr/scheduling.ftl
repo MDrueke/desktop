@@ -16,11 +16,6 @@ scheduling-sent = Planlanan ileti gönderildi: { $subject }
 scheduling-sent-now = Gönderildi: { $subject }
 scheduling-gone = “{ $subject }” artık Taslaklarda değil: gidip gitmediğini görmek için Gönderilenler’e bakın.
 scheduling-not-sent = “{ $subject }” gönderilmedi. Planlı kalır ve zamanı gelince yeniden denenir.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Planlanan bir ileti gönderilmiş olabilir: yeniden göndermeden önce Gönderilenler’e bakın. Taslaklarda duruyor.
-       *[other] Planlanan { $n } ileti gönderilmiş olabilir: yeniden göndermeden önce Gönderilenler’e bakın. Taslaklarda duruyorlar.
-    }
 scheduling-not-saved = Plan kaydedilemedi.
 scheduling-not-cancelled = Plan iptal edilemedi.
 scheduling-cancelled = Plan iptal edildi. İleti Taslaklarda.

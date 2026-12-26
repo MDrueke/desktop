@@ -68,7 +68,7 @@
 - **Privat.** Din mail bliver på din computer, krypteret, også offline.
 - **[Skrivehjælp med AI](https://nimbra.me/ai).** Med den model, du vælger, slået fra, til du vil.
 - **[Assistenter](https://nimbra.me/assistants).** Claude, Cursor eller enhver MCP-app, i de konti, du tillader.
-- **Lys og mørk,** med mails, der mørkes, så de passer.
+- **Lyse og mørke [temaer](https://nimbra.me/themes),** plus [temaer fra fællesskabet](https://themes.nimbra.me/).
 - **Taler dit sprog,** som dit system.
 - **[Tilgængelig for alle](https://nimbra.me/accessibility).** Skærmlæsere og tastatur, overalt.
 
@@ -195,6 +195,8 @@ Ti farvesæt, hver i lys og mørk, og listen sat op, som du vil: ved siden af l�
     </td>
   </tr>
 </table>
+
+Vil du have flere? [Se temaerne fra fællesskabet](https://themes.nimbra.me/), eller del dit eget.
 
 ## Konti
 

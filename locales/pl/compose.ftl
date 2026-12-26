@@ -54,6 +54,8 @@ compose-paste-file-failed = Nie udało się odczytać skopiowanego pliku.
 compose-status-sending = Wysyłanie…
 compose-status-saving = Zapisywanie…
 compose-status-saved = Zapisano w wersjach roboczych
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Zapisano lokalnie
 compose-status-sample = Tryb przykładowy: nic nie jest wysyłane.
 compose-status-drop = Upuść tu pliki, aby je załączyć.
 compose-discard-draft = Odrzuć wersję roboczą
@@ -212,3 +214,27 @@ compose-quoted-a11y = Cytowana wiadomość
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } z { $count }
 compose-suggestion-address-a11y = { $address }, { $position } z { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Szablony
+compose-templates-search = Szukaj szablonów
+compose-templates-none = Brak zapisanych szablonów
+compose-templates-save = Zapisz jako szablon…
+compose-templates-manage = Zarządzaj szablonami…
+compose-templates-save-title = Zapisz jako szablon
+compose-templates-save-detail = Zapisuje temat i treść wiadomości. Odbiorcy, załączniki, podpis i cytowany tekst nie są zapisywane.
+compose-templates-name = Nazwa szablonu
+# The name a template gets when none is typed.
+compose-templates-untitled = Bez nazwy
+compose-templates-replace = Zastąp
+compose-templates-do-save = Zapisz
+compose-templates-replaces = Szablon o tej nazwie już istnieje. Zastąpić go?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Aby zastąpić istniejący szablon, wpisz jego nazwę.
+compose-templates-saved = Zapisano jako szablon „{ $name }”
+compose-templates-empty = Napisz coś w wiadomości, aby zapisać ją jako szablon.
+compose-templates-too-large = Za duże na szablon. Usuń obraz i spróbuj ponownie.
+compose-templates-full = Możesz mieć najwyżej { $n } szablonów. Usuń jeden w Ustawieniach › Pisanie.
+compose-templates-no-room = Brak miejsca na kolejne szablony. Usuń któryś w Ustawieniach › Pisanie.
+compose-templates-taken = Inny szablon ma już tę nazwę.

@@ -35,6 +35,8 @@ list-trash = Cestino
 list-select = Seleziona
 list-deselect = Deseleziona
 list-saving-to-drafts = Salvataggio in Bozze
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Salvato in locale, in attesa di sincronizzazione
 list-scheduled-to-send = Invio programmato
 list-remind-if-no-reply = Ricordamelo se nessuno risponde in 3 giorni
 
@@ -63,6 +65,7 @@ list-empty-search-title = Nessun risultato
 # { $query } is what was searched for.
 list-empty-search-line = Nessun risultato per «{ $query }».
 list-search-for = Risultati per “{ $query }”
+list-create-filter = Crea filtro
 list-search-count =
     { $n ->
         [one] { $count } risultato
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Non è stato possibile controllare il resto. Ricarica
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Niente in { $mailbox }
 list-empty-snoozed-line = Premi H su una conversazione per metterla da parte fino a più tardi.
+new-senders-show-all = Mostra tutto ({ $n })
+list-empty-screener-title = Nessuno in attesa
+list-empty-screener-line = La posta di chi non conosci aspetta qui la tua risposta.
 list-empty-scheduled-line = I messaggi che invii più tardi aspettano qui finché non partono.
 list-empty-reminders-line = Premi H e scegli «Ricordamelo se nessuno risponde» per sapere quando nessuno risponde.
 list-empty-line = Le conversazioni appariranno qui.
@@ -118,6 +124,7 @@ list-mailbox-done = Fatti
 
 ## The list's sections
 
+list-section-senders = NUOVI MITTENTI
 list-section-starred = SPECIALI
 list-section-rest = TUTTO IL RESTO
 

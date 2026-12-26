@@ -33,6 +33,8 @@ list-trash = 垃圾桶
 list-select = 選取
 list-deselect = 取消選取
 list-saving-to-drafts = 正在儲存至草稿
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = 已儲存在本機，等待同步
 list-scheduled-to-send = 已排程寄出
 list-remind-if-no-reply = 3 天內沒有回覆時提醒我
 
@@ -61,6 +63,7 @@ list-empty-search-title = 沒有結果
 # { $query } is what was searched for.
 list-empty-search-line = 沒有符合「{ $query }」的項目。
 list-search-for = 「{ $query }」的搜尋結果
+list-create-filter = 建立篩選器
 list-search-count =
     { $n ->
        *[other] { $count } 個結果
@@ -74,6 +77,9 @@ list-empty-unlisted-line = 其餘部分無法檢查。請重新載入再試一�
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = 「{ $mailbox }」中沒有任何項目
 list-empty-snoozed-line = 在對話上按 H，即可將它暫時收起，稍後再處理。
+new-senders-show-all = 顯示全部 ({ $n })
+list-empty-screener-title = 沒有人在等待
+list-empty-screener-line = 陌生人的郵件會在這裡等待你的答覆。
 list-empty-scheduled-line = 你設定稍後寄出的郵件會在這裡等待寄出。
 list-empty-reminders-line = 按 H 並選擇「沒有回覆時提醒我」，沒人回覆時就會通知你。
 list-empty-line = 對話會顯示在這裡。
@@ -113,6 +119,7 @@ list-mailbox-done = 完成
 
 ## The list's sections
 
+list-section-senders = 新寄件人
 list-section-starred = 已加星號
 list-section-rest = 其他所有郵件
 

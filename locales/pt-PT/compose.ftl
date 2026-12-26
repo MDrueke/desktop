@@ -54,6 +54,8 @@ compose-paste-file-failed = Não foi possível ler um ficheiro copiado.
 compose-status-sending = A enviar…
 compose-status-saving = A guardar…
 compose-status-saved = Guardado em Rascunhos
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Guardado localmente
 compose-status-sample = Modo de exemplo: nada é enviado.
 compose-status-drop = Largue ficheiros aqui para os anexar.
 compose-discard-draft = Descartar rascunho
@@ -197,3 +199,27 @@ compose-quoted-a11y = Mensagem citada
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } de { $count }
 compose-suggestion-address-a11y = { $address }, { $position } de { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Modelos
+compose-templates-search = Pesquisar modelos
+compose-templates-none = Nenhum modelo guardado
+compose-templates-save = Guardar como modelo…
+compose-templates-manage = Gerir modelos…
+compose-templates-save-title = Guardar como modelo
+compose-templates-save-detail = Guarda o assunto e a mensagem. Os destinatários, anexos, a sua assinatura e o texto citado não são incluídos.
+compose-templates-name = Nome do modelo
+# The name a template gets when none is typed.
+compose-templates-untitled = Sem título
+compose-templates-replace = Substituir
+compose-templates-do-save = Guardar
+compose-templates-replaces = Já existe um modelo com este nome. Substituir?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Para substituir um modelo existente, introduza o nome dele.
+compose-templates-saved = Guardado como modelo “{ $name }”
+compose-templates-empty = Escreva algo na mensagem para a guardar como modelo.
+compose-templates-too-large = Demasiado grande para um modelo. Retire uma imagem e tente novamente.
+compose-templates-full = Pode ter até { $n } modelos. Elimine um em Definições › Escrita.
+compose-templates-no-room = Não há mais espaço para modelos. Elimine um em Definições › Escrita.
+compose-templates-taken = Outro modelo já tem este nome.

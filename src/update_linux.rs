@@ -13,7 +13,7 @@
 //! the tarball's SHA-256, and Nimbra's Ed25519 signature of that machine, version and
 //! checksum (made in `.github/workflows/linux.yml`, checked with the key in `update.rs`). A
 //! tarball that fails either check is never kept. A checked one's binary and its WPE WebKit
-//! (`lib/nimbra`, which the binary's RUNPATH names) are unpacked into ~/.cache/nimbra/update,
+//! (`lib/nimbra`, where the binary looks for it) are unpacked into ~/.cache/nimbra/update,
 //! and once Nimbra quits both take the old ones' place together (`SWAP_TARBALL`): a step
 //! that fails puts the old pair back, so a binary never runs with another version's WPE.
 //!
@@ -193,7 +193,7 @@ pub(super) fn fetch_and_unpack(
         let _ = std::fs::remove_file(work.join(old));
     }
     // WPE WebKit when the tarball carries it (one built without it has none), and then it
-    // must come too: the binary links it.
+    // must come too: the binary opens only its own build's.
     let listed = Command::new("tar")
         .arg("-tzf")
         .arg(&tarball)
@@ -384,7 +384,7 @@ exit 0
 
 /// Puts the tarball's update waiting in folder `$2` (`bin/nimbra`, and `lib/nimbra` when it
 /// carries WPE WebKit) in the place of the binary at `$3` and of its WPE WebKit beside it
-/// (`../lib/nimbra`, where its RUNPATH points), once process `$1` has quit. Opens it if `$4`
+/// (`../lib/nimbra`, where it looks for it), once process `$1` has quit. Opens it if `$4`
 /// is 1.
 ///
 /// The binary and its WPE WebKit must stay a pair. Both are first copied beside the old ones

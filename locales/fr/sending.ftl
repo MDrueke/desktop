@@ -25,7 +25,6 @@ sending-not-sent-error = Non envoyé : { $error }
 sending-offline-queued = Vous êtes hors ligne. Le message sera envoyé au retour de la connexion.
 sending-offline-not-kept = Vous êtes hors ligne et le message ne peut pas être conservé sur votre { -device }. Ne quittez pas Nimbra avant son envoi.
 sending-busy-queued = Le serveur de messagerie est occupé. Le message sera envoyé dans un instant.
-sending-when-account-opens = « { $subject } » sera envoyé à la prochaine ouverture de son compte.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -59,8 +58,17 @@ sending-why-in-drafts = { $why } Il est dans Brouillons.
 sending-why-kept = { $why } Il est conservé sur votre { -device }.
 sending-why-lost = { $why } Il n’a pu être enregistré nulle part : quitter Nimbra le fera perdre.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Le message ne sera pas envoyé. Il ira dans Brouillons au retour de la connexion.
+       *[other] Les messages ne seront pas envoyés. Ils iront dans Brouillons au retour de la connexion.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Un message
 sending-quoted-subject = « { $subject } »
 sending-quit-writing = { $what } était en cours de rédaction quand Nimbra a quitté.
 sending-quit-unscheduled = { $what } n’avait pas été programmé quand Nimbra a quitté.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Il est enregistré localement et ira dans Brouillons dès que le serveur répondra.

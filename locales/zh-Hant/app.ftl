@@ -35,6 +35,7 @@ app-view-other = 其他
 app-view-starred = 已加星號
 app-view-snoozed = 已延後
 app-view-reminders = 提醒
+app-view-screener = Gatekeeper
 app-view-scheduled = 已排程
 app-view-drafts = 草稿
 app-view-sent = 寄件備份
@@ -94,6 +95,10 @@ app-assistant-send-subject = 主旨
 app-assistant-send-files = 檔案
 app-assistant-sending = 正在代替 { $name } 寄出…
 app-assistant-unsent = 尚未寄出。草稿仍在「草稿」中。
+app-assistant-filter-title = 允許 { $name } 加入篩選器嗎？
+app-assistant-filter-body = { $name } 想為 { $account } 加入這個篩選器。從現在起，它會整理那裡的新郵件。你可以在「設定 › 篩選器」中更改。
+app-assistant-filter-delete-title = 允許 { $name } 刪除篩選器嗎？
+app-assistant-filter-delete-body = { $name } 想從 { $account } 刪除這個篩選器。已整理的郵件會留在原處。
 app-full-access-title = 還需要一項權限
 app-full-access-body = 永久刪除需要 Google 的完整郵件存取權，Nimbra 在需要之前不會要求此權限。Google 會在你的瀏覽器中打開以進行授權；在你允許之前，不會刪除任何郵件。
 app-full-access-continue = 在瀏覽器中繼續
@@ -178,9 +183,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = 尚未收到回覆
 app-mailbox-back-from-snooze = 延後時間已到
-app-mailbox-not-checked = { $n ->
-       *[other] 有 { $n } 個帳號無法檢查；正在顯示其餘帳號。
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }：上次更新 { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }：無法檢查新郵件
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = 草稿未刪除：{ $error }
 app-mailbox-account-offline = 該帳號目前離線。恢復連線後就會套用變更。
@@ -265,3 +272,4 @@ app-cooldown-body = { $account } 已達到其郵件服務的限制。Nimbra 會�
 
 # The list of conversations beside the sidebar.
 app-list-a11y = 對話
+app-file-window-failed = 無法開啟檔案視窗：{ $error }

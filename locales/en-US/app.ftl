@@ -36,6 +36,9 @@ app-view-other = Other
 app-view-starred = Starred
 app-view-snoozed = Snoozed
 app-view-reminders = Reminders
+# Gatekeeper is the feature's name, the same in every language: mail from people the user
+# does not know waits there for an answer.
+app-view-screener = Gatekeeper
 app-view-scheduled = Scheduled
 app-view-drafts = Drafts
 app-view-sent = Sent
@@ -97,6 +100,12 @@ app-assistant-send-subject = Subject
 app-assistant-send-files = Files
 app-assistant-sending = Sending for { $name }…
 app-assistant-unsent = Not sent. The draft is still in Drafts.
+# An assistant asks to make or delete a filter, which is shown below. { $name } is the
+# assistant, { $account } the address.
+app-assistant-filter-title = Let { $name } add a filter?
+app-assistant-filter-body = { $name } wants to add this filter to { $account }. It sorts new mail there from now on. You can change it in Settings › Filters.
+app-assistant-filter-delete-title = Let { $name } delete a filter?
+app-assistant-filter-delete-body = { $name } wants to delete this filter from { $account }. Mail it already sorted stays where it is.
 app-full-access-title = One more permission
 app-full-access-body = Deleting permanently needs Google’s full mail access, which Nimbra does not ask for until it is needed. Google opens in your browser to allow it; nothing is deleted until you do.
 app-full-access-continue = Continue in browser
@@ -184,10 +193,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = No reply yet
 app-mailbox-back-from-snooze = Back from snooze
-app-mailbox-not-checked = { $n ->
-        [one] { $n } account could not be checked; showing the rest.
-       *[other] { $n } accounts could not be checked; showing the rest.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: last updated { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: could not be checked for new mail
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = The draft was not deleted: { $error }
 app-mailbox-account-offline = That account is offline. The change is made when it is back.
@@ -279,3 +289,5 @@ app-cooldown-body = { $account } reached its mail service's limit. Nimbra retrie
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Conversations
+# The system's Open or Save window did not appear. { $error } is what the system said.
+app-file-window-failed = Could not open the file window: { $error }

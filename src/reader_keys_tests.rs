@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::app::a11y_tests::{A11yTree, redraw, screen_reader_on};
-use crate::app::app_tests::{launched_with, open_the_top};
+use crate::app::app_tests::{frames, launched_with, open_the_top};
 
 /// A thread of two messages, the earlier folded, opened in the reader with a screen reader
 /// on; the latest has two links in its text and a file.
@@ -554,4 +554,82 @@ fn a_note_not_saved_stays_with_its_conversation() {
     cx.run_until_parked();
     redraw(cx);
     assert_eq!(typed(cx).as_deref(), Some("from the window"));
+}
+
+#[test]
+fn a_selection_held_at_the_conversations_edge_scrolls_it() {
+    use gpui::{Modifiers, MouseButton, point, px};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = conversation(&mut app);
+    let text: String = (0..80)
+        .map(|n| format!("<p>Paragraph {n} of a long email.</p>"))
+        .collect();
+    nimbra.update(cx, |n, cx| {
+        n.mails[n.selected].body = rich::from_html(&text).into();
+        cx.notify();
+    });
+    redraw(cx);
+    let scroll = nimbra.read_with(cx, |n, _| n.reader_scroll.clone());
+    scroll.set_offset(gpui::Point::default());
+    redraw(cx);
+    let (view, none) = (scroll.bounds(), Modifiers::none());
+    assert!(scroll.max_offset().y > px(600.), "more text than fits");
+    // The text's block nearest `y`, as last drawn: a place to press.
+    let line = |cx: &mut gpui::VisualTestContext, y: gpui::Pixels| {
+        nimbra.read_with(cx, |n, _| {
+            let layouts = n.reader_layouts.borrow();
+            let near = |l: &gpui::TextLayout| f32::from((l.bounds().center().y - y).abs());
+            let (_, layout) = layouts
+                .iter()
+                .min_by(|(_, a), (_, b)| near(a).total_cmp(&near(b)))
+                .expect("text");
+            point(layout.bounds().left() + px(20.), layout.bounds().center().y)
+        })
+    };
+    let head = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            n.reader_selection.as_ref().expect("a selection").head
+        })
+    };
+    // Along a line near the bottom it stays where it is.
+    let low = line(cx, view.bottom() - px(20.));
+    cx.simulate_mouse_down(low, MouseButton::Left, none);
+    cx.simulate_mouse_move(low + point(px(60.), px(2.)), MouseButton::Left, none);
+    frames(cx, 4);
+    assert_eq!(scroll.offset().y, px(0.));
+    cx.simulate_mouse_up(low, MouseButton::Left, none);
+    // From the middle to below the pane, and held still there: on to the end, the text that
+    // comes into view selected.
+    let middle = line(cx, view.center().y);
+    cx.simulate_mouse_down(middle, MouseButton::Left, none);
+    let below = point(middle.x, view.bottom() + px(30.));
+    cx.simulate_mouse_move(below, MouseButton::Left, none);
+    let first = head(cx);
+    frames(cx, 6);
+    let some = scroll.offset().y;
+    assert!(some < px(0.), "it scrolls down");
+    frames(cx, 30);
+    assert!(scroll.offset().y < some, "and on, with the pointer still");
+    let on = head(cx);
+    assert!(on.block > first.block, "{first:?} to {on:?}");
+    for _ in 0..600 {
+        if scroll.offset().y == -scroll.max_offset().y {
+            break;
+        }
+        frames(cx, 1);
+    }
+    frames(cx, 2);
+    assert_eq!(scroll.offset().y, -scroll.max_offset().y);
+    assert!(!nimbra.read_with(cx, |n, _| n.reader_drag.1), "over");
+    // And back up, until it is let go.
+    let above = point(middle.x, view.top() - px(10.));
+    cx.simulate_mouse_move(above, MouseButton::Left, none);
+    frames(cx, 6);
+    let up = scroll.offset().y;
+    assert!(up > -scroll.max_offset().y, "it scrolls up");
+    cx.simulate_mouse_up(above, MouseButton::Left, none);
+    frames(cx, 1);
+    let let_go = scroll.offset().y;
+    frames(cx, 4);
+    assert_eq!(scroll.offset().y, let_go, "let go, it stops");
 }

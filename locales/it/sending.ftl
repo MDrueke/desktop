@@ -25,7 +25,6 @@ sending-not-sent-error = Non inviato: { $error }
 sending-offline-queued = Sei offline. Il messaggio verrà inviato quando torna la connessione.
 sending-offline-not-kept = Sei offline e il messaggio non può essere salvato su questo { -device }. Non uscire finché non è stato inviato.
 sending-busy-queued = Il server di posta è occupato. Il messaggio verrà inviato tra un momento.
-sending-when-account-opens = «{ $subject }» verrà inviato la prossima volta che apri il suo account.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -59,8 +58,17 @@ sending-why-in-drafts = { $why } È in Bozze.
 sending-why-kept = { $why } È salvato su questo { -device }.
 sending-why-lost = { $why } Non è stato possibile salvarlo da nessuna parte, quindi uscendo andrà perso.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Il messaggio non verrà inviato. Andrà in Bozze quando torna la connessione.
+       *[other] I messaggi non verranno inviati. Andranno in Bozze quando torna la connessione.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Un messaggio
 sending-quoted-subject = «{ $subject }»
 sending-quit-writing = { $what } era in scrittura quando Nimbra si è chiuso.
 sending-quit-unscheduled = { $what } non era stato programmato quando Nimbra si è chiuso.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } È salvato in locale e andrà in Bozze appena il server risponde.

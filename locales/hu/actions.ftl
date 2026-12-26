@@ -111,6 +111,7 @@ actions-menu-print = Nyomtatás
 actions-menu-avatar-color = Avatar színe
 actions-menu-always-show-in = Mindig itt jelenjen meg…
 actions-menu-category-automatic = Automatikus
+actions-menu-filter-like-this = Hasonló üzenetek szűrése
 actions-menu-block-name = { $name } letiltása
 actions-menu-unblock-name = { $name } tiltásának feloldása
 actions-menu-delete-message = Ez az üzenet törlése
@@ -232,6 +233,7 @@ actions-menu-appearance = Megjelenés
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Beszélgetés műveletei
 actions-menu-mailbox-a11y = Postafiók műveletei
+actions-menu-account-a11y = Fiók műveletei
 actions-menu-label-a11y = Címke műveletei
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Előző hónap

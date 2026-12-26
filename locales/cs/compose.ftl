@@ -54,6 +54,8 @@ compose-paste-file-failed = Zkopírovaný soubor se nepodařilo přečíst.
 compose-status-sending = Odesílání…
 compose-status-saving = Ukládání…
 compose-status-saved = Uloženo do konceptů
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Uloženo místně
 compose-status-sample = Ukázkový režim: nic se neodešle.
 compose-status-drop = Přetáhni sem soubory a přilož je.
 compose-discard-draft = Zahodit koncept
@@ -221,3 +223,27 @@ compose-quoted-a11y = Citovaná zpráva
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } z { $count }
 compose-suggestion-address-a11y = { $address }, { $position } z { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Šablony
+compose-templates-search = Hledat šablony
+compose-templates-none = Žádné uložené šablony
+compose-templates-save = Uložit jako šablonu…
+compose-templates-manage = Spravovat šablony…
+compose-templates-save-title = Uložit jako šablonu
+compose-templates-save-detail = Uloží předmět a text zprávy. Příjemci, přílohy, podpis a citovaný text se neukládají.
+compose-templates-name = Název šablony
+# The name a template gets when none is typed.
+compose-templates-untitled = Bez názvu
+compose-templates-replace = Nahradit
+compose-templates-do-save = Uložit
+compose-templates-replaces = Šablona s tímto názvem už existuje. Nahradit ji?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Chceš-li nahradit existující šablonu, zadej její název.
+compose-templates-saved = Uloženo jako šablona „{ $name }“
+compose-templates-empty = Napiš něco do zprávy, abys ji mohl uložit jako šablonu.
+compose-templates-too-large = Na šablonu je to moc velké. Odeber obrázek a zkus to znovu.
+compose-templates-full = Šablon může být nejvýš { $n }. Nějakou smaž v Nastavení › Psaní.
+compose-templates-no-room = Pro šablony už není místo. Smaž některou v Nastavení › Psaní.
+compose-templates-taken = Šablona s tímto názvem už existuje.

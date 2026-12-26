@@ -23,9 +23,53 @@ const CARD_CHROME: f32 = PAD_TOP + PAD + 39. + 6. + 22. + 20. + (TAB_H + 2. * TA
 /// How long a switch of tab moves the highlight and the table's height.
 const SWITCH: Duration = crate::ui::PILL_SLIDE;
 
+/// The most rows a tab has: the window is as tall as the tallest and does not scroll.
+const MOST_ROWS: usize = 10;
+
+/// A tab: its name, and for each row its keys and what they do.
+struct SheetTab {
+    name: SharedString,
+    rows: Vec<(Vec<Piece>, SharedString)>,
+}
+
+/// The tabs as they are now: Nimbra's own (`SHORTCUT_TABS`), then the quick actions that
+/// have a key, when there are any.
+fn sheet_tabs() -> Vec<SheetTab> {
+    let mut tabs: Vec<SheetTab> = SHORTCUT_TABS
+        .iter()
+        .map(|(name, rows)| SheetTab {
+            name: crate::i18n::lookup(name, None),
+            rows: rows
+                .iter()
+                .map(|(caps, action)| (pieces(caps), crate::i18n::lookup(action, None)))
+                .collect(),
+        })
+        .collect();
+    let mut rows: Vec<(Vec<Piece>, SharedString)> = crate::quick_actions::current()
+        .into_iter()
+        .filter_map(|action| {
+            let key = crate::quick_actions::key_of(&action)?;
+            let key = Piece::Key(crate::shortcuts::glyph(&key));
+            Some((vec![key], action.name.into()))
+        })
+        .collect();
+    if rows.len() > MOST_ROWS {
+        let more = rows.split_off(MOST_ROWS - 1).len();
+        let words = Piece::Word(format!("+{more}"));
+        rows.push((vec![words], t!("quick-sheet-more")));
+    }
+    if !rows.is_empty() {
+        tabs.push(SheetTab {
+            name: t!("settings-quick-actions"),
+            rows,
+        });
+    }
+    tabs
+}
+
 /// A tab's table height: its head and rows, and the border.
-fn table_height(tab: usize) -> f32 {
-    TABLE_HEAD + SHORTCUT_TABS[tab].1.len() as f32 * ROW_H + 2.
+fn table_height(tab: &SheetTab) -> f32 {
+    TABLE_HEAD + tab.rows.len() as f32 * ROW_H + 2.
 }
 
 /// The tab a number key shows: 1 is the first.
@@ -55,7 +99,7 @@ impl ShortcutsSheet {
     }
 
     fn show_tab(&mut self, tab: usize, cx: &mut Context<Self>) {
-        if tab < SHORTCUT_TABS.len() && tab != self.tab {
+        if tab < sheet_tabs().len() && tab != self.tab {
             self.from_tab = self.tab;
             self.tab = tab;
             self.switched = Some(std::time::Instant::now());
@@ -91,18 +135,11 @@ impl ShortcutsSheet {
 
     /// The tabs: a segmented control like the list's All / Unread, its highlight sliding from
     /// the old tab to the new one.
-    fn tabs(&self, t: &Theme, cx: &mut Context<Self>) -> Stateful<Div> {
-        let widths: Vec<f32> = SHORTCUT_TABS
+    fn tabs(&self, t: &Theme, tabs: &[SheetTab], cx: &mut Context<Self>) -> Stateful<Div> {
+        let widths: Vec<f32> = tabs
             .iter()
-            .map(|(name, _)| {
-                (text_width(
-                    &crate::i18n::lookup(name, None),
-                    13.,
-                    crate::theme::SANS,
-                    cx,
-                ) + 2. * TAB_PAD
-                    + 2.)
-                    .ceil()
+            .map(|tab| {
+                (text_width(&tab.name, 13., crate::theme::SANS, cx) + 2. * TAB_PAD + 2.).ceil()
             })
             .collect();
         let spot = |tab: usize| {
@@ -145,16 +182,16 @@ impl ShortcutsSheet {
             .border_1()
             .border_color(t.border)
             .child(pill)
-            .children(SHORTCUT_TABS.iter().enumerate().map(|(i, (name, _))| {
+            .children(tabs.iter().enumerate().map(|(i, tab)| {
                 div()
                     .id(("shortcut-tab", i))
                     // The tab shown is said as focused: the window has the keyboard, and
                     // ← and → move between them.
                     .role(gpui::Role::Tab)
-                    .aria_label(crate::i18n::lookup(name, None))
+                    .aria_label(tab.name.clone())
                     .aria_selected(i == self.tab)
                     .aria_position_in_set(i + 1)
-                    .aria_size_of_set(SHORTCUT_TABS.len())
+                    .aria_size_of_set(tabs.len())
                     .when(i == self.tab, |d| d.aria_active_descendant())
                     .w(dp(widths[i]))
                     .h(dp(TAB_H))
@@ -164,16 +201,17 @@ impl ShortcutsSheet {
                     .cursor_pointer()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(if i == self.tab { t.text } else { t.text3 })
-                    .child(crate::i18n::lookup(name, None))
+                    .child(tab.name.clone())
                     .on_click(cx.listener(move |this, _, _, cx| this.show_tab(i, cx)))
             }))
     }
 
     /// The table of one tab: keys on the left, what they do on the right.
     /// As tall as its rows, growing or shrinking to the next tab's over the switch.
-    fn table(&self, t: &Theme) -> gpui::AnyElement {
-        let rows = SHORTCUT_TABS[self.tab].1;
-        let (to_h, from_h) = (table_height(self.tab), table_height(self.from_tab));
+    fn table(&self, t: &Theme, tabs: &[SheetTab]) -> gpui::AnyElement {
+        let shown = &tabs[self.tab];
+        let rows = &shown.rows;
+        let (to_h, from_h) = (table_height(shown), table_height(&tabs[self.from_tab]));
         let cell_head = |label: SharedString| {
             div()
                 .flex_1()
@@ -182,7 +220,7 @@ impl ShortcutsSheet {
         let table = div()
             .id("shortcut-table")
             .role(gpui::Role::List)
-            .aria_label(crate::i18n::lookup(SHORTCUT_TABS[self.tab].0, None))
+            .aria_label(shown.name.clone())
             .flex()
             .flex_col()
             .flex_none()
@@ -203,13 +241,13 @@ impl ShortcutsSheet {
                     .child(cell_head(t!("shortcuts-sheet-key")))
                     .child(cell_head(t!("shortcuts-sheet-action"))),
             )
-            .children(rows.iter().enumerate().map(|(i, (caps, action))| {
+            .children(rows.iter().enumerate().map(|(i, (keys, action))| {
                 div()
                     .id(("shortcut-row", i))
                     // What it does, and its keys as words ("G then I", "⌘K").
                     .role(gpui::Role::ListItem)
-                    .aria_label(crate::i18n::lookup(action, None))
-                    .aria_keyshortcuts(spoken_keys(caps))
+                    .aria_label(action.clone())
+                    .aria_keyshortcuts(spoken_keys(keys))
                     .aria_position_in_set(i + 1)
                     .aria_size_of_set(rows.len())
                     .flex()
@@ -219,17 +257,12 @@ impl ShortcutsSheet {
                     .border_t_1()
                     .border_color(t.border)
                     .child(div().flex_1().flex().items_center().gap(dp(6.)).children(
-                        pieces(caps).into_iter().map(|piece| match piece {
-                            Piece::Key(key) => kbd(t, &key),
-                            Piece::Word(word) => meta(word, t.text3),
+                        keys.iter().map(|piece| match piece {
+                            Piece::Key(key) => kbd(t, key),
+                            Piece::Word(word) => meta(word.clone(), t.text3),
                         }),
                     ))
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_color(t.text2)
-                            .child(crate::i18n::lookup(action, None)),
-                    )
+                    .child(div().flex_1().text_color(t.text2).child(action.clone()))
             }));
         if self.switching() {
             table
@@ -247,12 +280,11 @@ impl ShortcutsSheet {
 
 /// A row's keys as a screen reader is told them: each key as it is written here (⌘ as
 /// Ctrl off the Mac), the words between them as they are.
-fn spoken_keys(caps: &[crate::keyboard::Cap]) -> String {
-    pieces(caps)
-        .into_iter()
+fn spoken_keys(keys: &[Piece]) -> String {
+    keys.iter()
         .map(|piece| match piece {
-            Piece::Key(key) => crate::shortcuts::shown(&key),
-            Piece::Word(word) => word,
+            Piece::Key(key) => crate::shortcuts::shown(key),
+            Piece::Word(word) => word.clone(),
         })
         .collect::<Vec<_>>()
         .join(" ")
@@ -263,6 +295,10 @@ impl Render for ShortcutsSheet {
         // Every window draws at the interface zoom.
         crate::ui::apply_zoom(window);
         let t = Theme::of(self.dark);
+        // A quick action deleted meanwhile may take the last tab with it.
+        let tabs = sheet_tabs();
+        self.tab = self.tab.min(tabs.len() - 1);
+        self.from_tab = self.from_tab.min(tabs.len() - 1);
         // The hint under the title, in one piece: "Press ? to open this again".
         let hint: SharedString = {
             let key = crate::shortcuts::label("shortcuts");
@@ -336,8 +372,8 @@ impl Render for ShortcutsSheet {
                     ),
             )
             // In a row of its own, so the tab bar is only as wide as its tabs.
-            .child(div().flex().child(self.tabs(&t, cx)))
-            .child(self.table(&t))
+            .child(div().flex().child(self.tabs(&t, &tabs, cx)))
+            .child(self.table(&t, &tabs))
             // Its own frame where the desktop draws none (`csd`).
             .children(crate::csd::frame(window, &t, true, |window, cx| {
                 window.dispatch_action(Box::new(crate::HideWindow), cx)
@@ -358,9 +394,7 @@ impl Nimbra {
         }
         let owner = cx.weak_entity();
         let dark = self.dark;
-        let tallest = (0..SHORTCUT_TABS.len())
-            .map(table_height)
-            .fold(0., f32::max);
+        let tallest = sheet_tabs().iter().map(table_height).fold(0., f32::max);
         // Opened once this update is over, as Settings is.
         cx.defer(move |cx| {
             let size = gpui::size(to_screen(CARD_W), to_screen(CARD_CHROME + tallest));
@@ -429,9 +463,7 @@ mod tests {
 
     #[test]
     fn the_window_is_as_tall_as_ten_rows() {
-        let tallest = (0..SHORTCUT_TABS.len())
-            .map(table_height)
-            .fold(0., f32::max);
+        let tallest = sheet_tabs().iter().map(table_height).fold(0., f32::max);
         assert_eq!(tallest, TABLE_HEAD + 10. * ROW_H + 2.);
     }
 
@@ -483,5 +515,51 @@ mod tests {
         assert_eq!(cx.windows().len(), 1);
         cx.simulate_keystrokes("escape");
         assert!(cx.windows().is_empty());
+    }
+
+    #[test]
+    fn quick_actions_with_a_key_have_a_tab_and_the_tabs_fit() {
+        let app = gpui::TestAppContext::single();
+        let _one = crate::app::app_tests::one_app();
+        assert_eq!(sheet_tabs().len(), SHORTCUT_TABS.len());
+        let action = |n: usize, key: Option<String>| crate::quick_actions::QuickAction {
+            id: format!("quick-{n}"),
+            name: format!("Action {n}"),
+            key,
+            read: Some(true),
+            ..Default::default()
+        };
+        crate::quick_actions::set_current(vec![action(1, None), action(2, Some("q".into()))]);
+        let tabs = sheet_tabs();
+        assert_eq!(tabs.len(), SHORTCUT_TABS.len() + 1);
+        let last = tabs.last().unwrap();
+        assert_eq!(last.rows.len(), 1);
+        assert_eq!(last.rows[0].1.as_ref(), "Action 2");
+        // Never more rows than the window has room for.
+        let many = |n: usize| action(n, Some(format!("q {}", (b'a' + n as u8) as char)));
+        crate::quick_actions::set_current((0..14).map(many).collect());
+        let tabs = sheet_tabs();
+        let rows = &tabs.last().unwrap().rows;
+        assert_eq!(rows.len(), MOST_ROWS);
+        assert_eq!(rows[MOST_ROWS - 1].0, [Piece::Word("+5".into())]);
+        // Side by side within the window, in English and German.
+        for language in [
+            crate::i18n::Language::English,
+            crate::i18n::Language::German,
+        ] {
+            let names = SHORTCUT_TABS
+                .iter()
+                .map(|(name, _)| *name)
+                .chain(["settings-quick-actions"]);
+            let wide: f32 = app.update(|cx| {
+                names
+                    .map(|name| {
+                        let words = crate::i18n::lookup_in(language, name).unwrap();
+                        text_width(&words, 13., crate::theme::SANS, cx) + 2. * TAB_PAD + 4.
+                    })
+                    .sum()
+            });
+            assert!(wide <= CARD_W - 2. * PAD, "{}: {wide}", language.id());
+        }
     }
 }

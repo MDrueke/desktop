@@ -13,6 +13,12 @@ sidebar-offline = 오프라인
 # The Offline pill when changes or mail wait to go out; $n is how many.
 sidebar-offline-waiting = 오프라인 · 작업 { $n }개 대기 중
 sidebar-offline-detail = 변경 사항은 보관되었다가 연결되면 전송됩니다
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } 응답이 느립니다
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting = 작업 { $n }개 대기 중
+sidebar-waiting-detail = 변경 사항은 보관되었다가 서버가 응답하면 전송됩니다
 
 ## Search field
 

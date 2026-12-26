@@ -717,7 +717,7 @@ impl Nimbra {
 
     /// The keyboard goes back to the message: the editor, which takes it again as it shows,
     /// or the plain composer's last line.
-    fn back_to_message(&mut self, cx: &App) {
+    pub(super) fn back_to_message(&mut self, cx: &App) {
         let Some(composer) = self.compose.as_mut() else {
             return;
         };
@@ -761,7 +761,7 @@ impl Nimbra {
     }
 
     /// The plain composer (no web editor): its lines become `text`'s.
-    fn replace_plain_lines(&mut self, text: &str, cx: &mut Context<Self>) {
+    pub(super) fn replace_plain_lines(&mut self, text: &str, cx: &mut Context<Self>) {
         let lines: Vec<String> = text.lines().take(400).map(str::to_string).collect();
         let mut fields = Vec::new();
         for n in 1..lines.len() {

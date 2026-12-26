@@ -54,6 +54,8 @@ compose-paste-file-failed = Impossible de lire un fichier copié.
 compose-status-sending = Envoi…
 compose-status-saving = Enregistrement…
 compose-status-saved = Enregistré dans Brouillons
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Enregistré localement
 compose-status-sample = Mode exemple : rien n’est envoyé.
 compose-status-drop = Déposez des fichiers ici pour les joindre.
 compose-discard-draft = Supprimer le brouillon
@@ -197,3 +199,27 @@ compose-quoted-a11y = Message cité
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } sur { $count }
 compose-suggestion-address-a11y = { $address }, { $position } sur { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Modèles
+compose-templates-search = Rechercher des modèles
+compose-templates-none = Aucun modèle enregistré
+compose-templates-save = Enregistrer comme modèle…
+compose-templates-manage = Gérer les modèles…
+compose-templates-save-title = Enregistrer comme modèle
+compose-templates-save-detail = Enregistre l’objet et le message. Les destinataires, les pièces jointes, votre signature et le texte cité ne sont pas inclus.
+compose-templates-name = Nom du modèle
+# The name a template gets when none is typed.
+compose-templates-untitled = Sans titre
+compose-templates-replace = Remplacer
+compose-templates-do-save = Enregistrer
+compose-templates-replaces = Un modèle porte déjà ce nom. Le remplacer ?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Pour remplacer un modèle existant, saisissez son nom.
+compose-templates-saved = Enregistré comme modèle « { $name } »
+compose-templates-empty = Écrivez quelque chose dans le message pour l’enregistrer comme modèle.
+compose-templates-too-large = Trop volumineux pour un modèle. Retirez une image et réessayez.
+compose-templates-full = Vous pouvez avoir jusqu’à { $n } modèles. Supprimez-en un dans Réglages › Rédaction.
+compose-templates-no-room = Il n’y a plus de place pour vos modèles. Supprimez-en un dans Réglages › Rédaction.
+compose-templates-taken = Un autre modèle porte déjà ce nom.

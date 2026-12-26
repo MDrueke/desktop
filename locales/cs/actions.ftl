@@ -113,6 +113,7 @@ actions-menu-print = Tisknout
 actions-menu-avatar-color = Barva avataru
 actions-menu-always-show-in = Vždy zobrazit v…
 actions-menu-category-automatic = Automaticky
+actions-menu-filter-like-this = Filtrovat podobné zprávy
 actions-menu-block-name = Blokovat { $name }
 actions-menu-unblock-name = Odblokovat { $name }
 actions-menu-delete-message = Smazat tuto zprávu
@@ -240,6 +241,7 @@ actions-menu-appearance = Vzhled
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Akce konverzace
 actions-menu-mailbox-a11y = Akce schránky
+actions-menu-account-a11y = Akce účtu
 actions-menu-label-a11y = Akce štítku
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Předchozí měsíc

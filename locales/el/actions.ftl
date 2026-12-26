@@ -111,6 +111,7 @@ actions-menu-print = Εκτύπωση
 actions-menu-avatar-color = Χρώμα avatar
 actions-menu-always-show-in = Εμφάνιση πάντα σε…
 actions-menu-category-automatic = Αυτόματα
+actions-menu-filter-like-this = Φιλτράρισμα παρόμοιων μηνυμάτων
 actions-menu-block-name = Αποκλεισμός { $name }
 actions-menu-unblock-name = Άρση αποκλεισμού { $name }
 actions-menu-delete-message = Διαγραφή αυτού του μηνύματος
@@ -232,6 +233,7 @@ actions-menu-appearance = Εμφάνιση
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Ενέργειες συζήτησης
 actions-menu-mailbox-a11y = Ενέργειες γραμματοκιβωτίου
+actions-menu-account-a11y = Ενέργειες λογαριασμού
 actions-menu-label-a11y = Ενέργειες ετικέτας
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Προηγούμενος μήνας

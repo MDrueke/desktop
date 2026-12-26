@@ -25,7 +25,6 @@ sending-not-sent-error = Netrimis: { $error }
 sending-offline-queued = Sunteți offline. Mesajul va fi trimis când revine conexiunea.
 sending-offline-not-kept = Sunteți offline, iar mesajul nu poate fi păstrat pe acest { -device }. Nu închideți aplicația până nu este trimis.
 sending-busy-queued = Serverul de e-mail este ocupat. Mesajul va fi trimis peste câteva momente.
-sending-when-account-opens = „{ $subject }” va fi trimis data viitoare când deschideți contul lui.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -61,8 +60,17 @@ sending-why-in-drafts = { $why } Este în Ciorne.
 sending-why-kept = { $why } Este păstrat pe acest { -device }.
 sending-why-lost = { $why } Nu a putut fi salvat nicăieri, așa că se pierde dacă închideți aplicația.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Mesajul nu va fi trimis. Va ajunge în Ciorne când revine conexiunea.
+       *[other] Mesajele nu vor fi trimise. Vor ajunge în Ciorne când revine conexiunea.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Un mesaj
 sending-quoted-subject = „{ $subject }”
 sending-quit-writing = { $what } era în curs de scriere când Nimbra s-a închis.
 sending-quit-unscheduled = { $what } nu fusese programat când Nimbra s-a închis.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Este salvat local și ajunge în Ciorne imediat ce serverul răspunde.

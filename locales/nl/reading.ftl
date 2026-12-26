@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Opent de pagina van de lijst in je browser om j
 reading-unsubscribe-prepares = Maakt een afmeldbericht klaar dat je kunt versturen
 reading-unsubscribe-invalid = Het afmeldadres van deze lijst is niet geldig.
 reading-unsubscribe-busy = Maak af of sluit wat je schrijft, en klik dan opnieuw op Meld af.
+reading-unsubscribe-asks = Vraagt { $host } om je af te melden, zonder de pagina te openen
+reading-unsubscribed = Afgemeld
+reading-unsubscribe-sent = { $host } is gevraagd je af te melden.
+reading-unsubscribe-refused = { $host } heeft het verzoek niet geaccepteerd. Klik opnieuw op Meld af om de pagina te openen.
 reading-expand-all = Vouw alles uit
 reading-collapse-all = Vouw alles in
 # The button on a reply's quoted history.
@@ -285,3 +289,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Labels
 
 reading-also-in = Ook in { $accounts }
+
+screener-ask = { $name } schrijft je voor het eerst. E-mail accepteren?
+screener-yes = Accepteren
+screener-no = Blokkeren
+screener-yes-tip = Accepteren: e-mail gaat voortaan naar je inbox
+screener-no-tip = Blokkeren: e-mail gaat voortaan naar Geblokkeerd
+screener-let-in = { $name } kan je nu schrijven
+screener-offline = Je bent offline. Een afzender blokkeren vraagt om een verbinding.
+screener-not-saved = Deze instelling kon niet worden gewijzigd.

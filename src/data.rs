@@ -317,6 +317,30 @@ impl Mail {
             }
             _ => return,
         }
+        self.add_up_copies();
+    }
+
+    /// Makes `change` to the star or read state of one copy, here alone: the duplicate `at`,
+    /// or the row's own. The row then shows what its copies add up to.
+    pub fn flag_copy(&mut self, at: Option<usize>, change: mail::Change) {
+        let (starred, on) = match change {
+            mail::Change::Star => (true, true),
+            mail::Change::Unstar => (true, false),
+            mail::Change::MarkUnread => (false, true),
+            mail::Change::MarkRead => (false, false),
+            _ => return,
+        };
+        match at.map(|at| self.duplicates.get_mut(at)) {
+            Some(Some(copy)) if starred => copy.starred = on,
+            Some(Some(copy)) => copy.unread = on,
+            Some(None) => return,
+            None if starred => self.set_primary_starred(on),
+            None => self.set_primary_unread(on),
+        }
+        self.add_up_copies();
+    }
+
+    fn add_up_copies(&mut self) {
         if !self.duplicates.is_empty() {
             self.starred = self.raw_starred() || self.duplicates.iter().any(|m| m.starred);
             self.unread = self.raw_unread() || self.duplicates.iter().any(|m| m.unread);
@@ -759,6 +783,7 @@ fn sample_threads() -> Vec<Mail> {
                 date_ms: 0,
                 attachments: Vec::new(),
                 unsubscribe: None,
+                one_click: false,
                 message_id: String::new(),
                 references: Vec::new(),
                 authenticity: mail::Authenticity::Unknown,

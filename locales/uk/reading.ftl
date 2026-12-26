@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Відкриває сторінку розси�
 reading-unsubscribe-prepares = Готує лист для відписки, який ви надішлете
 reading-unsubscribe-invalid = Адреса для відписки від цієї розсилки недійсна.
 reading-unsubscribe-busy = Завершіть або закрийте те, що пишете, а потім знову натисніть «Відписатися».
+reading-unsubscribe-asks = Просить { $host } відписати вас, не відкриваючи сторінку
+reading-unsubscribed = Вас відписано
+reading-unsubscribe-sent = Запит на відписку надіслано на { $host }.
+reading-unsubscribe-refused = { $host } не приймає запит. Знову натисніть «Відписатися», щоб відкрити сторінку.
 reading-expand-all = Розгорнути все
 reading-collapse-all = Згорнути все
 # The button on a reply's quoted history.
@@ -305,3 +309,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Мітки
 
 reading-also-in = Також у { $accounts }
+
+screener-ask = { $name } пише вам уперше. Приймати листи від цього відправника?
+screener-yes = Прийняти
+screener-no = Заблокувати
+screener-yes-tip = Прийняти: листи цього відправника надходитимуть у «Вхідні»
+screener-no-tip = Заблокувати: листи цього відправника потраплятимуть до «Заблоковані»
+screener-let-in = { $name } тепер може вам писати
+screener-offline = Немає з’єднання. Щоб заблокувати відправника, потрібне з’єднання.
+screener-not-saved = Не вдалося змінити це налаштування.

@@ -118,6 +118,13 @@ const NOT_CODES: &[&str] = &[
     "timecode",
 ];
 
+/// Labels of a company's own numbers, tax and register ones, as a footer gives them ("PIB
+/// 02239108", "VAT: 12345678"): the number right after one is never a code.
+const COMPANY_NUMBERS: &[&str] = &[
+    "pib", "oib", "jib", "vat", "nip", "regon", "krs", "cui", "nif", "cif", "siren", "ičo", "ico",
+    "dič", "cvr", "kvk", "uid",
+];
+
 /// The code the message gives, if it gives exactly one (`subject` and its text are read).
 pub fn code(subject: &str, blocks: &[Block]) -> Option<String> {
     // At most `READ` bytes in all, however long the message or any one paragraph of it.
@@ -261,6 +268,7 @@ fn names(line: &str) -> Vec<std::ops::Range<usize>> {
                 || (*ends && after.is_some_and(char::is_alphanumeric))
                 || NOT_CODES.contains(&[word, stem].concat().as_str())
                 || other_kind(text, at, end)
+                || (*stem == "otp" && names_the_bank(&text[end..]))
             {
                 continue;
             }
@@ -268,6 +276,24 @@ fn names(line: &str) -> Vec<std::ops::Range<usize>> {
         }
     }
     found
+}
+
+/// Whether "otp", with `after` following it, is OTP Bank's name ("OTP banka", "OTP Bank"),
+/// not a one-time password.
+fn names_the_bank(after: &str) -> bool {
+    let next = after.trim_start_matches([' ', '-']);
+    next.starts_with("bank") || next.starts_with("banca")
+}
+
+/// Whether the number at `start` has a company number's label right before it.
+fn company_number(line: &str, start: usize) -> bool {
+    let label = line[..start]
+        .trim_end_matches(|c: char| !c.is_alphanumeric())
+        .rsplit(|c: char| !c.is_alphanumeric())
+        .next()
+        .unwrap_or_default()
+        .to_lowercase();
+    COMPANY_NUMBERS.contains(&label.as_str())
 }
 
 /// Whether a word right before or after the code's name makes it another kind of code.
@@ -299,7 +325,11 @@ fn in_sentence(line: &str) -> Option<String> {
     // A line of several numbers (backup codes, an order and its total) names none of them.
     let standing: Vec<_> = numbers(line)
         .into_iter()
-        .filter(|m| stands_alone(line, m.start, m.end) && !year(&line[m.clone()]))
+        .filter(|m| {
+            stands_alone(line, m.start, m.end)
+                && !year(&line[m.clone()])
+                && !company_number(line, m.start)
+        })
         .collect();
     let [m] = &standing[..] else {
         return None;
@@ -594,6 +624,26 @@ mod tests {
             found("Ihr Anmeldecode", &["Ihr Anmeldecode lautet 482913"]),
             Some("482913".into())
         );
+    }
+
+    #[test]
+    fn a_bank_named_otp_and_its_tax_number_are_not_a_code() {
+        let footer = "\u{200b}OTP banka AD Podgorica, PIB 02239108, Bulevar revolucije 17\u{200b}";
+        assert_eq!(found("Tvoja 2026. u brojkama", &["490", footer]), None);
+        // Each reason is enough by itself.
+        assert_eq!(found("", &["OTP banka AD Podgorica 02239108"]), None);
+        assert_eq!(
+            found("", &["Your code is sent by Acme, VAT: 02239108"]),
+            None
+        );
+        // The bank's name in the subject does not make a number alone a code.
+        assert_eq!(found("OTP Bank", &["Hello", "02239108"]), None);
+        // Its real codes, and one-time passwords, still are.
+        assert_eq!(
+            found("OTP banka", &["Your code is 482913", footer]),
+            Some("482913".into())
+        );
+        assert_eq!(found("", &["Your OTP is 482913"]), Some("482913".into()));
     }
 
     #[test]

@@ -2076,6 +2076,43 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       changed();
       state();
     },
+    // A template (the composer's Templates), through the paste filter: where the message's
+    // cursor was (a selection is replaced), at its end when it never had one, or in place
+    // of a message with nothing written. Never into the signature or the quote; one step.
+    insertTemplate(html) {
+      const empty = editor.textContent.trim() === '' && !editor.querySelector('img');
+      editor.focus();
+      const selection = window.getSelection();
+      const range = document.createRange();
+      if (empty) {
+        range.selectNodeContents(editor);
+      } else if (saved && editor.contains(saved.startContainer)) {
+        range.setStart(saved.startContainer, saved.startOffset);
+        range.setEnd(saved.endContainer, saved.endOffset);
+      } else {
+        range.selectNodeContents(editor);
+        range.collapse(false);
+      }
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const box = document.createElement('div');
+      box.appendChild(clean(String(html), true));
+      // After text on the cursor's line, the template starts a line of its own.
+      let block = range.startContainer;
+      while (block !== editor && !(block.nodeType === 1 && /^(DIV|P|LI|BLOCKQUOTE|H[1-6])$/.test(block.tagName))) {
+        block = block.parentNode;
+      }
+      const before = document.createRange();
+      before.setStart(block, 0);
+      before.setEnd(range.startContainer, range.startOffset);
+      // The editor joins what it puts in to the cursor's line: an empty line first, so a
+      // template put in after text starts a line of its own.
+      const lead = !empty && before.toString().trim() !== '' ? '<div><br></div>' : '';
+      document.execCommand('insertHTML', false, lead + box.innerHTML);
+      aiRange = null;
+      changed();
+      state();
+    },
     // The clipboard's text, from the app, pasted without any formatting (⇧⌘V, ⌥⇧⌘V).
     insertPlain(text) {
       restore();
@@ -2142,7 +2179,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // it, as in the message.
   sig.addEventListener('focus', () => post({ t: 'focus', s: session }));
   const appKey = (event) => {
-    for (const key of ['send', 'later', 'save', 'attach', 'discard', 'full', 'ai']) {
+    for (const key of ['send', 'later', 'save', 'attach', 'cc', 'discard', 'full', 'ai']) {
       if (is(event, key)) { event.preventDefault(); post({ t: 'key', k: key }); return true; }
     }
     if (event.key === 'Escape') { event.preventDefault(); post({ t: 'key', k: 'esc' }); return true; }
@@ -2308,6 +2345,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     else if (is(event, 'later')) { event.preventDefault(); post({ t: 'key', k: 'later' }); }
     else if (is(event, 'save')) { event.preventDefault(); post({ t: 'key', k: 'save' }); }
     else if (is(event, 'attach')) { event.preventDefault(); post({ t: 'key', k: 'attach' }); }
+    else if (is(event, 'cc')) { event.preventDefault(); post({ t: 'key', k: 'cc' }); }
     else if (is(event, 'discard')) { event.preventDefault(); post({ t: 'key', k: 'discard' }); }
     else if (is(event, 'full')) { event.preventDefault(); post({ t: 'key', k: 'full' }); }
     else if (is(event, 'ai')) { event.preventDefault(); post({ t: 'key', k: 'ai' }); }

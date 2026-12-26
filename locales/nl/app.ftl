@@ -35,6 +35,7 @@ app-view-other = Overig
 app-view-starred = Met ster
 app-view-snoozed = Uitgesteld
 app-view-reminders = Herinneringen
+app-view-screener = Gatekeeper
 app-view-scheduled = Gepland
 app-view-drafts = Concepten
 app-view-sent = Verstuurd
@@ -94,6 +95,10 @@ app-assistant-send-subject = Onderwerp
 app-assistant-send-files = Bestanden
 app-assistant-sending = Versturen voor { $name }…
 app-assistant-unsent = Niet verstuurd. Het concept staat nog in Concepten.
+app-assistant-filter-title = Mag { $name } een filter toevoegen?
+app-assistant-filter-body = { $name } wil dit filter toevoegen aan { $account }. Het sorteert daar vanaf nu nieuwe mail. Je kunt het wijzigen in Instellingen › Filters.
+app-assistant-filter-delete-title = Mag { $name } een filter verwijderen?
+app-assistant-filter-delete-body = { $name } wil dit filter verwijderen uit { $account }. Mail die al gesorteerd is, blijft waar die is.
 app-full-access-title = Nog één toestemming
 app-full-access-body = Definitief verwijderen vereist volledige e-mailtoegang van Google, en daar vraagt Nimbra pas om als het nodig is. Google opent in je browser om het toe te staan; er wordt niets verwijderd tot je dat doet.
 app-full-access-continue = Ga verder in browser
@@ -179,10 +184,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Nog geen antwoord
 app-mailbox-back-from-snooze = Terug van uitstel
-app-mailbox-not-checked = { $n ->
-        [one] { $n } account kon niet worden gecontroleerd; de rest wordt getoond.
-       *[other] { $n } accounts konden niet worden gecontroleerd; de rest wordt getoond.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: laatst bijgewerkt { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: kon niet op nieuwe e-mail worden gecontroleerd
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Het concept is niet verwijderd: { $error }
 app-mailbox-account-offline = Dat account is offline. De wijziging wordt doorgevoerd zodra het terug is.
@@ -268,3 +274,4 @@ app-cooldown-body = { $account } heeft de limiet van zijn maildienst bereikt. Ni
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Gesprekken
+app-file-window-failed = Kan het bestandsvenster niet openen: { $error }

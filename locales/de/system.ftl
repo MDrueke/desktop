@@ -109,3 +109,5 @@ system-checking-too-slow = Der Mailserver hat zu lange nicht geantwortet. Neu la
 tray-open = Nimbra öffnen
 tray-check = Nach neuen E-Mails sehen
 tray-quit = Nimbra beenden
+tray-still-running = Nimbra läuft weiter
+tray-still-running-detail = Nimbra sieht nach neuen E-Mails und benachrichtigt dich. Öffne Nimbra erneut, um das Fenster zurückzuholen, oder drücke darin { -mod }Q, um Nimbra zu beenden.

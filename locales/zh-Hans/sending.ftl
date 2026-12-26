@@ -25,7 +25,6 @@ sending-not-sent-error = 未发送：{ $error }
 sending-offline-queued = 你已离线。连接恢复后会发送邮件。
 sending-offline-not-kept = 你已离线，且邮件无法保存在这台{ -device }上。发送完成前请勿退出。
 sending-busy-queued = 邮件服务器繁忙。邮件稍后会发送。
-sending-when-account-opens = “{ $subject }”会在你下次打开其账户时发送。
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -58,8 +57,16 @@ sending-why-in-drafts = { $why }它在草稿中。
 sending-why-kept = { $why }它保存在这台{ -device }上。
 sending-why-lost = { $why }它无法保存到任何地方，因此退出将会丢失。
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+       *[other] 邮件不会发送。连接恢复后会存入草稿。
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = 一封邮件
 sending-quoted-subject = “{ $subject }”
 sending-quit-writing = Nimbra 退出时，{ $what }正在撰写中。
 sending-quit-unscheduled = Nimbra 退出前，{ $what }未完成定时。
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why }它已存储在本地，服务器响应后会存入草稿。

@@ -95,22 +95,32 @@ impl<T> Relisted<T> {
 /// rows there keep their order.
 pub fn insert_by_date<T, K: Hash + Eq>(
     list: &mut Vec<T>,
-    late: Vec<T>,
+    mut late: Vec<T>,
     key: impl Fn(&T) -> K,
     at: impl Fn(&T) -> i64,
 ) {
     let mut listed: HashSet<K> = list.iter().map(&key).collect();
-    for row in late {
-        if !listed.insert(key(&row)) {
-            continue;
-        }
-        let when = at(&row);
-        let place = list
-            .iter()
-            .rposition(|r| at(r) >= when)
-            .map_or(0, |k| k + 1);
-        list.insert(place, row);
+    late.retain(|row| listed.insert(key(row)));
+    if late.is_empty() {
+        return;
     }
+    // Those of one time in the order they came.
+    late.sort_by_key(|row| std::cmp::Reverse(at(row)));
+    // The newest from each row on: a late row goes in where none that new is left.
+    let mut left: Vec<i64> = list.iter().map(&at).collect();
+    for row in (1..left.len()).rev() {
+        left[row - 1] = left[row - 1].max(left[row]);
+    }
+    let mut merged = Vec::with_capacity(list.len() + late.len());
+    let mut rows = std::mem::take(list).into_iter();
+    for row in late {
+        let when = at(&row);
+        let place = left[left.len() - rows.len()..].partition_point(|newest| *newest >= when);
+        merged.extend(rows.by_ref().take(place));
+        merged.push(row);
+    }
+    merged.extend(rows);
+    *list = merged;
 }
 
 /// Takes one entry out of the undo history, and out of the batch it was cleared in.
@@ -224,6 +234,42 @@ mod tests {
             &[],
         );
         assert_eq!(now.moved, [Some(1), Some(2), Some(3), Some(4)]);
+    }
+
+    #[test]
+    fn late_rows_land_where_putting_them_in_one_by_one_did() {
+        fn one_by_one(list: &mut Vec<(u64, i64)>, late: Vec<(u64, i64)>) {
+            for row in late {
+                if list.iter().any(|r| r.0 == row.0) {
+                    continue;
+                }
+                let place = list.iter().rposition(|r| r.1 >= row.1);
+                list.insert(place.map_or(0, |k| k + 1), row);
+            }
+        }
+        let mut roll = 1u64;
+        let mut roll = |most: u64| {
+            roll = roll.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (roll >> 33) % most
+        };
+        for _ in 0..2_000 {
+            // Few times and keys, so that both repeat; now and then a row out of order.
+            let mut list: Vec<(u64, i64)> = Vec::new();
+            for _ in 0..roll(12) {
+                let key = roll(30);
+                if !list.iter().any(|r| r.0 == key) {
+                    list.push((key, roll(8) as i64));
+                }
+            }
+            if roll(4) > 0 {
+                list.sort_by_key(|r| std::cmp::Reverse(r.1));
+            }
+            let late: Vec<(u64, i64)> = (0..roll(12)).map(|_| (roll(30), roll(8) as i64)).collect();
+            let mut expected = list.clone();
+            one_by_one(&mut expected, late.clone());
+            insert_by_date(&mut list, late.clone(), |r| r.0, |r| r.1);
+            assert_eq!(list, expected, "{late:?}");
+        }
     }
 
     #[test]

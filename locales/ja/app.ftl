@@ -35,6 +35,7 @@ app-view-other = その他
 app-view-starred = スター付き
 app-view-snoozed = スヌーズ中
 app-view-reminders = リマインダー
+app-view-screener = Gatekeeper
 app-view-scheduled = 送信予定
 app-view-drafts = 下書き
 app-view-sent = 送信済み
@@ -93,6 +94,10 @@ app-assistant-send-subject = 件名
 app-assistant-send-files = ファイル
 app-assistant-sending = { $name }の代わりに送信中…
 app-assistant-unsent = 送信されていません。下書きは「下書き」に残っています。
+app-assistant-filter-title = { $name }によるフィルタの追加を許可しますか？
+app-assistant-filter-body = { $name }が{ $account }にこのフィルタを追加しようとしています。今後、そこに届く新着メールを振り分けます。「設定 › フィルタ」で変更できます。
+app-assistant-filter-delete-title = { $name }によるフィルタの削除を許可しますか？
+app-assistant-filter-delete-body = { $name }が{ $account }からこのフィルタを削除しようとしています。振り分け済みのメールは今の場所に残ります。
 app-full-access-title = もう1つ許可が必要です
 app-full-access-body = 完全に削除するには、Googleのメールへのフルアクセスが必要です。Nimbraは必要になるまでこの許可を求めません。許可するためにブラウザでGoogleが開きます。許可するまで何も削除されません。
 app-full-access-continue = ブラウザで続ける
@@ -177,9 +182,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = まだ返信がありません
 app-mailbox-back-from-snooze = スヌーズから戻りました
-app-mailbox-not-checked = { $n ->
-       *[other] { $n }個のアカウントを確認できませんでした。残りを表示しています。
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }：最終更新 { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }：新着メールを確認できませんでした
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = 下書きは削除されませんでした：{ $error }
 app-mailbox-account-offline = そのアカウントはオフラインです。オンラインに戻ると変更が反映されます。
@@ -261,3 +268,4 @@ app-cooldown-body = { $account } がメールサービスの上限に達しま�
 
 # The list of conversations beside the sidebar.
 app-list-a11y = 会話
+app-file-window-failed = ファイルの選択画面を開けませんでした：{ $error }

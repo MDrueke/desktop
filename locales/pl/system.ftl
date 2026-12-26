@@ -109,3 +109,5 @@ system-checking-too-slow = Serwer poczty zbyt długo nie odpowiadał. Odśwież,
 tray-open = Otwórz Nimbrę
 tray-check = Sprawdź pocztę
 tray-quit = Zakończ Nimbrę
+tray-still-running = Nimbra nadal działa
+tray-still-running-detail = Sprawdza pocztę i powiadamia cię. Otwórz Nimbrę ponownie, aby przywrócić okno, lub naciśnij w nim { -mod }Q, aby ją zakończyć.

@@ -68,7 +68,7 @@
 - **Private.** Posta mbetet në kompjuterin tuaj, e enkriptuar, edhe pa internet.
 - **[Ndihmë shkrimi me AI](https://nimbra.me/ai).** Me modelin që zgjidhni, e fikur deri sa ta doni.
 - **[Asistentë](https://nimbra.me/assistants).** Claude, Cursor ose çdo aplikacion MCP, në llogaritë që lejoni.
-- **E çelët dhe e errët,** me email-e të errësuara në përputhje.
+- **[Tema](https://nimbra.me/themes) të çelëta dhe të errëta,** plus [tema nga komuniteti](https://themes.nimbra.me/).
 - **Flet gjuhën tuaj,** atë të sistemit.
 - **[I qasshëm për të gjithë](https://nimbra.me/accessibility).** Lexues ekrani dhe tastierë, kudo.
 
@@ -195,6 +195,8 @@ Dhjetë grupe ngjyrash, secili në version të çelët dhe të errët, dhe lista
     </td>
   </tr>
 </table>
+
+Doni më shumë? [Shfletoni temat nga komuniteti](https://themes.nimbra.me/) ose ndani tuajën.
 
 ## Llogaritë
 

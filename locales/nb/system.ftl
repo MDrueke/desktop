@@ -109,3 +109,5 @@ system-checking-too-slow = E-posttjeneren brukte for lang tid på å svare. Last
 tray-open = Åpne Nimbra
 tray-check = Se etter e-post
 tray-quit = Avslutt Nimbra
+tray-still-running = Nimbra kjører fortsatt
+tray-still-running-detail = Nimbra ser etter e-post og varsler deg. Åpne Nimbra igjen for å få vinduet tilbake, eller trykk { -mod }Q i det for å avslutte.

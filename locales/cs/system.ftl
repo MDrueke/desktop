@@ -109,3 +109,5 @@ system-checking-too-slow = Poštovní server odpovídal příliš dlouho. Načti
 tray-open = Otevřít Nimbru
 tray-check = Zkontrolovat poštu
 tray-quit = Ukončit Nimbru
+tray-still-running = Nimbra stále běží
+tray-still-running-detail = Kontroluje poštu a upozorní tě. Okno vrátíš, když Nimbru znovu otevřeš, a ukončíš ji v něm klávesami { -mod }Q.

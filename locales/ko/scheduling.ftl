@@ -16,10 +16,6 @@ scheduling-sent = 예약된 메시지를 보냈습니다: { $subject }
 scheduling-sent-now = 보냄: { $subject }
 scheduling-gone = “{ $subject }” 메시지가 더 이상 임시 보관함에 없습니다. 전송되었는지 보낸 편지함을 확인하십시오.
 scheduling-not-sent = “{ $subject }” 메시지를 보내지 못했습니다. 예약은 유지되며 예약된 시간에 다시 시도합니다.
-scheduling-maybe-sent =
-    { $n ->
-       *[other] 예약된 메시지 { $n }개가 이미 전송되었을 수 있습니다. 다시 보내기 전에 보낸 편지함을 확인하십시오. 임시 보관함에 있습니다.
-    }
 scheduling-not-saved = 예약을 저장할 수 없습니다.
 scheduling-not-cancelled = 예약을 취소할 수 없습니다.
 scheduling-cancelled = 예약을 취소했습니다. 임시 보관함에 있습니다.

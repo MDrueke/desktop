@@ -264,8 +264,8 @@ pub fn make_default_mail_app() -> futures::channel::oneshot::Receiver<Result<(),
 
 // ---- Sleep and the network ----
 
-/// Waking from sleep (logind) and the network coming back (NetworkManager), on the system
-/// bus. Either one ends the app's waits, so mail is checked at once.
+/// Waking from sleep (logind) and the network going and coming back (NetworkManager), on the
+/// system bus. Waking or the network back ends the app's waits, so mail is checked at once.
 fn watch_system() {
     let Ok(bus) = zbus::block_on(Connection::system()) else {
         return;
@@ -301,14 +301,13 @@ fn watch_system() {
                 return;
             };
             while let Some(message) = messages.next().await {
-                // NM_STATE_CONNECTED_GLOBAL
-                if message.is_ok_and(|message| {
-                    message
-                        .body()
-                        .deserialize::<u32>()
-                        .is_ok_and(|state| state == 70)
-                }) {
-                    post(Event::Online);
+                let state = message.and_then(|message| message.body().deserialize::<u32>());
+                match state {
+                    // NM_STATE_DISCONNECTED
+                    Ok(20) => post(Event::NoNetwork),
+                    // NM_STATE_CONNECTED_LOCAL, _SITE and _GLOBAL
+                    Ok(50 | 60 | 70) => post(Event::Online),
+                    _ => {}
                 }
             }
         });
@@ -569,6 +568,10 @@ pub mod notifications {
             let shown = shown().lock().unwrap_or_else(PoisonError::into_inner);
             shown.by_server.get(&server).cloned()
         };
+        if note.as_deref() == Some(crate::tray::STILL_RUNNING) {
+            post(Event::Tray(crate::tray::Clicked::Open));
+            return;
+        }
         let Some(about) = note.as_deref().and_then(crate::notify::about_note) else {
             return;
         };

@@ -15,11 +15,12 @@
 (() => {
   'use strict';
 
-  const SURFACE = [14, 14, 20]; // Theme::dark().surface, in the colours chosen (webview/mod.rs)
+  let SURFACE = [14, 14, 20]; // Theme::dark().surface, in the colours chosen (webview/mod.rs)
   const WHITE = [255, 255, 255];
   const DARK_CANVAS = [30, 30, 30]; // WebKit's own page for mail that declares it can be dark
   const MAX_ELEMENTS = 15000;
-  // Where the script is in every page (Windows), the page's mark that asks for it; null
+  // Where the script is in every page (Windows, Linux), the page's mark that asks for it,
+  // with the surface's colour after it, as that may change once the script is in; null
   // where it is put in only for pages to darken (macOS). See webview/windows.rs.
   const ONLY_WITH = null;
   const MAX_MS = 250;
@@ -103,8 +104,8 @@
   const css = (rgb, alpha = 1) => `rgba(${rgb.map(Math.round).join(',')},${alpha})`;
   const over = (top, alpha, under) => top.map((v, i) => v * alpha + under[i] * (1 - alpha));
 
-  const surface = toLab(SURFACE);
   const darkBackground = (rgb) => {
+    const surface = toLab(SURFACE);
     const [L, a, b] = toLab(rgb);
     // Dark already, or a brand colour.
     if (L < 0.62 || Math.hypot(a, b) > 0.12) return rgb;
@@ -306,7 +307,10 @@
   const wanted = () => {
     if (ONLY_WITH === null) return true;
     for (const meta of queryAll.call(document, 'meta[name="nimbra-darken"]')) {
-      if (attribute.call(meta, 'content') === ONLY_WITH) return true;
+      const [mark, ...rgb] = (attribute.call(meta, 'content') ?? '').split(' ');
+      if (mark !== ONLY_WITH) continue;
+      if (rgb.length === 3) SURFACE = rgb.map(Number);
+      return true;
     }
     return false;
   };

@@ -54,6 +54,92 @@ fn a_mailbox_found_by_its_name_opens_on_return() {
     assert!(nimbra.read_with(cx, |n, _| n.mailbox.base() == View::Sent));
 }
 
+/// An empty mailbox has no list, but the palette still shows over it and takes the keys:
+/// its field has the keyboard, so a palette not drawn would leave every key with nothing.
+#[test]
+fn the_palette_opens_over_an_empty_mailbox() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(View::Spam, cx));
+    cx.run_until_parked();
+    assert!(rows(&nimbra, cx).is_empty(), "nothing in Spam");
+    cx.simulate_keystrokes("secondary-k escape");
+    cx.run_until_parked();
+    assert!(
+        !nimbra.read_with(cx, |n, _| n.palette),
+        "Esc closes the palette"
+    );
+    palette(&nimbra, cx, "sent");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.mailbox.base() == View::Sent));
+}
+
+#[test]
+fn a_conversations_commands_are_listed_only_with_one_open() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    let offered = |cx: &mut VisualTestContext, words: &str| {
+        nimbra.read_with(cx, |nimbra, _| {
+            let rows = nimbra.command_rows(words);
+            rows.iter()
+                .any(|row| row.run == PaletteRun::Command("toggle-star"))
+        })
+    };
+    assert_eq!(rows(&nimbra, cx), ["w1"]);
+    assert!(nimbra.read_with(cx, |n, _| n.aimless()), "none opened yet");
+    assert!(!offered(cx, ""));
+    assert!(!offered(cx, "star"));
+    open_the_top(cx);
+    assert!(offered(cx, ""));
+    assert!(offered(cx, "star"));
+}
+
+/// The mailboxes ⌘K lists for `words`.
+fn mailboxes_found(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, words: &str) -> Vec<View> {
+    nimbra.read_with(cx, |nimbra, _| {
+        let rows = nimbra.command_rows(words).into_iter();
+        rows.filter_map(|row| match row.run {
+            PaletteRun::Go(SidebarRow::Mailbox(view)) => Some(view.base()),
+            _ => None,
+        })
+        .collect()
+    })
+}
+
+#[test]
+fn words_find_what_the_sidebar_folds_away_or_hides() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    nimbra.update(cx, |nimbra, _| {
+        nimbra.settings.collapsed = vec!["mailbox".into()];
+        nimbra.settings.sidebar_hidden = vec!["trash".into()];
+    });
+    // With nothing typed, as the sidebar shows.
+    let listed = mailboxes_found(&nimbra, cx, "");
+    assert!(!listed.contains(&View::Sent), "{listed:?}");
+    assert!(!listed.contains(&View::Trash), "{listed:?}");
+    assert!(mailboxes_found(&nimbra, cx, "sent").contains(&View::Sent));
+    assert!(mailboxes_found(&nimbra, cx, "trash").contains(&View::Trash));
+    palette(&nimbra, cx, "sent");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.mailbox.base() == View::Sent));
+}
+
+#[test]
+fn a_space_found_by_its_name_opens_on_return() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx, _, home) = launched_in_spaces(&mut app);
+    assert_eq!(
+        palette(&nimbra, cx, "space home"),
+        PaletteRun::GoSpace(home.clone())
+    );
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.settings.active_space_id() == home));
+}
+
 #[test]
 fn words_no_command_has_search_the_mail() {
     let mut app = gpui::TestAppContext::single();
@@ -332,4 +418,39 @@ fn words_typed_with_the_palette_scrolled_show_their_first_rows() {
     let made = made_where_they_show(&nimbra, cx, rows);
     assert_eq!(made.first(), Some(&0));
     assert!(made.len() > 5 && made.len() < 20, "{made:?}");
+}
+
+#[test]
+fn a_quick_action_runs_by_its_name_only_where_it_can() {
+    let work = server();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    crate::quick_actions::set_current(vec![crate::quick_actions::QuickAction {
+        id: "quick-1".into(),
+        name: "Zebra".into(),
+        key: Some("q".into()),
+        star: Some(true),
+        then: crate::quick_actions::Then::Archive,
+        ..Default::default()
+    }]);
+    open_the_top(cx);
+    assert_eq!(
+        palette(&nimbra, cx, "zebra"),
+        PaletteRun::Quick("quick-1".into())
+    );
+    let row = nimbra.read_with(cx, |n, _| n.palette_rows[0].clone());
+    assert_eq!(
+        (row.hint.as_str(), row.key.as_ref()),
+        ("Star · Archive", "Q")
+    );
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(asked_of(&work, "w1"), ["Star", "Archive"]);
+    // In the Trash there is nothing for it to do.
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Trash, cx));
+    cx.run_until_parked();
+    assert_ne!(
+        palette(&nimbra, cx, "zebra"),
+        PaletteRun::Quick("quick-1".into())
+    );
 }

@@ -35,6 +35,7 @@ app-view-other = Inne
 app-view-starred = Oznaczone gwiazdką
 app-view-snoozed = Odłożone
 app-view-reminders = Przypomnienia
+app-view-screener = Gatekeeper
 app-view-scheduled = Zaplanowane
 app-view-drafts = Wersje robocze
 app-view-sent = Wysłane
@@ -96,6 +97,10 @@ app-assistant-send-subject = Temat
 app-assistant-send-files = Pliki
 app-assistant-sending = Wysyłanie wiadomości od asystenta { $name }…
 app-assistant-unsent = Nie wysłano. Wersja robocza nadal jest w Wersjach roboczych.
+app-assistant-filter-title = Pozwolić asystentowi { $name } dodać filtr?
+app-assistant-filter-body = { $name } chce dodać ten filtr do konta { $account }. Od teraz będzie tam porządkować nową pocztę. Możesz go zmienić w Ustawienia › Filtry.
+app-assistant-filter-delete-title = Pozwolić asystentowi { $name } usunąć filtr?
+app-assistant-filter-delete-body = { $name } chce usunąć ten filtr z konta { $account }. Uporządkowana już poczta zostanie na swoim miejscu.
 app-full-access-title = Jeszcze jedno uprawnienie
 app-full-access-body = Trwałe usuwanie wymaga pełnego dostępu do poczty Google, o który Nimbra prosi dopiero wtedy, gdy jest potrzebny. Google otworzy się w przeglądarce, aby na to zezwolić; nic nie zostanie usunięte, dopóki tego nie zrobisz.
 app-full-access-continue = Kontynuuj w przeglądarce
@@ -189,12 +194,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Jeszcze bez odpowiedzi
 app-mailbox-back-from-snooze = Wraca po odłożeniu
-app-mailbox-not-checked = { $n ->
-        [one] Nie udało się sprawdzić { $n } konta; pokazano pozostałe.
-        [few] Nie udało się sprawdzić { $n } kont; pokazano pozostałe.
-        [many] Nie udało się sprawdzić { $n } kont; pokazano pozostałe.
-       *[other] Nie udało się sprawdzić { $n } konta; pokazano pozostałe.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: ostatnia aktualizacja { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: nie udało się sprawdzić nowej poczty
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Nie usunięto wersji roboczej: { $error }
 app-mailbox-account-offline = To konto jest offline. Zmiana zostanie wprowadzona, gdy wróci.
@@ -288,3 +292,4 @@ app-cooldown-body = Konto { $account } osiągnęło limit swojej usługi poczty.
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Wątki
+app-file-window-failed = Nie udało się otworzyć okna plików: { $error }

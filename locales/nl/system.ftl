@@ -109,3 +109,5 @@ system-checking-too-slow = De mailserver deed er te lang over om te antwoorden. 
 tray-open = Open Nimbra
 tray-check = Haal e-mail op
 tray-quit = Stop Nimbra
+tray-still-running = Nimbra is nog actief
+tray-still-running-detail = Nimbra haalt e-mail op en stuurt je meldingen. Open Nimbra opnieuw om het venster terug te halen, of druk daarin op { -mod }Q om te stoppen.

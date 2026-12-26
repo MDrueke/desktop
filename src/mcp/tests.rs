@@ -1015,3 +1015,136 @@ async fn a_server_ending_after_a_newer_one_started_leaves_it_running() {
     }
     super::stop();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_filter_is_made_or_deleted_only_with_the_users_yes() {
+    let _serial = super::tests_serial().await;
+    let user = |answer: Option<bool>| {
+        let mut user = super::TEST_FILTER_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.0 = answer;
+        std::mem::take(&mut user.1)
+    };
+    user(None);
+    *TEST_ACCOUNTS.lock().unwrap() = vec![(
+        "af1".into(),
+        "filters@example.com".into(),
+        Fake::new("filters@example.com") as Arc<mail::Client>,
+    )];
+    let mut levels = Access::default();
+    levels.levels.insert("af1".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Sorter"]));
+    let (server_end, client_end) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Sorter")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    let account = "filters@example.com";
+    let kept = || async {
+        let list = call(&client, "list_filters", json!({"account": account})).await;
+        structured(&list)["filters"].as_array().unwrap().clone()
+    };
+    // With a character nobody sees, which goes before it is shown.
+    let make = json!({"account": account, "query": "from:\u{200B}bank", "trash": true});
+
+    // The user closes the sheet: nothing is made.
+    let refused = call(&client, "create_filter", make.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(kept().await.is_empty());
+    assert_eq!(user(Some(true)), [("from:bank".to_string(), false)]);
+    // One that cannot be is refused without asking.
+    let empty = call(
+        &client,
+        "create_filter",
+        json!({"account": account, "query": "from:bank"}),
+    )
+    .await;
+    assert_eq!(empty.is_error, Some(true));
+    assert!(user(Some(true)).is_empty());
+    // Yes: made, as it was shown.
+    structured(&call(&client, "create_filter", make).await);
+    let list = kept().await;
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["query"], "from:bank");
+    user(None);
+
+    // Deleting asks too.
+    let delete = json!({"account": account, "id": list[0]["id"]});
+    let refused = call(&client, "delete_filter", delete.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert_eq!(kept().await.len(), 1);
+    assert_eq!(user(Some(true)), [("from:bank".to_string(), true)]);
+    let deleted = structured(&call(&client, "delete_filter", delete).await);
+    assert_eq!(deleted["deleted"], true);
+    assert!(kept().await.is_empty());
+    user(None);
+}
+
+/// A socket path of its own for a test of the helper's connecting; nothing listens there.
+#[cfg(unix)]
+fn quiet_socket(name: &str) -> std::path::PathBuf {
+    let path = std::env::temp_dir().join(format!("nmcp-{name}-{}.sock", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    path
+}
+
+/// Starting a running Nimbra again brings its window forward (macOS takes it as a click on
+/// the Dock icon): with assistants off, that was every time an assistant started.
+#[cfg(unix)]
+#[test]
+fn a_running_nimbra_that_does_not_listen_is_not_started_again() {
+    let mut starts = 0;
+    let connected = super::relay::connect_or_start(
+        &quiet_socket("off"),
+        || true,
+        || {
+            starts += 1;
+            Ok(())
+        },
+        std::time::Duration::ZERO,
+    );
+    assert!(connected.unwrap_err().contains("turn assistants on"));
+    assert_eq!(starts, 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_nimbra_that_is_not_running_is_started_once() {
+    let mut starts = 0;
+    let connected = super::relay::connect_or_start(
+        &quiet_socket("quit"),
+        || false,
+        || {
+            starts += 1;
+            Ok(())
+        },
+        std::time::Duration::from_millis(600),
+    );
+    assert!(connected.is_err());
+    assert_eq!(starts, 1);
+}
+
+/// Opened a moment ago, Nimbra runs before it listens.
+#[cfg(unix)]
+#[test]
+fn a_nimbra_still_starting_up_is_waited_for() {
+    let path = quiet_socket("starting");
+    let mut listener = None;
+    let connected = super::relay::connect_or_start(
+        &path,
+        || {
+            // After the first try to connect found nothing.
+            listener = Some(std::os::unix::net::UnixListener::bind(&path).unwrap());
+            true
+        },
+        || Err("started again".into()),
+        std::time::Duration::from_secs(5),
+    );
+    let _ = std::fs::remove_file(&path);
+    assert!(connected.is_ok(), "{connected:?}");
+}

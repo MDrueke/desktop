@@ -33,6 +33,8 @@ list-trash = 휴지통
 list-select = 선택
 list-deselect = 선택 해제
 list-saving-to-drafts = 임시 보관함에 저장하는 중
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = 로컬에 저장됨, 동기화 대기 중
 list-scheduled-to-send = 발송 예약됨
 list-remind-if-no-reply = 3일 안에 답장이 없으면 알림
 
@@ -61,6 +63,7 @@ list-empty-search-title = 결과 없음
 # { $query } is what was searched for.
 list-empty-search-line = “{ $query }”와(과) 일치하는 항목이 없습니다.
 list-search-for = “{ $query }” 검색 결과
+list-create-filter = 필터 만들기
 list-search-count =
     { $n ->
        *[other] 결과 { $count }개
@@ -74,6 +77,9 @@ list-empty-unlisted-line = 나머지를 확인할 수 없었습니다. 다시 �
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = { $mailbox }에 항목 없음
 list-empty-snoozed-line = 대화에서 H를 누르면 나중까지 치워 둘 수 있습니다.
+new-senders-show-all = 모두 보기 ({ $n })
+list-empty-screener-title = 기다리는 사람 없음
+list-empty-screener-line = 모르는 사람이 보낸 메일은 여기에서 답을 기다립니다.
 list-empty-scheduled-line = 나중에 보내기로 한 메시지는 발송될 때까지 여기에서 대기합니다.
 list-empty-reminders-line = 아무도 답장하지 않을 때 알림을 받으려면 H를 누르고 ‘답장이 없으면 알림’을 선택하십시오.
 list-empty-line = 대화가 여기에 표시됩니다.
@@ -113,6 +119,7 @@ list-mailbox-done = 완료
 
 ## The list's sections
 
+list-section-senders = 새 발신자
 list-section-starred = 별표 표시됨
 list-section-rest = 그 외 모두
 

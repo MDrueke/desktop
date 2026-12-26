@@ -49,6 +49,8 @@ pub enum EditorEvent {
     Send,
     SendLater,
     Attach,
+    /// The shortcut for Cc and Bcc, pressed in the editor.
+    ToggleCcBcc,
     /// ⇧⌘⌫ (or the key Settings gives Discard draft): the composer's Discard.
     Discard,
     Save,
@@ -231,6 +233,7 @@ fn parse(body: &str) -> Option<EditorEvent> {
             "save" => EditorEvent::Save,
             "later" => EditorEvent::SendLater,
             "attach" => EditorEvent::Attach,
+            "cc" => EditorEvent::ToggleCcBcc,
             "discard" => EditorEvent::Discard,
             "full" => EditorEvent::ToggleFull,
             "plain" => EditorEvent::PastePlain,
@@ -474,6 +477,9 @@ mod platform {
                 .with_incognito(true)
                 .with_devtools(false)
                 .with_visible(false)
+                // `focus` gives it the keyboard. On Windows it took it when made, from the To
+                // field being typed in.
+                .with_focused(false)
                 // No page colour of WebKit's own: where the page has not painted yet (the
                 // strip a resize uncovers, for a frame) the composer's card shows through,
                 // which is the page's colour, instead of a light flash.
@@ -644,6 +650,13 @@ mod platform {
         /// Puts `html` in place of everything written (not the signature or the quote).
         pub fn replace_body(&self, html: &str) {
             self.call("replaceBody", &[html.into()]);
+        }
+
+        /// Puts a template's `html` into the message: where its cursor was, or in place of a
+        /// message with nothing written. Never into the signature or the quote; one step
+        /// Undo takes back.
+        pub fn insert_template(&self, html: &str) {
+            self.call("insertTemplate", &[html.into()]);
         }
 
         /// Inserts `text` at the cursor as plain text, with no formatting.
@@ -833,6 +846,7 @@ mod platform {
         pub fn pin_selection(&self) {}
         pub fn replace_selection(&self, _: &str) {}
         pub fn replace_body(&self, _: &str) {}
+        pub fn insert_template(&self, _: &str) {}
         pub fn allow_images(&self, _: bool) {}
         pub fn signature_pictures(&self, _: bool) {}
         pub fn clear_images(&self) {}
@@ -1023,6 +1037,10 @@ mod drawn {
 
         pub fn replace_body(&self, html: &str) {
             self.call("replaceBody", &[html.into()]);
+        }
+
+        pub fn insert_template(&self, html: &str) {
+            self.call("insertTemplate", &[html.into()]);
         }
 
         pub fn insert_plain(&self, text: &str) {

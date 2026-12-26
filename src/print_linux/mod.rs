@@ -89,48 +89,6 @@ pub fn print_page(
     }
 }
 
-/// `wpe_print.c`'s functions, linked with the email views' glue, while the emails are WPE's
-/// (`webview::wpe::chosen`).
-pub fn wpe_fns() -> Option<&'static Fns> {
-    #[cfg(nimbra_wpe)]
-    {
-        use render::Done;
-        use std::ffi::{c_char, c_int, c_void};
-        // The C functions, with their signatures in `wpe_print.c`.
-        unsafe extern "C" {
-            fn nimbra_print_new(scale: f64, width: c_int, height: c_int) -> *mut c_void;
-            fn nimbra_print_resize(data: *mut c_void, width: c_int, height: c_int, scale: f64);
-            fn nimbra_print_load(
-                data: *mut c_void,
-                html: *const c_char,
-                done: Done,
-                ctx: *mut c_void,
-            );
-            fn nimbra_print_eval(
-                data: *mut c_void,
-                script: *const c_char,
-                done: Done,
-                ctx: *mut c_void,
-            );
-            fn nimbra_print_snapshot(data: *mut c_void, done: Done, ctx: *mut c_void);
-            fn nimbra_print_wait(data: *mut c_void, ms: c_int, done: Done, ctx: *mut c_void);
-            fn nimbra_print_free(data: *mut c_void);
-        }
-        static FNS: Fns = Fns {
-            new: nimbra_print_new,
-            resize: nimbra_print_resize,
-            load: nimbra_print_load,
-            eval: nimbra_print_eval,
-            snapshot: nimbra_print_snapshot,
-            wait: nimbra_print_wait,
-            free: nimbra_print_free,
-        };
-        crate::webview::wpe::chosen().then_some(&FNS)
-    }
-    #[cfg(not(nimbra_wpe))]
-    None
-}
-
 /// Runs printing's WPE work on the email views' WebKit thread.
 fn on_wpe_thread(work: Box<dyn FnOnce() + Send>) -> bool {
     crate::webview::wpe::run(work)
@@ -144,7 +102,7 @@ pub fn print_with_wpe(
     parent: Option<WindowIdentifier>,
     done: impl FnOnce(Outcome) + Send + 'static,
 ) -> bool {
-    let Some(fns) = wpe_fns() else {
+    let Some(fns) = crate::webview::wpe::print_fns() else {
         return false;
     };
     print_page(fns, on_wpe_thread, page, title, parent, done);

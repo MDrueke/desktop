@@ -110,6 +110,7 @@ actions-menu-print = プリント
 actions-menu-avatar-color = アバターの色
 actions-menu-always-show-in = 常に表示する場所…
 actions-menu-category-automatic = 自動
+actions-menu-filter-like-this = このようなメッセージをフィルタ
 actions-menu-block-name = { $name }をブロック
 actions-menu-unblock-name = { $name }のブロックを解除
 actions-menu-delete-message = このメッセージを削除
@@ -228,6 +229,7 @@ actions-menu-appearance = 外観
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 会話の操作
 actions-menu-mailbox-a11y = メールボックスのアクション
+actions-menu-account-a11y = アカウントのアクション
 actions-menu-label-a11y = ラベルのアクション
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 前の月

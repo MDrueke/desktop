@@ -54,6 +54,8 @@ compose-paste-file-failed = Een gekopieerd bestand kon niet worden gelezen.
 compose-status-sending = Versturen…
 compose-status-saving = Bewaren…
 compose-status-saved = Bewaard in Concepten
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Lokaal bewaard
 compose-status-sample = Voorbeeldmodus: er wordt niets verstuurd.
 compose-status-drop = Sleep bestanden hierheen om ze bij te voegen.
 compose-discard-draft = Gooi concept weg
@@ -197,3 +199,27 @@ compose-quoted-a11y = Geciteerd bericht
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } van { $count }
 compose-suggestion-address-a11y = { $address }, { $position } van { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Sjablonen
+compose-templates-search = Sjablonen zoeken
+compose-templates-none = Geen bewaarde sjablonen
+compose-templates-save = Bewaren als sjabloon…
+compose-templates-manage = Sjablonen beheren…
+compose-templates-save-title = Bewaren als sjabloon
+compose-templates-save-detail = Bewaart het onderwerp en het bericht. Ontvangers, bijlagen, je handtekening en geciteerde tekst worden niet meegenomen.
+compose-templates-name = Naam van sjabloon
+# The name a template gets when none is typed.
+compose-templates-untitled = Naamloos
+compose-templates-replace = Vervangen
+compose-templates-do-save = Bewaren
+compose-templates-replaces = Er bestaat al een sjabloon met deze naam. Vervangen?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Voer de naam van een bestaand sjabloon in om het te vervangen.
+compose-templates-saved = Bewaard als sjabloon “{ $name }”
+compose-templates-empty = Schrijf iets in het bericht om het als sjabloon te bewaren.
+compose-templates-too-large = Te groot voor een sjabloon. Haal een afbeelding weg en probeer het opnieuw.
+compose-templates-full = Je kunt maximaal { $n } sjablonen hebben. Verwijder er een in Instellingen › Opstellen.
+compose-templates-no-room = Er is geen ruimte meer voor sjablonen. Verwijder er een in Instellingen › Opstellen.
+compose-templates-taken = Een ander sjabloon heeft al deze naam.

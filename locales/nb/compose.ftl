@@ -54,6 +54,8 @@ compose-paste-file-failed = En kopiert fil kunne ikke leses.
 compose-status-sending = Sender…
 compose-status-saving = Lagrer…
 compose-status-saved = Lagret i Utkast
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Lagret lokalt
 compose-status-sample = Eksempelmodus: ingenting sendes.
 compose-status-drop = Slipp filer her for å legge dem ved.
 compose-discard-draft = Forkast utkast
@@ -197,3 +199,27 @@ compose-quoted-a11y = Sitert melding
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } av { $count }
 compose-suggestion-address-a11y = { $address }, { $position } av { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Maler
+compose-templates-search = Søk i maler
+compose-templates-none = Ingen lagrede maler
+compose-templates-save = Lagre som mal …
+compose-templates-manage = Behandle maler …
+compose-templates-save-title = Lagre som mal
+compose-templates-save-detail = Lagrer emnet og meldingen. Mottakere, vedlegg, signaturen din og sitert tekst blir ikke med.
+compose-templates-name = Navn på malen
+# The name a template gets when none is typed.
+compose-templates-untitled = Uten navn
+compose-templates-replace = Erstatt
+compose-templates-do-save = Lagre
+compose-templates-replaces = Det finnes allerede en mal med dette navnet. Vil du erstatte den?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Skriv inn navnet på en eksisterende mal for å erstatte den.
+compose-templates-saved = Lagret som malen «{ $name }»
+compose-templates-empty = Skriv noe i meldingen for å lagre den som mal.
+compose-templates-too-large = For stor for en mal. Fjern et bilde og prøv igjen.
+compose-templates-full = Du kan ha opptil { $n } maler. Slett en i Innstillinger › Skriving.
+compose-templates-no-room = Det er ikke plass til flere maler. Slett en i Innstillinger › Skriving.
+compose-templates-taken = En annen mal har allerede dette navnet.

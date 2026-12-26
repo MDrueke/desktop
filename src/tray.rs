@@ -7,7 +7,9 @@
 //! - Linux cannot hide a window (Wayland has no such thing), so the window closes and the
 //!   app is kept here, away (`AWAY`): the next main window opens around it, as it was, with
 //!   its mail, accounts and checks never stopped (`main::open_main_window`). What lived in
-//!   the window goes first (`Nimbra::leave_window`).
+//!   the window goes first (`Nimbra::leave_window`). It needs no tray for that: on a desktop
+//!   without one (plain GNOME) Nimbra runs on with no icon, which a notification says the
+//!   first time (`say_still_running`), and opening it again brings the window back.
 
 use std::cell::{Cell, RefCell};
 
@@ -40,6 +42,11 @@ mod platform {
     }
 }
 
+/// The id of the notification that Nimbra runs on without a window (`notify`): not about any
+/// mail, so a click on it only brings the window back.
+#[cfg(target_os = "linux")]
+pub const STILL_RUNNING: &str = "still-running";
+
 /// What was clicked: the icon (Open) or an item of its menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Clicked {
@@ -58,6 +65,7 @@ thread_local! {
         Cell::new(TrayPrefs {
             keep_in_tray: true,
             unread_count: false,
+            told_running: false,
         })
     };
     /// The unread count for the icon (`set_count`), kept while it doesn't show.
@@ -78,6 +86,10 @@ pub struct TrayPrefs {
     /// The unread count beside the icon (macOS only, for now): the Dock badge's number.
     /// Off unless turned on.
     pub unread_count: bool,
+    /// Said once that Nimbra runs on after its window closed with no tray (Linux). This
+    /// computer's own: not in a settings backup.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub told_running: bool,
 }
 
 impl Default for TrayPrefs {
@@ -85,6 +97,7 @@ impl Default for TrayPrefs {
         TrayPrefs {
             keep_in_tray: true,
             unread_count: false,
+            told_running: false,
         }
     }
 }
@@ -130,11 +143,39 @@ pub fn install() {
     if prefs.keep_in_tray {
         show_icon();
     }
+    #[cfg(target_os = "linux")]
+    platform::watch();
 }
 
-/// The settings as they are now, for a settings backup.
-pub fn prefs() -> TrayPrefs {
+/// Linux: the desktop's tray has just come (a bar that starts after Nimbra at login, or
+/// again; GNOME's extension turned on): the icon goes in it, unless turned off.
+#[cfg(target_os = "linux")]
+pub fn tray_came() {
+    if INSTALLED.with(Cell::get) && kept_in_tray() {
+        hide_icon();
+        show_icon();
+    }
+}
+
+/// The settings as they are now.
+fn prefs() -> TrayPrefs {
     PREFS.with(Cell::get)
+}
+
+/// The settings, for a settings backup.
+pub fn for_backup() -> TrayPrefs {
+    TrayPrefs {
+        told_running: false,
+        ..prefs()
+    }
+}
+
+/// Puts a settings backup's in effect and saves them.
+pub fn import(imported: TrayPrefs) {
+    set_prefs(TrayPrefs {
+        told_running: prefs().told_running,
+        ..imported
+    });
 }
 
 /// Whether Nimbra is kept in the tray (the setting, whether or not this desktop has one).
@@ -193,8 +234,8 @@ pub fn set_kept_in_tray(on: bool) {
     });
 }
 
-/// Puts the settings in effect and saves them (a settings backup imported sets them all).
-pub fn set_prefs(prefs: TrayPrefs) {
+/// Puts the settings in effect and saves them.
+fn set_prefs(prefs: TrayPrefs) {
     PREFS.with(|p| p.set(prefs));
     save(prefs);
     if !INSTALLED.with(Cell::get) {
@@ -232,10 +273,15 @@ fn hide_icon() {
     SHOWN.with(|s| s.set(false));
 }
 
-/// Whether closing the main window keeps Nimbra in the tray: there is one to come back
-/// from. macOS hides the window in any case (the Dock brings it back).
+/// Whether closing the main window keeps Nimbra running: in the tray, or on Linux without
+/// one too (opening Nimbra again brings the window back). macOS hides the window in any case
+/// (the Dock brings it back).
 pub fn keeps(_cx: &App) -> bool {
-    !cfg!(target_os = "macos") && SHOWN.with(Cell::get)
+    if cfg!(target_os = "linux") {
+        INSTALLED.with(Cell::get) && kept_in_tray()
+    } else {
+        !cfg!(target_os = "macos") && SHOWN.with(Cell::get)
+    }
 }
 
 /// Whether the app is away in the tray with no window (Linux): closing its last window
@@ -254,12 +300,36 @@ pub fn put_away(window: &mut Window, cx: &mut App) {
         app.update(cx, |app, cx| app.leave_window(cx));
         AWAY.with(|away| *away.borrow_mut() = Some(app));
         window.remove_window();
+        say_still_running();
     }
     #[cfg(not(target_os = "linux"))]
     {
         let _ = cx;
         crate::blur::set_visible(window, false);
     }
+}
+
+/// Says once, where no icon shows it, that Nimbra runs on without its window, and how to
+/// bring it back or quit.
+#[cfg(target_os = "linux")]
+fn say_still_running() {
+    if SHOWN.with(Cell::get) || prefs().told_running {
+        return;
+    }
+    let told = TrayPrefs {
+        told_running: true,
+        ..prefs()
+    };
+    PREFS.with(|p| p.set(told));
+    save(told);
+    crate::freedesktop::notifications::show(
+        STILL_RUNNING,
+        &t!("tray-still-running"),
+        &t!("tray-still-running-detail"),
+        false,
+        None,
+        false,
+    );
 }
 
 /// The argument the login entries start Nimbra with (`system::set_open_at_login`).
@@ -291,6 +361,8 @@ pub fn bring_back(cx: &mut App) -> bool {
     let Some(app) = AWAY.with(|away| away.borrow_mut().take()) else {
         return false;
     };
+    #[cfg(target_os = "linux")]
+    crate::freedesktop::notifications::withdraw(STILL_RUNNING);
     crate::open_main_window(cx, Some(app));
     true
 }
@@ -314,6 +386,19 @@ mod tests {
         assert!(!parse(br#"{"keep_in_tray":false}"#).unread_count);
         let prefs = parse(br#"{"keep_in_tray":true,"unread_count":true}"#);
         assert!(prefs.keep_in_tray && prefs.unread_count);
+    }
+
+    #[test]
+    fn it_is_said_once_that_nimbra_runs_on() {
+        assert!(!parse(br#"{"keep_in_tray":true}"#).told_running);
+        let told = TrayPrefs {
+            told_running: true,
+            ..Default::default()
+        };
+        assert!(parse(&serde_json::to_vec(&told).unwrap()).told_running);
+        // Another computer the backup goes to is told in its turn.
+        PREFS.with(|p| p.set(told));
+        assert!(!for_backup().told_running);
     }
 
     #[test]

@@ -16,11 +16,6 @@ scheduling-sent = Mesazhi i planifikuar u dërgua: { $subject }
 scheduling-sent-now = U dërgua: { $subject }
 scheduling-gone = “{ $subject }” nuk është më te Skicat: kontrolloni Të dërguarat për të parë nëse u nis.
 scheduling-not-sent = “{ $subject }” nuk u dërgua. Mbetet i planifikuar dhe provohet sërish në kohën e vet.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Një mesazh i planifikuar mund të jetë dërguar tashmë: kontrolloni Të dërguarat para se ta dërgoni sërish. Është te Skicat.
-       *[other] { $n } mesazhe të planifikuara mund të jenë dërguar tashmë: kontrolloni Të dërguarat para se t’i dërgoni sërish. Janë te Skicat.
-    }
 scheduling-not-saved = Planifikimi nuk u ruajt dot.
 scheduling-not-cancelled = Planifikimi nuk u anulua dot.
 scheduling-cancelled = Planifikimi u anulua. Mesazhi është te Skicat.

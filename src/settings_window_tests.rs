@@ -689,6 +689,10 @@ fn every_titled_row_drawn_is_in_search() {
         s.show(Tab::Assistants, None, cx);
         s.activity_page = true;
     });
+    look(&mut scx, &|s, cx| {
+        s.show(Tab::Shortcuts, None, cx);
+        s.open_quick(None, cx);
+    });
     // Titles drawn that are no setting of their own.
     const NOT_SEARCHABLE: &[&str] = &[
         // Gmail's one mailbox behavior: found by the plural, which starts with it.
@@ -717,6 +721,7 @@ fn every_titled_row_drawn_is_in_search() {
         "settings-assistants-loading",
         "settings-assistants-no-activity",
         "settings-blocked-none",
+        "settings-filters-none",
         "settings-images-from-none",
         "settings-signature-none",
         // The same words as list items drawn as titles: Gmail's All Mail among an
@@ -2273,6 +2278,19 @@ fn mailbox_asked(settings: WindowHandle<SettingsWindow>, cx: &mut VisualTestCont
 }
 
 #[test]
+fn archive_says_it_shows_as_done_also_to_a_screen_reader() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = account_page(&nimbra, cx);
+    let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
+    crate::app::a11y_tests::screen_reader_on(&mut scx);
+    let archive = crate::app::a11y_tests::A11yTree::of(&mut scx)
+        .expect("ComboBox", &t!("settings-mailbox-archive"));
+    let detail = t!("settings-mailbox-archive-detail");
+    assert_eq!(archive.description(), Some(detail.as_ref()));
+}
+
+#[test]
 fn a_folder_picked_for_trash_asks_first_and_cancel_keeps_the_one_before() {
     use nimbra_core::mail::Role;
     let mut app = gpui::TestAppContext::single();
@@ -3058,6 +3076,181 @@ fn clear_log_asks_first_and_empties_both_logs() {
     assert_eq!(log, Some(super::super::diagnostics::Log::Empty));
 }
 
+/// A server whose account has the folder GitHub and the tag Todo.
+fn server_with_places() -> Arc<nimbra_core::testing::Fake> {
+    let server = server_with("me@work.example", "w1");
+    let places = [
+        mail::Label::new("github", "GitHub"),
+        mail::Label::tag("todo", "Todo"),
+    ];
+    server.labels.lock().unwrap().extend(places);
+    server
+}
+
+fn quick(name: &str, key: Option<&str>) -> crate::quick_actions::QuickAction {
+    crate::quick_actions::QuickAction {
+        id: format!("id-{name}"),
+        name: name.into(),
+        key: key.map(Into::into),
+        read: Some(true),
+        ..Default::default()
+    }
+}
+
+/// The quick actions' names and the keys in effect.
+fn quick_list() -> Vec<(String, Option<String>)> {
+    crate::quick_actions::current()
+        .iter()
+        .map(|a| (a.name.clone(), crate::quick_actions::key_of(a)))
+        .collect()
+}
+
+#[test]
+fn a_quick_action_made_from_the_keyboard_runs_by_its_key() {
+    use crate::quick_actions::Then;
+    let mut app = gpui::TestAppContext::single();
+    let server = server_with_places();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&server));
+    let settings = open_settings(&nimbra, cx);
+    keys(settings, cx, "secondary-9");
+    press(settings, cx, "quick-new", "space");
+    // The name has the keyboard; with nothing else set yet, Return saves nothing.
+    cx.cx.simulate_input(settings.into(), "File it");
+    keys(settings, cx, "enter");
+    assert!(quick_list().is_empty());
+    // Mark read, by → on its choice.
+    press(settings, cx, "quick-read", "right");
+    // Its key: E is Mark done's, which it says; Q then G is free.
+    press(settings, cx, keys_stop(quick_page::KEY), "space");
+    keys(settings, cx, "q");
+    keys(settings, cx, "g");
+    settings
+        .update(cx, |s, _, cx| {
+            let choices = s.owner.read(cx).quick_choices();
+            assert_eq!(
+                choices.folders,
+                [("GitHub".to_string(), "github".to_string())]
+            );
+            assert_eq!(choices.tags, [("Todo".to_string(), "todo".to_string())]);
+            // What the lists' rows do.
+            let draft = &mut s.quick.as_mut().expect("the page").action;
+            assert_eq!(
+                (draft.read, draft.key.as_deref()),
+                (Some(true), Some("q g"))
+            );
+            draft.add_tags.push("Todo".into());
+            draft.then = Then::Move("GitHub".into());
+            cx.notify();
+        })
+        .unwrap();
+    press(settings, cx, "quick-save", "space");
+    assert_eq!(
+        quick_list(),
+        [("File it".to_string(), Some("q g".to_string()))]
+    );
+    settings
+        .read_with(cx, |s, _| assert!(s.quick.is_none()))
+        .unwrap();
+    // Kept on disk too.
+    assert_eq!(
+        crate::quick_actions::load(),
+        crate::quick_actions::current()
+    );
+
+    cx.update(|window, _| window.activate_window());
+    crate::app::app_tests::open_the_top(cx);
+    cx.simulate_keystrokes("q g");
+    cx.run_until_parked();
+    let mut labels = server.labels_of("w1");
+    labels.sort();
+    assert_eq!(labels, ["github", "todo"]);
+}
+
+#[test]
+fn a_key_moves_between_shortcuts_and_quick_actions_only_when_asked() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    keys(settings, cx, "secondary-9");
+    let wait = |cx: &mut VisualTestContext| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(1));
+        cx.run_until_parked();
+    };
+    settings
+        .update(cx, |s, _, cx| {
+            s.keep_quick(vec![quick("One", Some("q")), quick("Two", None)], cx)
+        })
+        .unwrap();
+    cx.run_until_parked();
+    // Mark done typed on Q: asked, then One has no key.
+    press(settings, cx, "sc-keys-mark-done", "space");
+    keys(settings, cx, "q");
+    wait(cx);
+    let done = || crate::shortcuts::keys("mark-done");
+    assert!(!done().contains(&"q".to_string()), "asked first");
+    settings
+        .update(cx, |s, _, cx| {
+            assert!(s.ask.is_some());
+            s.confirm_ask(cx);
+        })
+        .unwrap();
+    assert_eq!(done(), ["q"]);
+    assert_eq!(quick_list()[0], ("One".to_string(), None));
+    // Two typed on Q: the page says whose it is, and Save takes it.
+    press(settings, cx, ("quick-edit", 1usize), "space");
+    press(settings, cx, keys_stop(quick_page::KEY), "space");
+    keys(settings, cx, "q");
+    wait(cx);
+    assert_eq!(done(), ["q"], "not before Save");
+    press(settings, cx, "quick-save", "space");
+    assert!(done().is_empty());
+    assert_eq!(quick_list()[1], ("Two".to_string(), Some("q".to_string())));
+    // Every shortcut as it came again: a key Nimbra's own have wins.
+    settings
+        .update(cx, |s, _, cx| {
+            s.keep_quick(vec![quick("One", Some("e"))], cx);
+            s.apply_shortcuts(Default::default(), cx);
+        })
+        .unwrap();
+    assert_eq!(quick_list(), [("One".to_string(), None)]);
+}
+
+#[test]
+fn quick_actions_are_put_in_order_and_deleted_from_the_keyboard() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    keys(settings, cx, "secondary-9");
+    settings
+        .update(cx, |s, _, cx| {
+            s.keep_quick(vec![quick("One", None), quick("Two", None)], cx)
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let names = || quick_list().into_iter().map(|(n, _)| n).collect::<Vec<_>>();
+    press(settings, cx, ("quick-grip", 0usize), "down");
+    assert_eq!(names(), ["Two", "One"]);
+    // The grip kept the focus: back up again.
+    keys(settings, cx, "up");
+    assert_eq!(names(), ["One", "Two"]);
+    // Delete asks; Cancel keeps it.
+    press(settings, cx, ("quick-delete", 0usize), "space");
+    press(settings, cx, "quick-delete-no", "space");
+    assert_eq!(names(), ["One", "Two"]);
+    press(settings, cx, ("quick-delete", 0usize), "space");
+    press(settings, cx, "quick-delete-yes", "space");
+    assert_eq!(names(), ["Two"]);
+    // Esc leaves the page as its back link does, nothing saved.
+    press(settings, cx, ("quick-edit", 0usize), "space");
+    keys(settings, cx, "escape");
+    settings
+        .read_with(cx, |s, _| {
+            assert!(s.quick.is_none() && s.tab == Tab::Shortcuts)
+        })
+        .unwrap();
+}
+
 #[test]
 fn a_list_stays_on_the_screen() {
     let screen = (-100., 900.);
@@ -3078,4 +3271,104 @@ fn a_list_stays_on_the_screen() {
     assert_eq!(list_left(50., 600., (0., 500.)), 8.);
     // A window hanging off the left keeps its list with it.
     assert_eq!(list_left(-40., 280., (0., 900.)), -40.);
+}
+
+#[test]
+fn a_theme_is_pasted_undone_and_copied_as_json() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    keys(settings, cx, "secondary-3");
+    let clip = |cx: &mut VisualTestContext, text: &str| {
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.into()));
+    };
+    let shown = |cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            (n.settings.theme_colors, n.settings.custom_colors.clone())
+        })
+    };
+    let undo = |cx: &mut VisualTestContext| {
+        let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
+        settle(&mut scx, 2);
+        scx.debug_bounds("theme-json-undo").is_some()
+    };
+    let before = shown(cx);
+
+    // Words that are no theme, and one with a wrong colour, change nothing.
+    for text in ["hello", r##"{"dark":{"text":"#ffffff","accent":"teal"}}"##] {
+        clip(cx, text);
+        press(settings, cx, "theme-json-paste", "space");
+        assert_eq!(shown(cx), before, "{text}");
+        assert!(!undo(cx));
+    }
+
+    // A theme becomes Custom at once, and is saved.
+    clip(cx, r##"{"name":"Teal","dark":{"accent":"#00aaaa"}}"##);
+    press(settings, cx, "theme-json-paste", "space");
+    let pasted = shown(cx);
+    assert_eq!(pasted.0, Colors::Custom);
+    assert_eq!(pasted.1.as_ref().unwrap().dark.accent, "#00aaaa");
+    assert_eq!(saved().custom_colors, pasted.1);
+    assert!(undo(cx));
+
+    // Undo puts back what it replaced.
+    press(settings, cx, "theme-json-undo", "space");
+    assert_eq!(shown(cx), before);
+    assert_eq!(saved().theme_colors, before.0);
+    assert!(!undo(cx));
+
+    // A colour changed since is not thrown away by an Undo.
+    press(settings, cx, "theme-json-paste", "space");
+    nimbra.update(cx, |n, cx| n.set_custom_color(true, 0, 0x101010, cx));
+    assert!(!undo(cx));
+
+    // Copy gives JSON that Paste takes, with every colour in it.
+    press(settings, cx, "theme-json-copy", "space");
+    let text = cx.read_from_clipboard().and_then(|item| item.text());
+    let read = crate::theme_json::read(&text.expect("copied")).expect("a theme");
+    assert_eq!(read.colors.dark.background, "#101010");
+    assert_eq!(read.colors.dark.accent, "#00aaaa");
+    assert!(!read.colors.light.done.is_empty());
+}
+
+#[test]
+fn community_themes_open_in_the_browser() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    keys(settings, cx, "secondary-3");
+    press(settings, cx, "community-themes", "space");
+    let opened = cx.opened_url();
+    assert_eq!(opened.as_deref(), Some("https://themes.nimbra.me/"));
+}
+
+#[test]
+fn a_new_filters_account_is_picked_in_the_field_composing_has() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &servers);
+    let ids: Vec<String> = nimbra.read_with(cx, |n, _| {
+        n.settings.accounts.iter().map(|a| a.id.clone()).collect()
+    });
+    let settings = open_settings(&nimbra, cx);
+    settings
+        .update(cx, |s, _, cx| {
+            s.tab = Tab::Filters;
+            s.new_filter(ids[0].clone(), "from:shop", cx);
+        })
+        .expect("the Settings window is open");
+    cx.run_until_parked();
+    settings
+        .update(cx, |s, _, cx| {
+            let (_, _, width, _) = s.account_anchor(AccountPick::Filter).get();
+            assert!(width > 0., "the field is on the page");
+            let offered = s.accounts_for(AccountPick::Filter, &ids[0], cx);
+            assert_eq!(offered.len(), 2);
+            s.pick_filter_account(ids[1].clone(), cx);
+            assert_eq!(s.filters.account(), Some(ids[1].as_str()));
+        })
+        .expect("the Settings window is open");
 }

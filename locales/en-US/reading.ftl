@@ -110,6 +110,12 @@ reading-unsubscribe-opens-page = Opens the list’s page in your browser to unsu
 reading-unsubscribe-prepares = Prepares an unsubscribe email for you to send
 reading-unsubscribe-invalid = This list’s unsubscribe address is not valid.
 reading-unsubscribe-busy = Finish or close what you are writing, then click Unsubscribe again.
+# Unsubscribe's tooltip when the list takes one click; { $host } is its website.
+reading-unsubscribe-asks = Asks { $host } to unsubscribe you, without opening its page
+# The Unsubscribe button once the list has taken the request.
+reading-unsubscribed = Unsubscribed
+reading-unsubscribe-sent = { $host } was asked to unsubscribe you.
+reading-unsubscribe-refused = { $host } did not accept the request. Click Unsubscribe again to open its page.
 reading-expand-all = Expand all
 reading-collapse-all = Collapse all
 # The button on a reply's quoted history.
@@ -311,3 +317,14 @@ reading-labels-a11y = Labels
 # On an open email that came to other accounts too. { $accounts } is their addresses, separated
 # by commas.
 reading-also-in = Also in { $accounts }
+
+# The Screener: mail from someone the user does not know waits for a yes or a no.
+# { $name } is the sender's name or address.
+screener-ask = { $name } is writing to you for the first time. Accept their mail?
+screener-yes = Accept
+screener-no = Block
+screener-yes-tip = Accept: their mail goes to your inbox from now on
+screener-no-tip = Block: their mail goes to Blocked from now on
+screener-let-in = { $name } can reach your inbox
+screener-offline = You're offline. Blocking a sender needs a connection.
+screener-not-saved = This setting could not be changed.

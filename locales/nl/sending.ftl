@@ -25,7 +25,6 @@ sending-not-sent-error = Niet verstuurd: { $error }
 sending-offline-queued = Je bent offline. Het bericht wordt verstuurd zodra de verbinding terug is.
 sending-offline-not-kept = Je bent offline en het bericht kan niet op deze { -device } worden bewaard. Stop Nimbra niet voordat het verstuurd is.
 sending-busy-queued = De mailserver is even druk. Het bericht wordt zo verstuurd.
-sending-when-account-opens = “{ $subject }” wordt verstuurd zodra je het account weer opent.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -59,8 +58,17 @@ sending-why-in-drafts = { $why } Het staat in Concepten.
 sending-why-kept = { $why } Het wordt bewaard op deze { -device }.
 sending-why-lost = { $why } Het kon nergens worden bewaard, dus stoppen betekent dat het verloren gaat.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Het bericht wordt niet verstuurd. Het komt in Concepten zodra de verbinding terug is.
+       *[other] De berichten worden niet verstuurd. Ze komen in Concepten zodra de verbinding terug is.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Een bericht
 sending-quoted-subject = “{ $subject }”
 sending-quit-writing = { $what } werd geschreven toen Nimbra stopte.
 sending-quit-unscheduled = { $what } was nog niet gepland toen Nimbra stopte.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Het is lokaal bewaard en gaat naar Concepten zodra de server antwoordt.

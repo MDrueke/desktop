@@ -111,6 +111,7 @@ actions-menu-print = Tulosta
 actions-menu-avatar-color = Avatarin väri
 actions-menu-always-show-in = Näytä aina kohteessa…
 actions-menu-category-automatic = Automaattinen
+actions-menu-filter-like-this = Suodata tällaiset viestit
 actions-menu-block-name = Estä { $name }
 actions-menu-unblock-name = Poista esto: { $name }
 actions-menu-delete-message = Poista tämä viesti
@@ -232,6 +233,7 @@ actions-menu-appearance = Ulkoasu
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Keskustelun toiminnot
 actions-menu-mailbox-a11y = Postilaatikon toiminnot
+actions-menu-account-a11y = Tilin toiminnot
 actions-menu-label-a11y = Tunnisteen toiminnot
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Edellinen kuukausi

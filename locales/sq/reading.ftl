@@ -108,6 +108,10 @@ reading-unsubscribe-opens-page = Hap faqen e listës në shfletues për t’u ç
 reading-unsubscribe-prepares = Përgatit një email çabonimi që ta dërgoni ju
 reading-unsubscribe-invalid = Adresa e çabonimit e kësaj liste nuk është e vlefshme.
 reading-unsubscribe-busy = Përfundoni ose mbyllni atë që po shkruani, pastaj klikoni sërish Çabonohu.
+reading-unsubscribe-asks = I kërkon { $host } t’ju çabonojë, pa hapur faqen e tij
+reading-unsubscribed = U çabonuat
+reading-unsubscribe-sent = Iu kërkua { $host } t’ju çabonojë.
+reading-unsubscribe-refused = { $host } nuk e pranoi kërkesën. Klikoni sërish Çabonohu për të hapur faqen e tij.
 reading-expand-all = Zgjeroji të gjitha
 reading-collapse-all = Palosi të gjitha
 # The button on a reply's quoted history.
@@ -288,3 +292,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Etiketat
 
 reading-also-in = Edhe në { $accounts }
+
+screener-ask = { $name } po të shkruan për herë të parë. Ta pranosh postën?
+screener-yes = Prano
+screener-no = Blloko
+screener-yes-tip = Prano: posta shkon te kutia hyrëse tani e tutje
+screener-no-tip = Blloko: posta shkon te Të bllokuarat tani e tutje
+screener-let-in = { $name } tani mund të të shkruajë
+screener-offline = Je jashtë linje. Bllokimi i një dërguesi kërkon lidhje.
+screener-not-saved = Ky cilësim nuk u ndryshua dot.

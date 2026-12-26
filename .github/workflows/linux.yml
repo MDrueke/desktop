@@ -83,8 +83,7 @@ jobs:
       # GPUI (X11, Vulkan, fonts), D-Bus, and OpenSSL for the encrypted store's SQLCipher.
       # clang and cmake for the crates that build C code. For WPE WebKit
       # (scripts/wpe-fetch.sh): what its pkg-config files ask for (GLib, libsoup), the
-      # libraries it takes from the system, its sandbox's programs, and patchelf to point the
-      # packed binary at it.
+      # libraries it takes from the system, and its sandbox's programs.
       - name: Install the build dependencies
         run: |
           sudo apt-get update
@@ -98,7 +97,7 @@ jobs:
             libglib2.0-dev libepoxy0 libgcrypt20 libtasn1-6 libsqlite3-0 libwebp7 libwebpdemux2 \
             libwebpmux3 liblcms2-2 libseccomp2 libgbm1 libdrm2 libegl1 libenchant-2-2 \
             libatk1.0-0t64 libatk-bridge2.0-0t64 libharfbuzz0b libpng16-16t64 libexpat1 \
-            bubblewrap xdg-dbus-proxy glib-networking patchelf
+            bubblewrap xdg-dbus-proxy glib-networking
       # WPE WebKit, pinned by linux/wpe.lock: downloaded from its release and checked by its
       # SHA-256, never built here. Until the lock pins one (wpe-fetch.sh exits 3), the build
       # goes on without it.
@@ -189,12 +188,14 @@ jobs:
         env:
           NIMBRA_BINARY: target/release/nimbra
       # The desktop file and the metainfo are valid, and the .deb's dependencies resolve
-      # on Ubuntu 24.04 (with WPE WebKit inside, every library of it too).
+      # on Ubuntu 24.04 (with WPE WebKit inside, every library of it too, and an email opens
+      # in it).
       - name: Check the packages
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends desktop-file-utils appstream
+          sudo apt-get install -y --no-install-recommends desktop-file-utils appstream \
+            xvfb dbus-daemon mesa-vulkan-drivers
           desktop-file-validate linux/com.riangle.nimbra.desktop
           appstreamcli validate --no-net linux/com.riangle.nimbra.metainfo.xml
           dpkg-deb -I dist/nimbra_*.deb
@@ -204,6 +205,7 @@ jobs:
           if [ -d /usr/lib/nimbra ]; then
             if find /usr/lib/nimbra -type f \( -name '*.so*' -o -name 'WPE*Process' \) \
               -exec ldd {} + | grep 'not found'; then exit 1; fi
+            scripts/check-opens-email.sh /usr/bin/nimbra
           fi
           sudo apt-get remove -y nimbra
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -319,20 +321,27 @@ jobs:
     runs-on: ${{ matrix.runner }}
     container: fedora:latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/check-opens-email.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: nimbra-linux-${{ matrix.arch }}
           path: packages
-      # Its dependencies are the libraries the binary links: every one must resolve.
+      # Its dependencies are the libraries the binary and WPE WebKit link: every one must
+      # resolve, and an email opens in WPE WebKit.
       - name: Install and check
         run: |
           set -euo pipefail
-          dnf install -y ./packages/nimbra-*.rpm findutils
+          dnf install -y ./packages/nimbra-*.rpm findutils xorg-x11-server-Xvfb dbus-daemon \
+            procps-ng mesa-vulkan-drivers dejavu-sans-fonts
           test -x /usr/bin/nimbra
           if ldd /usr/bin/nimbra | grep 'not found'; then exit 1; fi
           if [ -d /usr/lib/nimbra ]; then
             if find /usr/lib/nimbra -type f \( -name '*.so*' -o -name 'WPE*Process' \) \
               -exec ldd {} + | grep 'not found'; then exit 1; fi
+            bash scripts/check-opens-email.sh /usr/bin/nimbra
           fi
           dnf remove -y nimbra
 
@@ -360,7 +369,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts/check-appimage.sh
+          sparse-checkout: |
+            scripts/check-appimage.sh
+            scripts/check-opens-email.sh
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

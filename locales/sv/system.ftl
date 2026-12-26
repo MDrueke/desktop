@@ -109,3 +109,5 @@ system-checking-too-slow = E-postservern tog för lång tid på sig att svara. L
 tray-open = Öppna Nimbra
 tray-check = Hämta ny post
 tray-quit = Avsluta Nimbra
+tray-still-running = Nimbra körs fortfarande
+tray-still-running-detail = Nimbra hämtar ny post och meddelar dig. Öppna Nimbra igen för att få tillbaka fönstret, eller tryck på { -mod }Q i det för att avsluta.

@@ -68,7 +68,7 @@
 - **Soukromá.** Pošta zůstává ve tvém počítači, šifrovaná, i offline.
 - **[Pomoc při psaní s AI](https://nimbra.me/ai).** S modelem podle tvého výběru, dokud nechceš, vypnutá.
 - **[Asistenti](https://nimbra.me/assistants).** Claude, Cursor či jakákoli aplikace MCP, v povolených účtech.
-- **Světlý i tmavý vzhled,** e-maily se ztmavují také.
+- **Světlé i tmavé [motivy](https://nimbra.me/themes),** a k tomu [motivy komunity](https://themes.nimbra.me/).
 - **Mluví tvým jazykem,** podle systému.
 - **[Přístupná všem](https://nimbra.me/accessibility).** Čtečky obrazovky i klávesnice, všude.
 
@@ -195,6 +195,8 @@ Deset barevných sad, každá ve světlé i tmavé verzi, a seznam rozložený p
     </td>
   </tr>
 </table>
+
+Chceš víc? [Projdi si motivy komunity](https://themes.nimbra.me/), nebo sdílej vlastní.
 
 ## Účty
 

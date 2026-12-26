@@ -458,3 +458,43 @@ fn diagnostics_clear_log_asks_in_an_alert_dialog() {
             .is_none()
     );
 }
+
+#[test]
+fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
+    use crate::quick_actions::{QuickAction, Then, set_current};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    set_current(vec![QuickAction {
+        id: "quick-1".into(),
+        name: "File it".into(),
+        key: Some("q".into()),
+        read: Some(true),
+        add_tags: vec!["Gone".into()],
+        then: Then::Move("Away".into()),
+        ..Default::default()
+    }]);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Shortcuts);
+    let tree = A11yTree::of(&mut scx);
+    tree.expect("Button", &t!("quick-new"));
+    tree.expect("Button", &t!("quick-delete"));
+    let edit = tree.expect("Button", &t!("quick-edit"));
+    press(&mut scx, &edit);
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    tree.expect("Heading", &t!("quick-title-edit"));
+    tree.expect("TextInput", &t!("quick-name"));
+    tree.expect("RadioGroup", &t!("quick-step-read"));
+    tree.expect("RadioGroup", &t!("quick-step-star"));
+    tree.expect("ComboBox", &t!("quick-step-add-tags"));
+    tree.expect("ComboBox", &t!("quick-step-remind"));
+    tree.expect("ComboBox", &t!("quick-folder"));
+    tree.expect("Button", &t!("quick-tag-off", tag = "Gone"));
+    let unread = tree.expect("RadioButton", &t!("quick-mark-unread"));
+    assert_eq!(unread.selected(), Some(false));
+    press(&mut scx, &unread);
+    let read = settings
+        .read_with(&scx, |s, _| s.quick.as_ref().map(|d| d.action.read))
+        .unwrap();
+    assert_eq!(read, Some(Some(false)));
+}

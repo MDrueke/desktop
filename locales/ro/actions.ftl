@@ -112,6 +112,7 @@ actions-menu-print = Tipărește
 actions-menu-avatar-color = Culoarea avatarului
 actions-menu-always-show-in = Afișează mereu în…
 actions-menu-category-automatic = Automat
+actions-menu-filter-like-this = Filtrează mesaje similare
 actions-menu-block-name = Blochează { $name }
 actions-menu-unblock-name = Deblochează { $name }
 actions-menu-delete-message = Șterge acest mesaj
@@ -236,6 +237,7 @@ actions-menu-appearance = Aspect
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Acțiuni pentru conversație
 actions-menu-mailbox-a11y = Acțiuni pentru căsuță
+actions-menu-account-a11y = Acțiuni pentru cont
 actions-menu-label-a11y = Acțiuni pentru etichetă
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Luna anterioară

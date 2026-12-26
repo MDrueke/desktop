@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Ανοίγει τη σελίδα της λίσ�
 reading-unsubscribe-prepares = Ετοιμάζει ένα email κατάργησης εγγραφής για να το στείλετε
 reading-unsubscribe-invalid = Η διεύθυνση κατάργησης εγγραφής αυτής της λίστας δεν είναι έγκυρη.
 reading-unsubscribe-busy = Ολοκληρώστε ή κλείστε ό,τι γράφετε και κάντε ξανά κλικ στην «Κατάργηση εγγραφής».
+reading-unsubscribe-asks = Ζητά από το { $host } να καταργήσει την εγγραφή σας, χωρίς να ανοίξει η σελίδα του
+reading-unsubscribed = Η εγγραφή καταργήθηκε
+reading-unsubscribe-sent = Ζητήθηκε από το { $host } να καταργήσει την εγγραφή σας.
+reading-unsubscribe-refused = Το { $host } δεν δέχτηκε το αίτημα. Κάντε ξανά κλικ στην «Κατάργηση εγγραφής» για να ανοίξει η σελίδα του.
 reading-expand-all = Ανάπτυξη όλων
 reading-collapse-all = Σύμπτυξη όλων
 # The button on a reply's quoted history.
@@ -285,3 +289,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Ετικέτες
 
 reading-also-in = Επίσης σε { $accounts }
+
+screener-ask = { $name }: σας γράφει για πρώτη φορά. Αποδοχή των μηνυμάτων;
+screener-yes = Αποδοχή
+screener-no = Αποκλεισμός
+screener-yes-tip = Αποδοχή: τα μηνύματα θα πηγαίνουν στα Εισερχόμενα από εδώ και πέρα
+screener-no-tip = Αποκλεισμός: τα μηνύματα θα πηγαίνουν στους «Αποκλεισμένους» από εδώ και πέρα
+screener-let-in = { $name }: μπορεί πλέον να σας γράφει
+screener-offline = Είστε εκτός σύνδεσης. Ο αποκλεισμός αποστολέα χρειάζεται σύνδεση.
+screener-not-saved = Δεν ήταν δυνατή η αλλαγή αυτής της ρύθμισης.

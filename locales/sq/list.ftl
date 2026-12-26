@@ -35,6 +35,8 @@ list-trash = Kosh
 list-select = Zgjidh
 list-deselect = Hiq zgjedhjen
 list-saving-to-drafts = Po ruhet te Skicat
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = U ruajt lokalisht, pret sinkronizimin
 list-scheduled-to-send = Planifikuar për dërgim
 list-remind-if-no-reply = Më kujto nëse s’ka përgjigje brenda 3 ditëve
 
@@ -63,6 +65,7 @@ list-empty-search-title = Asnjë rezultat
 # { $query } is what was searched for.
 list-empty-search-line = Asgjë nuk përputhet me “{ $query }”.
 list-search-for = Rezultatet për “{ $query }”
+list-create-filter = Krijo filtër
 list-search-count =
     { $n ->
         [one] { $count } rezultat
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Pjesa tjetër nuk u kontrollua dot. Ringarkoni për t
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Asgjë te { $mailbox }
 list-empty-snoozed-line = Shtypni H mbi një bisedë për ta lënë mënjanë deri më vonë.
+new-senders-show-all = Shfaq të gjitha ({ $n })
+list-empty-screener-title = Askush nuk po pret
+list-empty-screener-line = Posta nga njerëz që nuk i njeh pret këtu përgjigjen tënde.
 list-empty-scheduled-line = Mesazhet që i dërgoni më vonë presin këtu deri sa të nisen.
 list-empty-reminders-line = Shtypni H dhe zgjidhni “Më kujto nëse s’ka përgjigje” që të njoftoheni kur nuk përgjigjet askush.
 list-empty-line = Bisedat do të shfaqen këtu.
@@ -118,6 +124,7 @@ list-mailbox-done = Kryer
 
 ## The list's sections
 
+list-section-senders = DËRGUES TË RINJ
 list-section-starred = TË PREFERUARAT
 list-section-rest = GJITHÇKA TJETËR
 

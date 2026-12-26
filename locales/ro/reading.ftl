@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Deschide pagina listei în browser pentru dezab
 reading-unsubscribe-prepares = Pregătește un e-mail de dezabonare pe care să-l trimiteți
 reading-unsubscribe-invalid = Adresa de dezabonare a acestei liste nu este validă.
 reading-unsubscribe-busy = Terminați sau închideți ce scrieți, apoi faceți din nou clic pe Dezabonare.
+reading-unsubscribe-asks = Cere către { $host } să vă dezaboneze, fără a deschide pagina
+reading-unsubscribed = Dezabonat
+reading-unsubscribe-sent = Cererea de dezabonare a fost trimisă către { $host }.
+reading-unsubscribe-refused = { $host } nu a acceptat cererea. Faceți din nou clic pe Dezabonare pentru a deschide pagina.
 reading-expand-all = Extinde tot
 reading-collapse-all = Restrânge tot
 # The button on a reply's quoted history.
@@ -295,3 +299,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Etichete
 
 reading-also-in = Și în { $accounts }
+
+screener-ask = { $name } îți scrie pentru prima dată. Accepți mesajele?
+screener-yes = Acceptă
+screener-no = Blochează
+screener-yes-tip = Acceptă: mesajele ajung de acum în Inbox
+screener-no-tip = Blochează: mesajele ajung de acum la Blocați
+screener-let-in = { $name } îți poate scrie acum
+screener-offline = Ești offline. Blocarea unui expeditor necesită o conexiune.
+screener-not-saved = Această setare nu a putut fi modificată.

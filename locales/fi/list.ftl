@@ -35,6 +35,8 @@ list-trash = Roskakori
 list-select = Valitse
 list-deselect = Poista valinta
 list-saving-to-drafts = Tallennetaan luonnoksiin
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Tallennettu paikallisesti, odottaa synkronointia
 list-scheduled-to-send = Ajastettu lähetettäväksi
 list-remind-if-no-reply = Muistuta, jos ei vastausta 3 päivässä
 
@@ -63,6 +65,7 @@ list-empty-search-title = Ei tuloksia
 # { $query } is what was searched for.
 list-empty-search-line = Mikään ei vastaa hakua ”{ $query }”.
 list-search-for = Tulokset haulle “{ $query }”
+list-create-filter = Luo suodatin
 list-search-count =
     { $n ->
         [one] { $count } tulos
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Loppuja ei voitu tarkistaa. Lataa uudelleen yrittää
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = { $mailbox } on tyhjä
 list-empty-snoozed-line = Paina H keskustelun kohdalla siirtääksesi sen syrjään myöhemmäksi.
+new-senders-show-all = Näytä kaikki ({ $n })
+list-empty-screener-title = Kukaan ei odota
+list-empty-screener-line = Tuntemattomien lähettämät viestit odottavat täällä vastaustasi.
 list-empty-scheduled-line = Myöhemmin lähetettävät viestit odottavat täällä lähtöään.
 list-empty-reminders-line = Paina H ja valitse ”Muistuta, jos ei vastausta”, niin saat tiedon, kun kukaan ei vastaa.
 list-empty-line = Keskustelut näkyvät täällä.
@@ -118,6 +124,7 @@ list-mailbox-done = Valmiit
 
 ## The list's sections
 
+list-section-senders = UUDET LÄHETTÄJÄT
 list-section-starred = TÄHDELLISET
 list-section-rest = KAIKKI MUU
 

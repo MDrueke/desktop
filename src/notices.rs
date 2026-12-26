@@ -125,6 +125,16 @@ impl Nimbra {
         self.tell(text);
     }
 
+    /// `fail` for a change to the user's mail the server refused: kept until put away, also
+    /// when the mailbox is listed again, as it is right after a change.
+    pub(crate) fn fail_change(&mut self, error: anyhow::Error, cx: &mut Context<Self>) {
+        let said = SharedString::from(crate::app::error_text(&error));
+        self.fail(error, cx);
+        if self.notice.as_ref() == Some(&said) && self.is_failure(&said) {
+            self.must_show = Some(said);
+        }
+    }
+
     /// The button of the notice showing in the main window, with the notice's text, when it
     /// has one: also the top row of the command palette, the keyboard's way to it.
     pub(crate) fn shown_notice_action(&self) -> Option<(SharedString, NoticeAction)> {

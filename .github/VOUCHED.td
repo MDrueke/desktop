@@ -14,6 +14,7 @@ cmer
 corentinclichy
 edmilsonrobson
 huwan
+jaychauhan2
 kua8
 kurrat
 kwinchester531
@@ -27,6 +28,7 @@ pincetgore
 quan-ah
 reazndev
 slukedev
+tashimotor
 tsopic
 wbonis
 zwsn

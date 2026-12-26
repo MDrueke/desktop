@@ -68,7 +68,7 @@
 - **Gizli.** Postalarınız bilgisayarınızda kalır, şifreli, çevrimdışı da.
 - **[Yapay zekâyla yazma yardımı](https://nimbra.me/ai).** Seçtiğiniz modelle, siz isteyene kadar kapalı.
 - **[Asistanlar](https://nimbra.me/assistants).** Claude, Cursor ya da MCP uygulaması, izinli hesaplarda.
-- **Açık ve koyu,** e-postalar da uyumlu koyulaşır.
+- **Açık ve koyu [temalar](https://nimbra.me/themes),** ayrıca [topluluk temaları](https://themes.nimbra.me/).
 - **Sizin dilinizi konuşur,** sistemin dilini izler.
 - **[Herkes için erişilebilir](https://nimbra.me/accessibility).** Ekran okuyucular ve klavye, her yerde.
 
@@ -195,6 +195,8 @@ Her biri açık ve koyu on renk takımı ve istediğiniz gibi yerleşen bir list
     </td>
   </tr>
 </table>
+
+Daha fazlasını mı istiyorsunuz? [Topluluk temalarına göz atın](https://themes.nimbra.me/) ya da kendi temanızı paylaşın.
 
 ## Hesaplar
 

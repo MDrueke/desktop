@@ -109,3 +109,5 @@ system-checking-too-slow = 郵件伺服器回應時間過長。請重新載入�
 tray-open = 打開 Nimbra
 tray-check = 收取郵件
 tray-quit = 結束 Nimbra
+tray-still-running = Nimbra 仍在執行
+tray-still-running-detail = 它會收取郵件並通知你。再次打開 Nimbra 可恢復視窗，在視窗中按 { -mod }Q 可結束。

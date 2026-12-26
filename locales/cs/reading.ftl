@@ -110,6 +110,10 @@ reading-unsubscribe-opens-page = Otevře stránku seznamu v prohlížeči pro od
 reading-unsubscribe-prepares = Připraví e-mail pro odhlášení odběru, který odešleš
 reading-unsubscribe-invalid = Adresa pro odhlášení odběru tohoto seznamu není platná.
 reading-unsubscribe-busy = Dokonči nebo zavři rozepsané a pak znovu klikni na Odhlásit odběr.
+reading-unsubscribe-asks = Požádá { $host } o odhlášení odběru bez otevření stránky
+reading-unsubscribed = Odběr odhlášen
+reading-unsubscribe-sent = Žádost o odhlášení odběru byla odeslána na { $host }.
+reading-unsubscribe-refused = { $host } žádost nepřijal. Dalším kliknutím na Odhlásit odběr otevřeš jeho stránku.
 reading-expand-all = Rozbalit vše
 reading-collapse-all = Sbalit vše
 # The button on a reply's quoted history.
@@ -322,3 +326,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Štítky
 
 reading-also-in = Také v { $accounts }
+
+screener-ask = { $name } vám píše poprvé. Přijímat poštu od tohoto odesílatele?
+screener-yes = Přijmout
+screener-no = Blokovat
+screener-yes-tip = Přijmout: pošta od tohoto odesílatele půjde do doručené pošty
+screener-no-tip = Blokovat: pošta od tohoto odesílatele půjde do Blokovaných
+screener-let-in = { $name } vám teď může psát
+screener-offline = Jste offline. Zablokování odesílatele vyžaduje připojení.
+screener-not-saved = Toto nastavení se nepodařilo změnit.

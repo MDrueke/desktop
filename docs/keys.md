@@ -46,6 +46,7 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | `Z` or `⌘Z` | Undo the last archive, move, trash or spam report (an Undo pill also appears for a few seconds) |
 | `⌘A` | Pick every thread in the list |
 | `/` or `⌘F` | Search (`↵` runs it, `esc` clears it) |
+| `⌥T` | In the search panel: search Trash and Spam too, or leave them out again |
 | `⇧U` | Show only unread conversations, or all again (the list's **Unread** filter) |
 | `⌘K` | Command palette: run any action, open a mailbox or label, or search, by typing |
 | `⇧V` | Switch between the reader view and the email's original formatting |
@@ -54,8 +55,12 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | No key | **Translate message** puts the newest message in the language you last chose (or the app's); **Translate message to…** picks the language first. Both are in `⌘K` and can be given a key, and each message's ⋯ menu has **Translate** for that message. Several translations can be open side by side; each stays until you close it, and `esc` closes the newest |
 | No key | **View source** shows the open message as it arrived, headers and body, to copy or save as an `.eml` file; **Copy source** copies it straight away. Both are in `⌘K`, View Source is in the Message menu, and each message's ⋯ menu has **View source** for that message |
 | Right-click a thread, or `⇧F10` / the Menu key | More actions: mark read or unread, star, mark done, **Move to** and **Add a label** (point at one, or press `→` or `↵`, to pick a place; `←` goes back), find mail from the sender, open in Gmail, copy a link, report spam, trash |
-| `⇧F10` / the Menu key in the sidebar | The menu of the label, mailbox or Space the keys are on, as a right-click opens it: edit, make one inside, **Move up**, **Move down** or delete a label; hide, move or empty a mailbox; rename, colour or delete a Space. `↑` `↓`, `↵` and `esc` work in it. With Orca, its own menu command opens it too (VoiceOver's `VO` `⇧` `M` doesn't yet) |
+| `⇧F10` / the Menu key in the sidebar | The menu of the account, label, mailbox or Space the keys are on, as a right-click opens it: color or edit an account; edit, make one inside, **Move up**, **Move down** or delete a label; hide, move or empty a mailbox; rename, colour or delete a Space. `↑` `↓`, `↵` and `esc` work in it. With Orca, its own menu command opens it too (VoiceOver's `VO` `⇧` `M` doesn't yet) |
 | `→` / `←` in Labels or Move to | Show or fold away the labels inside the lit one |
+
+### Quick actions
+
+A [quick action](guide.md#quick-actions) runs several steps with one key of your own, or with two in a row such as `Q` then `G`. None is set out of the box: type one on the action's page in **Settings › Shortcuts**. It works in the mail view and never while you type. A key that something else has is named there, and moves only when you save; when a shortcut gets the key back (another app's keys, **Reset all shortcuts**, a backup), the shortcut wins and the quick action has no key. Those with a key have a tab of their own on the `?` sheet.
 
 ## Write
 
@@ -77,9 +82,10 @@ The keys for writing, in the composer.
 | `⇧⌘↵` | Send later: opens its menu of times and Pick a date |
 | `⌘S` | Save the draft now (drafts also save themselves) |
 | `⇧⌘A` | Attach files |
+| `⌥T` | Show Cc and Bcc and go to Cc, or hide them again while both are empty (from the message too) |
 | `⇧⌘⌫` | Discard the draft (as the **Discard** button; `⌘Z` brings it back) |
 | `⌘J` | Writing help: write, reply, improve, fix grammar, shorten, expand, change the tone, translate or ask, on the selection or else the whole message. The answer shows on a card above the message: `↵` replaces (one step `⌘Z` undoes), `esc` discards |
-| `Tab` / `⇧Tab` | Move through the composer: From (with two or more accounts), To, the **Cc Bcc** pill, Cc, Bcc, Subject, the formatting toolbar, the message, the attached files and the footer's buttons, wrapping around; `⇧Tab` from the message goes back to the toolbar |
+| `Tab` / `⇧Tab` | Move through the composer: From (with two or more accounts), To, the Reply / Reply all / Forward switch (on a reply or forward), Cc and Bcc (once they show), Subject, the formatting toolbar, the message, the attached files and the footer's buttons, wrapping around; `⇧Tab` from the message goes back to the toolbar |
 | `←` `→`, `↵` or `Space`, `⌫` | On the toolbar, the files and the footer: `←` `→` go along the buttons, `↵` or `Space` presses one, and on a file `⌫` takes it off. The toolbar's Font, Size, Colour and Align menus opened this way take the keys: `↑` `↓` (and `←` `→` in the colours) move, `↵` or `Space` picks, `esc` or `Tab` goes back to the message |
 | `⇧⌘F` | Full-page composer on or off |
 | `⌘B` / `⌘I` / `⌘U` | Bold / italic / underline (in the message) |

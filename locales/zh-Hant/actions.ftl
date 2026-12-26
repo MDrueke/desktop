@@ -110,6 +110,7 @@ actions-menu-print = 列印
 actions-menu-avatar-color = 頭像顏色
 actions-menu-always-show-in = 一律顯示於…
 actions-menu-category-automatic = 自動
+actions-menu-filter-like-this = 篩選類似郵件
 actions-menu-block-name = 封鎖{ $name }
 actions-menu-unblock-name = 解除封鎖{ $name }
 actions-menu-delete-message = 刪除此郵件
@@ -229,6 +230,7 @@ actions-menu-appearance = 外觀
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 對話動作
 actions-menu-mailbox-a11y = 信箱動作
+actions-menu-account-a11y = 帳號動作
 actions-menu-label-a11y = 標籤動作
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 上個月

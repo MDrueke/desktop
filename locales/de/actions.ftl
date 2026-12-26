@@ -111,6 +111,7 @@ actions-menu-print = Drucken
 actions-menu-avatar-color = Avatarfarbe
 actions-menu-always-show-in = Immer anzeigen in…
 actions-menu-category-automatic = Automatisch
+actions-menu-filter-like-this = Ähnliche Nachrichten filtern
 actions-menu-block-name = { $name } blockieren
 actions-menu-unblock-name = { $name } nicht mehr blockieren
 actions-menu-delete-message = Diese Nachricht löschen
@@ -232,6 +233,7 @@ actions-menu-appearance = Darstellung
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Aktionen für die Konversation
 actions-menu-mailbox-a11y = Aktionen für Postfach
+actions-menu-account-a11y = Aktionen für Konto
 actions-menu-label-a11y = Aktionen für Label
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Vorheriger Monat

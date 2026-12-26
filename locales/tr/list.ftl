@@ -35,6 +35,8 @@ list-trash = Çöp Kutusu
 list-select = Seç
 list-deselect = Seçimi kaldır
 list-saving-to-drafts = Taslaklara kaydediliyor
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Yerel olarak kaydedildi, eşitleme bekleniyor
 list-scheduled-to-send = Gönderilmek üzere planlandı
 list-remind-if-no-reply = 3 gün içinde yanıt gelmezse anımsat
 
@@ -63,6 +65,7 @@ list-empty-search-title = Sonuç yok
 # { $query } is what was searched for.
 list-empty-search-line = “{ $query }” ile eşleşen bir şey yok.
 list-search-for = “{ $query }” için sonuçlar
+list-create-filter = Filtre oluştur
 list-search-count =
     { $n ->
         [one] { $count } sonuç
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Geri kalanı kontrol edilemedi. Yeniden denemek için
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = { $mailbox } boş
 list-empty-snoozed-line = Bir görüşmeyi sonraya bırakmak için üzerindeyken H tuşuna basın.
+new-senders-show-all = Tümünü göster ({ $n })
+list-empty-screener-title = Bekleyen yok
+list-empty-screener-line = Tanımadığın kişilerden gelen postalar burada yanıtını bekler.
 list-empty-scheduled-line = Daha sonra gönder ile gönderdiğiniz iletiler gidene kadar burada bekler.
 list-empty-reminders-line = Kimse yanıt vermediğinde haber almak için H tuşuna basıp “Yanıt gelmezse anımsat”ı seçin.
 list-empty-line = Görüşmeler burada görünecek.
@@ -118,6 +124,7 @@ list-mailbox-done = Bitenler
 
 ## The list's sections
 
+list-section-senders = YENİ GÖNDERENLER
 list-section-starred = YILDIZLI
 list-section-rest = DİĞER HER ŞEY
 

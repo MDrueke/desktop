@@ -29,7 +29,6 @@ sending-offline-not-kept = Jsi offline a zprávu nejde uložit na { $os ->
        *[linux] tomto počítači
     }. Neukončuj aplikaci, dokud se neodešle.
 sending-busy-queued = Poštovní server je teď zaneprázdněný. Zpráva se odešle za chvíli.
-sending-when-account-opens = Zpráva „{ $subject }“ se odešle, až příště otevřeš její účet.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -75,8 +74,17 @@ sending-why-kept = { $why } Je uložená na { $os ->
     }.
 sending-why-lost = { $why } Nešlo ji nikam uložit, takže ukončením aplikace se ztratí.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Zpráva se neodešle. Až bude připojení zpět, uloží se do konceptů.
+       *[other] Zprávy se neodešlou. Až bude připojení zpět, uloží se do konceptů.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Zpráva
 sending-quoted-subject = Zpráva „{ $subject }“
 sending-quit-writing = { $what } se psala, když se Nimbra ukončila.
 sending-quit-unscheduled = { $what } nebyla naplánována, než se Nimbra ukončila.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Je uložená místně a do konceptů se přesune, jakmile server odpoví.

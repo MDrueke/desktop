@@ -109,3 +109,5 @@ system-checking-too-slow = El servidor de correo tardó demasiado en responder. 
 tray-open = Abrir Nimbra
 tray-check = Comprobar correo
 tray-quit = Salir de Nimbra
+tray-still-running = Nimbra sigue funcionando
+tray-still-running-detail = Comprueba el correo y te avisa. Abre Nimbra de nuevo para recuperar la ventana, o pulsa { -mod }Q en ella para salir.

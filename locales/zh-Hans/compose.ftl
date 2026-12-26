@@ -54,6 +54,8 @@ compose-paste-file-failed = 无法读取拷贝的文件。
 compose-status-sending = 正在发送…
 compose-status-saving = 正在存储…
 compose-status-saved = 已存储到草稿
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = 已存储在本地
 compose-status-sample = 示例模式：不会发送任何内容。
 compose-status-drop = 将文件拖到此处以添加附件。
 compose-discard-draft = 丢弃草稿
@@ -191,3 +193,27 @@ compose-quoted-a11y = 引用的邮件
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }，{ $address }，{ $position } / { $count }
 compose-suggestion-address-a11y = { $address }，{ $position } / { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = 模板
+compose-templates-search = 搜索模板
+compose-templates-none = 没有已保存的模板
+compose-templates-save = 存为模板…
+compose-templates-manage = 管理模板…
+compose-templates-save-title = 存为模板
+compose-templates-save-detail = 保存主题和正文。不包括收件人、附件、签名和引用的文字。
+compose-templates-name = 模板名称
+# The name a template gets when none is typed.
+compose-templates-untitled = 未命名
+compose-templates-replace = 替换
+compose-templates-do-save = 保存
+compose-templates-replaces = 已有同名模板。要替换吗？
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = 要替换现有模板，请输入它的名称。
+compose-templates-saved = 已存为模板“{ $name }”
+compose-templates-empty = 请先在正文中写点内容，再存为模板。
+compose-templates-too-large = 内容太大，无法存为模板。请删掉一张图片后重试。
+compose-templates-full = 最多可有 { $n } 个模板。请在“设置 › 撰写”中删除一个。
+compose-templates-no-room = 模板已没有可用空间。请在“设置 › 撰写”中删除一个。
+compose-templates-taken = 已有同名的模板。

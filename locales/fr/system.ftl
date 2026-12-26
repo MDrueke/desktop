@@ -112,3 +112,5 @@ system-checking-too-slow = Le serveur de messagerie a mis trop de temps à répo
 tray-open = Ouvrir Nimbra
 tray-check = Relever le courrier
 tray-quit = Quitter Nimbra
+tray-still-running = Nimbra est toujours ouvert
+tray-still-running-detail = Il relève le courrier et vous prévient. Ouvrez à nouveau Nimbra pour retrouver la fenêtre, ou appuyez sur { -mod }Q dans celle-ci pour quitter.

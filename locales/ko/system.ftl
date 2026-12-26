@@ -109,3 +109,5 @@ system-checking-too-slow = 메일 서버의 응답이 너무 오래 걸렸습니
 tray-open = Nimbra 열기
 tray-check = 새로운 메일 확인
 tray-quit = Nimbra 종료
+tray-still-running = Nimbra가 계속 실행 중입니다
+tray-still-running-detail = 새로운 메일을 확인하고 알려 줍니다. 윈도우를 다시 표시하려면 Nimbra를 다시 여십시오. 종료하려면 윈도우에서 { -mod }Q를 누르십시오.

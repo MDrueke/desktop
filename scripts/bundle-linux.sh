@@ -55,8 +55,8 @@ if [ "${NIMBRA_RELEASE:-}" = "1" ]; then
 fi
 
 # WPE WebKit, from NIMBRA_WPE_DIR (a folder scripts/wpe-build.sh made) or else the one
-# linux/wpe.lock pins (scripts/wpe-fetch.sh): the build links it, and the packages carry it
-# in <prefix>/lib/nimbra.
+# linux/wpe.lock pins (scripts/wpe-fetch.sh): the build's libnimbra_wpe.so links it, and the
+# packages carry both in <prefix>/lib/nimbra.
 if [ -n "${NIMBRA_BINARY:-}" ]; then
   BINARY="$NIMBRA_BINARY"
   echo "Packing $BINARY (no build)"
@@ -73,11 +73,16 @@ else
 fi
 [ -x "$BINARY" ] || { echo "error: no binary at $BINARY" >&2; exit 1; }
 
-# Only a binary that links WPE WebKit takes it along (one built without it shows mail in
-# Nimbra's own reader).
+# Only a binary built with WPE WebKit takes it along (one built without it shows mail in
+# Nimbra's own reader). It opens it through the libnimbra_wpe.so built beside it, and only its
+# own build's: compared here, as a wrong one would show only once an email is opened
+# (src/webview/wpe/loader.rs).
 WPE_DIR=""
-links() { grep -q "NEEDED.*\[$1" < <(readelf -d "$BINARY"); }
-if links 'libWPEWebKit-2\.0\.so'; then
+GLUE="$(dirname "$BINARY")/libnimbra_wpe.so"
+wpe_build() { grep -aos 'nimbra-wpe-[0-9a-f]\{16\}' "$1" | sort -u || true; }
+build="$(wpe_build "$BINARY")"
+[ "$(wpe_build "$GLUE")" = "$build" ] || { echo "error: $BINARY and $GLUE are not from one build" >&2; exit 1; }
+if [ -n "$build" ]; then
   WPE_DIR="${NIMBRA_WPE_DIR:-$(scripts/wpe-fetch.sh)}"
   [ -f "$WPE_DIR/lib/libWPEWebKit-2.0.so.1" ] || { echo "error: no WPE WebKit in $WPE_DIR" >&2; exit 1; }
   echo "Including WPE WebKit from $WPE_DIR"
@@ -89,7 +94,8 @@ mkdir -p "$DIST"
 
 # Lays out <root>/<prefix>: bin/nimbra and the share/ files, as they install, and WPE WebKit
 # in lib/nimbra (its library, the libraries it carries, and its helpers in
-# lib/nimbra/wpe-webkit-2.0, which it finds beside itself), where the binary's RUNPATH points.
+# lib/nimbra/wpe-webkit-2.0, which it finds beside itself), with the libnimbra_wpe.so the
+# binary opens there.
 lay_out() {
   local root=$1
   install -Dm755 "$BINARY" "$root/bin/nimbra"
@@ -101,8 +107,7 @@ lay_out() {
   if [ -n "$WPE_DIR" ]; then
     mkdir -p "$root/lib/nimbra"
     (cd "$WPE_DIR/lib" && tar --exclude=./pkgconfig -cf - .) | tar -C "$root/lib/nimbra" -xf -
-    # shellcheck disable=SC2016 # $ORIGIN is for the loader, not the shell.
-    patchelf --set-rpath '$ORIGIN/../lib/nimbra' "$root/bin/nimbra"
+    install -m755 "$GLUE" "$root/lib/nimbra/libnimbra_wpe.so"
   fi
   install -Dm644 "linux/$APP_ID.desktop" "$root/share/applications/$APP_ID.desktop"
   install -Dm644 "linux/$APP_ID.metainfo.xml" "$root/share/metainfo/$APP_ID.metainfo.xml"
@@ -226,7 +231,7 @@ if [ -n "$WPE_DIR" ]; then
   local shlibs="$scratch/shlibdeps" wpe_files wpe_depends
   mkdir -p "$shlibs/debian"
   printf 'Source: nimbra\n\nPackage: nimbra\nArchitecture: any\n' >"$shlibs/debian/control"
-  mapfile -t wpe_files < <(cd "$root/usr/lib/nimbra" && ls -1d "$PWD"/*.so.* "$PWD"/wpe-webkit-2.0/WPE*Process "$PWD"/wpe-webkit-2.0/injected-bundle/*.so "$PWD"/enchant-2/*.so)
+  mapfile -t wpe_files < <(cd "$root/usr/lib/nimbra" && ls -1d "$PWD"/libnimbra_wpe.so "$PWD"/*.so.* "$PWD"/wpe-webkit-2.0/WPE*Process "$PWD"/wpe-webkit-2.0/injected-bundle/*.so "$PWD"/enchant-2/*.so)
   wpe_depends="$(cd "$shlibs" && dpkg-shlibdeps -O --ignore-missing-info -l"$root/usr/lib/nimbra" \
     "${wpe_files[@]}" 2>"$shlibs/log" | sed -n 's/^shlibs:Depends=//p')" ||
     { sed '/warning:/d' "$shlibs/log" >&2; echo "error: dpkg-shlibdeps failed on WPE WebKit" >&2; exit 1; }

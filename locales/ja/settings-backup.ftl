@@ -3,7 +3,7 @@
 settings-backup = バックアップ
 settings-backup-title = 設定をバックアップ
 # Shown under the buttons until one is used.
-settings-backup-detail = 環境設定、アカウント、署名、アドレス、メモ、ラベルのカラー、ショートカット、スワイプアクションを1つのファイルにまとめます。パスワード、サインイン情報、メールは含まれません。ファイルは暗号化されません。
+settings-backup-detail = 環境設定、アカウント、署名、テンプレート、フィルタ、アドレス、メモ、ラベルのカラー、ショートカット、クイックアクション、スワイプアクションを1つのファイルにまとめます。パスワード、サインイン情報、メールは含まれません。ファイルは暗号化されません。
 settings-backup-export = 書き出す…
 settings-backup-import = 読み込む…
 # The button of the system's Open dialog.
@@ -12,6 +12,7 @@ settings-backup-import-prompt = 読み込む
 settings-backup-not-made = バックアップを作成できませんでした：{ $error }
 # { $name } is the file's name.
 settings-backup-saved = 「{ $name }」として保存しました。安全な場所に保管してください。
+settings-backup-saved-without-filters = { $accounts }のフィルタは読み取れなかったため、含まれていません。
 settings-backup-not-saved = 「{ $name }」を保存できませんでした：{ $error }
 # Why a file picked to import could not be used. { $error } is the system's reason.
 settings-backup-not-opened = 開けませんでした：{ $error }
@@ -21,6 +22,9 @@ settings-backup-imported = 「{ $name }」から読み込みました。
 # Follows the sentence after importing. { $accounts } lists the accounts the file added,
 # signed out ("a, b and c").
 settings-backup-imported-added = サイドバーから{ $accounts }にサインインしてください。
+settings-backup-imported-templates-skipped = { $n }個のテンプレートを追加できませんでした。
+settings-backup-imported-filters-skipped = { $n }個のフィルタを追加できませんでした。
+settings-backup-imported-filters-failed = { $accounts }のフィルタを追加できませんでした。
 # { $accounts } lists the addresses not on this computer ("a, b and c"); { $n } is how many.
 settings-backup-imported-missing =
     { $n ->
@@ -37,9 +41,9 @@ settings-backup-list-separator = 、
 settings-backup-replace-title = 設定を置き換えますか？
 settings-backup-replace = 置き換える
 # { $name } is the file's name.
-settings-backup-replace-detail = 環境設定、ショートカット、スワイプアクションが「{ $name }」の内容になります。
+settings-backup-replace-detail = 環境設定、ショートカット、クイックアクション、スワイプアクションが「{ $name }」の内容になります。
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = 環境設定、ショートカット、スワイプアクションが「{ $name }」の内容になります。{ $accounts }の署名、アドレス、ラベルのカラーも同様です。
+settings-backup-replace-detail-accounts = 環境設定、ショートカット、クイックアクション、スワイプアクションが「{ $name }」の内容になります。{ $accounts }の署名、アドレス、ラベルのカラーも同様です。
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -49,3 +53,6 @@ settings-backup-replace-missing =
 # device, signed out ("a, b and c"): passwords and sign-ins are never in the file.
 settings-backup-replace-added = { $accounts }もサインアウトした状態で追加されます。完了したらサインインしてください。
 settings-backup-replace-spaces = ファイルの{ $n }個のスペースが、今のスペースに置き換わります。
+settings-backup-replace-templates = 今のテンプレートに{ $n }個のテンプレートが追加されます。
+settings-backup-replace-filters = 今のフィルタに{ $n }個のフィルタが追加されます。
+settings-backup-replace-filters-trash = そのうち{ $n }個はメールをゴミ箱に移動します。

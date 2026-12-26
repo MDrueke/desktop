@@ -553,6 +553,8 @@ impl Nimbra {
             }
             // As Ctrl+Q: what has to be finished first still is (`finish_before_quit`).
             Event::Tray(crate::tray::Clicked::Quit) => cx.quit(),
+            #[cfg(target_os = "linux")]
+            Event::TrayCame => crate::tray::tray_came(),
             Event::OpenUrls(urls) => {
                 // `.eml` files (Open with, a double-click), each in a window of its own.
                 let files: Vec<std::path::PathBuf> = urls
@@ -611,7 +613,12 @@ impl Nimbra {
                 self.tell(t!("system-quit-would-lose"));
                 cx.notify();
             }
-            Event::Woke | Event::Online => self.check_when_settled(cx),
+            Event::Woke => self.check_when_settled(cx),
+            Event::Online => {
+                self.no_network = false;
+                self.check_when_settled(cx);
+            }
+            Event::NoNetwork => self.no_network = true,
             Event::DisplayOptions => self.display_options_changed(cx),
             #[cfg(target_os = "windows")]
             Event::Wallpaper => self.notify_sidebar(cx),
@@ -630,6 +637,7 @@ impl Nimbra {
                 let linked = crate::mcp::linked(
                     &self.settings,
                     |id| self.client_for(Some(id)),
+                    |id| self.new_protection(id),
                     |id| self.leaving_later(id),
                 );
                 let _ = answer.send(linked);
@@ -660,6 +668,7 @@ impl Nimbra {
                 cx.notify();
             }
             Event::McpSend(asked) => self.ask_to_send_for_assistant(*asked, cx),
+            Event::McpFilter(asked) => self.ask_about_filter_for_assistant(*asked, cx),
             Event::McpConnected { client, on } => {
                 if on {
                     self.assistants_connected.push(client);
@@ -735,6 +744,10 @@ impl Nimbra {
             cx.notify();
             return;
         };
+        // New Message, in the menu of the app's icon (Linux): the one being written is it.
+        if self.compose.is_some() && mail == crate::mailto::Mailto::default() {
+            return;
+        }
         // Never into a message that is being written: it would gain the link's recipients.
         if self.compose.is_some() || self.palette {
             self.notice = Some(t!("system-mailto-busy"));
@@ -958,6 +971,7 @@ impl Nimbra {
                 this.update(cx, |this, _| {
                     this.reset_watches();
                     this.wake_fills();
+                    this.start_afresh();
                 })
                 .ok();
                 crate::integration::end_pauses();
@@ -986,7 +1000,10 @@ impl Nimbra {
                 .count();
             return u32::try_from(unread).unwrap_or(u32::MAX);
         }
-        self.counts.get("INBOX").map_or(0, |(unread, _)| *unread)
+        self.counts
+            .get("INBOX")
+            .map_or(0, |(unread, _)| *unread)
+            .saturating_sub(self.screened_unread(&self.account_id, View::Inbox))
     }
 
     /// The Dock icon's number: unread conversations in every signed-in account's inbox, and
@@ -1035,11 +1052,19 @@ impl Nimbra {
         }
         let shown = (self.connection.is_some() && !off_badge(&self.settings, &self.account_id))
             .then(|| self.inbox_unread());
+        let unread: HashMap<String, u32> = self
+            .account_unread
+            .iter()
+            .map(|(id, n)| {
+                let waiting = self.screened_unread(id, View::Inbox);
+                (id.clone(), n.saturating_sub(waiting))
+            })
+            .collect();
         let raw = badge(
             self.settings.badge_count,
             &self.account_id,
             shown,
-            &self.account_unread,
+            &unread,
             &self.unread_elsewhere,
             |id| self.others.contains_key(id) && !off_badge(&self.settings, id),
         );
@@ -1266,6 +1291,19 @@ impl Nimbra {
         self.save_settings(cx);
         crate::theme::set_colors(colors);
         cx.refresh_windows();
+    }
+
+    /// The colours chosen and the custom ones, both at once (a pasted theme, or what it
+    /// replaced).
+    pub(super) fn replace_colors(
+        &mut self,
+        colors: crate::theme::Colors,
+        custom: Option<crate::settings::CustomColors>,
+        cx: &mut Context<Self>,
+    ) {
+        crate::theme::set_custom(custom.clone());
+        self.settings.custom_colors = custom;
+        self.set_theme_colors(colors, cx);
     }
 
     fn set_custom_colors(&mut self, custom: crate::settings::CustomColors) {
@@ -1808,6 +1846,30 @@ mod window_tests {
     }
 
     #[test]
+    fn new_message_from_the_apps_icon_opens_one_or_leaves_the_one_being_written() {
+        let fake = Fake::new("me@example.com");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        // What the launcher's action starts Nimbra with (linux/com.riangle.nimbra.desktop).
+        event(&nimbra, cx, from_app("mailto:"));
+        assert!(nimbra.read_with(cx, |nimbra, _| nimbra.compose.is_some()));
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        write_new(cx, "ana@example.com", "Plans", "Tomorrow");
+        event(&nimbra, cx, from_app("mailto:"));
+        assert_eq!(notice(&nimbra, cx), None, "it is no link to open again");
+        cx.simulate_keystrokes("secondary-enter");
+        let undo = undo_time(&nimbra, cx);
+        wait(cx, undo);
+        let plans = (
+            "ana@example.com".to_string(),
+            "Plans".to_string(),
+            "Tomorrow".to_string(),
+        );
+        assert_eq!(sent(&fake), [plans]);
+    }
+
+    #[test]
     fn a_notification_marks_its_thread_read_archives_or_trashes_it() {
         let fake = inbox();
         let mut app = gpui::TestAppContext::single();
@@ -2084,5 +2146,64 @@ mod window_tests {
             Some("claude"),
             "the second waits"
         );
+    }
+
+    #[test]
+    fn an_assistants_filter_waits_for_a_yes() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let ask = |delete| {
+            let (answer, answered) = futures::channel::oneshot::channel();
+            let asked = crate::mcp::FilterAsked {
+                client: "claude".into(),
+                email: "me@example.com".into(),
+                filter: nimbra_core::filters::Filter {
+                    query: "from:bank".into(),
+                    trash: true,
+                    ..Default::default()
+                },
+                delete,
+                labels: Vec::new(),
+                answer,
+            };
+            (Event::McpFilter(Box::new(asked)), answered)
+        };
+        let asking = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+            nimbra.read_with(cx, |n, _| {
+                matches!(n.confirm, Some(Ask::FilterForAssistant(_)))
+            })
+        };
+        let (first, mut answered) = ask(false);
+        event(&nimbra, cx, first);
+        assert!(asking(&nimbra, cx));
+        assert_eq!(
+            answered.try_recv(),
+            Ok(None),
+            "nothing until the user answers"
+        );
+        // Another meanwhile is told to come back, and the first stays.
+        let (second, mut busy) = ask(true);
+        event(&nimbra, cx, second);
+        assert_eq!(busy.try_recv(), Ok(Some(false)));
+        assert!(asking(&nimbra, cx));
+        // Yes, by the sheet's button.
+        crate::app::a11y_tests::screen_reader_on(cx);
+        crate::app::a11y_tests::redraw(cx);
+        let tree = crate::app::a11y_tests::A11yTree::of(cx);
+        let sheet = tree.expect("AlertDialog", "Let Claude add a filter?");
+        assert!(
+            sheet
+                .description()
+                .is_some_and(|d| d.contains("me@example.com"))
+        );
+        tree.expect("Button", &t!("settings-filter-create"));
+        nimbra.update(cx, |n, cx| n.confirm_yes(cx));
+        assert_eq!(answered.try_recv(), Ok(Some(true)));
+        assert!(!asking(&nimbra, cx));
+        // Closed: no.
+        let (third, mut closed) = ask(true);
+        event(&nimbra, cx, third);
+        nimbra.update(cx, |n, _| n.confirm = None);
+        assert!(closed.try_recv().is_err());
     }
 }

@@ -35,6 +35,13 @@ pub fn links_in(args: impl Iterator<Item = String>) -> Vec<String> {
     .collect()
 }
 
+/// Whether a launch asks only for Nimbra to run (`nimbra-mcp`'s, or the one at sign-in):
+/// one that already does is left as it is, not brought forward.
+#[cfg(any(target_os = "windows", target_os = "linux", test))]
+fn only_to_run(mut args: impl Iterator<Item = String>, links: &[String]) -> bool {
+    links.is_empty() && args.any(|arg| arg == crate::tray::AT_LOGIN)
+}
+
 #[cfg(target_os = "windows")]
 mod platform {
     use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
@@ -48,7 +55,9 @@ mod platform {
         // to open an `.eml` file (Open with). A `nimbra:` one, a notification's or a link to
         // an email, is the notifications' own to take (`notify::launch_link`), so it is
         // never taken twice.
-        let mailto = super::links_in(std::env::args().skip(1))
+        let links = super::links_in(std::env::args().skip(1));
+        let only_to_run = super::only_to_run(std::env::args().skip(1), &links);
+        let mailto = links
             .into_iter()
             .find(|link| crate::mailto::is_mailto(link) || crate::eml_files::is_eml_arg(link));
         // Named in this sign-in session only (`Local\`): another user on the PC runs their own.
@@ -63,6 +72,9 @@ mod platform {
                 post(Event::OpenUrls(vec![link]));
             }
             return true;
+        }
+        if only_to_run {
+            return false;
         }
         // To the running one's link window (`notify::forward`), which takes a `nimbra:` link
         // from a notification, a `mailto:` one or an `.eml` file's path.
@@ -95,7 +107,7 @@ mod platform {
 
     use crate::integration::{Event, post};
 
-    use super::links_in;
+    use super::{links_in, only_to_run};
 
     /// At most this much is read from a second Nimbra: a few links.
     const MOST: u64 = 64 * 1024;
@@ -113,6 +125,9 @@ mod platform {
             post(Event::OpenUrls(links));
             return true;
         };
+        if only_to_run(std::env::args().skip(1), &links) && runs(&socket) {
+            return false;
+        }
         if hand_over(&socket, &links, crate::activation::from_launch()) {
             return false;
         }
@@ -130,6 +145,11 @@ mod platform {
             post(Event::OpenUrls(links));
         }
         true
+    }
+
+    /// Whether a Nimbra listens at `socket`. It is told nothing, so it stays where it is.
+    pub(super) fn runs(socket: &std::path::Path) -> bool {
+        UnixStream::connect(socket).is_ok()
     }
 
     /// Sends `links` (none: only to come forward), and the activation `token` to come
@@ -168,6 +188,11 @@ mod platform {
                     }
                     let mut text = String::new();
                     if stream.take(MOST).read_to_string(&mut text).is_err() {
+                        continue;
+                    }
+                    // Only looked whether this one runs (`runs`): a launch that wants
+                    // the window says at least a line.
+                    if text.is_empty() {
                         continue;
                     }
                     // Kept before the window is brought forward for the links.
@@ -212,7 +237,7 @@ mod platform {
 
 #[cfg(test)]
 mod tests {
-    use super::{LINK_MOST, links_in};
+    use super::{LINK_MOST, links_in, only_to_run};
 
     #[test]
     fn only_mail_links_are_taken_from_a_launch() {
@@ -221,6 +246,40 @@ mod tests {
             links_in(args.into_iter()),
             vec!["mailto:a@b.c".to_string(), "MAILTO:c@d.e".to_string()]
         );
+    }
+
+    #[test]
+    fn a_launch_in_the_background_leaves_a_running_nimbra_where_it_is() {
+        let asks = |args: &[&str]| {
+            let args = || args.iter().map(|arg| arg.to_string());
+            only_to_run(args(), &links_in(args()))
+        };
+        assert!(asks(&["--background"]));
+        // A click on the icon, or a link to open, still brings it forward.
+        assert!(!asks(&[]));
+        assert!(!asks(&["--background", "mailto:a@b.c"]));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn looking_whether_nimbra_runs_tells_it_nothing() {
+        use std::io::Read;
+        let path = std::env::temp_dir().join(format!("nimbra-runs-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        assert!(!super::platform::runs(&path));
+        let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        assert!(super::platform::runs(&path));
+        let mut said = String::new();
+        listener
+            .accept()
+            .unwrap()
+            .0
+            .read_to_string(&mut said)
+            .unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert!(said.is_empty());
+        // One that wants the window always says something.
+        assert!(!super::platform::message(&[], None).is_empty());
     }
 
     #[test]

@@ -111,6 +111,7 @@ actions-menu-print = Yazdır
 actions-menu-avatar-color = Avatar rengi
 actions-menu-always-show-in = Her zaman şurada göster…
 actions-menu-category-automatic = Otomatik
+actions-menu-filter-like-this = Bunun gibi iletileri filtrele
 actions-menu-block-name = Engelle: { $name }
 actions-menu-unblock-name = Engeli kaldır: { $name }
 actions-menu-delete-message = Bu iletiyi sil
@@ -232,6 +233,7 @@ actions-menu-appearance = Görünüm
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Görüşme eylemleri
 actions-menu-mailbox-a11y = Posta kutusu eylemleri
+actions-menu-account-a11y = Hesap eylemleri
 actions-menu-label-a11y = Etiket eylemleri
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Önceki ay

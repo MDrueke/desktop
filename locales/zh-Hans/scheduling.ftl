@@ -16,10 +16,6 @@ scheduling-sent = 已发送定时邮件：{ $subject }
 scheduling-sent-now = 已发送：{ $subject }
 scheduling-gone = “{ $subject }”已不在草稿中：请查看“已发送”确认是否已发出。
 scheduling-not-sent = “{ $subject }”未发送。它仍保持定时状态，并会在设定时间再次尝试。
-scheduling-maybe-sent =
-    { $n ->
-       *[other] { $n } 封定时邮件可能已经发送：再次发送前请查看“已发送”。它们在草稿中。
-    }
 scheduling-not-saved = 无法存储定时设置。
 scheduling-not-cancelled = 无法取消定时设置。
 scheduling-cancelled = 已取消定时。它在草稿中。

@@ -43,6 +43,7 @@ app-view-other = Ostatní
 app-view-starred = S hvězdičkou
 app-view-snoozed = Odložené
 app-view-reminders = Připomenutí
+app-view-screener = Gatekeeper
 app-view-scheduled = Naplánované
 app-view-drafts = Koncepty
 app-view-sent = Odeslané
@@ -104,6 +105,10 @@ app-assistant-send-subject = Předmět
 app-assistant-send-files = Soubory
 app-assistant-sending = Odesílání zprávy od asistenta { $name }…
 app-assistant-unsent = Neodesláno. Koncept zůstává v Konceptech.
+app-assistant-filter-title = Povolit asistentovi { $name } přidat filtr?
+app-assistant-filter-body = { $name } chce k účtu { $account } přidat tento filtr. Odteď tam bude třídit novou poštu. Změnit ho můžeš v Nastavení › Filtry.
+app-assistant-filter-delete-title = Povolit asistentovi { $name } smazat filtr?
+app-assistant-filter-delete-body = { $name } chce z účtu { $account } smazat tento filtr. Pošta, kterou už roztřídil, zůstane, kde je.
 app-full-access-title = Ještě jedno oprávnění
 app-full-access-body = Trvalé mazání vyžaduje plný přístup k poště Google, o který Nimbra nežádá, dokud není potřeba. Google se otevře v prohlížeči, kde ho povolíš; do té doby se nic nesmaže.
 app-full-access-continue = Pokračovat v prohlížeči
@@ -205,12 +210,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Zatím bez odpovědi
 app-mailbox-back-from-snooze = Zpět z odložení
-app-mailbox-not-checked = { $n ->
-        [one] { $n } účet nešlo zkontrolovat; zobrazují se ostatní.
-        [few] { $n } účty nešlo zkontrolovat; zobrazují se ostatní.
-        [many] { $n } účtu nešlo zkontrolovat; zobrazují se ostatní.
-       *[other] { $n } účtů nešlo zkontrolovat; zobrazují se ostatní.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: naposledy aktualizováno { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: nové e-maily se nepodařilo zkontrolovat
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Koncept nebyl smazán: { $error }
 app-mailbox-account-offline = Tento účet je offline. Změna se provede, až bude zpět.
@@ -304,3 +308,4 @@ app-cooldown-body = Účet { $account } dosáhl limitu své poštovní služby. 
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Konverzace
+app-file-window-failed = Okno se soubory nešlo otevřít: { $error }

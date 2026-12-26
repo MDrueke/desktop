@@ -3,7 +3,7 @@
 settings-backup = Резервна копія
 settings-backup-title = Резервна копія параметрів
 # Shown under the buttons until one is used.
-settings-backup-detail = Параметри, облікові записи, підписи, адреси, нотатки, кольори міток, скорочення й дії жестів в одному файлі. Паролі, дані входу й пошта не потрапляють у нього. Файл не зашифровано.
+settings-backup-detail = Параметри, облікові записи, підписи, шаблони, фільтри, адреси, нотатки, кольори міток, скорочення, швидкі дії й дії жестів в одному файлі. Паролі, дані входу й пошта не потрапляють у нього. Файл не зашифровано.
 settings-backup-export = Експортувати…
 settings-backup-import = Імпортувати…
 # The button of the system's Open dialog.
@@ -12,6 +12,7 @@ settings-backup-import-prompt = Імпортувати
 settings-backup-not-made = Не вдалося створити резервну копію: { $error }
 # { $name } is the file's name.
 settings-backup-saved = Збережено як «{ $name }». Зберігайте його в безпечному місці.
+settings-backup-saved-without-filters = Не вдалося прочитати фільтри облікових записів { $accounts }, тому їх немає у файлі.
 settings-backup-not-saved = Не вдалося зберегти «{ $name }»: { $error }
 # Why a file picked to import could not be used. { $error } is the system's reason.
 settings-backup-not-opened = Не вдалося відкрити файл: { $error }
@@ -21,6 +22,19 @@ settings-backup-imported = Імпортовано з «{ $name }».
 # Follows the sentence after importing. { $accounts } lists the accounts the file added,
 # signed out ("a, b and c").
 settings-backup-imported-added = Увійдіть у { $accounts } на бічній панелі.
+settings-backup-imported-templates-skipped =
+    { $n ->
+        [one] Не вдалося додати { $n } шаблон.
+        [few] Не вдалося додати { $n } шаблони.
+       *[other] Не вдалося додати { $n } шаблонів.
+    }
+settings-backup-imported-filters-skipped =
+    { $n ->
+        [one] Не вдалося додати { $n } фільтр.
+        [few] Не вдалося додати { $n } фільтри.
+       *[other] Не вдалося додати { $n } фільтрів.
+    }
+settings-backup-imported-filters-failed = Не вдалося додати фільтри облікових записів { $accounts }.
 # { $accounts } lists the addresses not on this computer ("a, b and c"); { $n } is how many.
 settings-backup-imported-missing =
     { $n ->
@@ -39,9 +53,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Замінити ваші параметри?
 settings-backup-replace = Замінити
 # { $name } is the file's name.
-settings-backup-replace-detail = Ваші параметри, скорочення й дії жестів буде замінено тими, що в «{ $name }».
+settings-backup-replace-detail = Ваші параметри, скорочення, швидкі дії й дії жестів буде замінено тими, що в «{ $name }».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Ваші параметри, скорочення й дії жестів буде замінено тими, що в «{ $name }», як і підписи, адреси та кольори міток для { $accounts }.
+settings-backup-replace-detail-accounts = Ваші параметри, скорочення, швидкі дії й дії жестів буде замінено тими, що в «{ $name }», як і підписи, адреси та кольори міток для { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -55,4 +69,22 @@ settings-backup-replace-spaces =
     { $n ->
         [few] Його { $n } простори замінять ваші.
        *[other] Його { $n } просторів замінять ваші.
+    }
+settings-backup-replace-templates =
+    { $n ->
+        [one] До ваших додасться { $n } шаблон.
+        [few] До ваших додадуться { $n } шаблони.
+       *[other] До ваших додасться { $n } шаблонів.
+    }
+settings-backup-replace-filters =
+    { $n ->
+        [one] До ваших додасться { $n } фільтр.
+        [few] До ваших додадуться { $n } фільтри.
+       *[other] До ваших додасться { $n } фільтрів.
+    }
+settings-backup-replace-filters-trash =
+    { $n ->
+        [one] { $n } з них переміщує пошту в кошик.
+        [few] { $n } з них переміщують пошту в кошик.
+       *[other] { $n } з них переміщують пошту в кошик.
     }

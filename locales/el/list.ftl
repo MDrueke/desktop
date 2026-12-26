@@ -35,6 +35,8 @@ list-trash = Κάδος
 list-select = Επιλογή
 list-deselect = Αποεπιλογή
 list-saving-to-drafts = Αποθήκευση στα Πρόχειρα
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Αποθηκεύτηκε τοπικά, αναμένει συγχρονισμό
 list-scheduled-to-send = Προγραμματισμένο για αποστολή
 list-remind-if-no-reply = Υπενθύμιση αν δεν απαντήσουν σε 3 ημέρες
 
@@ -63,6 +65,7 @@ list-empty-search-title = Κανένα αποτέλεσμα
 # { $query } is what was searched for.
 list-empty-search-line = Τίποτα δεν ταιριάζει με «{ $query }».
 list-search-for = Αποτελέσματα για «{ $query }»
+list-create-filter = Δημιουργία φίλτρου
 list-search-count =
     { $n ->
         [one] { $count } αποτέλεσμα
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Δεν ήταν δυνατός ο έλεγχος τω
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = { $mailbox }: κανένα μήνυμα
 list-empty-snoozed-line = Πατήστε H σε μια συζήτηση για να την παραμερίσετε για αργότερα.
+new-senders-show-all = Εμφάνιση όλων ({ $n })
+list-empty-screener-title = Κανείς δεν περιμένει
+list-empty-screener-line = Τα μηνύματα από άτομα που δεν γνωρίζετε περιμένουν εδώ την απάντησή σας.
 list-empty-scheduled-line = Τα μηνύματα με «Αποστολή αργότερα» περιμένουν εδώ μέχρι να σταλούν.
 list-empty-reminders-line = Πατήστε H και επιλέξτε «Υπενθύμιση αν δεν απαντήσουν» για να ενημερωθείτε όταν δεν απαντά κανείς.
 list-empty-line = Οι συζητήσεις θα εμφανίζονται εδώ.
@@ -118,6 +124,7 @@ list-mailbox-done = Ολοκληρωμένα
 
 ## The list's sections
 
+list-section-senders = ΝΕΟΙ ΑΠΟΣΤΟΛΕΙΣ
 list-section-starred = ΜΕ ΑΣΤΕΡΙ
 list-section-rest = ΟΛΑ ΤΑ ΥΠΟΛΟΙΠΑ
 

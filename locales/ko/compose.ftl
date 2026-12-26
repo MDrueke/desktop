@@ -54,6 +54,8 @@ compose-paste-file-failed = 복사한 파일을 읽을 수 없습니다.
 compose-status-sending = 보내는 중…
 compose-status-saving = 저장하는 중…
 compose-status-saved = 임시 보관함에 저장됨
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = 로컬에 저장됨
 compose-status-sample = 샘플 모드: 아무것도 보내지 않습니다.
 compose-status-drop = 첨부하려면 여기에 파일을 놓으십시오.
 compose-discard-draft = 임시 저장 메일 폐기
@@ -191,3 +193,27 @@ compose-quoted-a11y = 인용된 메시지
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } / { $count }
 compose-suggestion-address-a11y = { $address }, { $position } / { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = 템플릿
+compose-templates-search = 템플릿 검색
+compose-templates-none = 저장된 템플릿이 없습니다
+compose-templates-save = 템플릿으로 저장…
+compose-templates-manage = 템플릿 관리…
+compose-templates-save-title = 템플릿으로 저장
+compose-templates-save-detail = 제목과 본문을 저장합니다. 받는 사람, 첨부 파일, 서명, 인용문은 포함되지 않습니다.
+compose-templates-name = 템플릿 이름
+# The name a template gets when none is typed.
+compose-templates-untitled = 제목 없음
+compose-templates-replace = 바꾸기
+compose-templates-do-save = 저장
+compose-templates-replaces = 이 이름의 템플릿이 이미 있습니다. 바꾸겠습니까?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = 기존 템플릿을 바꾸려면 그 이름을 입력하세요.
+compose-templates-saved = “{ $name }” 템플릿으로 저장했습니다
+compose-templates-empty = 템플릿으로 저장하려면 본문에 내용을 작성하세요.
+compose-templates-too-large = 템플릿으로 저장하기에 너무 큽니다. 이미지를 빼고 다시 시도하세요.
+compose-templates-full = 템플릿은 최대 { $n }개까지 만들 수 있습니다. 설정 › 작성에서 하나를 삭제하세요.
+compose-templates-no-room = 템플릿을 저장할 공간이 없습니다. 설정 › 작성에서 하나를 삭제하십시오.
+compose-templates-taken = 같은 이름의 템플릿이 이미 있습니다.

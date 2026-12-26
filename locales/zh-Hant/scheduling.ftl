@@ -16,10 +16,6 @@ scheduling-sent = 已寄出排程的郵件：{ $subject }
 scheduling-sent-now = 已寄出：{ $subject }
 scheduling-gone = 「{ $subject }」已不在草稿中：請查看寄件備份，確認是否已寄出。
 scheduling-not-sent = 「{ $subject }」未寄出。它仍保持排程，並會在排定時間再次嘗試。
-scheduling-maybe-sent =
-    { $n ->
-       *[other] { $n } 封排程郵件可能已經寄出：再次寄出前請先檢查寄件備份。它們在草稿中。
-    }
 scheduling-not-saved = 無法儲存排程。
 scheduling-not-cancelled = 無法取消排程。
 scheduling-cancelled = 已取消排程。它在草稿中。

@@ -2,7 +2,7 @@
 name = "nimbra"
 # `src/bin/nimbra-mcp.rs` is the assistants' helper; `cargo run` runs the app.
 default-run = "nimbra"
-version = "0.1.85"
+version = "0.1.87"
 edition = "2024"
 # GPUI 0.3 follows the latest stable Rust.
 rust-version = "1.100"
@@ -115,6 +115,7 @@ windows-core = "0.62"
 windows = { version = "0.62", features = [
   "Data_Xml_Dom",
   "Foundation",
+  "Networking_Connectivity",
   "UI_Notifications",
   "UI_ViewManagement",
   "Win32_Foundation",
@@ -222,11 +223,11 @@ strip = true
 lto = "fat"
 codegen-units = 1
 
-# GPUI 0.3.0, accesskit_unix 0.22.1 and accesskit_atspi_common 0.19.1 with Nimbra's patch
-# (patches/gpui.patch says what it changes and why): the crates it changes come from
-# third_party/gpui, which is not in the repo: `scripts/gpui-patch.sh sync` makes it from the
-# published crates and the patch (run-dev.sh, bundle-macos.sh and CI do this for you). Drop
-# each once a GPUI or AccessKit release has its part.
+# GPUI 0.3.0, accesskit_unix 0.22.1, accesskit_atspi_common 0.19.1 and cosmic-text 0.19.0 with
+# Nimbra's patch (patches/gpui.patch says what it changes and why): the crates it changes come
+# from third_party/gpui, which is not in the repo: `scripts/gpui-patch.sh sync` makes it from
+# the published crates and the patch (run-dev.sh, bundle-macos.sh and CI do this for you). Drop
+# each once a GPUI, AccessKit or cosmic-text release has its part.
 [patch.crates-io]
 gpui = { path = "third_party/gpui/gpui" }
 gpui_platform_apple = { path = "third_party/gpui/gpui_platform_apple" }
@@ -237,9 +238,10 @@ gpui_renderer_d3d11 = { path = "third_party/gpui/gpui_renderer_d3d11" }
 gpui_renderer_wgpu = { path = "third_party/gpui/gpui_renderer_wgpu" }
 accesskit_unix = { path = "third_party/gpui/accesskit_unix" }
 accesskit_atspi_common = { path = "third_party/gpui/accesskit_atspi_common" }
+cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # imap-proto 0.16.7 with the NIL transfer encoding iCloud sends accepted, the PREVIEW fetch
 # attribute (RFC 8970) read, NAMESPACE (RFC 2342) parsed and a BODYSTRUCTURE nested more
 # than 32 levels deep refused, from nimbra-core (its vendor/imap-proto/NIMBRA.md). Keep its
 # rev on nimbra-core's tag's commit. Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "2f6a83ee4d8f147be4dca65c3d7b900d45f0c02c" }
+imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "4cdffe965bf98eb8dbe426397f7edd4d1c28ea43" }

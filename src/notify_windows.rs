@@ -41,7 +41,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowExW,
     FindWindowW, GetMessageW, GetWindowThreadProcessId, HWND_MESSAGE, IsIconic, IsWindowVisible,
     MSG, RegisterClassW, SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOW, SendMessageTimeoutW,
-    SetForegroundWindow, ShowWindow, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COPYDATA, WNDCLASSW,
+    SetForegroundWindow, ShowOwnedPopups, ShowWindow, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COPYDATA,
+    WNDCLASSW,
 };
 use windows::core::{GUID, HSTRING, PCWSTR, w};
 
@@ -438,6 +439,8 @@ pub fn bring_forward() {
         };
         if !IsWindowVisible(window).as_bool() {
             let _ = ShowWindow(window, SW_SHOW);
+            // With its notices still up (`blur::set_visible` hides them with it).
+            let _ = ShowOwnedPopups(window, true);
         }
         if IsIconic(window).as_bool() {
             let _ = ShowWindow(window, SW_RESTORE);

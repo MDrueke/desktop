@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = オフラインです。接続が戻るとNimbraが同期します。
+errors-no-answer = { $host } の応答に時間がかかりすぎました。しばらくしてからもう一度お試しください。
 errors-signed-out = サインインの有効期限が切れました
 errors-rate-limited = Gmailが混み合っています（リクエストが多すぎます）。1分後にもう一度お試しください。
 errors-busy = メールサーバーが混み合っています。しばらくしてからもう一度お試しください。

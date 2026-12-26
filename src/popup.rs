@@ -881,15 +881,15 @@ thread_local! {
     /// next opens.
     static ANCHORED: std::cell::RefCell<Vec<gpui::AnyWindowHandle>> =
         const { std::cell::RefCell::new(Vec::new()) };
-    /// The keys passed to the pop-up that takes the keyboard on Wayland (`keys_to`).
-    static KEYS_TO: std::cell::RefCell<Option<gpui::Subscription>> =
+    /// The pop-up that takes the keyboard on Wayland, and the keys passed to it (`keys_to`).
+    static KEYS_TO: std::cell::RefCell<Option<(gpui::AnyWindowHandle, gpui::Subscription)>> =
         const { std::cell::RefCell::new(None) };
 }
 
 /// Keys pressed in another of the app's windows go to `popup` while it is open, and only
 /// to it: on Wayland a pop-up that takes the keyboard should get it with its grab, but a
-/// desktop that leaves it with the window under the pop-up (sway) would have had ↑↓,
-/// Return and Esc move the list behind the menu instead. Only the newest such pop-up.
+/// desktop that leaves it with the window under the pop-up (Hyprland, sway) would have had
+/// ↑↓, Return and Esc move the list behind the menu instead. Only the newest such pop-up.
 fn keys_to(popup: gpui::AnyWindowHandle, cx: &mut gpui::App) {
     let passing = cx.intercept_keystrokes(move |event, window, cx| {
         if window.window_handle() == popup {
@@ -907,7 +907,16 @@ fn keys_to(popup: gpui::AnyWindowHandle, cx: &mut gpui::App) {
             cx.stop_propagation();
         }
     });
-    KEYS_TO.with(|keys| keys.replace(Some(passing)));
+    KEYS_TO.with(|keys| keys.replace(Some((popup, passing))));
+}
+
+/// Whether a pop-up open now has the keys pressed in the app's other windows (`keys_to`).
+#[cfg(target_os = "linux")]
+pub fn has_keys(cx: &gpui::App) -> bool {
+    KEYS_TO.with_borrow(|keys| {
+        keys.as_ref()
+            .is_some_and(|(popup, _)| cx.windows().contains(popup))
+    })
 }
 
 /// On Wayland, a pop-up at `bounds` as the compositor's own pop-up of the window in front

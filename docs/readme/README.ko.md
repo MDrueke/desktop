@@ -68,7 +68,7 @@
 - **프라이버시.** 메일은 내 컴퓨터에 암호화되어 오프라인에서도 작동.
 - **[AI 글쓰기 도우미](https://nimbra.me/ai).** 고른 모델로, 원할 때까지 꺼짐.
 - **[어시스턴트](https://nimbra.me/assistants).** Claude, Cursor, MCP 앱을 허용한 계정에서.
-- **라이트와 다크,** 이메일도 어둡게 맞춰 표시.
+- **라이트와 다크 [테마](https://nimbra.me/themes),** 그리고 [커뮤니티 테마](https://themes.nimbra.me/).
 - **내 언어로,** 시스템 언어를 따릅니다.
 - **[모두를 위한 접근성](https://nimbra.me/accessibility).** 스크린 리더와 키보드, 어디서나.
 
@@ -195,6 +195,8 @@
     </td>
   </tr>
 </table>
+
+더 많은 테마를 원하시나요? [커뮤니티 테마를 둘러보거나](https://themes.nimbra.me/) 직접 만든 테마를 공유해 보세요.
 
 ## 계정
 

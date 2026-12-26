@@ -233,6 +233,37 @@ pub(super) fn wash(
     .size_full()
 }
 
+/// A frame of a selection held at the top or bottom edge of its conversation, and those
+/// after it while it is: the text the last one brought there is selected, and it scrolls on,
+/// with the pointer moving or not. Over when the button is let go, the pointer leaves the
+/// edge (its next move there starts it again), or the conversation ends.
+fn scroll_at_edge(
+    nimbra: Entity<Nimbra>,
+    layouts: Layouts,
+    scroll: gpui::ScrollHandle,
+    window: &mut Window,
+) {
+    window.on_next_frame(move |window, cx| {
+        let (at, zoom) = (window.mouse_position(), crate::ui::zoom());
+        let goes_on = nimbra.update(cx, |this, cx| {
+            let dragging = this.reader_selection.as_ref().is_some_and(|s| s.dragging);
+            if dragging {
+                this.select_at(&layouts, &scroll, at, cx);
+            }
+            let (drag, running) = &mut this.reader_drag;
+            *running = dragging && drag.scrolls(&scroll, at.y, zoom);
+            if *running {
+                drag.step(&scroll, at.y, zoom);
+            }
+            *running
+        });
+        if goes_on {
+            window.refresh();
+            scroll_at_edge(nimbra, layouts, scroll, window);
+        }
+    });
+}
+
 /// The text position under the pointer: in the block it is over, else the end of the
 /// nearest block above it (or the start of the first, above them all).
 fn point_at(layouts: &[(usize, gpui::TextLayout)], at: gpui::Point<gpui::Pixels>) -> Option<Point> {
@@ -392,6 +423,23 @@ impl Nimbra {
         }
     }
 
+    /// `select_to` the text under the pointer at `at`: the text in view, so never past the
+    /// top or bottom of the conversation, as `scroll` shows it.
+    fn select_at(
+        &mut self,
+        layouts: &Layouts,
+        scroll: &gpui::ScrollHandle,
+        at: gpui::Point<gpui::Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let view = scroll.bounds();
+        let y = at.y.min(view.bottom()).max(view.top());
+        let point = point_at(&layouts.borrow(), gpui::point(at.x, y));
+        if let Some(point) = point {
+            self.select_to(point, cx);
+        }
+    }
+
     /// A press off the reader's text (or in an email's page) lets go of what was picked.
     pub(super) fn clear_reader_selection(&mut self, cx: &mut Context<Self>) {
         if self.reader_selection.take().is_some() {
@@ -407,11 +455,13 @@ impl Nimbra {
 
     /// While a selection is being dragged, follows the pointer over the whole window (GPUI
     /// gives an element moves only while the pointer is over it), to the text block under
-    /// it, or the nearest one above or below. Lets go when the button is released. A press
-    /// off the text, with no menu open (its Copy acts on the selection), clears it.
+    /// it, or the nearest one above or below. Near the top or bottom of the conversation
+    /// (`scroll`) that scrolls it (`scroll_at_edge`). Lets go when the button is released. A
+    /// press off the text, with no menu open (its Copy acts on the selection), clears it.
     pub(super) fn selection_watch(
         &self,
         layouts: Layouts,
+        scroll: gpui::ScrollHandle,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let entity = cx.entity();
@@ -426,10 +476,14 @@ impl Nimbra {
                             .iter()
                             .any(|(_, layout)| layout.bounds().contains(&event.position))
                     };
-                    if phase != gpui::DispatchPhase::Capture
-                        || event.button != MouseButton::Left
-                        || on_text()
-                    {
+                    if phase != gpui::DispatchPhase::Capture || event.button != MouseButton::Left {
+                        return;
+                    }
+                    if on_text() {
+                        cleared.update(cx, |this, _| {
+                            this.reader_drag.0 =
+                                crate::edge_scroll::TextDrag::from(event.position.y)
+                        });
                         return;
                     }
                     cleared.update(cx, |this, cx| {
@@ -439,7 +493,7 @@ impl Nimbra {
                     });
                 });
                 let (layouts, moved) = (layouts.clone(), entity.clone());
-                window.on_mouse_event(move |event: &gpui::MouseMoveEvent, phase, _, cx| {
+                window.on_mouse_event(move |event: &gpui::MouseMoveEvent, phase, window, cx| {
                     if phase != gpui::DispatchPhase::Bubble {
                         return;
                     }
@@ -455,10 +509,16 @@ impl Nimbra {
                         moved.update(cx, |this, _| this.end_selecting());
                         return;
                     }
-                    let Some(point) = point_at(&layouts.borrow(), event.position) else {
-                        return;
-                    };
-                    moved.update(cx, |this, cx| this.select_to(point, cx));
+                    let at = event.position;
+                    let starts = moved.update(cx, |this, cx| {
+                        this.select_at(&layouts, &scroll, at, cx);
+                        let (drag, running) = &mut this.reader_drag;
+                        let scrolls = drag.scrolls(&scroll, at.y, crate::ui::zoom());
+                        scrolls && !std::mem::replace(running, true)
+                    });
+                    if starts {
+                        scroll_at_edge(moved.clone(), layouts.clone(), scroll.clone(), window);
+                    }
                 });
                 let released = entity.clone();
                 window.on_mouse_event(move |_: &gpui::MouseUpEvent, phase, _, cx| {

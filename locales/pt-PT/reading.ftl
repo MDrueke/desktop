@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Abre a página da lista no navegador para cance
 reading-unsubscribe-prepares = Prepara um e-mail de cancelamento para enviar
 reading-unsubscribe-invalid = O endereço de cancelamento desta lista não é válido.
 reading-unsubscribe-busy = Termine ou feche o que está a escrever e clique novamente em Cancelar subscrição.
+reading-unsubscribe-asks = Pede a { $host } que cancele a sua subscrição, sem abrir a página
+reading-unsubscribed = Subscrição cancelada
+reading-unsubscribe-sent = O cancelamento da subscrição foi pedido a { $host }.
+reading-unsubscribe-refused = { $host } não aceitou o pedido. Clique novamente em Cancelar subscrição para abrir a página.
 reading-expand-all = Expandir tudo
 reading-collapse-all = Recolher tudo
 # The button on a reply's quoted history.
@@ -285,3 +289,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Etiquetas
 
 reading-also-in = Também em { $accounts }
+
+screener-ask = { $name } está a escrever-lhe pela primeira vez. Aceitar os e-mails?
+screener-yes = Aceitar
+screener-no = Bloquear
+screener-yes-tip = Aceitar: os e-mails vão para a sua caixa de entrada a partir de agora
+screener-no-tip = Bloquear: os e-mails vão para Bloqueados a partir de agora
+screener-let-in = { $name } já pode escrever-lhe
+screener-offline = Está offline. Bloquear um remetente precisa de ligação.
+screener-not-saved = Não foi possível alterar esta definição.

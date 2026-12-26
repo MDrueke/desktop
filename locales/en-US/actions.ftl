@@ -122,6 +122,7 @@ actions-menu-avatar-color = Avatar color
 actions-menu-always-show-in = Always show in…
 # The first of those choices: the category their mail says, as Nimbra sorts it.
 actions-menu-category-automatic = Automatic
+actions-menu-filter-like-this = Filter messages like this
 actions-menu-block-name = Block { $name }
 actions-menu-unblock-name = Unblock { $name }
 actions-menu-delete-message = Delete this message
@@ -243,6 +244,7 @@ actions-menu-appearance = Appearance
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Conversation actions
 actions-menu-mailbox-a11y = Mailbox actions
+actions-menu-account-a11y = Account actions
 actions-menu-label-a11y = Label actions
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Previous month

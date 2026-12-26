@@ -225,8 +225,10 @@ impl Nimbra {
         let Some(error) = error else {
             // Online: the copies in Sent it kept can be filed now.
             self.file_kept_copies(account, true, cx);
+            self.answered(account);
             return self.cooled(account, cx);
         };
+        self.unanswered(account, error, cx);
         // ponytail: offline is not logged: it repeats every 30 s while away and says nothing new.
         if error.is::<mail::Offline>() {
             // No limit holds it now: the card would wait on nothing.

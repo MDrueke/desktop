@@ -109,3 +109,5 @@ system-checking-too-slow = Sähköpostipalvelimen vastaus kesti liian kauan. Lat
 tray-open = Avaa Nimbra
 tray-check = Tarkista uudet viestit
 tray-quit = Lopeta Nimbra
+tray-still-running = Nimbra on yhä käynnissä
+tray-still-running-detail = Se tarkistaa uudet viestit ja ilmoittaa sinulle. Tuo ikkuna takaisin avaamalla Nimbra uudelleen tai lopeta painamalla ikkunassa { -mod }Q.

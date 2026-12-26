@@ -49,7 +49,6 @@ actions!(
         Down,
         Tab,
         BackTab,
-        AltTab,
     ]
 );
 
@@ -63,9 +62,6 @@ pub enum InputEvent {
     Tab,
     /// Shift-Tab: back to the field before.
     BackTab,
-    /// Option-Tab (Alt-Tab off the Mac): the field's own switch, where it has one (the
-    /// search panel's Trash and Spam).
-    AltTab,
     /// The text was edited by typing, pasting or deleting (not by `set`).
     Changed,
     /// The field lost the keyboard (Tab, a click elsewhere): what was typed is done.
@@ -123,7 +119,6 @@ pub fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("down", Down, context),
         KeyBinding::new("tab", Tab, context),
         KeyBinding::new("shift-tab", BackTab, context),
-        KeyBinding::new("alt-tab", AltTab, context),
     ])
 }
 
@@ -534,10 +529,6 @@ impl TextInput {
         } else {
             cx.emit(InputEvent::BackTab);
         }
-    }
-
-    fn alt_tab(&mut self, _: &AltTab, _: &mut Window, cx: &mut Context<Self>) {
-        cx.emit(InputEvent::AltTab);
     }
 
     fn left(&mut self, _: &Left, _: &mut Window, cx: &mut Context<Self>) {
@@ -1519,7 +1510,6 @@ impl Render for TextInput {
             .on_action(cx.listener(Self::down))
             .on_action(cx.listener(Self::tab))
             .on_action(cx.listener(Self::back_tab))
-            .on_action(cx.listener(Self::alt_tab))
             .w_full()
             .when(self.multiline, |d| {
                 d.child(WrapElement { input: cx.entity() })

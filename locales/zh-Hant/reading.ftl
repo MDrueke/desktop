@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = 在你的瀏覽器中打開郵件清單的頁�
 reading-unsubscribe-prepares = 為你準備一封取消訂閱的郵件以便寄出
 reading-unsubscribe-invalid = 此郵件清單的取消訂閱地址無效。
 reading-unsubscribe-busy = 請先完成或關閉你正在撰寫的內容，然後再按一次「取消訂閱」。
+reading-unsubscribe-asks = 請求 { $host } 為你取消訂閱，無需打開其頁面
+reading-unsubscribed = 已取消訂閱
+reading-unsubscribe-sent = 已請求 { $host } 為你取消訂閱。
+reading-unsubscribe-refused = { $host } 未接受請求。再按一次「取消訂閱」即可打開其頁面。
 reading-expand-all = 全部展開
 reading-collapse-all = 全部收合
 # The button on a reply's quoted history.
@@ -275,3 +279,12 @@ reading-more-files-a11y =
 reading-labels-a11y = 標籤
 
 reading-also-in = 同時位於 { $accounts }
+
+screener-ask = { $name } 第一次寫信給你。要接受其郵件嗎？
+screener-yes = 接受
+screener-no = 封鎖
+screener-yes-tip = 接受：其郵件今後會進入收件匣
+screener-no-tip = 封鎖：其郵件今後會進入「已封鎖」
+screener-let-in = { $name } 現在可以寫信給你了
+screener-offline = 你已離線。封鎖寄件人需要網路連線。
+screener-not-saved = 無法更改此設定。

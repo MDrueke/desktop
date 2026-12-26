@@ -39,6 +39,8 @@ list-trash = Koš
 list-select = Vybrat
 list-deselect = Zrušit výběr
 list-saving-to-drafts = Ukládání do konceptů
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Uloženo místně, čeká na synchronizaci
 list-scheduled-to-send = Naplánováno k odeslání
 list-remind-if-no-reply = Připomenout, když do 3 dnů nikdo neodpoví
 
@@ -67,6 +69,7 @@ list-empty-search-title = Žádné výsledky
 # { $query } is what was searched for.
 list-empty-search-line = „{ $query }“ nic neodpovídá.
 list-search-for = Výsledky pro „{ $query }“
+list-create-filter = Vytvořit filtr
 list-search-count =
     { $n ->
         [one] { $count } výsledek
@@ -86,6 +89,9 @@ list-empty-unlisted-line = Zbytek nešlo zkontrolovat. Načti znovu a zkus to je
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Ve schránce { $mailbox } nic není
 list-empty-snoozed-line = Stiskni H na konverzaci a odlož ji na později.
+new-senders-show-all = Zobrazit vše ({ $n })
+list-empty-screener-title = Nikdo nečeká
+list-empty-screener-line = Pošta od lidí, které neznáte, tu čeká na vaši odpověď.
 list-empty-scheduled-line = Zprávy odeslané později tu čekají, než odejdou.
 list-empty-reminders-line = Stiskni H a vyber „Připomenout, když nikdo neodpoví“ a dostaneš upozornění, když se nikdo neozve.
 list-empty-line = Konverzace se zobrazí tady.
@@ -128,6 +134,7 @@ list-mailbox-done = Hotovo
 
 ## The list's sections
 
+list-section-senders = NOVÍ ODESÍLATELÉ
 list-section-starred = S HVĚZDIČKOU
 list-section-rest = VŠE OSTATNÍ
 

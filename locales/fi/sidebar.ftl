@@ -13,6 +13,12 @@ sidebar-offline = Offline
 # The Offline pill when changes or mail wait to go out; $n is how many.
 sidebar-offline-waiting = Offline · odottavia toimintoja: { $n }
 sidebar-offline-detail = Muutokset säilytetään ja lähetetään, kun yhteys palaa
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } vastaa hitaasti
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting = Odottavia toimintoja: { $n }
+sidebar-waiting-detail = Muutokset säilytetään ja lähetetään heti, kun palvelin vastaa
 
 ## Search field
 

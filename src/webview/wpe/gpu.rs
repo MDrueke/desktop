@@ -1,9 +1,10 @@
-//! The GPU WebKit draws emails and the editor on, where there is more than one.
+//! The GPU WebKit draws the editor on, and the few emails that need one (`view::needs_gpu`),
+//! where there is more than one.
 //!
-//! WebKit draws on a GPU (OpenGL) and hands the app the pixels. Told no GPU, it takes Mesa's
-//! default, which on a desktop with a processor's graphics beside a graphics card can be the
-//! processor's: not the one the desktop and the app's windows draw on. One user's then hung
-//! there, again and again (`amdgpu: The CS has cancelled because the context is lost` in
+//! WebKit draws them on a GPU (OpenGL) and hands the app the pixels. Told no GPU, it takes
+//! Mesa's default, which on a desktop with a processor's graphics beside a graphics card can
+//! be the processor's: not the one the desktop and the app's windows draw on. One user's then
+//! hung there, again and again (`amdgpu: The CS has cancelled because the context is lost` in
 //! the log, the desktop resetting the processor's graphics). So where there is more than one
 //! GPU, WebKit is told the windows' one: the device `GPUI_DEVICE_ID` names when it is set,
 //! as GPUI takes it, else the display server's (`gpui_platform_linux::compositor_gpu`),
@@ -32,11 +33,11 @@ pub fn for_webkit() -> Option<Device> {
     let device = choose(Path::new("/sys"), device_id.as_deref(), compositor);
     match &device {
         Some(device) => eprintln!(
-            "nimbra: emails drawn on {}, the GPU the windows are",
+            "nimbra: WebKit's GPU is {}, the one the windows are drawn on",
             device.render.display()
         ),
         None if render_nodes(Path::new("/sys")).len() > 1 => {
-            eprintln!("nimbra: emails drawn on the system's default GPU (the windows' one unknown)")
+            eprintln!("nimbra: WebKit's GPU is the system's default (the windows' one unknown)")
         }
         None => {}
     }

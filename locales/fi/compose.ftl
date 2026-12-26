@@ -54,6 +54,8 @@ compose-paste-file-failed = Kopioitua tiedostoa ei voitu lukea.
 compose-status-sending = Lähetetään…
 compose-status-saving = Tallennetaan…
 compose-status-saved = Tallennettu luonnoksiin
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Tallennettu paikallisesti
 compose-status-sample = Esittelytila: mitään ei lähetetä.
 compose-status-drop = Pudota tiedostot tähän liittääksesi ne.
 compose-discard-draft = Hylkää luonnos
@@ -197,3 +199,27 @@ compose-quoted-a11y = Lainattu viesti
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position }/{ $count }
 compose-suggestion-address-a11y = { $address }, { $position }/{ $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Mallipohjat
+compose-templates-search = Hae mallipohjia
+compose-templates-none = Ei tallennettuja mallipohjia
+compose-templates-save = Tallenna mallipohjaksi…
+compose-templates-manage = Hallitse mallipohjia…
+compose-templates-save-title = Tallenna mallipohjaksi
+compose-templates-save-detail = Tallentaa aiheen ja viestin. Vastaanottajat, liitteet, allekirjoitus ja lainattu teksti eivät tallennu.
+compose-templates-name = Mallipohjan nimi
+# The name a template gets when none is typed.
+compose-templates-untitled = Nimetön
+compose-templates-replace = Korvaa
+compose-templates-do-save = Tallenna
+compose-templates-replaces = Tämänniminen mallipohja on jo olemassa. Korvataanko se?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Korvaa olemassa oleva mallipohja kirjoittamalla sen nimi.
+compose-templates-saved = Tallennettu mallipohjaksi ”{ $name }”
+compose-templates-empty = Kirjoita viestiin jotain, jotta voit tallentaa sen mallipohjaksi.
+compose-templates-too-large = Liian suuri mallipohjaksi. Poista kuva ja yritä uudelleen.
+compose-templates-full = Mallipohjia voi olla enintään { $n }. Poista jokin kohdassa Asetukset › Kirjoittaminen.
+compose-templates-no-room = Mallipohjille ei ole enää tilaa. Poista jokin kohdassa Asetukset › Kirjoittaminen.
+compose-templates-taken = Toisella mallipohjalla on jo tämä nimi.

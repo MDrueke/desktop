@@ -30,9 +30,9 @@ use crate::app::{
     GoScheduled, GoSent, GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone, MarkUnread,
     Minimize, MoveTo, Next, NextSpace, OpenInWindow, OpenSettings, OpenSnooze, PageDown, PageUp,
     PickDown, PickThread, PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll,
-    ReportSpam, SaveDraft, SelectAllThreads, SendLaterMenu, SendMail, SendScheduledNow,
-    ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette, ToggleReaderImages,
-    ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme, Trash, Undo,
+    ReportSpam, SaveDraft, SearchAnywhere, SelectAllThreads, SendLaterMenu, SendMail,
+    SendScheduledNow, ToggleCcBcc, ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette,
+    ToggleReaderImages, ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme, Trash, Undo,
 };
 
 /// The operating system key bindings are read and written for: GPUI spells the platform
@@ -59,6 +59,8 @@ const ANSWERS: [&str; 3] = ["reply", "reply-all", "forward-message"];
 /// keys itself: `editor_keys`).
 pub const COMPOSER: &str = "Composer";
 pub const EDITOR: &str = "Editor";
+/// The search panel.
+pub const FINDER: &str = "Finder";
 /// The editor before its page has loaded: it has the keyboard, and can't take it yet.
 pub const EDITOR_LOADING: &str = "Editor EditorLoading";
 /// The main window while a sheet or dialog is open over it (`Nimbra::modal_open`): none of
@@ -100,7 +102,8 @@ pub struct Shortcut {
     /// Its keys out of the box. The first is the one tooltips show; the ⌃ twins of ⌘ keys,
     /// for keyboards without ⌘, come last.
     pub defaults: &'static [&'static str],
-    /// The context of its keys with ⌘ or ⌃ (`None`: anywhere in the app).
+    /// The context of its keys with ⌘ or ⌃ (`None`: anywhere in the app); in the composer
+    /// and the search panel, of all its keys.
     pub chord: Option<&'static str>,
     pub action: fn() -> Box<dyn Action>,
 }
@@ -140,6 +143,7 @@ const fn s(
 const M: Option<&str> = Some(MAIL);
 const C: Option<&str> = Some(COMPOSER);
 const E: Option<&str> = Some(EDITOR);
+const F: Option<&str> = Some(FINDER);
 
 /// The context menu's keys: Shift+F10 and the Menu key on every system (a PC keyboard on a
 /// Mac has the Menu key too). Not ⌃↩, macOS's Show Contextual Menu: on a Mac that is one of
@@ -373,6 +377,14 @@ pub static TABLE: &[Shortcut] = {
             C,
             boxed::<ToggleFullCompose>,
         ),
+        // The same key as the search panel's switch (`meet`): what each place has more of.
+        s(
+            "toggle-cc-bcc",
+            Writing,
+            &["alt-t"],
+            C,
+            boxed::<ToggleCcBcc>,
+        ),
         s(
             "bold",
             Writing,
@@ -422,6 +434,13 @@ pub static TABLE: &[Shortcut] = {
             &["/", "cmd-f", "ctrl-f"],
             Some("Mail"),
             boxed::<FocusSearch>,
+        ),
+        s(
+            "search-anywhere",
+            App,
+            &["alt-t"],
+            F,
+            boxed::<SearchAnywhere>,
         ),
         s("reload", App, &["cmd-r", "ctrl-r"], None, boxed::<Reload>),
         s(
@@ -521,26 +540,39 @@ fn is_chord(key: &str) -> bool {
         .any(|step| keystroke(step).is_some_and(|k| k.modifiers.platform || k.modifiers.control))
 }
 
+/// Whether the key has ⌥ (Alt), which types nothing the fields need once a binding has it.
+fn is_alt(key: &str) -> bool {
+    keystroke(key).is_some_and(|k| k.modifiers.alt)
+}
+
+/// Whether the action's keys act over a text field of its own place: the composer's and the
+/// search panel's. They can have ⌥ alone.
+fn over_fields(shortcut: &Shortcut) -> bool {
+    matches!(shortcut.chord, Some(COMPOSER) | Some(FINDER))
+}
+
 /// Where a key of the action applies. The editor's keys apply in the editor alone.
 pub fn context_for(shortcut: &Shortcut, key: &str) -> Option<&'static str> {
     if shortcut.chord == Some(EDITOR) {
         Some(EDITOR)
-    } else if is_chord(key) {
+    } else if is_chord(key) || over_fields(shortcut) {
         shortcut.chord
     } else {
         Some(MAIL)
     }
 }
 
-/// Whether the action's key must have ⌘ or ⌃: the composer's and the editor's run while
-/// typing, so a plain key would type nothing else.
+/// Whether the action's key must have a modifier: the composer's, the search panel's and the
+/// editor's run while typing, so a plain key would type nothing else.
 pub fn needs_chord(shortcut: &Shortcut) -> bool {
-    matches!(shortcut.chord, Some(COMPOSER) | Some(EDITOR))
+    over_fields(shortcut) || shortcut.chord == Some(EDITOR)
 }
 
-/// Whether `key` can be given to the action: one step, with ⌘ or ⌃, where typing goes on.
+/// Whether `key` can be given to the action: one step, with ⌘ or ⌃ (or ⌥,
+/// `over_fields`), where typing goes on.
 pub fn fits(shortcut: &Shortcut, key: &str) -> bool {
-    !needs_chord(shortcut) || (!key.contains(' ') && is_chord(key))
+    !needs_chord(shortcut)
+        || (!key.contains(' ') && (is_chord(key) || over_fields(shortcut) && is_alt(key)))
 }
 
 fn defaults_of(shortcut: &Shortcut) -> Vec<String> {
@@ -573,7 +605,7 @@ pub fn keys(id: &str) -> Vec<String> {
 }
 
 /// A binding of `key` to `action` in `context`, or `None` when GPUI cannot take the key.
-fn binding(key: &str, action: Box<dyn Action>, context: Option<&str>) -> Option<KeyBinding> {
+pub fn binding(key: &str, action: Box<dyn Action>, context: Option<&str>) -> Option<KeyBinding> {
     let context = context
         .and_then(|c| KeyBindingContextPredicate::parse(c).ok())
         .map(Rc::new);
@@ -675,6 +707,7 @@ pub fn editor_keys() -> serde_json::Value {
         "save": of("save-draft"),
         "later": of("send-later"),
         "attach": of("attach-files"),
+        "cc": of("toggle-cc-bcc"),
         "discard": of("discard-draft"),
         "full": of("full-compose"),
         "bold": of("bold"),
@@ -878,7 +911,7 @@ pub fn label(id: &str) -> SharedString {
 // ------------------------------------------------------------------ changes
 
 /// Whether two keys clash: the same, or one starts the other (G and G I).
-fn clashes(a: &str, b: &str) -> bool {
+pub fn clashes(a: &str, b: &str) -> bool {
     a == b || b.starts_with(&format!("{a} ")) || a.starts_with(&format!("{b} "))
 }
 
@@ -926,14 +959,64 @@ pub fn taken(
     }
 }
 
+/// Whether an action's keys work in the mail view: not the composer's or the editor's.
+fn works_in_mail(shortcut: &Shortcut) -> bool {
+    shortcut.chord != Some(EDITOR) && shortcut.chord != Some(COMPOSER)
+}
+
+/// `works_in_mail` for the action with this id.
+pub fn in_mail(id: &str) -> bool {
+    find(id).is_some_and(works_in_mail)
+}
+
+/// The actions of the table with a key that clashes with `key` in the mail view, where a
+/// quick action's works.
+fn users_in_mail<'a>(
+    overrides: &'a Overrides,
+    key: &'a str,
+) -> impl Iterator<Item = &'static Shortcut> + 'a {
+    TABLE
+        .iter()
+        .filter(|s| works_in_mail(s))
+        .filter(move |s| keys_in(overrides, s).iter().any(|k| clashes(k, key)))
+}
+
+/// `taken` for a quick action's key (`quick_actions`), which is no action of the table.
+pub fn taken_in_mail(overrides: &Overrides, key: &str, fixed: &[(String, SharedString)]) -> Taken {
+    if let Some((_, name)) = fixed.iter().find(|(k, _)| clashes(k, key)) {
+        return Taken::Fixed(name.clone());
+    }
+    let used: Vec<&'static str> = users_in_mail(overrides, key).map(|s| s.id).collect();
+    if used.is_empty() {
+        Taken::Free
+    } else {
+        Taken::Used(used)
+    }
+}
+
+/// Takes `key`, and any that clashes with it, from the actions of the mail view, for a quick
+/// action to have it.
+pub fn give_up(overrides: &Overrides, key: &str) -> Overrides {
+    let mut next = overrides.clone();
+    for shortcut in users_in_mail(overrides, key) {
+        let mut kept = keys_in(overrides, shortcut);
+        kept.retain(|k| !clashes(k, key));
+        put(&mut next, shortcut, kept);
+    }
+    next
+}
+
 /// Whether two actions' keys can meet: the message editor's formatting is only ever pressed
 /// in the editor, where it wins, so it shares keys with the app's (⌘B is Bold there and the
 /// sidebar everywhere else). The composer's keys run in the editor too, so they meet both.
 /// Writing help is one key in two places: in the composer it opens its menu (the
 /// composer's is the deeper context, so it wins there), and the reader's never runs while
-/// typing.
+/// typing. Cc and Bcc, and the search panel's Trash and Spam, are one key in two places too.
 fn meet(a: &Shortcut, b: &Shortcut) -> bool {
-    const ONE_KEY: [(&str, &str); 1] = [("ai-summarize", "ai-compose")];
+    const ONE_KEY: [(&str, &str); 2] = [
+        ("ai-summarize", "ai-compose"),
+        ("toggle-cc-bcc", "search-anywhere"),
+    ];
     if ONE_KEY
         .iter()
         .any(|&(x, y)| (a.id, b.id) == (x, y) || (a.id, b.id) == (y, x))
@@ -1511,6 +1594,9 @@ mod tests {
         ("alt-left", M, "SidebarUnnest"),
         ("cmd-shift-backspace", Some("Composer"), "DiscardDraft"),
         ("ctrl-shift-backspace", Some("Composer"), "DiscardDraft"),
+        // And one key for Cc and Bcc, and for the search panel's Trash and Spam.
+        ("alt-t", Some("Composer"), "ToggleCcBcc"),
+        ("alt-t", Some("Finder"), "SearchAnywhere"),
         // And copying the sender's address.
         ("cmd-shift-c", M, "CopySenderAddress"),
         ("ctrl-shift-c", M, "CopySenderAddress"),
@@ -1601,6 +1687,7 @@ mod tests {
             "ctrl-j",
             "cmd-shift-backspace",
             "ctrl-shift-backspace",
+            "alt-t",
         ] {
             expected.push((
                 spelled(key),
@@ -1859,6 +1946,13 @@ mod tests {
         // A plain key would type nothing else, and the page sees one key at a time.
         assert!(!fits(bold, "b") && !fits(send, "g s") && !fits(send, "shift-s"));
         assert!(fits(find("mark-done").unwrap(), "g e"));
+        // ⌥ will do in the composer and the search panel, not for the page's formatting.
+        for id in ["toggle-cc-bcc", "search-anywhere"] {
+            let shortcut = find(id).unwrap();
+            assert!(fits(shortcut, "alt-t") && !fits(shortcut, "t"), "{id}");
+            assert_eq!(context_for(shortcut, "alt-t"), shortcut.chord);
+        }
+        assert!(!fits(bold, "alt-b"));
         assert_eq!(context_for(bold, "cmd-b"), Some(EDITOR));
         assert_eq!(context_for(send, "cmd-enter"), Some(COMPOSER));
         // The page gets the keys in effect.

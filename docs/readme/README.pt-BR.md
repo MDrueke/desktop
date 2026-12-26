@@ -67,7 +67,7 @@
 - **Privado.** Seus e-mails ficam no seu computador, criptografados, até offline.
 - **[Escrita com IA](https://nimbra.me/ai).** Com o modelo que escolher, desligada até querer.
 - **[Assistentes](https://nimbra.me/assistants).** Claude, Cursor ou app MCP, nas contas que você permitir.
-- **Claro e escuro,** com os e-mails escurecidos para combinar.
+- **[Temas](https://nimbra.me/themes) claros e escuros,** além dos [temas da comunidade](https://themes.nimbra.me/).
 - **Fala o seu idioma,** o mesmo do sistema.
 - **[Acessível a todos](https://nimbra.me/accessibility).** Leitores de tela e teclado, em todo lugar.
 
@@ -194,6 +194,8 @@ Dez conjuntos de cores, cada um em claro e escuro, e a lista organizada do seu j
     </td>
   </tr>
 </table>
+
+Quer mais? [Explore os temas da comunidade](https://themes.nimbra.me/) ou compartilhe o seu.
 
 ## Contas
 

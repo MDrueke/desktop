@@ -16,6 +16,7 @@
 pub mod access;
 pub mod connect;
 mod drafts;
+mod filters;
 pub mod local;
 mod notes;
 pub(crate) mod peer;
@@ -34,6 +35,7 @@ use std::time::Duration;
 
 use futures::channel::oneshot;
 use nimbra_core::mail;
+use nimbra_core::protection::Protection;
 use nimbra_core::settings::{AccountRef, Settings};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -50,6 +52,8 @@ pub struct Linked {
     /// whether replies quote), for writing drafts as the composer would.
     pub account: AccountRef,
     pub settings: Arc<Settings>,
+    /// What a new message from it starts asking for (`Nimbra::new_protection`).
+    pub protection: Protection,
     /// The drafts of this account the user has set to go out later. They go as the user
     /// left them, with nobody asked again: assistants keep their hands off them.
     pub scheduled: Vec<String>,
@@ -64,6 +68,66 @@ pub struct SendAsked {
     pub email: String,
     pub draft: mail::Draft,
     pub answer: oneshot::Sender<Result<String, String>>,
+}
+
+/// A filter an assistant wants made or deleted, for the user to look at in Nimbra. Only a
+/// `true` does it, and the server does it then. Dropped unanswered: the user said no.
+pub struct FilterAsked {
+    pub client: String,
+    pub email: String,
+    /// As it is saved (`nimbra_core::filters::checked`): what is shown is what is made.
+    pub filter: nimbra_core::filters::Filter,
+    /// Delete it, rather than make it.
+    pub delete: bool,
+    /// The account's labels and folders, to name those of the filter.
+    pub labels: Vec<mail::Label>,
+    pub answer: oneshot::Sender<bool>,
+}
+
+/// Asks the user about a filter in Nimbra, and waits for the answer.
+#[cfg(not(test))]
+pub async fn ask_filter(
+    asked: FilterAsked,
+    answered: oneshot::Receiver<bool>,
+) -> Result<(), String> {
+    integration::post(Event::McpFilter(Box::new(asked)));
+    filter_answer(tokio::time::timeout(SEND_WAIT, answered).await)
+}
+
+/// Tests' user: what they answer (None: nothing, closing the sheet), and the filters they
+/// were asked about, with whether to delete each.
+#[cfg(test)]
+pub static TEST_FILTER_USER: Mutex<FilterUser> = Mutex::new((None, Vec::new()));
+#[cfg(test)]
+type FilterUser = (Option<bool>, Vec<(String, bool)>);
+
+#[cfg(test)]
+pub async fn ask_filter(
+    asked: FilterAsked,
+    answered: oneshot::Receiver<bool>,
+) -> Result<(), String> {
+    {
+        let mut user = TEST_FILTER_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.1.push((asked.filter.query.clone(), asked.delete));
+        match user.0 {
+            Some(yes) => drop(asked.answer.send(yes)),
+            None => drop(asked.answer),
+        }
+    }
+    filter_answer(tokio::time::timeout(SEND_WAIT, answered).await)
+}
+
+fn filter_answer<E>(answer: Result<Result<bool, oneshot::Canceled>, E>) -> Result<(), String> {
+    match answer {
+        Ok(Ok(true)) => Ok(()),
+        Ok(Ok(false)) => {
+            Err("Nimbra can't ask the user about it right now: try again in a moment".into())
+        }
+        Ok(Err(_)) => Err("the user didn't agree (declined in Nimbra)".into()),
+        Err(_) => Err("the user didn't answer in Nimbra, so nothing was changed".into()),
+    }
 }
 
 /// A conversation on screen in Nimbra, for `get_open`: the account it is in (Nimbra's id,
@@ -91,7 +155,8 @@ pub struct OnScreen {
 /// How long to wait for the main thread to name the accounts.
 #[cfg(not(test))]
 const ACCOUNTS_WAIT: Duration = Duration::from_secs(10);
-/// How long the user has to look at a message an assistant wants to send.
+/// How long the user has to look at a message an assistant wants to send, or a filter it
+/// wants to make or delete.
 pub const SEND_WAIT: Duration = Duration::from_secs(300);
 /// How long the user has to answer whether an assistant may connect.
 const PAIRING_WAIT: Duration = Duration::from_secs(120);
@@ -162,6 +227,7 @@ pub async fn accounts() -> Result<Vec<Linked>, String> {
             account: serde_json::from_value(serde_json::json!({"id": id, "email": email}))
                 .expect("an account"),
             settings: Arc::new(Settings::default()),
+            protection: Protection::default(),
             scheduled: TEST_SCHEDULED
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -421,6 +487,7 @@ async fn allowed(client: &str) -> bool {
 pub fn linked(
     settings: &Settings,
     client_for: impl Fn(&str) -> Option<Arc<mail::Client>>,
+    protection: impl Fn(&str) -> Protection,
     scheduled: impl Fn(&str) -> Vec<String>,
 ) -> Vec<Linked> {
     use nimbra_core::accounts::Kind;
@@ -441,6 +508,7 @@ pub fn linked(
                 client: client_for(&account.id)?,
                 account: account.clone(),
                 settings: shared.clone(),
+                protection: protection(&account.id),
                 scheduled: scheduled(&account.id),
             })
         })

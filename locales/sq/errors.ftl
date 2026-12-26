@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = Jeni jashtë linje. Nimbra do të përditësohet kur të kthehet lidhja.
+errors-no-answer = { $host } vonoi shumë të përgjigjet. Provoni përsëri pas pak.
 errors-signed-out = Hyrja juaj ka skaduar
 errors-rate-limited = Gmail është i zënë tani (shumë kërkesa). Provoni përsëri pas një minute.
 errors-busy = Serveri i postës është i zënë. Provoni përsëri pas pak.

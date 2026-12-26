@@ -35,6 +35,7 @@ app-view-other = Diğer
 app-view-starred = Yıldızlı
 app-view-snoozed = Ertelenenler
 app-view-reminders = Anımsatıcılar
+app-view-screener = Gatekeeper
 app-view-scheduled = Planlananlar
 app-view-drafts = Taslaklar
 app-view-sent = Gönderilenler
@@ -94,6 +95,10 @@ app-assistant-send-subject = Konu
 app-assistant-send-files = Dosyalar
 app-assistant-sending = { $name } adına gönderiliyor…
 app-assistant-unsent = Gönderilmedi. Taslak hâlâ Taslaklar’da.
+app-assistant-filter-title = { $name } bir filtre ekleyebilsin mi?
+app-assistant-filter-body = { $name }, { $account } hesabına bu filtreyi eklemek istiyor. Bundan sonra oradaki yeni postaları düzenler. Ayarlar › Filtreler bölümünden değiştirebilirsiniz.
+app-assistant-filter-delete-title = { $name } bir filtreyi silebilsin mi?
+app-assistant-filter-delete-body = { $name }, { $account } hesabından bu filtreyi silmek istiyor. Zaten düzenlediği postalar oldukları yerde kalır.
 app-full-access-title = Bir izin daha
 app-full-access-body = Kalıcı olarak silmek için Google’ın tam posta erişimi gerekir; Nimbra bunu gerekene kadar istemez. İzin vermeniz için Google tarayıcınızda açılır; siz izin verene kadar hiçbir şey silinmez.
 app-full-access-continue = Tarayıcıda devam et
@@ -179,10 +184,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Henüz yanıt yok
 app-mailbox-back-from-snooze = Ertelemeden döndü
-app-mailbox-not-checked = { $n ->
-        [one] { $n } hesap kontrol edilemedi; diğerleri gösteriliyor.
-       *[other] { $n } hesap kontrol edilemedi; diğerleri gösteriliyor.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: son güncelleme { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: yeni e-postalar denetlenemedi
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Taslak silinmedi: { $error }
 app-mailbox-account-offline = Bu hesap çevrimdışı. Değişiklik, hesap geri geldiğinde yapılır.
@@ -268,3 +274,4 @@ app-cooldown-body = { $account } posta hizmetinin sınırına ulaştı. Nimbra {
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Görüşmeler
+app-file-window-failed = Dosya penceresi açılamadı: { $error }

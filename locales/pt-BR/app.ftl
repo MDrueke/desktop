@@ -35,6 +35,7 @@ app-view-other = Outros
 app-view-starred = Com estrela
 app-view-snoozed = Adiados
 app-view-reminders = Lembretes
+app-view-screener = Gatekeeper
 app-view-scheduled = Programados
 app-view-drafts = Rascunhos
 app-view-sent = Enviados
@@ -94,6 +95,10 @@ app-assistant-send-subject = Assunto
 app-assistant-send-files = Arquivos
 app-assistant-sending = Enviando por { $name }…
 app-assistant-unsent = Não enviado. O rascunho continua em Rascunhos.
+app-assistant-filter-title = Permitir que { $name } adicione um filtro?
+app-assistant-filter-body = { $name } quer adicionar este filtro a { $account }. A partir de agora, ele vai organizar os novos e-mails de lá. Você pode alterá-lo em Ajustes › Filtros.
+app-assistant-filter-delete-title = Permitir que { $name } exclua um filtro?
+app-assistant-filter-delete-body = { $name } quer excluir este filtro de { $account }. Os e-mails já organizados ficam onde estão.
 app-full-access-title = Mais uma permissão
 app-full-access-body = Excluir permanentemente exige o acesso completo do Google aos e-mails, que o Nimbra só pede quando precisa. O Google abre no seu navegador para permitir; nada é excluído até você permitir.
 app-full-access-continue = Continuar no navegador
@@ -179,10 +184,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ainda sem resposta
 app-mailbox-back-from-snooze = De volta do adiamento
-app-mailbox-not-checked = { $n ->
-        [one] { $n } conta não pôde ser verificada; mostrando as outras.
-       *[other] { $n } contas não puderam ser verificadas; mostrando as outras.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: última atualização { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: não foi possível verificar se há novos e-mails
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = O rascunho não foi excluído: { $error }
 app-mailbox-account-offline = Essa conta está offline. A alteração é feita quando ela voltar.
@@ -268,3 +274,4 @@ app-cooldown-body = { $account } atingiu o limite do seu serviço de e-mail. O N
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Conversas
+app-file-window-failed = Não foi possível abrir a janela de arquivos: { $error }

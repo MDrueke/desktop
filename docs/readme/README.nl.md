@@ -68,7 +68,7 @@
 - **Privé.** Je mail blijft op je computer, versleuteld, ook offline.
 - **[Schrijfhulp met AI](https://nimbra.me/ai).** Met het model dat je kiest, uit tot je het wilt.
 - **[Assistenten](https://nimbra.me/assistants).** Claude, Cursor of MCP-app, in de accounts die je toestaat.
-- **Licht en donker,** met e-mails die mee donker worden.
+- **Lichte en donkere [thema’s](https://nimbra.me/themes),** plus [thema’s van de community](https://themes.nimbra.me/).
 - **Spreekt je taal,** die van je systeem.
 - **[Toegankelijk voor iedereen](https://nimbra.me/accessibility).** Schermlezers en toetsenbord, overal.
 
@@ -195,6 +195,8 @@ Tien kleursets, elk in licht en donker, en de lijst ingedeeld zoals jij wilt: na
     </td>
   </tr>
 </table>
+
+Meer zien? [Bekijk de thema’s van de community](https://themes.nimbra.me/) of deel je eigen thema.
 
 ## Accounts
 

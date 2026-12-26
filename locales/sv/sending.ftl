@@ -25,7 +25,6 @@ sending-not-sent-error = Inte skickat: { $error }
 sending-offline-queued = Du är offline. Meddelandet skickas när anslutningen är tillbaka.
 sending-offline-not-kept = Du är offline, och meddelandet kan inte sparas på din { -device }. Avsluta inte förrän det har skickats.
 sending-busy-queued = E-postservern är upptagen. Meddelandet skickas om en stund.
-sending-when-account-opens = ”{ $subject }” skickas nästa gång du öppnar dess konto.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -59,8 +58,17 @@ sending-why-in-drafts = { $why } Det ligger i Utkast.
 sending-why-kept = { $why } Det sparas på din { -device }.
 sending-why-lost = { $why } Det kunde inte sparas någonstans, så det går förlorat om du avslutar.
 
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Meddelandet skickas inte. Det läggs i Utkast när anslutningen är tillbaka.
+       *[other] Meddelandena skickas inte. De läggs i Utkast när anslutningen är tillbaka.
+    }
+
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Ett meddelande
 sending-quoted-subject = ”{ $subject }”
 sending-quit-writing = { $what } höll på att skrivas när Nimbra avslutades.
 sending-quit-unscheduled = { $what } hann inte schemaläggas innan Nimbra avslutades.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Det är sparat lokalt och hamnar i Utkast så snart servern svarar.

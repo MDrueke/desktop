@@ -35,6 +35,8 @@ list-trash = Papirkurv
 list-select = Vælg
 list-deselect = Fravælg
 list-saving-to-drafts = Gemmer i Kladder
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Gemt lokalt, venter på synkronisering
 list-scheduled-to-send = Planlagt til afsendelse
 list-remind-if-no-reply = Påmind mig, hvis intet svar om 3 dage
 
@@ -63,6 +65,7 @@ list-empty-search-title = Ingen resultater
 # { $query } is what was searched for.
 list-empty-search-line = Intet matcher “{ $query }”.
 list-search-for = Resultater for “{ $query }”
+list-create-filter = Opret filter
 list-search-count =
     { $n ->
         [one] { $count } resultat
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Resten kunne ikke tjekkes. Genindlæs for at prøve i
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Intet i { $mailbox }
 list-empty-snoozed-line = Tryk på H på en samtale for at lægge den væk til senere.
+new-senders-show-all = Vis alle ({ $n })
+list-empty-screener-title = Ingen venter
+list-empty-screener-line = Mail fra folk, du ikke kender, venter her på dit svar.
 list-empty-scheduled-line = Beskeder, du sender senere, venter her, indtil de sendes.
 list-empty-reminders-line = Tryk på H, og vælg “Påmind mig, hvis intet svar” for at få besked, når ingen svarer.
 list-empty-line = Samtaler vises her.
@@ -118,6 +124,7 @@ list-mailbox-done = Færdig
 
 ## The list's sections
 
+list-section-senders = NYE AFSENDERE
 list-section-starred = STJERNEMARKERET
 list-section-rest = ALT ANDET
 

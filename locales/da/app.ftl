@@ -35,6 +35,7 @@ app-view-other = Andet
 app-view-starred = Stjernemarkeret
 app-view-snoozed = Udsat
 app-view-reminders = Påmindelser
+app-view-screener = Gatekeeper
 app-view-scheduled = Planlagt
 app-view-drafts = Kladder
 app-view-sent = Sendt
@@ -94,6 +95,10 @@ app-assistant-send-subject = Emne
 app-assistant-send-files = Filer
 app-assistant-sending = Sender for { $name }…
 app-assistant-unsent = Ikke sendt. Kladden ligger stadig i Kladder.
+app-assistant-filter-title = Må { $name } tilføje et filter?
+app-assistant-filter-body = { $name } vil føje dette filter til { $account }. Det sorterer ny mail der fra nu af. Du kan ændre det i Indstillinger › Filtre.
+app-assistant-filter-delete-title = Må { $name } slette et filter?
+app-assistant-filter-delete-body = { $name } vil slette dette filter fra { $account }. Mail, det allerede har sorteret, bliver, hvor den er.
 app-full-access-title = Én tilladelse mere
 app-full-access-body = Permanent sletning kræver fuld adgang til din mail hos Google, og den beder Nimbra først om, når der er brug for den. Google åbner i din browser, så du kan give adgang; intet slettes, før du gør det.
 app-full-access-continue = Fortsæt i browseren
@@ -179,10 +184,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Intet svar endnu
 app-mailbox-back-from-snooze = Tilbage fra udsættelse
-app-mailbox-not-checked = { $n ->
-        [one] { $n } konto kunne ikke tjekkes; resten vises.
-       *[other] { $n } konti kunne ikke tjekkes; resten vises.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: sidst opdateret { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: kunne ikke tjekkes for ny mail
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Kladden blev ikke slettet: { $error }
 app-mailbox-account-offline = Den konto er offline. Ændringen foretages, når den er tilbage.
@@ -268,3 +274,4 @@ app-cooldown-body = { $account } har nået sin mailtjenestes grænse. Nimbra pr�
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Samtaler
+app-file-window-failed = Kunne ikke åbne filvinduet: { $error }

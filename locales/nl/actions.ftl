@@ -111,6 +111,7 @@ actions-menu-print = Druk af
 actions-menu-avatar-color = Avatarkleur
 actions-menu-always-show-in = Altijd tonen in…
 actions-menu-category-automatic = Automatisch
+actions-menu-filter-like-this = Berichten zoals dit filteren
 actions-menu-block-name = Blokkeer { $name }
 actions-menu-unblock-name = Deblokkeer { $name }
 actions-menu-delete-message = Verwijder dit bericht
@@ -232,6 +233,7 @@ actions-menu-appearance = Uiterlijk
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Gespreksacties
 actions-menu-mailbox-a11y = Postvakacties
+actions-menu-account-a11y = Accountacties
 actions-menu-label-a11y = Labelacties
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Vorige maand

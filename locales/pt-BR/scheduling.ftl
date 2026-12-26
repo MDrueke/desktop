@@ -16,11 +16,6 @@ scheduling-sent = Mensagem programada enviada: { $subject }
 scheduling-sent-now = Enviada: { $subject }
 scheduling-gone = “{ $subject }” não está mais em Rascunhos: veja em Enviados se ela saiu.
 scheduling-not-sent = “{ $subject }” não foi enviada. Ela continua programada e será tentada de novo no horário.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Uma mensagem programada talvez já tenha sido enviada: veja em Enviados antes de enviar de novo. Ela está em Rascunhos.
-       *[other] { $n } mensagens programadas talvez já tenham sido enviadas: veja em Enviados antes de enviar de novo. Elas estão em Rascunhos.
-    }
 scheduling-not-saved = Não foi possível salvar a programação.
 scheduling-not-cancelled = Não foi possível cancelar a programação.
 scheduling-cancelled = Programação cancelada. A mensagem está em Rascunhos.

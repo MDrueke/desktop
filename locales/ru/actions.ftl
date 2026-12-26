@@ -113,6 +113,7 @@ actions-menu-print = Напечатать
 actions-menu-avatar-color = Цвет аватара
 actions-menu-always-show-in = Всегда показывать в…
 actions-menu-category-automatic = Автоматически
+actions-menu-filter-like-this = Фильтровать похожие письма
 actions-menu-block-name = Заблокировать { $name }
 actions-menu-unblock-name = Разблокировать { $name }
 actions-menu-delete-message = Удалить это письмо
@@ -238,6 +239,7 @@ actions-menu-appearance = Оформление
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Действия с цепочкой
 actions-menu-mailbox-a11y = Действия с папкой
+actions-menu-account-a11y = Действия с аккаунтом
 actions-menu-label-a11y = Действия с ярлыком
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Предыдущий месяц

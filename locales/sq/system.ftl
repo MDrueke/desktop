@@ -109,3 +109,5 @@ system-checking-too-slow = Serveri i postës u vonua shumë të përgjigjej. Rin
 tray-open = Hap Nimbra-n
 tray-check = Kontrollo postën
 tray-quit = Dil nga Nimbra
+tray-still-running = Nimbra është ende në punë
+tray-still-running-detail = Kontrollon postën dhe ju njofton. Hapeni sërish Nimbra-n për ta rikthyer dritaren, ose shtypni { -mod }Q në të për të dalë.

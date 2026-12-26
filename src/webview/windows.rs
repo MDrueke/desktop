@@ -125,11 +125,17 @@ fn too_large() -> String {
 
 /// Nimbra's script in every page, before the mail: up and down scrolling goes to the app
 /// (the email is as tall as its page, so it has nothing to scroll), sideways scrolling stays
-/// with the email. Only says how far; the app checks what it is told (`wheel`).
+/// with the email. Only says how far; the app checks what it is told (`wheel`). And a press
+/// of the main button (`PRESS`), which the view tells of only when it takes the keyboard.
 const PAGE_SCRIPT: &str = "(()=>{'use strict';const v=window.chrome&&window.chrome.webview;\
 if(!v)return;const post=v.postMessage.bind(v);\
 window.addEventListener('wheel',(e)=>{if(Math.abs(e.deltaY)<Math.abs(e.deltaX))return;\
-e.preventDefault();post('wheel '+e.deltaY+' '+e.deltaMode);},{capture:true,passive:false});})();";
+e.preventDefault();post('wheel '+e.deltaY+' '+e.deltaMode);},{capture:true,passive:false});\
+window.addEventListener('mousedown',(e)=>{if(e.button===0)post('press');},\
+{capture:true,passive:true});})();";
+
+/// What `PAGE_SCRIPT` says of a press.
+const PRESS: &str = "press";
 
 /// A scroll the page hands over (`PAGE_SCRIPT`) as wheel units, Windows' 120 a notch, as
 /// the system sent it: WebView2 makes a notch `lines` × 100/3 CSS pixels at zoom 1. Up is
@@ -276,6 +282,7 @@ impl HtmlView {
         pressed: impl Fn() + 'static,
     ) -> Option<Self> {
         let mark = mark();
+        let pressed = Rc::new(pressed);
         let account = Rc::new(RefCell::new(None::<String>));
         let keyboard = Rc::new(Cell::new(false));
         let zoom = Rc::new(Cell::new(1f32));
@@ -302,8 +309,14 @@ impl HtmlView {
                 move |_, request: Request<Vec<u8>>| serve(&served, request.uri().path())
             })
             .with_ipc_handler({
-                let (zoom, host) = (zoom.clone(), host.clone());
-                move |request| wheel(request.body(), zoom.get(), host.get())
+                let (zoom, host, pressed) = (zoom.clone(), host.clone(), pressed.clone());
+                move |request| {
+                    if request.body() == PRESS {
+                        pressed();
+                    } else {
+                        wheel(request.body(), zoom.get(), host.get());
+                    }
+                }
             })
             .with_on_page_load_handler(move |event, _| {
                 if matches!(event, wry::PageLoadEvent::Finished) {
@@ -317,7 +330,7 @@ impl HtmlView {
             let view = builder.build_as_child(window).ok()?;
             // Without the check there is no view at all (the reader shows the mail instead).
             let loads = click::watch(&view, account.clone(), from)?;
-            events::watch(&view, keyboard.clone(), ended, hovered, pressed);
+            events::watch(&view, keyboard.clone(), ended, hovered, move || pressed());
             Some((view, loads))
         })?;
         // SAFETY: the live window wry made, a child of the app's.
@@ -567,6 +580,29 @@ impl HtmlView {
         if asked.is_err() {
             answer(None);
         }
+    }
+
+    /// Where the pointer is in `window`, while a button is held down. Asked of Windows: a
+    /// press in the page is WebView2's, and GPUI is not told of its moves.
+    pub fn held_at(&self, window: &gpui::Window) -> Option<gpui::Point<gpui::Pixels>> {
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::Graphics::Gdi::ScreenToClient;
+        use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetParent};
+        if !crate::blur::mouse_down() {
+            return None;
+        }
+        let mut at = POINT::default();
+        // SAFETY: the live window wry made, a child of the app's; the calls fill `at`.
+        unsafe {
+            GetCursorPos(&mut at).ok()?;
+            let host = GetParent(self.view.hwnd()).ok()?;
+            ScreenToClient(host, &mut at).ok().ok()?;
+        }
+        let scale = window.scale_factor().max(0.01);
+        Some(gpui::point(
+            gpui::px(at.x as f32 / scale),
+            gpui::px(at.y as f32 / scale),
+        ))
     }
 
     /// Runs one of the app's own fixed scripts in the page (`LINKS`, `mark_link`); `answer`

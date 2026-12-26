@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = Du er offline. Nimbra indhenter det, når forbindelsen er tilbage.
+errors-no-answer = { $host } var for længe om at svare. Prøv igen om lidt.
 errors-signed-out = Dit login er udløbet
 errors-rate-limited = Gmail har travlt lige nu (for mange forespørgsler). Prøv igen om et minut.
 errors-busy = Mailserveren har travlt. Prøv igen om lidt.

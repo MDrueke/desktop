@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Abonelikten çıkmak için listenin sayfasını
 reading-unsubscribe-prepares = Göndermeniz için bir abonelikten çıkma e-postası hazırlar
 reading-unsubscribe-invalid = Bu listenin abonelikten çıkma adresi geçerli değil.
 reading-unsubscribe-busy = Yazdığınızı bitirin veya kapatın, sonra Abonelikten çık’a yeniden tıklayın.
+reading-unsubscribe-asks = Sayfasını açmadan { $host } adresinden aboneliğinizi sonlandırmasını ister
+reading-unsubscribed = Abonelikten çıkıldı
+reading-unsubscribe-sent = Abonelikten çıkma isteğiniz { $host } adresine gönderildi.
+reading-unsubscribe-refused = { $host } isteği kabul etmedi. Sayfasını açmak için Abonelikten çık’a yeniden tıklayın.
 reading-expand-all = Tümünü genişlet
 reading-collapse-all = Tümünü daralt
 # The button on a reply's quoted history.
@@ -285,3 +289,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Etiketler
 
 reading-also-in = Şurada da var: { $accounts }
+
+screener-ask = { $name } sana ilk kez yazıyor. Postaları kabul edilsin mi?
+screener-yes = Kabul et
+screener-no = Engelle
+screener-yes-tip = Kabul et: postaları bundan sonra gelen kutuna gider
+screener-no-tip = Engelle: postaları bundan sonra Engellenenler’e gider
+screener-let-in = { $name } artık sana yazabilir
+screener-offline = Çevrimdışısın. Bir göndereni engellemek için bağlantı gerekir.
+screener-not-saved = Bu ayar değiştirilemedi.

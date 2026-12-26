@@ -109,3 +109,5 @@ system-checking-too-slow = Поштовий сервер відповідав з
 tray-open = Відкрити Nimbra
 tray-check = Перевірити пошту
 tray-quit = Вийти з Nimbra
+tray-still-running = Nimbra досі працює
+tray-still-running-detail = Вона перевіряє пошту й надсилає сповіщення. Щоб повернути вікно, відкрийте Nimbra знову, а щоб вийти з неї, натисніть у ньому { -mod }Q.

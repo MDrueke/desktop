@@ -35,6 +35,8 @@ list-trash = Papperskorg
 list-select = Markera
 list-deselect = Avmarkera
 list-saving-to-drafts = Sparar i Utkast
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Sparat lokalt, väntar på synkronisering
 list-scheduled-to-send = Schemalagt att skickas
 list-remind-if-no-reply = Påminn mig om inget svar inom 3 dagar
 
@@ -63,6 +65,7 @@ list-empty-search-title = Inga resultat
 # { $query } is what was searched for.
 list-empty-search-line = Inget matchar ”{ $query }”.
 list-search-for = Resultat för “{ $query }”
+list-create-filter = Skapa filter
 list-search-count =
     { $n ->
         [one] { $count } resultat
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Resten kunde inte kontrolleras. Läs in igen för att
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Inget i { $mailbox }
 list-empty-snoozed-line = Tryck på H på en konversation för att lägga undan den till senare.
+new-senders-show-all = Visa alla ({ $n })
+list-empty-screener-title = Ingen väntar
+list-empty-screener-line = E-post från personer du inte känner väntar här på ditt svar.
 list-empty-scheduled-line = Meddelanden du skickar senare väntar här tills de går iväg.
 list-empty-reminders-line = Tryck på H och välj ”Påminn mig om inget svar” för att få veta när ingen svarar.
 list-empty-line = Konversationer visas här.
@@ -118,6 +124,7 @@ list-mailbox-done = Klart
 
 ## The list's sections
 
+list-section-senders = NYA AVSÄNDARE
 list-section-starred = STJÄRNMÄRKT
 list-section-rest = ALLT ANNAT
 

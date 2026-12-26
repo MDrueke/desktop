@@ -16,11 +16,6 @@ scheduling-sent = Ajastettu viesti lähetetty: { $subject }
 scheduling-sent-now = Lähetetty: { $subject }
 scheduling-gone = ”{ $subject }” ei ole enää luonnoksissa: katso Lähetetyistä, lähtikö se.
 scheduling-not-sent = Viestiä ”{ $subject }” ei lähetetty. Se pysyy ajastettuna, ja sitä yritetään uudelleen ajallaan.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Ajastettu viesti on ehkä jo lähetetty: tarkista Lähetetyt ennen kuin lähetät sen uudelleen. Se on luonnoksissa.
-       *[other] { $n } ajastettua viestiä on ehkä jo lähetetty: tarkista Lähetetyt ennen kuin lähetät ne uudelleen. Ne ovat luonnoksissa.
-    }
 scheduling-not-saved = Ajastusta ei voitu tallentaa.
 scheduling-not-cancelled = Ajastusta ei voitu perua.
 scheduling-cancelled = Ajastus peruttu. Viesti on luonnoksissa.

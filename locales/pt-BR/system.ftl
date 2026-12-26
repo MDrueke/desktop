@@ -109,3 +109,5 @@ system-checking-too-slow = O servidor de e-mail demorou demais para responder. R
 tray-open = Abrir o Nimbra
 tray-check = Verificar E-mails
 tray-quit = Encerrar Nimbra
+tray-still-running = O Nimbra continua rodando
+tray-still-running-detail = Ele verifica e-mails e avisa você. Abra o Nimbra de novo para trazer a janela de volta ou pressione { -mod }Q nela para encerrar.

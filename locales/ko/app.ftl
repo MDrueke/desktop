@@ -35,6 +35,7 @@ app-view-other = 기타
 app-view-starred = 별표 표시됨
 app-view-snoozed = 다시 알림 설정됨
 app-view-reminders = 리마인더
+app-view-screener = Gatekeeper
 app-view-scheduled = 예약됨
 app-view-drafts = 임시 보관함
 app-view-sent = 보낸 편지함
@@ -94,6 +95,10 @@ app-assistant-send-subject = 제목
 app-assistant-send-files = 파일
 app-assistant-sending = { $name } 대신 보내는 중…
 app-assistant-unsent = 보내지 않았습니다. 임시 저장 메일은 임시 보관함에 그대로 있습니다.
+app-assistant-filter-title = { $name }에서 필터를 추가하도록 허용하겠습니까?
+app-assistant-filter-body = { $name }에서 { $account } 계정에 이 필터를 추가하려고 합니다. 이제부터 그 계정의 새 메일을 분류합니다. 설정 › 필터에서 변경할 수 있습니다.
+app-assistant-filter-delete-title = { $name }에서 필터를 삭제하도록 허용하겠습니까?
+app-assistant-filter-delete-body = { $name }에서 { $account } 계정의 이 필터를 삭제하려고 합니다. 이미 분류된 메일은 그대로 남습니다.
 app-full-access-title = 권한이 하나 더 필요합니다
 app-full-access-body = 영구적으로 삭제하려면 Google의 전체 메일 접근 권한이 필요하며, Nimbra는 필요할 때까지 이 권한을 요청하지 않습니다. 허용할 수 있도록 브라우저에서 Google이 열리며, 허용하기 전에는 아무것도 삭제되지 않습니다.
 app-full-access-continue = 브라우저에서 계속
@@ -178,9 +183,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = 아직 답장 없음
 app-mailbox-back-from-snooze = 다시 돌아온 대화
-app-mailbox-not-checked = { $n ->
-       *[other] 계정 { $n }개를 확인할 수 없어 나머지 계정을 표시합니다.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: 마지막 업데이트 { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: 새 메일을 확인하지 못했습니다
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = 임시 저장 메일을 삭제하지 못했습니다: { $error }
 app-mailbox-account-offline = 해당 계정이 오프라인 상태입니다. 다시 연결되면 변경 사항이 적용됩니다.
@@ -262,3 +269,4 @@ app-cooldown-body = { $account } 계정이 메일 서비스 한도에 도달했�
 
 # The list of conversations beside the sidebar.
 app-list-a11y = 대화
+app-file-window-failed = 파일 창을 열 수 없습니다: { $error }

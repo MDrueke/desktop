@@ -163,6 +163,9 @@ pub(super) enum Waiting {
     Here { changes: usize, messages: usize },
     /// The app shows the account offline.
     Offline,
+    /// The app shows its server as slow to answer: its name, for Settings only, as it can
+    /// be the user's own server.
+    Slow(String),
     /// Another account's changes, counted.
     Changes(usize),
     /// Another account's changes, not counted.
@@ -180,6 +183,7 @@ impl Waiting {
                 format!("{changes} changes and {messages} messages")
             }
             Waiting::Offline => "shown as offline".into(),
+            Waiting::Slow(_) => "shown as slow to answer".into(),
             Waiting::Changes(changes) => format!("{changes} changes"),
             Waiting::SomeChanges => "changes".into(),
             Waiting::Stopped(tries) => format!("stopped {tries} times in a row"),
@@ -378,7 +382,10 @@ impl Nimbra {
                 parts.push(Waiting::Here { changes, messages });
             }
             if self.offline {
-                parts.push(Waiting::Offline);
+                parts.push(match self.unreached.get(account) {
+                    Some(Unreached::Slow(name)) => Waiting::Slow(name.clone()),
+                    _ => Waiting::Offline,
+                });
             }
         } else if let Some(waiting) = self.away_queue.get(account) {
             parts.push(Waiting::Changes(waiting.changes));

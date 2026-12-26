@@ -109,3 +109,5 @@ system-checking-too-slow = Почтовый сервер слишком долг
 tray-open = Открыть Nimbra
 tray-check = Проверить почту
 tray-quit = Завершить Nimbra
+tray-still-running = Nimbra продолжает работать
+tray-still-running-detail = Она проверяет почту и присылает уведомления. Чтобы вернуть окно, откройте Nimbra снова, а чтобы завершить её, нажмите в нём { -mod }Q.

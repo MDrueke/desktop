@@ -111,6 +111,7 @@ actions-menu-print = Printo
 actions-menu-avatar-color = Ngjyra e avatarit
 actions-menu-always-show-in = Shfaq gjithmonë te…
 actions-menu-category-automatic = Automatike
+actions-menu-filter-like-this = Filtro mesazhe si ky
 actions-menu-block-name = Blloko { $name }
 actions-menu-unblock-name = Zhblloko { $name }
 actions-menu-delete-message = Fshi këtë mesazh
@@ -232,6 +233,7 @@ actions-menu-appearance = Pamja
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Veprimet e bisedës
 actions-menu-mailbox-a11y = Veprime për kutinë
+actions-menu-account-a11y = Veprime për llogarinë
 actions-menu-label-a11y = Veprime për etiketën
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Muaji i mëparshëm

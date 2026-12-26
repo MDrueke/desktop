@@ -3,7 +3,7 @@
 settings-backup = Varmuuskopio
 settings-backup-title = Varmuuskopioi asetukset
 # Shown under the buttons until one is used.
-settings-backup-detail = Asetukset, tilit, allekirjoitukset, osoitteet, muistiinpanot, tunnisteiden värit, pikanäppäimet ja pyyhkäisytoiminnot yhdessä tiedostossa. Salasanat, kirjautumiset ja viestit jäävät pois. Tiedostoa ei salata.
+settings-backup-detail = Asetukset, tilit, allekirjoitukset, mallipohjat, suodattimet, osoitteet, muistiinpanot, tunnisteiden värit, pikanäppäimet, pikatoiminnot ja pyyhkäisytoiminnot yhdessä tiedostossa. Salasanat, kirjautumiset ja viestit jäävät pois. Tiedostoa ei salata.
 settings-backup-export = Vie…
 settings-backup-import = Tuo…
 # The button of the system's Open dialog.
@@ -12,6 +12,7 @@ settings-backup-import-prompt = Tuo
 settings-backup-not-made = Varmuuskopiota ei voitu tehdä: { $error }
 # { $name } is the file's name.
 settings-backup-saved = Tallennettu nimellä ”{ $name }”. Säilytä se turvallisessa paikassa.
+settings-backup-saved-without-filters = Tilien { $accounts } suodattimia ei voitu lukea, joten ne eivät ole mukana.
 settings-backup-not-saved = Tiedostoa ”{ $name }” ei voitu tallentaa: { $error }
 # Why a file picked to import could not be used. { $error } is the system's reason.
 settings-backup-not-opened = Sitä ei voitu avata: { $error }
@@ -21,6 +22,9 @@ settings-backup-imported = Tuotu tiedostosta ”{ $name }”.
 # Follows the sentence after importing. { $accounts } lists the accounts the file added,
 # signed out ("a, b and c").
 settings-backup-imported-added = Kirjaudu sivupalkista tileille { $accounts }.
+settings-backup-imported-templates-skipped = { $n } mallipohjaa ei voitu lisätä.
+settings-backup-imported-filters-skipped = { $n } suodatinta ei voitu lisätä.
+settings-backup-imported-filters-failed = Tilien { $accounts } suodattimia ei voitu lisätä.
 # { $accounts } lists the addresses not on this computer ("a, b and c"); { $n } is how many.
 settings-backup-imported-missing =
     { $n ->
@@ -39,9 +43,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Korvataanko asetuksesi?
 settings-backup-replace = Korvaa
 # { $name } is the file's name.
-settings-backup-replace-detail = Asetuksesi, pikanäppäimesi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla.
+settings-backup-replace-detail = Asetuksesi, pikanäppäimesi, pikatoimintosi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Asetuksesi, pikanäppäimesi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla, samoin näiden tilien allekirjoitukset, osoitteet ja tunnisteiden värit: { $accounts }.
+settings-backup-replace-detail-accounts = Asetuksesi, pikanäppäimesi, pikatoimintosi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla, samoin näiden tilien allekirjoitukset, osoitteet ja tunnisteiden värit: { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -52,3 +56,14 @@ settings-backup-replace-missing =
 # device, signed out ("a, b and c"): passwords and sign-ins are never in the file.
 settings-backup-replace-added = Se lisää myös tilit { $accounts } kirjautumatta: kirjaudu sisään, kun tuonti on valmis.
 settings-backup-replace-spaces = Sen { $n } tilaa korvaavat omasi.
+settings-backup-replace-templates =
+    { $n ->
+        [one] Se lisää { $n } mallipohjan omiesi rinnalle.
+       *[other] Se lisää { $n } mallipohjaa omiesi rinnalle.
+    }
+settings-backup-replace-filters =
+    { $n ->
+        [one] Se lisää { $n } suodattimen omiesi rinnalle.
+       *[other] Se lisää { $n } suodatinta omiesi rinnalle.
+    }
+settings-backup-replace-filters-trash = { $n } niistä siirtää viestejä roskakoriin.

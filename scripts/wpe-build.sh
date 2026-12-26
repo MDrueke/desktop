@@ -5,7 +5,7 @@
 #
 #   scripts/wpe-build.sh [<folder>]
 #
-#   <folder>/lib/libWPEWebKit-2.0.so.1          the library, found by Nimbra's RUNPATH
+#   <folder>/lib/libWPEWebKit-2.0.so.1          the library, found by libnimbra_wpe.so's RUNPATH
 #   <folder>/lib/wpe-webkit-2.0/WPE*Process      its helper processes
 #   <folder>/lib/wpe-webkit-2.0/injected-bundle/
 #   <folder>/lib/<other libraries>               what it needs that differs between

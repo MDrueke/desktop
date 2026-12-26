@@ -109,3 +109,5 @@ system-checking-too-slow = A levelezőszerver túl sokáig nem válaszolt. Tölt
 tray-open = A Nimbra megnyitása
 tray-check = Levelek ellenőrzése
 tray-quit = Kilépés a Nimbrából
+tray-still-running = A Nimbra továbbra is fut
+tray-still-running-detail = Ellenőrzi a leveleket és értesíti Önt. Az ablak visszahozásához nyissa meg újra a Nimbrát, a kilépéshez pedig nyomja meg benne a { -mod }Q billentyűket.

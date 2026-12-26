@@ -25,7 +25,10 @@ impl Nimbra {
                 .filter(|(keeper, _)| keeper.as_str() != shown)
                 .map(|(keeper, list)| (keeper.as_str(), list.as_slice())),
         );
-        scheduled_box::waiting(lists, shown, every)
+        let mut found = scheduled_box::waiting(lists, shown, every);
+        // Not one of an account signed out, kept with the account shown as it was written.
+        found.retain(|w| w.account == shown || self.keeps(&w.account));
+        found
     }
 
     /// The drafts of `account` set to go out later: those waiting, and those still being
@@ -310,7 +313,7 @@ impl Nimbra {
             .collect();
         let generation = self.account_gen;
         cx.spawn(async move |this, cx| {
-            let lists = cx
+            let mut lists = cx
                 .background_executor()
                 .spawn(async move {
                     stores
@@ -321,6 +324,8 @@ impl Nimbra {
                 .await;
             this.update(cx, |this, cx| {
                 if this.account_gen == generation {
+                    // Not one signed out or turned off meanwhile.
+                    lists.retain(|account, _| this.other_stores.contains_key(account));
                     this.scheduled_away = lists;
                     // Sent when due whichever account is shown, as soon as Nimbra opens.
                     if this.scheduled_away.values().any(|list| !list.is_empty()) {
@@ -340,61 +345,126 @@ impl Nimbra {
         self.read_scheduled_away(cx);
     }
 
-    /// Takes a message out of the list in memory at once (the store follows).
-    fn take_waiting(&mut self, keeper: &str, draft_id: &str) {
-        let list = if keeper == self.account_id {
-            &mut self.scheduled
-        } else {
-            match self.scheduled_away.get_mut(keeper) {
-                Some(list) => list,
-                None => return,
-            }
-        };
-        list.retain(|item| item.draft_id != draft_id);
+    /// Runs `work`, which changes send-later lists on disk, on a thread of its own (a keychain
+    /// can hang), then reads the lists again: what it moved may be due already.
+    pub(super) fn change_lists(
+        &self,
+        cx: &mut Context<Self>,
+        work: impl FnOnce() + Send + 'static,
+    ) {
+        let (done, changed) = futures::channel::oneshot::channel();
+        // Quitting gives it a moment: cut short at a sign-out, a message kept for another
+        // account would go with the one signed out.
+        let working = self.changing.begin();
+        std::thread::spawn(move || {
+            let _working = working;
+            work();
+            done.send(()).ok();
+        });
+        cx.spawn(async move |this, cx| {
+            changed.await.ok();
+            this.update(cx, |this, cx| {
+                this.read_scheduled(true, cx);
+                this.read_scheduled_away(cx);
+            })
+            .ok();
+        })
+        .detach();
     }
 
-    /// The record of a waiting message, as its keeper's list has it.
-    fn record_of(w: &Waiting, at_ms: i64) -> Scheduled {
+    /// The record of a waiting message, as its account's own list has it.
+    pub(super) fn record_of(w: &Waiting, at_ms: i64) -> Scheduled {
         Scheduled {
             draft_id: w.item.draft_id.clone(),
             at_ms,
             subject: w.item.subject.clone(),
-            account: (w.account != w.keeper).then(|| w.account.clone()),
+            account: None,
         }
     }
 
-    /// Puts a record in its keeper's list, in memory and in the store. Blocking work is off
-    /// the main thread.
-    fn put_waiting(&mut self, keeper: String, item: Scheduled, cx: &mut Context<Self>) {
-        let list = if keeper == self.account_id {
-            Some(&mut self.scheduled)
-        } else {
-            self.scheduled_away.get_mut(&keeper)
-        };
-        if let Some(list) = list {
-            list.retain(|kept| kept.draft_id != item.draft_id);
-            list.push(item.clone());
+    /// Changes the send-later lists, in memory at once and on disk: the messages of `account`
+    /// whose drafts are `gone` leave whichever list has them, and `item` goes in its own,
+    /// first, so that quitting in between loses nothing. All through the writer's queue, so
+    /// in the order asked. Whether it was written.
+    pub(super) fn change_schedule(
+        &mut self,
+        account: &str,
+        gone: Vec<String>,
+        item: Option<Scheduled>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Task<bool> {
+        let demo = self.is_demo();
+        if !demo && item.is_some() && self.store_of(account).is_none() {
+            return gpui::Task::ready(false);
         }
-        if self.is_demo() {
-            self.scheduled_changed(cx);
-            return;
+        let theirs = |w: &Waiting| w.account == account && gone.contains(&w.item.draft_id);
+        let elsewhere = self.waiting(true).into_iter().filter(theirs);
+        let elsewhere = elsewhere.map(|w| w.keeper).filter(|id| id != account);
+        let keepers: Vec<_> = std::iter::once(account.to_string())
+            .chain(elsewhere)
+            .collect();
+        let (mut stores, mut writes) = (Vec::new(), Vec::new());
+        for keeper in keepers {
+            let item = item.clone().filter(|_| keeper == account);
+            let (account, gone, by) = (account.to_string(), gone.clone(), keeper.clone());
+            let change = move |list: &mut Vec<Scheduled>| {
+                list.retain(|kept| {
+                    *kept.account.as_ref().unwrap_or(&by) != account
+                        || !gone.contains(&kept.draft_id)
+                });
+                list.extend(item.clone());
+            };
+            if keeper == self.account_id {
+                change(&mut self.scheduled);
+            } else {
+                change(self.scheduled_away.entry(keeper.clone()).or_default());
+            }
+            if let Some(store) = self.store_of(&keeper) {
+                writes.push(store.update_soon("scheduled", change));
+                stores.push(store);
+            }
         }
-        let Some(store) = self.store_of(&keeper) else {
-            self.tell(crate::app::store_unavailable());
-            return;
-        };
+        // Then synced, or a power cut could bring a cancelled one back. On a thread of its
+        // own: servers that hang can have all of the executor's.
         let writing = self.writes.begin();
+        std::thread::spawn(move || {
+            let _writing = writing;
+            stores.iter().for_each(|store| drop(synced(store)));
+        });
+        self.scheduled_changed(cx);
+        cx.spawn(async move |_, _| {
+            let mut written = demo || !writes.is_empty();
+            for write in writes {
+                written &= matches!(write.await, Ok(Ok(())));
+            }
+            written
+        })
+    }
+
+    /// Puts `item` in `account`'s list, in place of the draft it was (`before`), or takes that
+    /// off the schedule. Told when it could not be written.
+    pub(super) fn put_waiting(
+        &mut self,
+        account: &str,
+        before: Option<&str>,
+        item: Option<Scheduled>,
+        cx: &mut Context<Self>,
+    ) {
+        let failed = match item {
+            Some(_) => t!("scheduling-not-saved"),
+            None => t!("scheduling-not-cancelled"),
+        };
+        let mut gone: Vec<_> = before.map(String::from).into_iter().collect();
+        gone.extend(item.as_ref().map(|item| item.draft_id.clone()));
+        let changing = self.change_schedule(account, gone, item, cx);
+        if self.is_demo() {
+            return;
+        }
         cx.spawn(async move |this, cx| {
-            let added = cx
-                .background_executor()
-                .spawn(async move {
-                    let _writing = writing;
-                    scheduled::add(&store, item)
-                })
-                .await;
+            let written = changing.await;
             this.update(cx, |this, cx| {
-                if added.is_err() {
-                    this.tell_failure(t!("scheduling-not-saved"));
+                if !written {
+                    this.tell_failure(failed);
                 }
                 this.reread_scheduled(cx);
                 this.watch_schedule(cx);
@@ -402,7 +472,6 @@ impl Nimbra {
             .ok();
         })
         .detach();
-        self.scheduled_changed(cx);
     }
 
     /// Cancel schedule: the open message stays in Drafts, unsent. Undo (Z) schedules it
@@ -411,7 +480,7 @@ impl Nimbra {
         let Some(w) = self.open_waiting() else {
             return;
         };
-        if self.sending_scheduled.contains(&w.item.draft_id) {
+        if self.is_going(&w) {
             self.tell(t!("scheduling-being-sent"));
             cx.notify();
             return;
@@ -420,39 +489,19 @@ impl Nimbra {
         self.drop_schedule(&w, cx);
         self.offer_undo(t!("scheduling-cancelled"), cx);
         // After the pill: offering it forgets what Z did before.
-        self.undo_unscheduled = Some((w.keeper.clone(), record));
+        self.undo_unscheduled = Some((w.account.clone(), record));
         cx.notify();
     }
 
-    /// Takes a message off its keeper's list, in memory at once and in the store.
-    fn drop_schedule(&mut self, w: &Waiting, cx: &mut Context<Self>) {
-        self.take_waiting(&w.keeper, &w.item.draft_id);
-        if !self.is_demo() {
-            if let Some(store) = self.store_of(&w.keeper) {
-                let id = w.item.draft_id.clone();
-                let writing = self.writes.begin();
-                cx.spawn(async move |this, cx| {
-                    let removed = cx
-                        .background_executor()
-                        .spawn(async move {
-                            let _writing = writing;
-                            scheduled::remove(&store, &id)
-                        })
-                        .await;
-                    this.update(cx, |this, cx| {
-                        if removed.is_err() {
-                            this.tell_failure(t!("scheduling-not-cancelled"));
-                        }
-                        this.reread_scheduled(cx);
-                    })
-                    .ok();
-                })
-                .detach();
-            } else {
-                self.tell(crate::app::store_unavailable());
-            }
-        }
-        self.scheduled_changed(cx);
+    /// Takes a message off the schedule; its draft stays.
+    pub(super) fn drop_schedule(&mut self, w: &Waiting, cx: &mut Context<Self>) {
+        self.put_waiting(&w.account, Some(&w.item.draft_id), None, cx);
+    }
+
+    /// Whether a waiting message is being sent.
+    fn is_going(&self, w: &Waiting) -> bool {
+        let sending = (w.account.clone(), w.item.draft_id.clone());
+        self.sending_scheduled.contains(&sending)
     }
 
     /// The waiting message whose draft this is, if any.
@@ -481,17 +530,33 @@ impl Nimbra {
         now: &str,
         cx: &mut Context<Self>,
     ) {
-        let Some(w) = before
+        let w = before
             .and_then(|id| self.waiting_for(account, id))
-            .or_else(|| self.waiting_for(account, now))
-        else {
+            .or_else(|| self.waiting_for(account, now));
+        // Turned off meanwhile: its store is closed, so the entry stays in the list it is in.
+        if let Some(before) = before.filter(|id| *id != now)
+            && self.store_of(account).is_none()
+            && self.keeps(account)
+        {
+            let keeper = w.map_or_else(|| account.to_string(), |w| w.keeper);
+            let store = self.store_of(&keeper);
+            let [account, before, now] = [account, before, now].map(String::from);
+            let writing = self.writes.begin();
+            self.change_lists(cx, move || {
+                let _writing = writing;
+                if rename_draft(&keeper, store, &account, &before, &now).is_err() {
+                    eprintln!("nimbra: could not save the send-later list");
+                }
+            });
+            return;
+        }
+        let Some(w) = w else {
             return;
         };
         if w.item.draft_id != now {
             let mut record = Self::record_of(&w, w.item.at_ms);
             record.draft_id = now.to_string();
-            self.drop_schedule(&w, cx);
-            self.put_waiting(w.keeper.clone(), record, cx);
+            self.put_waiting(account, Some(&w.item.draft_id), Some(record), cx);
         }
         // Its edits show in Scheduled.
         let key = (account.to_string(), now.to_string());
@@ -511,10 +576,10 @@ impl Nimbra {
 
     /// Z after Cancel schedule: scheduled again, for the time it had.
     pub(super) fn undo_cancel_schedule(&mut self, cx: &mut Context<Self>) -> bool {
-        let Some((keeper, item)) = self.undo_unscheduled.take() else {
+        let Some((account, item)) = self.undo_unscheduled.take() else {
             return false;
         };
-        self.put_waiting(keeper, item, cx);
+        self.put_waiting(&account, None, Some(item), cx);
         true
     }
 
@@ -528,17 +593,17 @@ impl Nimbra {
             cx.notify();
             return;
         }
-        if !self.sending_scheduled.insert(w.item.draft_id.clone()) {
+        if self.is_going(&w) {
             return; // on its way already
         }
-        let (Some(store), Some(client)) =
-            (self.store_of(&w.keeper), self.client_for(Some(&w.account)))
-        else {
-            self.sending_scheduled.remove(&w.item.draft_id);
+        let store = self.store_of(&w.keeper);
+        let (Some(store), Some(client)) = (store, self.client_for(Some(&w.account))) else {
             self.tell(t!("scheduling-not-connected"));
             cx.notify();
             return;
         };
+        let sending = (w.account.clone(), w.item.draft_id.clone());
+        self.sending_scheduled.insert(sending.clone());
         let working = self.writes.begin();
         let subject = short(&w.item.subject, 40);
         cx.spawn(async move |this, cx| {
@@ -552,9 +617,9 @@ impl Nimbra {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                this.sending_scheduled.remove(&w.item.draft_id);
+                this.sending_scheduled.remove(&sending);
                 let outcome = outcome.filter(|outcome| *outcome != SendReport::NotSaved);
-                match outcome {
+                match &outcome {
                     Some(SendReport::Sent(_)) => {
                         this.notice = Some(t!("scheduling-sent-now", subject = &subject))
                     }
@@ -565,7 +630,7 @@ impl Nimbra {
                     Some(SendReport::Unknown) => {
                         this.tell_failure(super::outgoing::maybe_sent_notice(&subject))
                     }
-                    Some(SendReport::NotSaved) | None => {
+                    Some(SendReport::Refused(_) | SendReport::NotSaved) | None => {
                         this.tell_failure(t!("scheduling-not-sent", subject = &subject))
                     }
                 }
@@ -598,12 +663,12 @@ impl Nimbra {
             self.tell(t!("scheduling-no-longer"));
             return;
         };
-        if self.sending_scheduled.contains(&draft_id) {
+        if self.is_going(&w) {
             self.tell(t!("scheduling-being-sent"));
             return;
         }
         let record = Self::record_of(&w, at);
-        self.put_waiting(w.keeper.clone(), record, cx);
+        self.put_waiting(&w.account, None, Some(record), cx);
         self.notice = Some(t!("scheduling-rescheduled", when = long_date(at)));
         cx.notify();
     }
@@ -619,9 +684,7 @@ impl Nimbra {
     ) -> Div {
         use super::reading::{action_button, toolbar_rule};
         let waiting = self.open_waiting();
-        let sending = waiting
-            .as_ref()
-            .is_some_and(|w| self.sending_scheduled.contains(&w.item.draft_id));
+        let sending = waiting.as_ref().is_some_and(|w| self.is_going(w));
         let when = waiting
             .as_ref()
             .map(|w| t!("scheduling-sends", when = long_date(w.item.at_ms)))
@@ -721,6 +784,8 @@ impl Nimbra {
             NoticeAction::SignInToSend(account) => self.sign_in_again_to_send(account, cx),
             NoticeAction::ChooseSent(account) => self.open_sent_setting(account, cx),
             NoticeAction::RestoreNote(key, note) => self.restore_note(key, note),
+            NoticeAction::CheckAgain => self.reload(cx),
+            NoticeAction::SignInAgain(account) => self.sign_in_from_notice(account, cx),
         }
         cx.notify();
     }
@@ -769,3 +834,74 @@ fn people(field: &str) -> Vec<mail::Person> {
 
 /// The label the sample data keeps Scheduled's rows apart by (`shows`).
 pub(super) const SCHEDULED_LABEL: &str = "NIMBRA_SCHEDULED";
+
+/// What the engine's records of sends on their way start with (`send_with_report`).
+pub(super) const SENDING: &str = "due-";
+
+/// Gives the messages that the list of `gone`, an account signed out, keeps for the `others`
+/// (with their stores, when open) to their own lists, with the records of sends cut short: up
+/// to 0.1.85 the account shown kept every message. Blocking (keychain, disk).
+pub(super) fn hand_over(
+    gone: &str,
+    others: &[(String, Option<Arc<crate::store::Store>>)],
+) -> anyhow::Result<()> {
+    use crate::store::Store;
+    let from = Store::open_quietly(gone)?;
+    for item in scheduled::list(&from) {
+        let own = others
+            .iter()
+            .find(|(id, _)| item.account.as_ref() == Some(id));
+        let Some((id, store)) = own else {
+            continue;
+        };
+        let open = || Store::open_quietly(id).map(Arc::new);
+        let Ok(own) = store.clone().map_or_else(open, Ok) else {
+            continue;
+        };
+        for name in from.names(SENDING) {
+            if let Some(begun) = from.load::<serde_json::Value>(&name) {
+                own.save(&name, &begun)?;
+            }
+        }
+        scheduled::add(
+            &own,
+            Scheduled {
+                account: None,
+                ..item
+            },
+        )?;
+        synced(&own)?;
+    }
+    Ok(())
+}
+
+/// Gives the message of `account` whose draft was `before` the draft's new id, `now`, in the
+/// list of `keeper` (with its store, when open). Blocking (keychain, disk).
+fn rename_draft(
+    keeper: &str,
+    store: Option<Arc<crate::store::Store>>,
+    account: &str,
+    before: &str,
+    now: &str,
+) -> anyhow::Result<()> {
+    let open = || crate::store::Store::open_quietly(keeper).map(Arc::new);
+    let store = store.map_or_else(open, Ok)?;
+    let its = |kept: &Scheduled| {
+        kept.draft_id == before && kept.account.as_deref().unwrap_or(keeper) == account
+    };
+    if !scheduled::list(&store).iter().any(its) {
+        return Ok(());
+    }
+    store.update("scheduled", |list: &mut Vec<Scheduled>| {
+        for kept in list.iter_mut().filter(|kept| its(kept)) {
+            kept.draft_id = now.to_string();
+        }
+    })?;
+    synced(&store)
+}
+
+/// Writes a list as it is once the writer is done with it, and syncs it, as the engine does
+/// when it removes one: no draft has an empty id. Blocking.
+fn synced(store: &crate::store::Store) -> anyhow::Result<()> {
+    scheduled::remove(store, "")
+}

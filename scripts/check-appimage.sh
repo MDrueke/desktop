@@ -10,6 +10,7 @@
 set -euo pipefail
 distro=$1
 appimage="$(readlink -f "$2")"
+here="$(cd "$(dirname "$0")" && pwd)"
 
 case "$distro" in
   fedora)
@@ -60,42 +61,6 @@ if [ -n "$missing" ]; then
 fi
 echo "Every library resolves on $distro"
 
-# The web engine inside, and the processes it starts.
+# The web engine inside, and the processes it starts for an email.
 [ -d "$root/usr/lib/wpe-webkit-2.0" ] || { echo "error: no WPE WebKit inside" >&2; exit 1; }
-engines=(wpe-webkit-2.0/WPEWebProcess wpe-webkit-2.0/WPENetworkProcess)
-
-# WPE WebKit's sandbox: bubblewrap needs user namespaces, which a container started without
-# them (Docker's default seccomp profile, as in CI) refuses. Nimbra then keeps its own reader
-# and never turns the sandbox off itself; for the check it is turned off here, which Nimbra
-# honours, and the rest is checked.
-if ! bwrap --ro-bind / / --unshare-all true 2>/dev/null; then
-  echo "bubblewrap can't run in this container: WPE WebKit's sandbox is off for the check"
-  export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
-fi
-
-# Started on a virtual display: Nimbra, and its web engine's processes from inside. On the sample
-# mail (NIMBRA_DEMO) with its first thread open (NIMBRA_OPEN), a web view: with no account, a
-# release build opens on Welcome, which has none, and nothing opens by itself in a mailbox.
-export HOME="$work/home" DISPLAY=:99 NIMBRA_DEMO=1 NIMBRA_OPEN=0
-mkdir -p "$HOME"
-Xvfb :99 -screen 0 1440x900x24 >/dev/null 2>&1 &
-sleep 2
-dbus-run-session -- "$root/AppRun" >"$work/out.log" 2>&1 &
-ok=""
-for _ in $(seq 1 30); do
-  sleep 2
-  if pgrep -f "$root/usr/bin/nimbra" >/dev/null; then
-    ok=1
-    for process in "${engines[@]}"; do
-      pgrep -f "$process" >/dev/null || ok=""
-    done
-    [ -z "$ok" ] || break
-  fi
-done
-pkill -f "$root/usr/bin/nimbra" || true
-if [ -z "$ok" ]; then
-  echo "error: Nimbra or its web engine's processes did not start on $distro" >&2
-  tail -20 "$work/out.log" "$HOME/.cache/nimbra/nimbra.log" >&2 2>/dev/null || true
-  exit 1
-fi
-echo "Nimbra and its web engine's processes (${engines[*]}) start on $distro"
+bash "$here/check-opens-email.sh" "$root/AppRun"

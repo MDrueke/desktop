@@ -17,6 +17,16 @@ sidebar-offline-waiting =
        *[other] Hors ligne · { $n } actions en attente
     }
 sidebar-offline-detail = Les modifications sont conservées et envoyées au retour de la connexion
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } met du temps à répondre
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting =
+    { $n ->
+        [one] { $n } action en attente
+       *[other] { $n } actions en attente
+    }
+sidebar-waiting-detail = Les modifications sont conservées et envoyées dès que le serveur répond
 
 ## Search field
 

@@ -876,6 +876,7 @@ impl Tools {
             let mut out = drafts::outgoing(
                 &linked.settings,
                 &linked.account,
+                linked.protection,
                 &asked,
                 about_ref.as_ref(),
             )?;

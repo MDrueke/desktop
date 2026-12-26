@@ -16,11 +16,6 @@ scheduling-sent = Planlagt besked sendt: { $subject }
 scheduling-sent-now = Sendt: { $subject }
 scheduling-gone = “{ $subject }” er ikke længere i Kladder: tjek Sendt for at se, om den blev sendt.
 scheduling-not-sent = “{ $subject }” blev ikke sendt. Den forbliver planlagt og forsøges igen på sit tidspunkt.
-scheduling-maybe-sent =
-    { $n ->
-        [one] En planlagt besked er måske allerede sendt: tjek Sendt, før du sender den igen. Den ligger i Kladder.
-       *[other] { $n } planlagte beskeder er måske allerede sendt: tjek Sendt, før du sender dem igen. De ligger i Kladder.
-    }
 scheduling-not-saved = Planen kunne ikke gemmes.
 scheduling-not-cancelled = Planen kunne ikke annulleres.
 scheduling-cancelled = Planen er annulleret. Beskeden ligger i Kladder.

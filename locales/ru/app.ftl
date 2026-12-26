@@ -35,6 +35,7 @@ app-view-other = Другое
 app-view-starred = Помеченные
 app-view-snoozed = Отложенные
 app-view-reminders = Напоминания
+app-view-screener = Gatekeeper
 app-view-scheduled = Запланированные
 app-view-drafts = Черновики
 app-view-sent = Отправленные
@@ -97,6 +98,10 @@ app-assistant-send-subject = Тема
 app-assistant-send-files = Файлы
 app-assistant-sending = Отправка письма от ассистента { $name }…
 app-assistant-unsent = Не отправлено. Черновик остался в «Черновиках».
+app-assistant-filter-title = Разрешить ассистенту { $name } добавить фильтр?
+app-assistant-filter-body = Ассистент { $name } хочет добавить этот фильтр в аккаунт { $account }. С этого момента он будет сортировать там новую почту. Изменить его можно в разделе «Настройки › Фильтры».
+app-assistant-filter-delete-title = Разрешить ассистенту { $name } удалить фильтр?
+app-assistant-filter-delete-body = Ассистент { $name } хочет удалить этот фильтр из аккаунта { $account }. Уже отсортированная почта останется на месте.
 app-full-access-title = Ещё одно разрешение
 app-full-access-body = Для удаления навсегда нужен полный доступ к почте Google, который Nimbra не запрашивает, пока он не понадобится. Google откроется в браузере, чтобы вы его разрешили; ничего не удаляется, пока вы этого не сделаете.
 app-full-access-continue = Продолжить в браузере
@@ -193,12 +198,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ответа пока нет
 app-mailbox-back-from-snooze = Вернулось из отложенных
-app-mailbox-not-checked = { $n ->
-        [one] Не удалось проверить { $n } аккаунт; показаны остальные.
-        [few] Не удалось проверить { $n } аккаунта; показаны остальные.
-        [many] Не удалось проверить { $n } аккаунтов; показаны остальные.
-       *[other] Не удалось проверить { $n } аккаунта; показаны остальные.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: последнее обновление { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: не удалось проверить новую почту
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Черновик не удалён: { $error }
 app-mailbox-account-offline = Этот аккаунт не в сети. Изменение будет внесено, когда он вернётся.
@@ -292,3 +296,4 @@ app-cooldown-body = { $account } достиг лимита своего почт
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Цепочки
+app-file-window-failed = Не удалось открыть окно выбора файлов: { $error }

@@ -109,3 +109,5 @@ system-checking-too-slow = Ο διακομιστής αλληλογραφίας 
 tray-open = Άνοιγμα του Nimbra
 tray-check = Έλεγχος για νέα μηνύματα
 tray-quit = Έξοδος από το Nimbra
+tray-still-running = Το Nimbra εκτελείται ακόμη
+tray-still-running-detail = Ελέγχει για νέα μηνύματα και σας ειδοποιεί. Ανοίξτε ξανά το Nimbra για να επανέλθει το παράθυρο ή πατήστε { -mod }Q σε αυτό για έξοδο.

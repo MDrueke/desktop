@@ -125,6 +125,20 @@ pub fn pastes(keystroke: &Keystroke) -> bool {
     }
 }
 
+/// Whether a key pressed in the text is the app's all the same: Quit's, or Settings' as set in
+/// Settings › Shortcuts. Never one that types.
+pub fn is_apps(keystroke: &Keystroke, cx: &gpui::App) -> bool {
+    let m = &keystroke.modifiers;
+    if !(m.control || m.alt || m.platform) {
+        return false;
+    }
+    let bound = cx.all_bindings_for_input(std::slice::from_ref(keystroke));
+    bound.iter().any(|binding| {
+        let action = binding.action().as_any();
+        action.is::<crate::app::Quit>() || action.is::<crate::app::OpenSettings>()
+    })
+}
+
 /// The keysym for a character: Latin-1 ones are their own code, any other is Unicode's
 /// keysym range (0x1000000 plus the code point), as `xkb_utf32_to_keysym` falls back to.
 pub fn keysym_for_char(c: char) -> u32 {
@@ -209,6 +223,25 @@ mod tests {
         let mut k = key(spelled);
         k.key_char = Some(typed.into());
         k
+    }
+
+    #[test]
+    fn quit_and_settings_are_the_apps_in_the_text_wherever_settings_is() {
+        use crate::app::{Compose, OpenSettings, Quit};
+        let app = gpui::TestAppContext::single();
+        app.update(|cx| {
+            cx.bind_keys([
+                gpui::KeyBinding::new("ctrl-q", Quit, None),
+                gpui::KeyBinding::new("ctrl-;", OpenSettings, None),
+                gpui::KeyBinding::new("s", OpenSettings, None),
+                gpui::KeyBinding::new("ctrl-n", Compose, None),
+            ]);
+            assert!(is_apps(&key("ctrl-q"), cx) && is_apps(&key("ctrl-;"), cx));
+            // Typed, or the page's.
+            for other in ["s", "q", "ctrl-n", "ctrl-,", "ctrl-b", "ctrl-shift-q"] {
+                assert!(!is_apps(&key(other), cx), "{other}");
+            }
+        });
     }
 
     #[test]

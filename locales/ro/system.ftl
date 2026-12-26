@@ -109,3 +109,5 @@ system-checking-too-slow = Serverul de e-mail a răspuns prea greu. Reîncărca�
 tray-open = Deschide Nimbra
 tray-check = Verifică mesajele noi
 tray-quit = Ieși din Nimbra
+tray-still-running = Nimbra este încă pornită
+tray-still-running-detail = Verifică mesajele noi și vă anunță. Deschideți din nou Nimbra pentru a readuce fereastra sau apăsați { -mod }Q în ea pentru a ieși.

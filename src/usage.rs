@@ -132,13 +132,27 @@ pub fn system_version() -> String {
 /// cannot be read.
 #[cfg(target_os = "macos")]
 fn read_system_version() -> String {
-    std::process::Command::new("/usr/bin/sw_vers")
-        .arg("-productVersion")
-        .output()
+    let mut text = [0u8; 32];
+    let mut size = text.len();
+    // SAFETY: a NUL-terminated name, and a buffer with its size.
+    let read = unsafe {
+        libc::sysctlbyname(
+            c"kern.osproductversion".as_ptr(),
+            text.as_mut_ptr().cast(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if read != 0 {
+        return String::new();
+    }
+    std::ffi::CStr::from_bytes_until_nul(&text)
         .ok()
-        .and_then(|out| String::from_utf8(out.stdout).ok())
-        .and_then(|v| v.trim().split('.').next().map(str::to_string))
+        .and_then(|version| version.to_str().ok())
+        .and_then(|version| version.split('.').next())
         .unwrap_or_default()
+        .to_string()
 }
 
 /// Windows 11 still calls itself 10.0; its builds start at 22000.
@@ -266,6 +280,21 @@ mod tests {
             ]
         );
         assert_eq!(pc["properties"]["os_version"], "11");
+    }
+
+    /// The kernel's version of the system is the one the Mac gives people.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_macs_version_is_the_one_sw_vers_says() {
+        let out = std::process::Command::new("/usr/bin/sw_vers")
+            .arg("-productVersion")
+            .output()
+            .unwrap();
+        let said = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(
+            read_system_version(),
+            said.trim().split('.').next().unwrap()
+        );
     }
 
     #[test]

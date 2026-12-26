@@ -13,6 +13,12 @@ sidebar-offline = オフライン
 # The Offline pill when changes or mail wait to go out; $n is how many.
 sidebar-offline-waiting = オフライン · { $n }件のアクションが待機中
 sidebar-offline-detail = 変更は保存され、接続が戻ると送信されます
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name }の応答が遅くなっています
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting = { $n }件のアクションが待機中
+sidebar-waiting-detail = 変更は保存され、サーバーが応答すると送信されます
 
 ## Search field
 

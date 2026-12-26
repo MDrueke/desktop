@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Åpner listens side i nettleseren for å avslut
 reading-unsubscribe-prepares = Klargjør en avmeldings-e-post som du kan sende
 reading-unsubscribe-invalid = Avmeldingsadressen til denne listen er ikke gyldig.
 reading-unsubscribe-busy = Fullfør eller lukk det du skriver, og klikk så på Avslutt abonnement igjen.
+reading-unsubscribe-asks = Ber { $host } om å avslutte abonnementet ditt, uten å åpne siden
+reading-unsubscribed = Abonnement avsluttet
+reading-unsubscribe-sent = { $host } er bedt om å avslutte abonnementet ditt.
+reading-unsubscribe-refused = { $host } godtok ikke forespørselen. Klikk på Avslutt abonnement igjen for å åpne siden.
 reading-expand-all = Utvid alle
 reading-collapse-all = Skjul alle
 # The button on a reply's quoted history.
@@ -285,3 +289,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Etiketter
 
 reading-also-in = Også i { $accounts }
+
+screener-ask = { $name } skriver til deg for første gang. Vil du godta e-posten?
+screener-yes = Godta
+screener-no = Blokker
+screener-yes-tip = Godta: e-posten går til innboksen fra nå av
+screener-no-tip = Blokker: e-posten går til Blokkert fra nå av
+screener-let-in = { $name } kan nå skrive til deg
+screener-offline = Du er frakoblet. Å blokkere en avsender krever tilkobling.
+screener-not-saved = Innstillingen kunne ikke endres.

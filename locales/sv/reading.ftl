@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Öppnar listans sida i webbläsaren för att av
 reading-unsubscribe-prepares = Förbereder ett avregistreringsmejl som du kan skicka
 reading-unsubscribe-invalid = Listans avregistreringsadress är inte giltig.
 reading-unsubscribe-busy = Avsluta eller stäng det du skriver och klicka sedan på Avsluta prenumeration igen.
+reading-unsubscribe-asks = Ber { $host } att avsluta din prenumeration, utan att öppna sidan
+reading-unsubscribed = Prenumeration avslutad
+reading-unsubscribe-sent = { $host } har ombetts att avsluta din prenumeration.
+reading-unsubscribe-refused = { $host } godtog inte begäran. Klicka på Avsluta prenumeration igen för att öppna sidan.
 reading-expand-all = Fäll ut alla
 reading-collapse-all = Fäll ihop alla
 # The button on a reply's quoted history.
@@ -285,3 +289,12 @@ reading-more-files-a11y =
 reading-labels-a11y = Etiketter
 
 reading-also-in = Även i { $accounts }
+
+screener-ask = { $name } skriver till dig för första gången. Vill du godkänna deras e-post?
+screener-yes = Godkänn
+screener-no = Blockera
+screener-yes-tip = Godkänn: deras e-post hamnar i inkorgen från och med nu
+screener-no-tip = Blockera: deras e-post hamnar i Blockerat från och med nu
+screener-let-in = { $name } kan nu skriva till dig
+screener-offline = Du är offline. Att blockera en avsändare kräver en anslutning.
+screener-not-saved = Inställningen kunde inte ändras.

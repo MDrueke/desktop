@@ -109,3 +109,5 @@ system-checking-too-slow = Posta sunucusunun yanıt vermesi çok uzun sürdü. Y
 tray-open = Nimbra’yı Aç
 tray-check = Yeni Postaları Denetle
 tray-quit = Nimbra’dan Çık
+tray-still-running = Nimbra hâlâ çalışıyor
+tray-still-running-detail = Yeni postaları denetler ve sizi bilgilendirir. Pencereyi geri getirmek için Nimbra’yı yeniden açın, çıkmak için pencerede { -mod }Q tuşlarına basın.

@@ -54,6 +54,8 @@ compose-paste-file-failed = Kopyalanan bir dosya okunamadı.
 compose-status-sending = Gönderiliyor…
 compose-status-saving = Kaydediliyor…
 compose-status-saved = Taslaklara kaydedildi
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Yerel olarak kaydedildi
 compose-status-sample = Örnek mod: hiçbir şey gönderilmez.
 compose-status-drop = Eklemek için dosyaları buraya bırakın.
 compose-discard-draft = Taslağı sil
@@ -197,3 +199,27 @@ compose-quoted-a11y = Alıntılanan ileti
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } / { $count }
 compose-suggestion-address-a11y = { $address }, { $position } / { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Şablonlar
+compose-templates-search = Şablonlarda ara
+compose-templates-none = Kayıtlı şablon yok
+compose-templates-save = Şablon olarak kaydet…
+compose-templates-manage = Şablonları yönet…
+compose-templates-save-title = Şablon olarak kaydet
+compose-templates-save-detail = Konuyu ve iletiyi kaydeder. Alıcılar, ekler, imzanız ve alıntılanan metin dahil edilmez.
+compose-templates-name = Şablon adı
+# The name a template gets when none is typed.
+compose-templates-untitled = Adsız
+compose-templates-replace = Değiştir
+compose-templates-do-save = Kaydet
+compose-templates-replaces = Bu adda bir şablon zaten var. Değiştirilsin mi?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Var olan bir şablonu değiştirmek için adını girin.
+compose-templates-saved = “{ $name }” şablonu olarak kaydedildi
+compose-templates-empty = Şablon olarak kaydetmek için iletiye bir şey yazın.
+compose-templates-too-large = Şablon için çok büyük. Bir resmi çıkarıp yeniden deneyin.
+compose-templates-full = En fazla { $n } şablonunuz olabilir. Ayarlar › Yazma bölümünden birini silin.
+compose-templates-no-room = Şablonlar için yer kalmadı. Ayarlar › Yazma bölümünden birini silin.
+compose-templates-taken = Bu ada sahip başka bir şablon var.

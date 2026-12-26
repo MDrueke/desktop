@@ -413,6 +413,7 @@ impl Nimbra {
             || self.parked.iter().any(|(_, composer)| {
                 composer.account.as_deref().unwrap_or(&self.account_id) == account
             })
+            || self.local_drafts.iter().any(|d| d.job.account == account)
             || self.closed_drafts.iter().any(|(_, composer)| {
                 composer.account.as_deref().unwrap_or(&self.account_id) == account
                     && composer.dirty()
@@ -585,7 +586,7 @@ impl Nimbra {
                     old: old.clone(),
                     new: id.clone(),
                 };
-                this.detach_account(&old);
+                this.detach_account(&old, cx);
                 this.start_first_sync(&id, cx);
                 this.jmap_account_kept(id, email, server, token, cx);
                 // The switch is in force: the IMAP account's sign-in and mail go, whatever

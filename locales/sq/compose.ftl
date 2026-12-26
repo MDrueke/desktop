@@ -54,6 +54,8 @@ compose-paste-file-failed = Një skedar i kopjuar nuk mund të lexohej.
 compose-status-sending = Po dërgohet…
 compose-status-saving = Po ruhet…
 compose-status-saved = U ruajt te Skicat
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = U ruajt lokalisht
 compose-status-sample = Modalitet shembull: asgjë nuk dërgohet.
 compose-status-drop = Lëshoni skedarët këtu për t’i bashkëngjitur.
 compose-discard-draft = Hidh skicën
@@ -197,3 +199,27 @@ compose-quoted-a11y = Mesazhi i cituar
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } nga { $count }
 compose-suggestion-address-a11y = { $address }, { $position } nga { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Shabllonet
+compose-templates-search = Kërko te shabllonet
+compose-templates-none = Nuk ka shabllone të ruajtura
+compose-templates-save = Ruaje si shabllon…
+compose-templates-manage = Menaxho shabllonet…
+compose-templates-save-title = Ruaje si shabllon
+compose-templates-save-detail = Ruan subjektin dhe mesazhin. Marrësit, bashkëngjitjet, nënshkrimi dhe teksti i cituar nuk përfshihen.
+compose-templates-name = Emri i shabllonit
+# The name a template gets when none is typed.
+compose-templates-untitled = Pa titull
+compose-templates-replace = Zëvendësoje
+compose-templates-do-save = Ruaje
+compose-templates-replaces = Ka tashmë një shabllon me këtë emër. Të zëvendësohet?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Për të zëvendësuar një shabllon ekzistues, jepni emrin e tij.
+compose-templates-saved = U ruajt si shablloni “{ $name }”
+compose-templates-empty = Shkruani diçka në mesazh për ta ruajtur si shabllon.
+compose-templates-too-large = Shumë i madh për shabllon. Hiqni një figurë dhe riprovoni.
+compose-templates-full = Mund të keni deri në { $n } shabllone. Fshini një te Preferencat › Shkrimi.
+compose-templates-no-room = Nuk ka më vend për shabllone. Fshini një te Preferencat › Shkrimi.
+compose-templates-taken = Një shabllon tjetër e ka këtë emër.

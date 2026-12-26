@@ -16,11 +16,6 @@ scheduling-sent = Ütemezett üzenet elküldve: { $subject }
 scheduling-sent-now = Elküldve: { $subject }
 scheduling-gone = Már nincs a Piszkozatokban: „{ $subject }”. Az Elküldött mappában nézze meg, hogy elment-e.
 scheduling-not-sent = Nincs elküldve: „{ $subject }”. Ütemezve marad, és a megadott időpontban újra megpróbáljuk.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Lehet, hogy egy ütemezett üzenet már elment. Újraküldés előtt nézze meg az Elküldött mappát. A Piszkozatokban van.
-       *[other] Lehet, hogy { $n } ütemezett üzenet már elment. Újraküldés előtt nézze meg az Elküldött mappát. A Piszkozatokban vannak.
-    }
 scheduling-not-saved = Az ütemezést nem sikerült menteni.
 scheduling-not-cancelled = Az ütemezést nem sikerült visszavonni.
 scheduling-cancelled = Ütemezés visszavonva. A Piszkozatokban van.

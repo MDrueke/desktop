@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = 登録解除のためにブラウザでリス�
 reading-unsubscribe-prepares = 送信用の登録解除メールを用意します
 reading-unsubscribe-invalid = このリストの登録解除アドレスは無効です。
 reading-unsubscribe-busy = 作成中のメッセージを完了するか閉じてから、もう一度「登録解除」をクリックしてください。
+reading-unsubscribe-asks = ページを開かずに{ $host }へ登録解除を依頼します
+reading-unsubscribed = 登録解除済み
+reading-unsubscribe-sent = { $host }に登録解除を依頼しました。
+reading-unsubscribe-refused = { $host }はリクエストを受け付けませんでした。もう一度「登録解除」をクリックするとページが開きます。
 reading-expand-all = すべて展開
 reading-collapse-all = すべて折りたたむ
 # The button on a reply's quoted history.
@@ -275,3 +279,12 @@ reading-more-files-a11y =
 reading-labels-a11y = ラベル
 
 reading-also-in = { $accounts } にもあります
+
+screener-ask = { $name }から初めてのメールです。今後のメールを受け入れますか？
+screener-yes = 受け入れる
+screener-no = ブロック
+screener-yes-tip = 受け入れる：今後のメールは受信ボックスに届きます
+screener-no-tip = ブロック：今後のメールは「ブロック中」に入ります
+screener-let-in = { $name }からのメールが受信ボックスに届くようになりました
+screener-offline = オフラインです。送信者をブロックするには、接続が必要です。
+screener-not-saved = この設定を変更できませんでした。

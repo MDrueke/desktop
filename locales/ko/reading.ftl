@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = 구독을 취소하려면 브라우저에서 �
 reading-unsubscribe-prepares = 보낼 수 있도록 구독 취소 이메일을 준비합니다
 reading-unsubscribe-invalid = 이 메일링 리스트의 구독 취소 주소가 유효하지 않습니다.
 reading-unsubscribe-busy = 작성 중인 메시지를 완료하거나 닫은 다음 구독 취소를 다시 클릭하십시오.
+reading-unsubscribe-asks = 페이지를 열지 않고 { $host }에 구독 취소 요청
+reading-unsubscribed = 구독 취소됨
+reading-unsubscribe-sent = { $host }에 구독 취소를 요청했습니다.
+reading-unsubscribe-refused = { $host }에서 요청을 수락하지 않았습니다. 페이지를 열려면 구독 취소를 다시 클릭하십시오.
 reading-expand-all = 모두 펼치기
 reading-collapse-all = 모두 접기
 # The button on a reply's quoted history.
@@ -275,3 +279,12 @@ reading-more-files-a11y =
 reading-labels-a11y = 라벨
 
 reading-also-in = { $accounts }에도 있음
+
+screener-ask = { $name } 님이 처음으로 메일을 보냈습니다. 메일을 수락할까요?
+screener-yes = 수락
+screener-no = 차단
+screener-yes-tip = 수락: 앞으로 이 발신자의 메일이 받은 편지함으로 들어옵니다
+screener-no-tip = 차단: 앞으로 이 발신자의 메일이 차단됨으로 이동합니다
+screener-let-in = 이제 { $name } 님의 메일이 받은 편지함으로 들어옵니다
+screener-offline = 오프라인입니다. 발신자를 차단하려면 연결이 필요합니다.
+screener-not-saved = 이 설정을 변경할 수 없습니다.

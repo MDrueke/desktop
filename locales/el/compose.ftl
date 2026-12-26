@@ -54,6 +54,8 @@ compose-paste-file-failed = Δεν ήταν δυνατή η ανάγνωση ε�
 compose-status-sending = Αποστολή…
 compose-status-saving = Αποθήκευση…
 compose-status-saved = Αποθηκεύτηκε στα Πρόχειρα
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Αποθηκεύτηκε τοπικά
 compose-status-sample = Λειτουργία δείγματος: δεν στέλνεται τίποτα.
 compose-status-drop = Αφήστε αρχεία εδώ για να τα επισυνάψετε.
 compose-discard-draft = Απόρριψη πρόχειρου
@@ -197,3 +199,27 @@ compose-quoted-a11y = Μήνυμα σε παράθεση
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } από { $count }
 compose-suggestion-address-a11y = { $address }, { $position } από { $count }
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Πρότυπα
+compose-templates-search = Αναζήτηση προτύπων
+compose-templates-none = Δεν υπάρχουν αποθηκευμένα πρότυπα
+compose-templates-save = Αποθήκευση ως πρότυπο…
+compose-templates-manage = Διαχείριση προτύπων…
+compose-templates-save-title = Αποθήκευση ως πρότυπο
+compose-templates-save-detail = Αποθηκεύει το θέμα και το μήνυμα. Οι παραλήπτες, τα συνημμένα, η υπογραφή σας και το παρατιθέμενο κείμενο δεν περιλαμβάνονται.
+compose-templates-name = Όνομα προτύπου
+# The name a template gets when none is typed.
+compose-templates-untitled = Χωρίς τίτλο
+compose-templates-replace = Αντικατάσταση
+compose-templates-do-save = Αποθήκευση
+compose-templates-replaces = Υπάρχει ήδη πρότυπο με αυτό το όνομα. Αντικατάσταση;
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Για να αντικαταστήσετε ένα υπάρχον πρότυπο, πληκτρολογήστε το όνομά του.
+compose-templates-saved = Αποθηκεύτηκε ως πρότυπο «{ $name }»
+compose-templates-empty = Γράψτε κάτι στο μήνυμα για να το αποθηκεύσετε ως πρότυπο.
+compose-templates-too-large = Πολύ μεγάλο για πρότυπο. Αφαιρέστε μια εικόνα και δοκιμάστε ξανά.
+compose-templates-full = Μπορείτε να έχετε έως { $n } πρότυπα. Διαγράψτε ένα στις Ρυθμίσεις › Σύνταξη.
+compose-templates-no-room = Δεν υπάρχει άλλος χώρος για πρότυπα. Διαγράψτε ένα στις Ρυθμίσεις › Σύνταξη.
+compose-templates-taken = Υπάρχει ήδη άλλο πρότυπο με αυτό το όνομα.

@@ -43,6 +43,8 @@ list-trash = Corbeille
 list-select = Sélectionner
 list-deselect = Désélectionner
 list-saving-to-drafts = Enregistrement dans Brouillons
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Enregistré localement, en attente de synchronisation
 list-scheduled-to-send = Envoi programmé
 list-remind-if-no-reply = Me rappeler sans réponse sous 3 jours
 
@@ -71,6 +73,7 @@ list-empty-search-title = Aucun résultat
 # { $query } is what was searched for.
 list-empty-search-line = Rien ne correspond à « { $query } ».
 list-search-for = Résultats pour « { $query } »
+list-create-filter = Créer un filtre
 list-search-count =
     { $n ->
         [one] { $count } résultat
@@ -86,6 +89,11 @@ list-empty-unlisted-line = Le reste n’a pas pu être vérifié. Rechargez pour
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Rien dans { $mailbox }
 list-empty-snoozed-line = Appuyez sur H sur une conversation pour la mettre de côté jusqu’à plus tard.
+# Under the first new senders, over the inbox: opens all of them in Gatekeeper. { $n } is how
+# many people wait, 5 or more.
+new-senders-show-all = Tout afficher ({ $n })
+list-empty-screener-title = Personne n’attend
+list-empty-screener-line = Les messages des personnes que vous ne connaissez pas attendent ici votre réponse.
 list-empty-scheduled-line = Les messages envoyés plus tard attendent ici leur départ.
 list-empty-reminders-line = Appuyez sur H et choisissez « Me rappeler sans réponse » pour être prévenu quand personne ne répond.
 list-empty-line = Les conversations apparaîtront ici.
@@ -126,6 +134,7 @@ list-mailbox-done = Terminé
 
 ## The list's sections
 
+list-section-senders = NOUVEAUX EXPÉDITEURS
 list-section-starred = SUIVIS
 list-section-rest = TOUT LE RESTE
 

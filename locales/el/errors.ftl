@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = Είστε εκτός σύνδεσης. Το Nimbra θα ενημερωθεί μόλις επανέλθει η σύνδεση.
+errors-no-answer = Ο { $host } άργησε πολύ να απαντήσει. Δοκιμάστε ξανά σε λίγο.
 errors-signed-out = Η σύνδεσή σας έληξε
 errors-rate-limited = Το Gmail είναι απασχολημένο αυτή τη στιγμή (πάρα πολλά αιτήματα). Δοκιμάστε ξανά σε ένα λεπτό.
 errors-busy = Ο διακομιστής αλληλογραφίας είναι απασχολημένος. Δοκιμάστε ξανά σε λίγο.

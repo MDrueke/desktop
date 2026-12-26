@@ -3,7 +3,7 @@
 settings-backup = Sauvegarde
 settings-backup-title = Sauvegarder les réglages
 # Shown under the buttons until one is used.
-settings-backup-detail = Préférences, comptes, signatures, adresses, notes, couleurs des libellés, raccourcis et actions de balayage, dans un seul fichier. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
+settings-backup-detail = Préférences, comptes, signatures, modèles, filtres, adresses, notes, couleurs des libellés, raccourcis, actions rapides et actions de balayage, dans un seul fichier. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
 settings-backup-export = Exporter…
 settings-backup-import = Importer…
 # The button of the system's Open dialog.
@@ -12,6 +12,7 @@ settings-backup-import-prompt = Importer
 settings-backup-not-made = La sauvegarde n’a pas pu être créée : { $error }
 # { $name } is the file's name.
 settings-backup-saved = Enregistrée sous « { $name } ». Conservez-la en lieu sûr.
+settings-backup-saved-without-filters = Les filtres de { $accounts } n’ont pas pu être lus et n’y figurent donc pas.
 settings-backup-not-saved = « { $name } » n’a pas pu être enregistré : { $error }
 # Why a file picked to import could not be used. { $error } is the system's reason.
 settings-backup-not-opened = Impossible de l’ouvrir : { $error }
@@ -21,6 +22,17 @@ settings-backup-imported = Importé depuis « { $name } ».
 # Follows the sentence after importing. { $accounts } lists the accounts the file added,
 # signed out ("a, b and c").
 settings-backup-imported-added = Connectez-vous à { $accounts } depuis la barre latérale.
+settings-backup-imported-templates-skipped =
+    { $n ->
+        [one] { $n } modèle n’a pas pu être ajouté.
+       *[other] { $n } modèles n’ont pas pu être ajoutés.
+    }
+settings-backup-imported-filters-skipped =
+    { $n ->
+        [one] { $n } filtre n’a pas pu être ajouté.
+       *[other] { $n } filtres n’ont pas pu être ajoutés.
+    }
+settings-backup-imported-filters-failed = Les filtres de { $accounts } n’ont pas pu être ajoutés.
 # { $accounts } lists the addresses not on this computer ("a, b and c"); { $n } is how many.
 settings-backup-imported-missing =
     { $n ->
@@ -38,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Remplacer vos réglages ?
 settings-backup-replace = Remplacer
 # { $name } is the file's name.
-settings-backup-replace-detail = Vos préférences, raccourcis et actions de balayage deviennent ceux de « { $name } ».
+settings-backup-replace-detail = Vos préférences, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } ».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Vos préférences, raccourcis et actions de balayage deviennent ceux de « { $name } », tout comme les signatures, adresses et couleurs des libellés de { $accounts }.
+settings-backup-replace-detail-accounts = Vos préférences, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } », tout comme les signatures, adresses et couleurs des libellés de { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -51,3 +63,18 @@ settings-backup-replace-missing =
 # device, signed out ("a, b and c"): passwords and sign-ins are never in the file.
 settings-backup-replace-added = Il ajoute aussi { $accounts }, déconnecté : connectez-vous une fois l’import terminé.
 settings-backup-replace-spaces = Ses { $n } espaces remplacent les vôtres.
+settings-backup-replace-templates =
+    { $n ->
+        [one] Il ajoute { $n } modèle aux vôtres.
+       *[other] Il ajoute { $n } modèles aux vôtres.
+    }
+settings-backup-replace-filters =
+    { $n ->
+        [one] Il ajoute { $n } filtre aux vôtres.
+       *[other] Il ajoute { $n } filtres aux vôtres.
+    }
+settings-backup-replace-filters-trash =
+    { $n ->
+        [one] { $n } d’entre eux place des e-mails dans la corbeille.
+       *[other] { $n } d’entre eux placent des e-mails dans la corbeille.
+    }

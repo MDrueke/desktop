@@ -68,7 +68,7 @@
 - **私密。** 郵件留在你的電腦上，加密儲存，離線可用。
 - **[AI 寫作助手](https://nimbra.me/ai)。** 用你選的模型，不開啟就不用。
 - **[助理](https://nimbra.me/assistants)。** Claude、Cursor 或任何 MCP App，限你允許的帳號。
-- **淺色和深色，** 郵件也跟著變暗。
+- **淺色和深色[主題](https://nimbra.me/themes)，** 還有[社群主題](https://themes.nimbra.me/)。
 - **說你的語言，** 跟隨系統設定。
 - **[人人可用](https://nimbra.me/accessibility)。** 螢幕閱讀器和鍵盤，處處支援。
 
@@ -195,6 +195,8 @@
     </td>
   </tr>
 </table>
+
+還想要更多？[瀏覽社群主題](https://themes.nimbra.me/)，或分享你自己的主題。
 
 ## 帳號
 

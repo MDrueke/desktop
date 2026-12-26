@@ -35,6 +35,8 @@ list-trash = Prullenmand
 list-select = Selecteer
 list-deselect = Deselecteer
 list-saving-to-drafts = Bewaren in Concepten
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Lokaal bewaard, wacht op synchronisatie
 list-scheduled-to-send = Gepland om te versturen
 list-remind-if-no-reply = Herinner me bij geen antwoord binnen 3 dagen
 
@@ -63,6 +65,7 @@ list-empty-search-title = Geen resultaten
 # { $query } is what was searched for.
 list-empty-search-line = Niets komt overeen met “{ $query }”.
 list-search-for = Resultaten voor “{ $query }”
+list-create-filter = Filter maken
 list-search-count =
     { $n ->
         [one] { $count } resultaat
@@ -78,6 +81,9 @@ list-empty-unlisted-line = De rest kon niet worden gecontroleerd. Laad opnieuw o
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Niets in { $mailbox }
 list-empty-snoozed-line = Druk op H bij een gesprek om het tot later weg te leggen.
+new-senders-show-all = Alles tonen ({ $n })
+list-empty-screener-title = Er wacht niemand
+list-empty-screener-line = E-mail van mensen die je niet kent wacht hier op je antwoord.
 list-empty-scheduled-line = Berichten die je later verstuurt, wachten hier tot ze weg zijn.
 list-empty-reminders-line = Druk op H en kies “Herinner me bij geen antwoord” om te horen wanneer niemand antwoordt.
 list-empty-line = Gesprekken verschijnen hier.
@@ -118,6 +124,7 @@ list-mailbox-done = Klaar
 
 ## The list's sections
 
+list-section-senders = NIEUWE AFZENDERS
 list-section-starred = MET STER
 list-section-rest = AL HET ANDERE
 

@@ -172,8 +172,17 @@ impl SettingsWindow {
             prompt: Some(t!("settings-smime-import-prompt")),
         });
         cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(paths))) = picked.await else {
-                return;
+            let paths = match crate::picker::answer(picked.await) {
+                Ok(Some(paths)) => paths,
+                Ok(None) => return,
+                Err(said) => {
+                    this.update(cx, |this, cx| {
+                        this.smime_note = Some((account.id.clone(), said));
+                        cx.notify();
+                    })
+                    .ok();
+                    return;
+                }
             };
             let Some(path) = paths.into_iter().next() else {
                 return;

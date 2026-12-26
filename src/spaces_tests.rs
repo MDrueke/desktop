@@ -931,6 +931,34 @@ fn the_space_menu_takes_the_arrows_return_and_escape() {
     });
 }
 
+/// Over a message, the editor stops each key first: the menu still hears it, and once.
+#[test]
+fn a_spaces_menu_hears_a_key_the_editor_stopped() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx, _, home) = launched_in_spaces(&mut app);
+    let _editor = cx.update(|_, cx| cx.intercept_keystrokes(|_, _, cx| cx.stop_propagation()));
+    nimbra.update(cx, |n, cx| n.open_space_menu(home, (40., 600.), cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("down enter");
+    // Rename, the first row: not heard, the menu stays; heard twice, it would be Icon.
+    nimbra.read_with(cx, |n, _| assert!(n.space_sheet_here()));
+}
+
+/// Its menu stays set, with nothing drawn: a message being written has the keys again.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_space_deleted_under_its_menu_gives_the_keys_back() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx, work, _) = launched_in_spaces(&mut app);
+    let has_keys = |cx: &mut gpui::VisualTestContext| {
+        cx.update(|window, cx| nimbra.read(cx).menu_has_keys(window, cx))
+    };
+    nimbra.update(cx, |n, cx| n.open_space_menu(work.clone(), (40., 600.), cx));
+    assert!(has_keys(cx));
+    nimbra.update(cx, |n, cx| n.delete_space(&work, cx));
+    assert!(!has_keys(cx));
+}
+
 /// Every account checked once more, the shown one's feed and the others' alike.
 fn checked(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
     let every = nimbra.read_with(cx, |n, _| {

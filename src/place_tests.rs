@@ -188,6 +188,103 @@ fn a_check_keeps_all_inboxes_as_far_as_they_were_scrolled() {
 }
 
 #[test]
+fn offline_an_account_that_opens_late_brings_its_kept_mail_to_all_inboxes() {
+    let servers = [
+        inbox_of("me@work.example", "w", 60),
+        inbox_of("me@home.example", "h", 60),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) =
+        launched_after(&mut app, &servers, |ids| left_on_all_inboxes(&ids[0]));
+    assert!(rows(&nimbra, cx).contains(&"h0".to_string()));
+    nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(View::Inbox, cx));
+    cx.run_until_parked();
+    // The second's connection and store let go, as at launch before its sign-in is found.
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.others.remove(&ids[1]);
+        nimbra.other_stores.remove(&ids[1]);
+        nimbra.forget_db(&ids[1]);
+        nimbra.forget_every();
+        nimbra.select_mailbox(View::ALL_INBOXES, cx);
+    });
+    cx.run_until_parked();
+    let listed = rows(&nimbra, cx);
+    assert!(listed.contains(&"w0".to_string()));
+    assert!(!listed.contains(&"h0".to_string()));
+    for fake in &servers {
+        fake.offline
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    // A click asked for a conversation that no kept mail has.
+    let wanted = mailbox::Wanted {
+        account: ids[1].clone(),
+        id: "new".into(),
+        listings: 1,
+    };
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.open_when_listed = Some(wanted.clone());
+        nimbra.connect_others(cx);
+    });
+    cx.run_until_parked();
+    let listed = rows(&nimbra, cx);
+    assert!(listed.contains(&"w0".to_string()));
+    assert!(listed.contains(&"h0".to_string()));
+    // No server has listed anything: it is still asked for.
+    let still = nimbra.read_with(cx, |nimbra, _| nimbra.open_when_listed.clone());
+    assert_eq!(still, Some(wanted));
+}
+
+#[test]
+fn a_click_that_opens_nimbra_opens_mail_that_came_while_it_was_closed() {
+    let servers = [
+        inbox_of("me@work.example", "w", 3),
+        inbox_of("me@home.example", "h", 3),
+        inbox_of("me@club.example", "c", 3),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, ..) = launched_with(&mut app, &servers);
+    // No kept mail has it, only the checks of its account.
+    arrives(&servers[2], "new");
+    let (nimbra, cx) = app.add_window_view(|_, cx| {
+        let mut nimbra = Nimbra::new(cx);
+        nimbra.open_thread(format!("acct:{}:new", ids[2]), cx);
+        nimbra
+    });
+    for _ in 0..10 {
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+    }
+    nimbra.read_with(cx, |nimbra, _| {
+        assert!(nimbra.opened.is_some());
+        assert_eq!(nimbra.mails[nimbra.selected].id.as_deref(), Some("new"));
+    });
+}
+
+#[test]
+fn a_check_started_before_an_account_connected_leaves_its_mail() {
+    let servers = [
+        inbox_of("me@work.example", "w", 60),
+        inbox_of("me@home.example", "h", 60),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) =
+        launched_after(&mut app, &servers, |ids| left_on_all_inboxes(&ids[0]));
+    assert!(rows(&nimbra, cx).contains(&"h0".to_string()));
+    // The check asks the first account alone: the second connects right after it starts.
+    nimbra.update(cx, |nimbra, cx| {
+        let second = nimbra.others.remove(&ids[1]).expect("connected");
+        nimbra.refresh(cx);
+        assert!(nimbra.fetching());
+        nimbra.others.insert(ids[1].clone(), second);
+    });
+    // At every step: gone for a moment would be a flicker.
+    while cx.executor().tick() {
+        assert!(rows(&nimbra, cx).contains(&"h0".to_string()));
+    }
+    assert!(!nimbra.read_with(cx, |nimbra, _| nimbra.fetching()));
+}
+
+#[test]
 fn the_row_lit_for_space_comes_into_view_once_as_it_lights() {
     let fake = inbox_of("me@example.com", "t", 300);
     let mut app = gpui::TestAppContext::single();
