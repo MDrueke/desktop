@@ -14,8 +14,10 @@
 //! - A panic in Blitz is the email's, not the app's: the email shows in Nimbra's own reader
 //!   instead (`Event::Ended`, as a web view that went away), as does one too big to lay out.
 
+mod copy;
 mod dark;
 mod doc;
+mod gifs;
 mod net;
 mod view;
 
@@ -24,6 +26,7 @@ use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Weak;
 use std::sync::{OnceLock, mpsc};
+use std::time::{Duration, Instant};
 
 use futures::StreamExt as _;
 use futures::channel::mpsc::{UnboundedSender, unbounded};
@@ -90,7 +93,21 @@ fn work(jobs: mpsc::Receiver<Job>) {
     // Stop taking jobs periodically so a continuous pointer stream cannot starve paint.
     let mut batch = Vec::with_capacity(64);
     loop {
-        let first = if behind.is_empty() {
+        // Emails that show and move by themselves are drawn again when their next frame is
+        // due; the tiles ahead are not held up by them.
+        let due = docs.values_mut().filter_map(EmailDoc::due).min();
+        let first = if let Some(due) = due {
+            let wait = if behind.is_empty() {
+                due.saturating_duration_since(Instant::now())
+            } else {
+                Duration::ZERO
+            };
+            match jobs.recv_timeout(wait) {
+                Ok(job) => Some(job),
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                Err(mpsc::RecvTimeoutError::Timeout) => None,
+            }
+        } else if behind.is_empty() {
             match jobs.recv() {
                 Ok(job) => Some(job),
                 Err(_) => return,
@@ -99,6 +116,16 @@ fn work(jobs: mpsc::Receiver<Job>) {
             jobs.try_recv().ok()
         };
         let idle = first.is_none();
+        if due.is_some_and(|due| due <= Instant::now()) {
+            for (id, doc) in &mut docs {
+                if doc.due().is_some_and(|due| due <= Instant::now())
+                    && doc.tick()
+                    && !touched.contains(id)
+                {
+                    touched.push(*id);
+                }
+            }
+        }
         for job in first.into_iter().chain(jobs.try_iter()).take(64) {
             if let Job::Hover(id, at) = &job
                 && let Some(Job::Hover(previous, last)) = batch.last_mut()
@@ -230,8 +257,10 @@ enum Event {
     Open(u64, String),
     /// A right-click: the link under it, and whether something is selected.
     Menu(u64, Option<String>, bool),
-    /// Text to copy.
-    Copied(String),
+    /// Text to copy, and the same as HTML.
+    Copied(String, String),
+    /// A sideways scroll none of the email's own boxes took (points): the whole email's.
+    Sideways(u64, f32),
 }
 
 static EVENTS: OnceLock<UnboundedSender<Event>> = OnceLock::new();
@@ -327,7 +356,19 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
                     super::menu::open_menu(view.menu(link, selected), cx);
                 }
             }
-            Event::Copied(text) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(text)),
+            Event::Copied(text, html) => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_html(text, html))
+            }
+            Event::Sideways(id, dx) => {
+                if let Some(view) = shared(id)
+                    && view.scroll_sideways(dx)
+                {
+                    let redraw = (view.window, view.drawn_in.get());
+                    if !redraws.contains(&redraw) {
+                        redraws.push(redraw);
+                    }
+                }
+            }
         }
     }
     for (window, view) in redraws {

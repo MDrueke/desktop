@@ -1,7 +1,7 @@
 //! Drafts opened from Drafts, then saved, closed, erased or deleted. In GPUI's test app
 //! with a server in memory, as `app_tests`.
 
-use super::app_tests::{fake_provider, signed_in, wait};
+use super::app_tests::{fake_provider, rewrite, signed_in, wait};
 use super::*;
 use nimbra_core::mail::Provider as _;
 use nimbra_core::testing::Fake;
@@ -53,16 +53,10 @@ fn written(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Option<
     nimbra.read_with(cx, |n, cx| n.compose.as_ref().map(|c| c.outgoing(cx)))
 }
 
-/// Puts `text` as the last line of the open composer, as typing does, without running
-/// anything it starts.
+/// Puts `text` at the end of the open composer's, as typing does, without running anything
+/// it starts.
 fn type_at_end(n: &mut Nimbra, text: &str, cx: &mut Context<Nimbra>) {
-    let Some(composer) = &mut n.compose else {
-        panic!("a composer");
-    };
-    let line = composer.lines.last().cloned().expect("a line");
-    let now = format!("{}{text}", line.read(cx).text());
-    line.update(cx, |input, cx| input.set(now, usize::MAX, cx));
-    n.composer_changed(cx);
+    rewrite(n, |was| format!("{was}{text}"), cx);
 }
 
 /// `Fake` as an IMAP server keeps drafts: every save is a new message with an id of its
@@ -202,13 +196,10 @@ fn a_draft_emptied_and_closed_does_not_keep_what_it_had() {
     nimbra.update(cx, |n, cx| {
         let composer = n.compose.as_mut().expect("open");
         composer.chips = Default::default();
-        for input in [composer.to.clone(), composer.subject.clone()]
-            .into_iter()
-            .chain(composer.lines.iter().cloned())
-        {
+        for input in [composer.to.clone(), composer.subject.clone()] {
             input.update(cx, |input, cx| input.set(String::new(), 0, cx));
         }
-        n.composer_changed(cx);
+        rewrite(n, |_| String::new(), cx);
     });
     wait(cx, Duration::from_secs(5));
     nimbra.update(cx, |n, cx| n.close_compose(cx));
@@ -256,9 +247,7 @@ fn a_draft_erased_while_it_is_first_being_saved_is_not_kept() {
         n.save_draft(cx);
         let composer = n.compose.as_ref().expect("open");
         assert!(composer.saving && composer.draft_id.is_none());
-        let line = composer.lines[0].clone();
-        line.update(cx, |input, cx| input.set(String::new(), 0, cx));
-        n.composer_changed(cx);
+        rewrite(n, |_| String::new(), cx);
         n.close_compose(cx);
     });
     wait(cx, Duration::from_secs(30));

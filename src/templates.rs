@@ -190,7 +190,22 @@ impl Nimbra {
             // whole with every key typed after.
             let html =
                 crate::paste_media::ingest_data_images(&template.html, &mut composer.inline_images);
-            if let Some(editor) = &self.editor {
+            // One with a table, say, that the app's own editor can't hold: the message goes
+            // on in the editor page, which puts it in once it is made.
+            #[cfg(target_os = "linux")]
+            let page = self.editor.as_ref().is_some_and(|e| e.is_native())
+                && !crate::editor::EditorView::wants_native(true, || {
+                    crate::rich_editor::html::fits(&html, false)
+                });
+            #[cfg(not(target_os = "linux"))]
+            let page = false;
+            if page {
+                #[cfg(target_os = "linux")]
+                {
+                    composer.needs_page = Some(true);
+                    composer.template_next = Some(html);
+                }
+            } else if let Some(editor) = &self.editor {
                 for (id, img) in &composer.inline_images {
                     if html.contains(id.as_str()) {
                         editor.put_image(id, &img.data_uri);

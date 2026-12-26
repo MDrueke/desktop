@@ -116,10 +116,9 @@ impl HtmlView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
-        // The app draws the page: its window's own presses reach the app.
-        _pressed: impl Fn() + 'static,
+        pressed: impl Fn() + 'static,
     ) -> Option<Self> {
-        Self::with_events_over(window, loaded, ended, hovered, None)
+        Self::with_events_over(window, loaded, ended, hovered, pressed, None)
     }
 
     /// As `with_events`, for a page that stands on `surface` where it is dark (WebKit's
@@ -129,14 +128,16 @@ impl HtmlView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
+        pressed: impl Fn() + 'static,
         surface: Option<[u8; 3]>,
     ) -> Option<Self> {
         match engine() {
             Engine::WebKit => {
-                WpeView::with_events_over(window, loaded, ended, hovered, surface).map(Self::Wpe)
+                WpeView::with_events_over(window, loaded, ended, hovered, pressed, surface)
+                    .map(Self::Wpe)
             }
             Engine::Blitz => {
-                BlitzView::with_events(window, loaded, ended, hovered, || {}).map(Self::Blitz)
+                BlitzView::with_events(window, loaded, ended, hovered, pressed).map(Self::Blitz)
             }
         }
     }
@@ -225,6 +226,25 @@ impl HtmlView {
     /// WebKit's page; answered by Blitz from its document.
     pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
         either!(self, view => view.run_script(script, answer))
+    }
+
+    /// Where the pointer is while the main button is held in the email, for a selection to
+    /// scroll the conversation.
+    pub fn held_at(&self, window: &gpui::Window) -> Option<gpui::Point<gpui::Pixels>> {
+        either!(self, view => view.held_at(window))
+    }
+
+    pub fn hold_at(&self, at: gpui::Point<gpui::Pixels>) {
+        either!(self, view => view.hold_at(at))
+    }
+
+    /// How far a Blitz email is scrolled sideways, which places its links gives not count
+    /// (points). WebKit's page rings its own links.
+    pub fn scrolled_sideways(&self) -> f32 {
+        match self {
+            HtmlView::Wpe(_) => 0.,
+            HtmlView::Blitz(view) => view.scrolled_sideways(),
+        }
     }
 
     pub fn focused(&self) -> bool {

@@ -49,6 +49,8 @@ pub struct Image {
     pub height: Option<u32>,
     /// As wide as the message (`width="100%"`, whatever width it is read at).
     pub full: bool,
+    /// Where a click on it goes.
+    pub link: Option<String>,
     /// The key of the decoded picture (`key`): a `data:` address can be megabytes, so it is
     /// hashed once. `src` and `id` are not changed once the picture is made.
     pub(super) key: std::sync::OnceLock<Option<String>>,
@@ -392,6 +394,8 @@ struct Step {
     after: Selection,
     /// A step of typing, which the next typing may join.
     typing: bool,
+    /// It changed the signature, not the message: it goes when another signature comes.
+    sig: bool,
 }
 
 #[derive(Debug, Default)]
@@ -407,6 +411,11 @@ pub struct Editor {
     pub signature_changed: bool,
     /// Shown, not edited (Settings' signature preview): every change is refused.
     pub read_only: bool,
+    /// The signature holds what the blocks can't (a table, exact sizes): changes to it are
+    /// refused, or it would be sent without.
+    pub signature_locked: bool,
+    /// The next text replaces what the input method composed so far: the same undo step.
+    pub composing: bool,
 }
 
 const HISTORY: usize = 500;
@@ -461,7 +470,7 @@ impl Editor {
     }
 
     /// Puts `blocks` in as the signature, in place of the one there was. It is not an edit
-    /// of the message: the history starts over.
+    /// of the message: the history forgets only what was done to the signature before.
     pub fn set_signature(&mut self, mut blocks: Vec<Block>) {
         let boundary = self.boundary();
         self.doc.blocks.truncate(boundary);
@@ -472,8 +481,12 @@ impl Editor {
             block.sig = true;
         }
         self.doc.blocks.extend(blocks);
-        self.undo.clear();
-        self.redo.clear();
+        // The message's own steps change blocks before the signature: they still fit.
+        self.undo.retain(|step| !step.sig);
+        self.redo.retain(|step| !step.sig);
+        if let Some(step) = self.undo.last_mut() {
+            step.typing = false;
+        }
         self.pending = None;
         self.revision += 1;
         self.sel = Selection {
@@ -482,25 +495,45 @@ impl Editor {
         };
     }
 
-    /// A selection reaching from the text into the signature (or back) stops at the edge:
-    /// an edit over it never joins the two.
-    fn keep_to_region(&mut self) {
-        let (start, end) = self.sel.ordered();
-        if self.doc.blocks[start.block].sig == self.doc.blocks[end.block].sig {
-            return;
-        }
+    /// The first and last place of the region `at` is in: the message or the signature.
+    pub fn region(&self, at: Pos) -> (Pos, Pos) {
         let boundary = self.boundary();
-        if boundary == 0 {
+        let (first, last) = if at.block >= boundary {
+            (boundary, self.doc.blocks.len() - 1)
+        } else {
+            (0, boundary - 1)
+        };
+        (
+            Pos {
+                block: first,
+                offset: 0,
+            },
+            Pos {
+                block: last,
+                offset: self.doc.blocks[last].text.len(),
+            },
+        )
+    }
+
+    /// The end of the message's text, above the signature.
+    pub fn body_end(&self) -> Pos {
+        self.region(Pos::default()).1
+    }
+
+    /// A selection reaching from the text into the signature (or back) stops at the edge of
+    /// the region it began in: an edit over it never joins the two.
+    fn keep_to_region(&mut self) {
+        let Selection { anchor, head } = self.sel;
+        if self.doc.blocks[anchor.block].sig == self.doc.blocks[head.block].sig {
             return;
         }
-        let edge = Pos {
-            block: boundary - 1,
-            offset: self.doc.blocks[boundary - 1].text.len(),
-        };
-        self.sel = Selection {
-            anchor: start,
-            head: edge,
-        };
+        let (first, last) = self.region(anchor);
+        self.sel.head = if head < anchor { first } else { last };
+    }
+
+    /// Whether an edit at the selection would change a signature that can't be edited.
+    pub fn locked_here(&self) -> bool {
+        self.signature_locked && self.doc.blocks[self.sel.anchor.block].sig
     }
 
     pub fn can_undo(&self) -> bool {
@@ -541,24 +574,31 @@ impl Editor {
         after: Selection,
         typing: bool,
     ) {
-        if self.read_only {
+        let of_signature = self.doc.blocks[range.clone()]
+            .iter()
+            .chain(&blocks)
+            .any(|b| b.sig);
+        if self.read_only || (self.signature_locked && of_signature) {
             return;
         }
-        if blocks.is_empty() && range.len() == self.doc.blocks.len() {
+        // The message is never without a line to write on, signature or not.
+        if blocks.is_empty()
+            && range.start == 0
+            && (range.end == self.boundary() || range.end == self.doc.blocks.len())
+        {
             blocks.push(Block::default());
         }
         let before = self.sel;
         let added = blocks.len();
         let at = range.start;
         let removed: Vec<Block> = self.doc.blocks.splice(range, blocks).collect();
-        self.signature_changed |=
-            removed.iter().any(|b| b.sig) || self.doc.blocks[at..at + added].iter().any(|b| b.sig);
+        self.signature_changed |= of_signature;
         self.sel = after;
         self.revision += 1;
         self.redo.clear();
         if typing
             && let Some(last) = self.undo.last_mut()
-            && last.typing
+            && (last.typing || self.composing)
             && last.at == at
             && last.added == 1
             && removed.len() == 1
@@ -574,6 +614,7 @@ impl Editor {
             before,
             after,
             typing,
+            sig: of_signature,
         });
         if self.undo.len() > HISTORY {
             self.undo.remove(0);
@@ -661,6 +702,10 @@ impl Editor {
             return;
         }
         self.keep_to_region();
+        // Nothing left to take out in this region.
+        if (text.is_empty() && self.sel.is_caret()) || self.locked_here() {
+            return;
+        }
         let marks = self.typing_marks();
         let (start, end) = self.sel.ordered();
         let in_signature = self.doc.blocks[start.block].sig;
@@ -700,7 +745,7 @@ impl Editor {
             offset: blocks[last].text.len(),
         };
         blocks[last].append(&tail);
-        let typing = rest.is_empty() && self.sel.is_caret();
+        let typing = rest.is_empty() && (self.sel.is_caret() || self.composing);
         self.replace_blocks(
             start.block..end.block + 1,
             blocks,
@@ -735,7 +780,7 @@ impl Editor {
 
     /// Backspace.
     pub fn backspace(&mut self) {
-        if self.delete_selection() {
+        if self.read_only || self.locked_here() || self.delete_selection() {
             return;
         }
         let at = self.sel.head;
@@ -812,7 +857,7 @@ impl Editor {
 
     /// Delete.
     pub fn delete_forward(&mut self) {
-        if self.delete_selection() {
+        if self.read_only || self.locked_here() || self.delete_selection() {
             return;
         }
         let at = self.sel.head;
@@ -859,6 +904,9 @@ impl Editor {
             return;
         }
         self.keep_to_region();
+        if self.locked_here() {
+            return;
+        }
         let deletion = if self.delete_selection() {
             self.undo.pop()
         } else {
@@ -953,7 +1001,14 @@ impl Editor {
         let mut blocks: Vec<Block> = self.doc.blocks[start.block..=end.block].to_vec();
         let last = blocks.len() - 1;
         for (i, block) in blocks.iter_mut().enumerate() {
-            if !block.is_text() {
+            // Of the marks a picture has only the link.
+            if let Kind::Image(image) = &mut block.kind {
+                let mut marks = Marks {
+                    link: image.link.take(),
+                    ..Marks::default()
+                };
+                change(&mut marks);
+                image.link = marks.link;
                 continue;
             }
             let from = if i == 0 { start.offset } else { 0 };
@@ -988,7 +1043,11 @@ impl Editor {
         let Some(target) = self.doc.blocks.get(to.block) else {
             return false;
         };
-        if picture.is_text() || target.sig != picture.sig || self.read_only {
+        if picture.is_text()
+            || target.sig != picture.sig
+            || self.read_only
+            || (self.signature_locked && picture.sig)
+        {
             return false;
         }
         let len = target.text.len();
@@ -1194,10 +1253,19 @@ impl Editor {
     }
 
     /// Makes the selection a link to `href`, or takes the link off. With a caret in a link,
-    /// the whole link; with a caret elsewhere, `text` (the address) is typed as the link.
+    /// the whole link; on a picture, the picture; with a caret elsewhere, `text` (the
+    /// address) is typed as the link.
     pub fn set_link(&mut self, href: Option<&str>) {
         if self.sel.is_caret() {
             let at = self.sel.head;
+            if !self.doc.blocks[at.block].is_text() {
+                self.update_picture(at.block, |b| {
+                    if let Kind::Image(image) = &mut b.kind {
+                        image.link = href.map(str::to_string);
+                    }
+                });
+                return;
+            }
             match (self.link_at(at), href) {
                 (Some((range, _)), _) => {
                     self.sel = Selection {
@@ -1215,7 +1283,12 @@ impl Editor {
                     let mut marks = self.typing_marks();
                     marks.link = Some(href.to_string());
                     self.pending = Some(marks);
-                    self.insert_text(href);
+                    // A mail address reads as one, without its scheme.
+                    let shown = match href.get(..7) {
+                        Some(scheme) if scheme.eq_ignore_ascii_case("mailto:") => &href[7..],
+                        _ => href,
+                    };
+                    self.insert_text(shown);
                     // What is typed after it goes on outside the link.
                     if let Some(pending) = &mut self.pending {
                         pending.link = None;
@@ -1229,23 +1302,40 @@ impl Editor {
         self.mark(&|m| m.link = href.clone());
     }
 
-    /// Clear formatting: marks (a link stays), and the look of the lines covered.
+    /// Clear formatting: marks (a link stays), and the look of the lines covered, lists,
+    /// quotes and headings too; one step Undo takes back.
     pub fn clear_formatting(&mut self) {
-        if !self.sel.is_caret() {
-            self.mark(&|m| {
-                let link = m.link.take();
-                *m = Marks::default();
-                m.link = link;
+        if self.sel.is_caret() {
+            return;
+        }
+        self.keep_to_region();
+        let (start, end) = self.sel.ordered();
+        let mut blocks: Vec<Block> = self.doc.blocks[start.block..=end.block].to_vec();
+        let last = blocks.len() - 1;
+        for (i, block) in blocks.iter_mut().enumerate() {
+            block.align = Align::Start;
+            block.indent = 0;
+            if !block.is_text() {
+                continue;
+            }
+            let from = if i == 0 { start.offset } else { 0 };
+            let to = if i == last {
+                end.offset
+            } else {
+                block.text.len()
+            };
+            block.mark(from..to, &|m| {
+                *m = Marks {
+                    link: m.link.take(),
+                    ..Marks::default()
+                };
             });
-            self.each_block(&|b| {
-                b.align = Align::Start;
-                b.family = None;
-                b.size = None;
-                b.indent = 0;
-                if matches!(b.kind, Kind::Heading(_)) {
-                    b.kind = Kind::Paragraph;
-                }
-            });
+            block.family = None;
+            block.size = None;
+            block.kind = Kind::Paragraph;
+        }
+        if blocks != self.doc.blocks[start.block..=end.block] {
+            self.replace_blocks(start.block..end.block + 1, blocks, self.sel, false);
         }
     }
 
@@ -1334,7 +1424,12 @@ impl Editor {
         };
         let mut out = Vec::new();
         let first = blocks.remove(0);
-        if first.is_text() && empty_line {
+        // So does the first of several lines put in before a line's text.
+        let before_line = !blocks.is_empty()
+            && tail.is_some()
+            && matches!(head.kind, Kind::Paragraph)
+            && head.text.is_empty();
+        if first.is_text() && (empty_line || before_line) {
             out.push(Block {
                 sig: in_signature,
                 ..first
@@ -1437,6 +1532,33 @@ impl Editor {
             offset: blocks.last().map_or(0, |b| b.text.len()),
         };
         self.replace_blocks(0..boundary, blocks, Selection::caret(end), false);
+    }
+
+    /// Where the text that was selected as `sel` is now: there, or where the message has it
+    /// in one piece since (edits before it moved it). `None` when it is gone, or was empty.
+    pub fn find_pinned(&self, sel: Selection, text: &str) -> Option<Selection> {
+        if text.is_empty() {
+            return None;
+        }
+        let end = self.body_end();
+        let (from, to) = sel.ordered();
+        if self.holds(sel) && to <= end && self.text_between(from, to) == text {
+            return Some(sel);
+        }
+        let start = self.text_between(Pos::default(), end).find(text)?;
+        let place = |mut at: usize| {
+            for (block, b) in self.doc.blocks.iter().enumerate() {
+                if at <= b.text.len() {
+                    return Pos { block, offset: at };
+                }
+                at -= b.text.len() + 1;
+            }
+            end
+        };
+        Some(Selection {
+            anchor: place(start),
+            head: place(start + text.len()),
+        })
     }
 
     /// Whether `sel` still lies inside the text.
@@ -2039,6 +2161,188 @@ mod tests {
     }
 
     #[test]
+    fn everything_selected_keeps_to_its_region() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![Block::paragraph("one"), Block::paragraph("two")],
+        });
+        e.set_signature(vec![Block::paragraph("-- "), Block::paragraph("Luan")]);
+        assert_eq!(e.region(at(1, 2)), (at(0, 0), at(1, 3)));
+        assert_eq!(e.region(at(3, 0)), (at(2, 0), at(3, 4)));
+        // All of the signature, and Delete: the message stays.
+        let (anchor, head) = e.region(at(3, 1));
+        e.select(Selection { anchor, head });
+        e.delete_forward();
+        assert_eq!(texts(&e), ["one", "two", ""]);
+        assert!(e.doc.blocks[2].sig);
+        // All of the message: the signature stays.
+        e.undo();
+        let (anchor, head) = e.region(at(0, 0));
+        e.select(Selection { anchor, head });
+        e.delete_forward();
+        assert_eq!(texts(&e), ["", "-- ", "Luan"]);
+        // A selection begun in the signature takes nothing of the message.
+        e.undo();
+        e.select(Selection {
+            anchor: at(3, 2),
+            head: at(0, 1),
+        });
+        e.delete_forward();
+        assert_eq!(texts(&e), ["one", "two", "an"]);
+        // Nothing to take out at the edge between the two: no step to undo.
+        let steps = e.undo.len();
+        e.select(Selection {
+            anchor: at(2, 0),
+            head: at(1, 3),
+        });
+        e.delete_selection();
+        assert_eq!(texts(&e), ["one", "two", "an"]);
+        assert_eq!(e.undo.len(), steps);
+    }
+
+    #[test]
+    fn another_signature_keeps_the_messages_history() {
+        let mut e = Editor::default();
+        type_in(&mut e, "hi");
+        e.set_signature(vec![Block::paragraph("Luan")]);
+        e.select(Selection::caret(at(1, 4)));
+        e.insert_text("!");
+        e.select(Selection::caret(at(0, 2)));
+        e.enter();
+        type_in(&mut e, "there");
+        // Its pictures arrive: it is put in again, with more lines.
+        e.set_signature(vec![Block::paragraph("Luan"), picture_block()]);
+        assert_eq!(shape_of(&e), ["hi", "there", "Luan", "[pic]"]);
+        assert!(e.undo() && e.undo());
+        assert_eq!(shape_of(&e), ["hi", "Luan", "[pic]"]);
+        // What was typed in the old signature is forgotten.
+        assert!(e.undo());
+        assert_eq!(shape_of(&e), ["", "Luan", "[pic]"]);
+        assert!(!e.can_undo());
+        e.set_signature(Vec::new());
+        assert!(e.redo() && e.redo() && e.redo());
+        assert_eq!(shape_of(&e), ["hi", "there"]);
+    }
+
+    #[test]
+    fn a_picture_alone_over_the_signature_leaves_a_line_when_it_goes() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![picture_block()],
+        });
+        e.set_signature(vec![Block::paragraph("Luan")]);
+        e.select(Selection::caret(at(0, 0)));
+        e.backspace();
+        assert_eq!(texts(&e), ["", "Luan"]);
+        assert_eq!(e.boundary(), 1);
+        e.undo();
+        assert_eq!(shape_of(&e), ["[pic]", "Luan"]);
+    }
+
+    #[test]
+    fn a_link_on_a_picture_is_the_pictures() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![
+                Block::paragraph("a"),
+                picture_block(),
+                Block::paragraph("b"),
+            ],
+        });
+        let link = |e: &Editor| match &e.doc.blocks[1].kind {
+            Kind::Image(image) => image.link.clone(),
+            _ => panic!("the picture is gone"),
+        };
+        e.select(Selection::caret(at(1, 0)));
+        e.set_link(Some("https://a.example/"));
+        assert_eq!(link(&e).as_deref(), Some("https://a.example/"));
+        e.set_link(None);
+        assert_eq!(link(&e), None);
+        e.undo();
+        assert_eq!(link(&e).as_deref(), Some("https://a.example/"));
+        // Selected with the text around it, it takes the same link.
+        e.select(Selection {
+            anchor: at(0, 0),
+            head: at(2, 1),
+        });
+        e.set_link(Some("https://b.example/"));
+        assert_eq!(link(&e).as_deref(), Some("https://b.example/"));
+        assert_eq!(shape_of(&e), ["a", "[pic]", "b"]);
+    }
+
+    #[test]
+    fn a_composition_is_one_undo_step() {
+        let mut e = Editor::default();
+        e.insert_text("a ");
+        e.select(Selection::caret(at(0, 2)));
+        for (n, stage) in ["k", "ka", "kan", "\u{6f22}"].iter().enumerate() {
+            if n > 0 {
+                e.sel.anchor = at(0, 2);
+                e.composing = true;
+            }
+            e.insert_text(stage);
+            e.composing = false;
+        }
+        assert_eq!(texts(&e), ["a \u{6f22}"]);
+        assert!(e.undo());
+        assert_eq!(texts(&e), ["a "]);
+    }
+
+    #[test]
+    fn text_helped_with_is_found_where_it_moved() {
+        let mut e = Editor::new(Doc {
+            blocks: vec![Block::paragraph("one"), Block::paragraph("two three")],
+        });
+        let sel = Selection {
+            anchor: at(0, 1),
+            head: at(1, 3),
+        };
+        assert_eq!(e.find_pinned(sel, "ne\ntwo"), Some(sel));
+        e.select(Selection::caret(at(0, 0)));
+        e.insert_text("x\ny");
+        assert_eq!(
+            e.find_pinned(sel, "ne\ntwo"),
+            Some(Selection {
+                anchor: at(1, 2),
+                head: at(2, 3),
+            })
+        );
+        assert_eq!(e.find_pinned(sel, "gone"), None);
+        assert_eq!(e.find_pinned(Selection::default(), ""), None);
+    }
+
+    #[test]
+    fn clearing_takes_off_lists_and_quotes_in_one_step() {
+        let mut bold = Block::new(Kind::Quote(1));
+        bold.insert(
+            0,
+            "quoted",
+            &Marks {
+                bold: true,
+                ..Marks::default()
+            },
+        );
+        let mut item = Block::new(Kind::Item {
+            ordered: false,
+            depth: 1,
+        });
+        item.insert(0, "item", &Marks::default());
+        let mut e = Editor::new(Doc {
+            blocks: vec![bold, item],
+        });
+        let before = e.doc.clone();
+        e.select(Selection {
+            anchor: at(0, 0),
+            head: at(1, 4),
+        });
+        e.clear_formatting();
+        assert_eq!(
+            e.doc.blocks,
+            [Block::paragraph("quoted"), Block::paragraph("item")]
+        );
+        assert!(e.undo());
+        assert_eq!(e.doc, before);
+        assert!(!e.can_undo());
+    }
+
+    #[test]
     fn links_are_set_read_and_removed() {
         let mut editor = Editor::new(Doc {
             blocks: vec![Block::paragraph("see here now")],
@@ -2058,7 +2362,7 @@ mod tests {
         // A caret in plain text types the address as a link.
         editor.select(Selection::caret(at(0, 12)));
         editor.set_link(Some("mailto:a@b.c"));
-        assert_eq!(editor.doc.blocks[0].text, "see here nowmailto:a@b.c");
+        assert_eq!(editor.doc.blocks[0].text, "see here nowa@b.c");
         assert_eq!(
             editor.doc.blocks[0].runs[0].marks.link.as_deref(),
             Some("mailto:a@b.c")

@@ -37,6 +37,8 @@ pub(super) struct Shared {
     pub(super) loaded: Box<dyn Fn()>,
     pub(super) ended: Box<dyn Fn()>,
     pub(super) hovered: Box<dyn Fn(Option<String>)>,
+    /// Told of a press of the main button in the email.
+    told_pressed: Box<dyn Fn()>,
     /// The account of the mail shown, for the `mailto:` links in it.
     pub(super) account: RefCell<Option<String>>,
     /// The scale (device pixels a point) and zoom last given.
@@ -87,8 +89,7 @@ impl BlitzView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
-        // The app draws the page: its window's own presses reach the app.
-        _pressed: impl Fn() + 'static,
+        pressed: impl Fn() + 'static,
     ) -> Option<Self> {
         if !super::installed() {
             return None;
@@ -107,6 +108,7 @@ impl BlitzView {
             loaded: Box::new(loaded),
             ended: Box::new(ended),
             hovered: Box::new(hovered),
+            told_pressed: Box::new(pressed),
             account: RefCell::new(None),
             scale: Cell::new(scale),
             zoom: Cell::new(1.),
@@ -235,13 +237,48 @@ impl BlitzView {
         run_on(self.shared.id, move |doc| doc.measure(Box::new(answer)));
     }
 
-    /// Blitz runs no scripts. Of the app's own fixed ones it answers `LINKS` (where the
-    /// email's links are) from its document; the keyboard's ring round a link is the app's
-    /// own over a Blitz email (`linux::HtmlView::drawn_by_app`). Any other gets no answer.
+    /// Blitz runs no scripts. Of the app's own fixed ones it answers from its document
+    /// `LINKS` (where the email's links are) and those of a selection held at the edge
+    /// (`HELD`, `SELECTING`; `select_to` is `hold_at`'s), and does `TO_LEFT`; the keyboard's
+    /// ring round a link is the app's own over a Blitz email
+    /// (`linux::HtmlView::drawn_by_app`). Any other gets no answer.
     pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
-        if script == crate::webview::LINKS {
-            run_on(self.shared.id, move |doc| doc.links(Box::new(answer)));
+        use crate::webview::{HELD, LINKS, SELECTING, TO_LEFT};
+        let id = self.shared.id;
+        if script == LINKS {
+            run_on(id, move |doc| doc.links(Box::new(answer)));
+        } else if script == HELD {
+            run_on(id, |doc| doc.hold());
+        } else if script == SELECTING {
+            run_on(id, move |doc| {
+                answer(if doc.selecting() { "1" } else { "0" }.to_string())
+            });
+        } else if script == TO_LEFT {
+            self.shared.scroll_x.set(0.);
         }
+    }
+
+    /// Where the pointer is in `window`, while the main button pressed in the email is down.
+    pub fn held_at(&self, window: &Window) -> Option<gpui::Point<Pixels>> {
+        (self.shared.pressed.get() & 0b1 != 0).then(|| window.mouse_position())
+    }
+
+    /// Takes the selection on to the pointer held at `at` now that the email has scrolled
+    /// under it: to the nearest place that shows.
+    pub fn hold_at(&self, at: gpui::Point<Pixels>) {
+        let s = &self.shared;
+        let Some((full, clip)) = s.last.get() else {
+            return;
+        };
+        let at = (f32::from(at.x), f32::from(at.y));
+        let (x, y) = crate::webview::held_point(at, full, clip, 1.);
+        let at = point(px(full.0 + x), px(full.1 + y));
+        s.pointer(Pointer::Move, at, 0, &gpui::Modifiers::default());
+    }
+
+    /// How far it is scrolled sideways (points).
+    pub fn scrolled_sideways(&self) -> f32 {
+        self.shared.scroll_x.get()
     }
 
     /// Whether the keyboard is in the email (it was clicked last), for Ctrl+C.
@@ -278,6 +315,16 @@ impl BlitzView {
     pub fn set_visible(&self, visible: bool) {
         if !visible {
             self.shared.cancel_press();
+            // Its thread is told the pointer left it, which a hidden email no longer hears:
+            // shown again, it would not say when the pointer is on the same link.
+            if self.shared.inside.replace(false) {
+                self.shared.pointer(
+                    Pointer::Leave,
+                    gpui::Point::default(),
+                    0,
+                    &gpui::Modifiers::default(),
+                );
+            }
             self.blur();
             // A hidden email holds the window's keyboard no more, as WebKit's view: an
             // email left is kept (`mail_views::KEEP_LEFT`), and with its handle alive the
@@ -390,6 +437,9 @@ impl BlitzView {
             }
             s.keyboard.set(true);
             s.pressed.set(s.pressed.get() | bit);
+            if event.button == MouseButton::Left {
+                (s.told_pressed)();
+            }
             if event.button == MouseButton::Right {
                 s.right_click.set(event.position);
             }
@@ -431,7 +481,7 @@ impl BlitzView {
         // it scrolls (up and down is the conversation's, which the event goes on to).
         let (s, over) = (self.shared.clone(), hitbox);
         window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
-            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+            if phase != DispatchPhase::Bubble || !over.should_handle_scroll(window) {
                 return;
             }
             let (dx, dy) = match event.delta {
@@ -444,17 +494,13 @@ impl BlitzView {
             let Some((full, _)) = s.last.get() else {
                 return;
             };
-            let most = s.wider(full.2);
-            if dx.abs() <= dy.abs() || most <= 0. {
+            if dx.abs() <= dy.abs() {
                 return;
             }
-            let was = s.scroll_x.get();
-            let now = (was - dx).clamp(0., most);
-            if (now - was).abs() > 0.01 {
-                s.scroll_x.set(now);
-                let (handle, view) = (window.window_handle(), s.drawn_in.get());
-                cx.defer(move |cx| super::redraw(handle, view, cx));
-            }
+            // A box of the email's own under the pointer goes first (`Event::Sideways`).
+            let x = f32::from(event.position.x) - full.0 + s.scroll_x.get();
+            let y = f32::from(event.position.y) - full.1;
+            run_on(s.id, move |doc| doc.scroll_sideways(x, y, dx));
             cx.stop_propagation();
         });
         // Ctrl+A in the email selects the email (`main::fixed_bindings`).
@@ -511,6 +557,18 @@ impl Shared {
         } else {
             run_on(self.id, move |doc| doc.pointer(at));
         }
+    }
+
+    /// Scrolls the whole email sideways by `dx`, if it is wider than its column; true when
+    /// it moved.
+    pub(super) fn scroll_sideways(&self, dx: f32) -> bool {
+        let Some((full, _)) = self.last.get() else {
+            return false;
+        };
+        let was = self.scroll_x.get();
+        let now = (was - dx).clamp(0., self.wider(full.2));
+        self.scroll_x.set(now);
+        (now - was).abs() > 0.01
     }
 
     /// How much wider than `column` (points) the email is drawn: how far it scrolls.

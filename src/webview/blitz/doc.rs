@@ -39,6 +39,7 @@ use kurbo::{Affine, Rect};
 use peniko::{Color, Fill};
 
 use super::dark::{self, Darkened, Rgb};
+use super::gifs::Gifs;
 use super::net::{MailNavigation, MailNet, MailShell};
 use super::{Event, PENDING, tell};
 use crate::webview::tiles::Drawn;
@@ -71,6 +72,12 @@ fn tiles_kept(width: u32, shown: usize) -> usize {
 const LARGEST: usize = 8 << 20;
 const MOST_NODES: usize = 60_000;
 const DEEPEST: usize = 256;
+
+/// How long an animation that never ends is played.
+const ANIMATES_FOR: Duration = Duration::from_secs(30);
+
+/// How often a CSS animation is drawn: 30 times a second.
+const FRAME: Duration = Duration::from_millis(33);
 
 /// Whether to say in the log how long each email took (`NIMBRA_BLITZ_DEBUG=1`).
 fn debug() -> bool {
@@ -187,6 +194,21 @@ pub(super) struct EmailDoc {
     /// The link under the pointer, as last told.
     link: Option<String>,
     picked: Option<Picked>,
+    /// The press under way goes on with the selection there was (Shift): Blitz, which starts
+    /// a new one at every press, is not told of it.
+    extending: bool,
+    /// A press or Select all has said where the selection starts, for Shift to go on from.
+    anchored: bool,
+    /// Where the main button went down (CSS pixels), while it is held.
+    pressed_at: Option<(f32, f32)>,
+    /// The link the middle button, or a press in an image map, went down on.
+    pressed_link: Option<String>,
+    /// What was selected as the button went down (`webview::HELD`).
+    held: Vec<(NodeId, usize, usize)>,
+    /// Since when a CSS animation is played, and its last frame (`due`).
+    animating_since: Option<Instant>,
+    ticked: Instant,
+    gifs: Gifs,
 }
 
 impl EmailDoc {
@@ -225,6 +247,14 @@ impl EmailDoc {
             listing: Vec::new(),
             link: None,
             picked: None,
+            extending: false,
+            anchored: false,
+            pressed_at: None,
+            pressed_link: None,
+            held: Vec::new(),
+            animating_since: None,
+            ticked: Instant::now(),
+            gifs: Gifs::default(),
         }
     }
 
@@ -269,6 +299,14 @@ impl EmailDoc {
         self.own_dark = false;
         self.laid_out = false;
         self.link = None;
+        self.picked = None;
+        self.extending = false;
+        self.anchored = false;
+        self.pressed_at = None;
+        self.pressed_link = None;
+        self.held.clear();
+        self.animating_since = None;
+        self.gifs = Gifs::default();
         self.full = true;
         self.tiles.clear();
         if html.len() > LARGEST {
@@ -280,6 +318,7 @@ impl EmailDoc {
             images,
             self.gone.clone(),
             self.loading.clone(),
+            self.gifs.brought.clone(),
         ));
         let doc = HtmlDocument::from_html(
             html,
@@ -363,6 +402,7 @@ impl EmailDoc {
         if recoloured {
             doc.resolve_frame(Timestamp::from_duration(self.started.elapsed()));
         }
+        self.gifs.start(doc);
         let grew = self.measured();
         if first && debug() {
             eprintln!(
@@ -456,6 +496,42 @@ impl EmailDoc {
     /// (`None`: nothing is while it is hidden).
     pub(super) fn paint_ahead(&mut self, screen: Option<f32>) {
         self.first_screen = screen.filter(|screen| *screen > 0.);
+    }
+
+    /// When it is to be drawn again by itself, while it shows: for a CSS animation (or a
+    /// scrollbar fading) every `FRAME`, and for a GIF's next frame. A CSS animation that
+    /// never ends stops after `ANIMATES_FOR`, as every element of the email is styled again
+    /// for each of its frames.
+    pub(super) fn due(&mut self) -> Option<Instant> {
+        let (Some(seen), true, Some(doc)) = (self.seen, self.laid_out, self.doc.as_ref()) else {
+            self.animating_since = None;
+            return None;
+        };
+        let zoom = self.zoom.max(0.01);
+        let gif = self.gifs.due(doc, (seen.0 / zoom, seen.1 / zoom));
+        if !doc.is_animating() {
+            self.animating_since = None;
+            return gif;
+        }
+        let since = *self.animating_since.get_or_insert_with(Instant::now);
+        let styles = (since.elapsed() < ANIMATES_FOR).then(|| self.ticked + FRAME);
+        styles.into_iter().chain(gif).min()
+    }
+
+    /// Takes what is due by itself (`due`); true when it is to be painted.
+    pub(super) fn tick(&mut self) -> bool {
+        let zoom = self.zoom.max(0.01);
+        let (Some(seen), Some(doc)) = (self.seen, self.doc.as_mut()) else {
+            return false;
+        };
+        let mut paint = self.gifs.tick(doc, (seen.0 / zoom, seen.1 / zoom));
+        self.changed |= paint;
+        if self.animating_since.is_some() && self.ticked.elapsed() >= FRAME {
+            self.ticked = Instant::now();
+            self.relayout = true;
+            paint = true;
+        }
+        paint
     }
 
     /// Whether some of it is on screen.
@@ -573,7 +649,7 @@ impl EmailDoc {
                 continue;
             }
             let rows = rows_of(tile);
-            let scene = record(doc, width, rows, tile * TILE, scale, canvas);
+            let scene = record(doc, width, rows, tile * TILE, scale, canvas, page.is_some());
             recorded += 1;
             if let Some(kept) = self.tiles.get_mut(&tile)
                 && kept.rows == rows
@@ -666,6 +742,31 @@ impl EmailDoc {
             }
             return;
         }
+        // The middle button only opens a link in the browser: to Blitz it would be a press,
+        // which lets go of the selection.
+        if at.button == 1 {
+            match at.kind {
+                Pointer::Down => self.pressed_link = link_at(doc, x, y),
+                Pointer::Up => self.open_pressed(x, y),
+                _ => {}
+            }
+            return;
+        }
+        // Shift goes on with the selection there is, to here and on with the drag.
+        if at.kind == Pointer::Down && at.shift && !in_field(doc, x, y) {
+            self.extending = self.anchored && select_near(doc, x, y);
+        }
+        if self.extending {
+            match at.kind {
+                Pointer::Move => {
+                    select_near(doc, x, y);
+                }
+                Pointer::Up | Pointer::Cancel => self.extending = false,
+                _ => {}
+            }
+            self.relayout = true;
+            return;
+        }
         let hovered = doc.get_hover_node_id();
         let dragging = at.kind == Pointer::Move && at.buttons != 0;
         let selected = dragging.then(|| doc.get_text_selection_ranges());
@@ -698,6 +799,31 @@ impl EmailDoc {
             Pointer::Leave => UiEventData::PointerLeave(event),
         };
         doc.handle_ui_event(UiEvent::new(data, now));
+        // Off the text (a margin, between two paragraphs) Blitz starts no selection and
+        // leaves one as it was: it goes to the text nearest, as in a web view.
+        match at.kind {
+            Pointer::Down => {
+                self.pressed_at = (!in_field(doc, x, y)).then_some((x, y));
+                self.pressed_link = map_link_at(doc, x, y);
+                if self.pressed_at.is_some()
+                    && doc.find_text_position(x, y).is_none()
+                    && let Some((root, offset)) = nearest_text(doc, x, y)
+                {
+                    doc.set_text_selection(root, offset, root, offset);
+                }
+                self.anchored = self.pressed_at.is_some() && nearest_text(doc, x, y).is_some();
+            }
+            Pointer::Move if at.buttons & 1 != 0 && self.picked.is_none() => {
+                if let Some((from_x, from_y)) = self.pressed_at
+                    && ((x - from_x).abs() > 2. || (y - from_y).abs() > 2.)
+                    && doc.find_text_position(x, y).is_none()
+                {
+                    select_near(doc, x, y);
+                }
+            }
+            Pointer::Up | Pointer::Cancel => self.pressed_at = None,
+            _ => {}
+        }
         // Blitz selects by characters only: words and paragraphs are picked over it.
         match at.kind {
             Pointer::Down if at.button == 0 && at.clicks >= 2 && !at.shift => {
@@ -731,13 +857,65 @@ impl EmailDoc {
             self.link = link.clone();
             tell(Event::Hovered(self.id, link));
         }
+        // An image map's link, which Blitz knows nothing of.
+        match at.kind {
+            Pointer::Up => self.open_pressed(x, y),
+            Pointer::Cancel => self.pressed_link = None,
+            _ => {}
+        }
+    }
+
+    /// Opens the link pressed (`pressed_link`) when the button came up on it too.
+    fn open_pressed(&mut self, x: f32, y: f32) {
+        if let Some(link) = self.pressed_link.take()
+            && self
+                .doc
+                .as_ref()
+                .and_then(|doc| link_at(doc, x, y))
+                .as_ref()
+                == Some(&link)
+            && crate::webview::leaves_app(&link, true)
+        {
+            tell(Event::Open(self.id, link));
+        }
+    }
+
+    /// Notes what is selected as the button goes down (`webview::HELD`).
+    pub(super) fn hold(&mut self) {
+        self.held = self
+            .doc
+            .as_ref()
+            .map(|doc| doc.get_text_selection_ranges())
+            .unwrap_or_default();
+    }
+
+    /// Whether the button held since `hold` is selecting text (`webview::SELECTING`).
+    pub(super) fn selecting(&self) -> bool {
+        self.doc.as_ref().is_some_and(|doc| {
+            let now = doc.get_text_selection_ranges();
+            doc.has_text_selection() && !now.is_empty() && now != self.held
+        })
+    }
+
+    /// Scrolls what is under (`x`, `y`) (the email's points) sideways by `dx`: a box of the
+    /// email's own that scrolls (`overflow-x: auto`), or else the whole email, by the view.
+    pub(super) fn scroll_sideways(&mut self, x: f32, y: f32, dx: f32) {
+        let zoom = self.zoom.max(0.01);
+        let Some(doc) = self.doc.as_mut() else {
+            return;
+        };
+        match sideways_box(doc, x / zoom, y / zoom, dx / zoom) {
+            Some((id, dx)) => {
+                doc.scroll_node_by(id, dx, 0.);
+                self.relayout = true;
+            }
+            None => tell(Event::Sideways(self.id, dx)),
+        }
     }
 
     pub(super) fn copy(&self) {
-        if let Some(text) = self.doc.as_ref().and_then(|doc| doc.get_selected_text())
-            && !text.is_empty()
-        {
-            tell(Event::Copied(text));
+        if let Some((text, html)) = self.doc.as_ref().and_then(|doc| super::copy::selected(doc)) {
+            tell(Event::Copied(text, html));
         }
     }
 
@@ -748,6 +926,7 @@ impl EmailDoc {
         let roots = inline_roots(doc);
         if let (Some(&(first, _)), Some(&(last, length))) = (roots.first(), roots.last()) {
             doc.set_text_selection(first, 0, last, length);
+            self.anchored = true;
             self.changed = true;
         }
     }
@@ -767,6 +946,7 @@ fn record(
     from: u32,
     scale: f64,
     canvas: Color,
+    dark: bool,
 ) -> Scene {
     // `paint_scene`'s offsets place the page in the surface: the part drawn is the one the
     // viewport is scrolled to (CSS pixels), for this tile only.
@@ -789,6 +969,7 @@ fn record(
         bounds: bounds.inflate(2., 2.),
         layers: Vec::new(),
         filters: Vec::new(),
+        dark_selection: dark && doc.has_text_selection(),
     };
     blitz_paint::paint_scene(&mut tile, doc, 1., width, rows, 0, 0);
     doc.set_viewport_scroll(blitz_dom::Point { x: 0., y: 0. });
@@ -810,7 +991,15 @@ struct InTile<'a> {
     /// text): in one, what lies outside the tile shows in the tile, so nothing is cut, its
     /// own clip neither.
     filters: Vec<bool>,
+    /// The page is dark and some of it is selected: Blitz's pale highlight, on which its
+    /// light text can't be read, is made a dark one.
+    dark_selection: bool,
 }
+
+/// Blitz's highlight behind selected text (`blitz_paint`'s `SELECTION_COLOR`), and the one
+/// drawn for it on a dark page.
+const SELECTION: Color = Color::from_rgb8(180, 213, 255);
+const DARK_SELECTION: Color = Color::from_rgb8(38, 79, 130);
 
 /// What of a rectangle to draw.
 enum Cut {
@@ -954,9 +1143,12 @@ impl anyrender::PaintScene for InTile<'_> {
         shape: &impl kurbo::Shape,
         anti_aliasing: AntiAliasing,
     ) {
-        let brush = brush.into();
+        let mut brush = brush.into();
         if self.unseen(&brush) {
             return;
+        }
+        if self.dark_selection && matches!(&brush, anyrender::Paint::Solid(c) if *c == SELECTION) {
+            brush = anyrender::Paint::Solid(DARK_SELECTION);
         }
         match self.cut(transform, shape) {
             Cut::Whole => self.scene.fill(
@@ -1046,13 +1238,14 @@ pub(super) fn warm() {
                 false,
                 Arc::default(),
                 Arc::default(),
+                Default::default(),
             ))),
             font_ctx: Some(super::fonts()),
             ..Default::default()
         },
     );
     doc.resolve_frame(Timestamp::from_duration(Duration::ZERO));
-    let scene = record(&mut doc, 600, 64, 0, 1., Color::WHITE);
+    let scene = record(&mut doc, 600, 64, 0, 1., Color::WHITE, false);
     let _ = raster(&scene, 600, 64);
     if debug() {
         eprintln!("nimbra: blitz warmed in {:.1?}", started.elapsed());
@@ -1265,13 +1458,162 @@ fn link_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
         {
             return url::Url::parse(href.trim()).ok().map(String::from);
         }
-        id = node.parent?;
+        let Some(parent) = node.parent else {
+            return map_link_at(doc, x, y);
+        };
+        id = parent;
+    }
+}
+
+/// The link of an image map (`<img usemap>`) at (`x`, `y`) in CSS pixels: that of the first
+/// `<area>` there. Blitz draws the picture and knows nothing of its map.
+fn map_link_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
+    let id = doc.hit(x, y)?.node_id;
+    let image = doc.get_node(id)?;
+    let name = image
+        .attr(local_name!("usemap"))?
+        .trim()
+        .strip_prefix('#')?;
+    let rect = doc.get_client_bounding_rect(id)?;
+    let at = (x - rect.x as f32, y - rect.y as f32);
+    let mut stack = vec![doc.root_node().id];
+    let mut map = None;
+    while let Some(id) = stack.pop() {
+        let Some(node) = doc.get_node(id) else {
+            continue;
+        };
+        if node.data.is_element_with_tag_name(&local_name!("map"))
+            && node
+                .attr(local_name!("name"))
+                .is_some_and(|its| its.eq_ignore_ascii_case(name))
+        {
+            map = Some(id);
+            break;
+        }
+        stack.extend(node.children.iter().rev().copied());
+    }
+    let mut stack = vec![map?];
+    while let Some(id) = stack.pop() {
+        let Some(node) = doc.get_node(id) else {
+            continue;
+        };
+        if node.data.is_element_with_tag_name(&local_name!("area"))
+            && in_area(
+                node.attr(local_name!("shape")).unwrap_or("rect"),
+                node.attr(local_name!("coords")).unwrap_or_default(),
+                at,
+            )
+        {
+            let href = node.attr(local_name!("href"))?;
+            return url::Url::parse(href.trim()).ok().map(String::from);
+        }
+        stack.extend(node.children.iter().rev().copied());
+    }
+    None
+}
+
+/// Whether a point of a picture is in an `<area>` of `shape` at `coords`.
+fn in_area(shape: &str, coords: &str, (x, y): (f32, f32)) -> bool {
+    let at: Vec<f32> = coords
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|part| !part.is_empty())
+        .map_while(|part| part.parse().ok())
+        .collect();
+    match shape.trim().to_ascii_lowercase().as_str() {
+        "default" => true,
+        "circle" | "circ" => {
+            matches!(at[..], [cx, cy, r, ..] if (x - cx).powi(2) + (y - cy).powi(2) <= r * r)
+        }
+        "poly" | "polygon" => {
+            let points = at.as_chunks::<2>().0;
+            let Some(&last) = points.last() else {
+                return false;
+            };
+            let mut inside = false;
+            let mut before = last;
+            for &[px, py] in points {
+                let [bx, by] = before;
+                if (py > y) != (by > y) && x < (bx - px) * (y - py) / (by - py) + px {
+                    inside = !inside;
+                }
+                before = [px, py];
+            }
+            inside
+        }
+        _ => matches!(at[..], [a, b, c, d, ..]
+            if x >= a.min(c) && x <= a.max(c) && y >= b.min(d) && y <= b.max(d)),
+    }
+}
+
+/// Whether a field to type in is at a point: it does its own selecting.
+fn in_field(doc: &BaseDocument, x: f32, y: f32) -> bool {
+    doc.hit(x, y)
+        .and_then(|hit| doc.get_node(hit.node_id))
+        .and_then(|node| node.element_data())
+        .is_some_and(|element| element.text_input_data().is_some())
+}
+
+/// The text at a point, or that nearest to it: first by height, then across, so beside a
+/// line it is the line's.
+fn nearest_text(doc: &BaseDocument, x: f32, y: f32) -> Option<(NodeId, usize)> {
+    if let Some(found) = doc.find_text_position(x, y) {
+        return Some(found);
+    }
+    let off = |v: f64, from: f64, size: f64| (from - v).max(v - from - size).max(0.);
+    let (px, py) = (x as f64, y as f64);
+    let (root, rect) = inline_roots(doc)
+        .into_iter()
+        .filter_map(|(id, _)| Some((id, doc.get_client_bounding_rect(id)?)))
+        .filter(|(_, rect)| rect.width > 0. && rect.height > 0.)
+        .min_by(|(_, a), (_, b)| {
+            let far = |r: &blitz_dom::BoundingRect| (off(py, r.y, r.height), off(px, r.x, r.width));
+            let (a, b) = (far(a), far(b));
+            a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1))
+        })?;
+    let inside = |v: f64, from: f64, size: f64| v.min(from + size - 0.5).max(from + 0.5);
+    let offset = doc.get_node(root)?.text_offset_at_point(
+        (inside(px, rect.x, rect.width) - rect.x) as f32,
+        (inside(py, rect.y, rect.height) - rect.y) as f32,
+    )?;
+    Some((root, offset))
+}
+
+/// Takes the selection on to the text nearest a point; false when there is none.
+fn select_near(doc: &mut BaseDocument, x: f32, y: f32) -> bool {
+    let Some((root, offset)) = nearest_text(doc, x, y) else {
+        return false;
+    };
+    doc.update_selection_focus(root, offset);
+    true
+}
+
+/// The nearest box around a point that scrolls sideways and has room to go by `dx` (to the
+/// right when it is negative, as a wheel's), with how much of it.
+fn sideways_box(doc: &BaseDocument, x: f32, y: f32, dx: f32) -> Option<(NodeId, f64)> {
+    let mut id = doc.hit(x, y)?.node_id;
+    loop {
+        let node = doc.get_node(id)?;
+        let parent = node.parent?;
+        // Not the page itself (`<html>`), which never scrolls.
+        if doc.get_node(parent)?.is_element()
+            && node
+                .primary_styles()
+                .is_some_and(|style| style.get_box().overflow_x.is_scrollable())
+        {
+            let at = node.scroll_offset().x;
+            let most = node.final_layout().scroll_width() as f64;
+            let to = (at - dx as f64).clamp(0., most.max(0.));
+            if (to - at).abs() > 0.01 {
+                return Some((id, at - to));
+            }
+        }
+        id = parent;
     }
 }
 
 /// The document's runs of text (its inline roots), in layout order, and how long each is
 /// (bytes): what Select all selects from the first to the last.
-fn inline_roots(doc: &BaseDocument) -> Vec<(NodeId, usize)> {
+pub(super) fn inline_roots(doc: &BaseDocument) -> Vec<(NodeId, usize)> {
     let mut roots = Vec::new();
     let mut stack = vec![doc.root_node().id];
     while let Some(id) = stack.pop() {
@@ -1313,7 +1655,7 @@ fn piece_under(doc: &BaseDocument, x: f32, y: f32, words: bool) -> Option<(NodeI
     {
         return None;
     }
-    let (root, offset) = doc.find_text_position(x, y)?;
+    let (root, offset) = nearest_text(doc, x, y)?;
     let layout = doc
         .get_node(root)?
         .element_data()?
@@ -1490,6 +1832,199 @@ mod tests {
         );
         assert_eq!(link_at(blitz, 10., 60.), None);
         assert_eq!(link_at(blitz, 10., 200.), None);
+    }
+
+    fn press(kind: Pointer, x: f32, y: f32) -> PointerAt {
+        PointerAt {
+            kind,
+            x,
+            y,
+            button: 0,
+            buttons: u8::from(kind == Pointer::Down || kind == Pointer::Move),
+            clicks: 1,
+            shift: false,
+            control: false,
+            alt: false,
+        }
+    }
+
+    const TWO: &str = "<body style=\"margin:40px;font:16px/20px Geist\"><p style=\"margin:0\">\
+        First words</p><p style=\"margin:60px 0 0\">Second words</p></body>";
+
+    fn copied(doc: &EmailDoc) -> String {
+        super::super::copy::selected(doc.doc.as_ref().unwrap())
+            .map(|(text, _)| text)
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_drag_from_and_to_the_margins_selects_the_text_nearest() {
+        let mut doc = shown(81, TWO);
+        doc.pointer(press(Pointer::Down, 5., 50.));
+        doc.hold();
+        assert!(!doc.selecting());
+        // Between the two, then past the end of the second, in the margin.
+        doc.pointer(press(Pointer::Move, 390., 75.));
+        assert_eq!(copied(&doc), "First words");
+        assert!(doc.selecting());
+        doc.pointer(press(Pointer::Move, 395., 130.));
+        doc.pointer(press(Pointer::Up, 395., 130.));
+        assert_eq!(copied(&doc), "First words\n\nSecond words");
+        // What was selected before a press is not being selected by it.
+        doc.hold();
+        assert!(!doc.selecting());
+    }
+
+    #[test]
+    fn shift_goes_on_with_the_selection_there_is() {
+        let mut doc = shown(82, TWO);
+        doc.pointer(press(Pointer::Down, 41., 50.));
+        doc.pointer(press(Pointer::Up, 41., 50.));
+        assert_eq!(copied(&doc), "");
+        let shift = |kind, x, y| PointerAt {
+            shift: true,
+            ..press(kind, x, y)
+        };
+        doc.pointer(shift(Pointer::Down, 390., 50.));
+        assert_eq!(copied(&doc), "First words");
+        doc.pointer(shift(Pointer::Move, 390., 130.));
+        doc.pointer(shift(Pointer::Up, 390., 130.));
+        assert_eq!(copied(&doc), "First words\n\nSecond words");
+    }
+
+    #[test]
+    fn a_copy_keeps_its_lines_cells_links_and_weight() {
+        let mut doc = shown(
+            83,
+            "<body><div>One <b>two</b> &lt;three&gt;</div><div>\
+             <a href=\"https://example.com/?a=1&amp;b=2\">four</a>\
+             <a href=\"javascript:x()\">five</a></div>\
+             <table><tr><td>six</td><td>seven</td></tr></table></body>",
+        );
+        doc.select_all();
+        let (text, html) = super::super::copy::selected(doc.doc.as_ref().unwrap()).unwrap();
+        assert_eq!(text, "One two <three>\nfourfive\nsix\tseven");
+        assert_eq!(
+            html,
+            "<div>One <b>two</b> &lt;three&gt;<br>\
+             <a href=\"https://example.com/?a=1&amp;b=2\">four</a>five<br>six seven</div>"
+        );
+        // From above a table to below it: each cell once.
+        let mut doc = shown(
+            85,
+            "<body><p>one</p><table><tr><td>two</td><td>three</td></tr></table><p>four</p></body>",
+        );
+        doc.select_all();
+        let copied = copied(&doc);
+        for word in ["one", "two", "three", "four"] {
+            assert_eq!(copied.matches(word).count(), 1, "{copied:?}");
+        }
+    }
+
+    #[test]
+    fn selected_text_on_a_dark_page_gets_a_dark_highlight() {
+        let mut doc = EmailDoc::new(84);
+        doc.set_look(Look {
+            dark: true,
+            darken: true,
+            surface: [30., 30., 34.],
+        });
+        doc.place(400., Some((0., 100.)));
+        doc.show(TWO, false);
+        doc.settle();
+        doc.select_all();
+        doc.paint(false);
+        let drawn = PENDING.take(84).expect("a frame");
+        let has = |rgb: [u8; 3]| {
+            let bgr = [rgb[2], rgb[1], rgb[0]];
+            let pixels = drawn.tiles[0].2.as_chunks::<4>().0;
+            pixels.iter().any(|pixel| pixel[..3] == bgr)
+        };
+        assert!(has([38, 79, 130]) && !has([180, 213, 255]));
+    }
+
+    #[test]
+    fn an_image_maps_links_are_found() {
+        let doc = shown(
+            85,
+            "<body style=\"margin:0\"><img usemap=\"#M\" style=\"display:block;width:100px;height:100px\" \
+             src=\"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\">\
+             <map name=\"m\"><area shape=\"rect\" coords=\"0,0,40,40\" href=\"https://a.example/\">\
+             <area shape=\"circle\" coords=\"80,80,10\" href=\"https://b.example/\"></map></body>",
+        );
+        let doc = doc.doc.as_ref().unwrap();
+        assert_eq!(
+            link_at(doc, 20., 20.).as_deref(),
+            Some("https://a.example/")
+        );
+        assert_eq!(
+            link_at(doc, 80., 75.).as_deref(),
+            Some("https://b.example/")
+        );
+        assert_eq!(link_at(doc, 60., 20.), None);
+        assert!(in_area("poly", "0,0, 10,0, 0,10", (2., 2.)));
+        assert!(!in_area("poly", "0,0, 10,0, 0,10", (8., 8.)));
+        assert!(!in_area("poly", "", (0., 0.)) && !in_area("rect", "1,x", (0., 0.)));
+    }
+
+    #[test]
+    fn only_a_box_with_room_scrolls_sideways_by_itself() {
+        let doc = shown(
+            86,
+            "<body style=\"margin:0\"><div id=\"box\" style=\"overflow-x:auto;width:200px\">\
+             <div style=\"width:500px;height:40px\"></div></div>\
+             <div style=\"height:40px\"></div></body>",
+        );
+        let doc = doc.doc.as_ref().unwrap();
+        let id = doc.get_element_by_id("box").unwrap();
+        assert_eq!(sideways_box(doc, 20., 20., -30.), Some((id, -30.)));
+        // Already at its left, and off it.
+        assert_eq!(sideways_box(doc, 20., 20., 30.), None);
+        assert_eq!(sideways_box(doc, 20., 60., -30.), None);
+    }
+
+    #[test]
+    fn a_gif_goes_on_to_its_next_frame_only_while_it_shows() {
+        use base64::Engine as _;
+        let mut file = Vec::new();
+        {
+            let mut gif = image::codecs::gif::GifEncoder::new(&mut file);
+            for red in [255u8, 0] {
+                gif.encode_frame(image::Frame::from_parts(
+                    image::RgbaImage::from_pixel(10, 10, image::Rgba([red, 0, 0, 255])),
+                    0,
+                    0,
+                    image::Delay::from_numer_denom_ms(50, 1),
+                ))
+                .unwrap();
+            }
+        }
+        let src = base64::engine::general_purpose::STANDARD.encode(file);
+        let mut doc = shown(
+            87,
+            &format!(
+                "<body style=\"margin:0\"><img src=\"data:image/gif;base64,{src}\" \
+                 style=\"display:block\"></body>"
+            ),
+        );
+        // Its picture is decoded with the page or soon after.
+        doc.wake();
+        doc.settle();
+        assert!(doc.due().is_none());
+        doc.place(400., Some((0., 10.)));
+        doc.paint(false);
+        assert_eq!(
+            PENDING.take(87).expect("a frame").tiles[0].2[..3],
+            [0, 0, 255]
+        );
+        let due = doc.due().expect("a frame due");
+        std::thread::sleep(due.saturating_duration_since(Instant::now()));
+        assert!(doc.tick());
+        doc.paint(false);
+        assert_eq!(
+            PENDING.take(87).expect("a frame").tiles[0].2[..3],
+            [0, 0, 0]
+        );
     }
 
     #[test]
@@ -1797,7 +2332,7 @@ mod tests {
             let blitz = doc.doc.as_mut().unwrap();
             for tile in 0..height.div_ceil(TILE).min(8) {
                 let rows = TILE.min(height - tile * TILE);
-                let kept = record(blitz, width, rows, tile * TILE, 2., Color::WHITE);
+                let kept = record(blitz, width, rows, tile * TILE, 2., Color::WHITE, false);
                 blitz.set_viewport_scroll(blitz_dom::Point {
                     x: 0.,
                     y: (tile * TILE) as f64 / 2.,
@@ -1855,7 +2390,7 @@ mod tests {
                 let rows = TILE.min(height - tile * TILE);
                 let at = Instant::now();
                 scenes.push((
-                    record(blitz, width, rows, tile * TILE, 2., Color::WHITE),
+                    record(blitz, width, rows, tile * TILE, 2., Color::WHITE, false),
                     rows,
                 ));
                 recording += at.elapsed();

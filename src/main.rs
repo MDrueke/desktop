@@ -74,6 +74,7 @@ mod program;
 mod quick_actions;
 mod quitting;
 mod quoted;
+#[cfg(target_os = "linux")]
 mod rich_editor;
 mod saving;
 mod scheduled_box;

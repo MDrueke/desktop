@@ -31,6 +31,7 @@ use super::spelling;
 
 mod access;
 use crate::editor::EditorEvent;
+use crate::webview::wpe;
 
 /// The message's text, as the page sets it: 15 px on a 1.6 line.
 const BASE: f32 = 15.;
@@ -44,6 +45,21 @@ struct Picture {
     data: Arc<RenderImage>,
     width: u32,
     height: u32,
+}
+
+/// A picture's own size, read from its first bytes.
+fn picture_dimensions(uri: &str) -> Option<(u32, u32)> {
+    use base64::Engine as _;
+    let data = uri.split_once(";base64,")?.1;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data.trim())
+        .ok()?;
+    let (w, h) = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?
+        .into_dimensions()
+        .ok()?;
+    (w > 0 && h > 0).then_some((w, h))
 }
 
 fn decode_picture(uri: &str) -> Option<Picture> {
@@ -193,6 +209,8 @@ struct Chords {
     link: Vec<String>,
     plain: Vec<String>,
     ai: Vec<String>,
+    cc: Vec<String>,
+    discard: Vec<String>,
 }
 
 impl Chords {
@@ -219,6 +237,8 @@ impl Chords {
             link: of("link"),
             plain: of("plain"),
             ai: of("ai"),
+            cc: of("cc"),
+            discard: of("discard"),
         }
     }
 }
@@ -347,6 +367,13 @@ struct State {
     pinned: Option<(Selection, String)>,
     painted: bool,
     popup: Option<Popup>,
+    /// The message as it was loaded, with the blocks read from it: while the text is those
+    /// blocks, the message is still that HTML, with whatever they can't hold.
+    original: Option<(String, Vec<Block>)>,
+    /// Where the caret or selection last was in the message, once it was put there.
+    body_caret: Option<Selection>,
+    /// Escape put the picture's or the link's bar away, until the caret moves.
+    bar_closed: bool,
 }
 
 /// What a key does while a popup is open (`popup_key`).
@@ -457,6 +484,10 @@ impl State {
         self.resize = None;
         self.want_focus = false;
         self.marked = None;
+        self.original = None;
+        self.body_caret = None;
+        self.bar_closed = false;
+        self.ed.signature_locked = false;
         self.pictures.clear();
         self.decoding.clear();
     }
@@ -508,7 +539,121 @@ impl State {
             pinned: None,
             painted: false,
             popup: None,
+            original: None,
+            body_caret: None,
+            bar_closed: false,
         }
+    }
+
+    /// Takes `html` as the message.
+    fn open(&mut self, html: &str) {
+        self.ed.read_only = false;
+        let known = |id: &str| self.images.contains_key(id);
+        let options = html::Options {
+            allow_images: self.allow_images,
+            signature_pictures: self.sig_pictures,
+            known_image: &known,
+        };
+        let mut blocks = html::parse(html, &options);
+        // A signature inside an old draft's own text is that text: the message's one
+        // comes apart (`show_signature`).
+        blocks.iter_mut().for_each(|b| b.sig = false);
+        self.original = Some((html.to_string(), blocks.clone()));
+        self.ed.set_doc(super::model::Doc { blocks });
+    }
+
+    /// Shows `html` as the message's signature.
+    fn show_signature(&mut self, html: &str) {
+        let options = html::Options {
+            allow_images: true,
+            signature_pictures: true,
+            known_image: &|_| false,
+        };
+        let mut blocks = html::parse(html, &options);
+        // Nothing but empty lines is no signature.
+        if blocks
+            .iter()
+            .all(|b| b.is_text() && b.text.trim().is_empty())
+        {
+            blocks.clear();
+        }
+        self.ed.set_signature(blocks);
+        // One with more than the blocks hold is shown, not edited: an edit would send it
+        // without its tables, sizes and pictures not here yet.
+        self.ed.signature_locked = !html::fits(html, true);
+    }
+
+    /// The message's HTML: as it was loaded until its text is changed.
+    fn message_html(&self) -> String {
+        let blocks = &self.ed.doc.blocks[..self.ed.boundary()];
+        match &self.original {
+            Some((html, read)) if read == blocks => html.clone(),
+            _ => html::emit(blocks, true),
+        }
+    }
+
+    /// Remembers where the caret is, when it is in the message.
+    fn keep_body_caret(&mut self) {
+        if self.source.is_none() && self.ed.sel.ordered().1.block < self.ed.boundary() {
+            self.body_caret = Some(self.ed.sel);
+        }
+    }
+
+    /// Where something put in the message without a place of its own goes: at the caret
+    /// last in it, else at its end.
+    fn body_place(&self) -> Selection {
+        self.body_caret
+            .filter(|sel| self.ed.holds(*sel) && sel.ordered().1.block < self.ed.boundary())
+            .unwrap_or_else(|| Selection::caret(self.ed.body_end()))
+    }
+
+    /// The address of the link at the caret, or of the picture it is on.
+    fn link_here(&self) -> Option<String> {
+        let at = self.ed.sel.head;
+        match &self.ed.doc.blocks.get(at.block)?.kind {
+            Kind::Image(image) => image.link.clone(),
+            _ => self.ed.link_at(at).map(|(_, href)| href),
+        }
+    }
+
+    /// Whether what is typed now is refused: a preview, or a signature that can't be edited.
+    fn refuses_text(&self) -> bool {
+        self.ed.read_only || self.ed.locked_here()
+    }
+
+    /// Puts a saved template in: as the message when nothing is written, else at the caret
+    /// last in the message, on a line of its own after text (never in the signature).
+    fn put_template(&mut self, html: &str) -> bool {
+        let known = |id: &str| self.images.contains_key(id);
+        let options = html::Options {
+            allow_images: self.allow_images,
+            known_image: &known,
+            ..html::Options::default()
+        };
+        let mut blocks = html::parse(html, &options);
+        let blank = |blocks: &[Block]| {
+            blocks
+                .iter()
+                .all(|b| b.is_text() && b.text.trim().is_empty())
+        };
+        if blank(&blocks) {
+            return false;
+        }
+        if blank(&self.ed.doc.blocks[..self.ed.boundary()]) {
+            self.ed.replace_body(blocks);
+            return true;
+        }
+        self.ed.select(self.body_place());
+        let at = self.ed.sel.ordered().0;
+        let line = &self.ed.doc.blocks[at.block];
+        if !line.is_text() {
+            // After a picture, not in its place.
+            blocks.insert(0, line.clone());
+        } else if !line.text[..at.offset].trim().is_empty() {
+            blocks.insert(0, Block::default());
+        }
+        self.ed.insert_blocks(blocks);
+        true
     }
 }
 
@@ -616,8 +761,11 @@ impl Shared {
             return;
         }
         let boundary = s.ed.boundary();
+        let html = s.message_html();
+        if edited {
+            s.keep_body_caret();
+        }
         let blocks = &s.ed.doc.blocks[..boundary];
-        let html = html::emit(blocks, true);
         self.trace(format_args!(
             "changed: pending {:?} html {}",
             s.ed.pending, html
@@ -650,6 +798,7 @@ impl Shared {
     /// The cursor or selection moved: the toolbar's state and the selected text.
     fn selection_changed(&self, s: &mut State) {
         s.reveal = true;
+        s.bar_closed = false;
         self.mark_activity(s);
         let marks = s.ed.typing_marks();
         let (start, _) = s.ed.sel.ordered();
@@ -691,6 +840,7 @@ impl Shared {
 
     fn set_selection(&self, s: &mut State, selection: Selection, keep_goal: bool) {
         s.ed.select(selection);
+        s.keep_body_caret();
         if !keep_goal {
             s.goal_x = None;
         }
@@ -777,11 +927,9 @@ impl Shared {
                     offset: end,
                 }
             }
-            Move::DocStart => Pos::default(),
-            Move::DocEnd => Pos {
-                block: last,
-                offset: blocks[last].text.len(),
-            },
+            // Of the message or of the signature, whichever the caret is in.
+            Move::DocStart => s.ed.region(from).0,
+            Move::DocEnd => s.ed.region(from).1,
             Move::Up | Move::Down | Move::PageUp | Move::PageDown => {
                 let Some((at, height)) = s.layout.caret(from) else {
                     return from;
@@ -795,13 +943,10 @@ impl Shared {
                     _ => at.y + viewport * 0.9,
                 };
                 if y < px(0.) {
-                    return Pos::default();
+                    return s.ed.region(from).0;
                 }
                 if y >= s.layout.height {
-                    return Pos {
-                        block: last,
-                        offset: blocks[last].text.len(),
-                    };
+                    return s.ed.region(from).1;
                 }
                 let found = s.layout.position_at(point(x, y));
                 Pos {
@@ -844,6 +989,9 @@ impl Shared {
     }
 
     fn delete_by(&self, s: &mut State, motion: Move) {
+        if s.refuses_text() {
+            return;
+        }
         if s.ed.sel.is_caret() {
             let head = s.ed.sel.head;
             let to = self.move_pos(s, head, motion);
@@ -898,20 +1046,10 @@ impl Shared {
         }
     }
 
+    /// All of the message, or of the signature with the caret in it.
     fn select_all(&self, s: &mut State) {
-        let last = s.ed.doc.blocks.len() - 1;
-        let end = Pos {
-            block: last,
-            offset: s.ed.doc.blocks[last].text.len(),
-        };
-        self.set_selection(
-            s,
-            Selection {
-                anchor: Pos::default(),
-                head: end,
-            },
-            false,
-        );
+        let (anchor, head) = s.ed.region(s.ed.sel.head);
+        self.set_selection(s, Selection { anchor, head }, false);
     }
 
     fn copy_item(s: &State) -> Option<ClipboardItem> {
@@ -978,7 +1116,9 @@ impl Shared {
     }
 
     fn insert_clipboard(s: &mut State, item: &ClipboardItem) -> bool {
-        let rich = item.html().filter(|_| s.source.is_none()).map(|h| {
+        // A signature takes plain text only, what it can send.
+        let plain = s.source.is_some() || s.ed.doc.blocks[s.ed.sel.anchor.block].sig;
+        let rich = item.html().filter(|_| !plain).map(|h| {
             let known = |id: &str| s.images.contains_key(id);
             // Pasted pictures stay where the page keeps them too: in a message, as data
             // addresses (a remote one is dropped), and not in Settings' signature editor.
@@ -1042,6 +1182,10 @@ impl Shared {
             plain(EditorEvent::PastePlain)
         } else if any_chord(&c.ai, k, shift_held) {
             plain(EditorEvent::Ai)
+        } else if any_chord(&c.cc, k, shift_held) {
+            plain(EditorEvent::ToggleCcBcc)
+        } else if any_chord(&c.discard, k, shift_held) {
+            plain(EditorEvent::Discard)
         } else {
             None
         };
@@ -1077,14 +1221,8 @@ impl Shared {
                 self.do_move(s, if ctrl { Move::WordRight } else { Move::Right }, shift)
             }
             ("up", false, false) => {
-                let at = s.ed.sel.head;
-                if at.block == 0
-                    && s.layout
-                        .caret(at)
-                        .zip(s.layout.caret(Pos::default()))
-                        .is_some_and(|(a, b)| a.0.y == b.0.y)
-                    && !shift
-                {
+                // From the very start only: elsewhere on the first line, to the start.
+                if s.ed.sel == Selection::default() && !shift {
                     self.send(EditorEvent::Up);
                 } else {
                     self.do_move(s, Move::Up, shift);
@@ -1136,7 +1274,10 @@ impl Shared {
                     s.ed.doc.blocks[s.ed.sel.head.block].kind,
                     Kind::Item { depth, .. } if depth > 0
                 );
-                if in_list && (!shift || nested) {
+                if s.source.is_some() && !shift {
+                    s.ed.insert_text("  ");
+                    self.changed(s, true);
+                } else if in_list && (!shift || nested) {
                     s.ed.indent(if shift { -1 } else { 1 });
                     self.changed(s, true);
                 } else if shift {
@@ -1148,8 +1289,11 @@ impl Shared {
                     self.changed(s, true);
                 }
             }
+            // The bar of the picture or link the caret is on goes first.
+            ("escape", false, false) if self.bar_shown(s) => s.bar_closed = true,
             ("escape", false, false) => self.send(EditorEvent::Escape),
             ("a", true, false) => self.select_all(s),
+            ("x", true, false) if shift => self.exec_in(s, "strikeThrough"),
             ("7" | "&", true, false) if shift => self.exec_in(s, "insertOrderedList"),
             ("8" | "*", true, false) if shift => self.exec_in(s, "insertUnorderedList"),
             ("z", true, false) => {
@@ -1192,9 +1336,15 @@ impl Shared {
             let mut parts = rest.split(':');
             let kind = parts.next().and_then(MenuKind::named);
             let x = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0.);
+            // Opened by a key, the keys go to the choice in effect.
+            let keys = parts.next() == Some("keys");
             let same = matches!(&s.popup, Some(Popup::Menu { kind: k, .. }) if Some(*k) == kind);
             s.popup = match kind {
-                Some(kind) if !same => Some(Popup::Menu { kind, x }),
+                Some(kind) if !same => Some(Popup::Menu {
+                    kind,
+                    x,
+                    at: keys.then(|| self.chosen_item(s, kind)),
+                }),
                 _ => None,
             };
             return;
@@ -1206,13 +1356,21 @@ impl Shared {
         if s.source.is_some() && !matches!(command, "undo" | "redo") {
             return;
         }
+        // Lists, quotes and indents are the message's: a signature takes none.
+        if s.ed.doc.blocks[s.ed.sel.anchor.block].sig
+            && matches!(
+                command,
+                "blockquote" | "insertUnorderedList" | "insertOrderedList" | "indent" | "outdent"
+            )
+        {
+            return;
+        }
         match command {
             "link" => {
-                let at = s.ed.sel.head;
-                let text = match s.ed.link_at(at) {
-                    Some((_, href)) if s.ed.sel.is_caret() => href,
-                    _ => String::new(),
-                };
+                let text = s
+                    .link_here()
+                    .filter(|_| s.ed.sel.is_caret())
+                    .unwrap_or_default();
                 let cursor = text.len();
                 s.popup = Some(Popup::Link {
                     text,
@@ -1264,6 +1422,37 @@ impl Shared {
         }
     }
 
+    /// Whether the bar of the picture or the link the caret is on shows.
+    fn bar_shown(&self, s: &State) -> bool {
+        !s.bar_closed
+            && s.popup.is_none()
+            && s.source.is_none()
+            && (self.picture(s).is_some() || self.link_inside(s).is_some())
+    }
+
+    /// The address of the link the caret is inside of.
+    fn link_inside(&self, s: &State) -> Option<String> {
+        let head = s.ed.sel.head;
+        s.ed.link_at(head)
+            .filter(|(r, _)| s.ed.sel.is_caret() && r.start < head.offset && head.offset < r.end)
+            .map(|(_, href)| href)
+    }
+
+    /// The item of a menu that is in effect at the caret, else its first.
+    fn chosen_item(&self, s: &State, kind: MenuKind) -> usize {
+        let (family, size, align, marks) = self.current(s);
+        let chosen = match kind {
+            MenuKind::Font => Action::Font(family.unwrap_or(Family::Sans)),
+            MenuKind::Size => Action::Size(size),
+            MenuKind::Align => Action::Align(align),
+            MenuKind::Color => Action::Highlight(marks.highlight),
+        };
+        popup::menu_items(kind)
+            .iter()
+            .position(|item| *item == chosen)
+            .unwrap_or(0)
+    }
+
     /// Flips one mark on the selection: off if the whole selection has it, else on.
     fn toggle(&self, s: &mut State, field: fn(&mut Marks) -> &mut bool) {
         let on = if s.ed.sel.is_caret() {
@@ -1299,9 +1488,6 @@ impl Shared {
     fn context_menu(self: &Rc<Self>, at: Point<Pixels>, cx: &mut App) {
         use crate::webview::menu::{EmailMenu, EmailMenuItem};
         let mut s = self.state.borrow_mut();
-        if s.source.is_none() && s.ed.read_only {
-            return;
-        }
         s.popup = None;
         // A right click outside the selection puts the caret there.
         let Some(point) = self.content_point(&s, at) else {
@@ -1339,7 +1525,11 @@ impl Shared {
             items.push(EmailMenuItem::Cut);
             items.push(EmailMenuItem::Copy);
         }
-        items.push(EmailMenuItem::Paste);
+        if s.refuses_text() {
+            items.retain(|item| matches!(item, EmailMenuItem::Copy));
+        } else {
+            items.push(EmailMenuItem::Paste);
+        }
         items.push(EmailMenuItem::SelectAll);
         drop(s);
         let me = Rc::downgrade(self);
@@ -1481,7 +1671,16 @@ impl Shared {
             s.reveal = false;
             return;
         }
-        let pos = s.layout.position_at(at);
+        let mut pos = s.layout.position_at(at);
+        // The space under everything writes at the end of the message, not in the signature.
+        if s.ed.boundary() < s.ed.doc.blocks.len()
+            && s.layout
+                .blocks
+                .last()
+                .is_some_and(|b| at.y > b.top + b.height + px(8.))
+        {
+            pos = s.ed.body_end();
+        }
         // The system counts the clicks (a slow frame must not make a double click two).
         let count = event.click_count.clamp(1, 3);
         self.trace(format_args!(
@@ -1619,12 +1818,12 @@ impl Shared {
         font
     }
 
-    /// The misspelled words of a block of the message (not the signature, code or a picture),
+    /// The misspelled words of a block (not code, a picture or what can't be edited),
     /// leaving out the word the caret ends, which is still being typed.
     fn misspelled(&self, s: &State, index: usize, block: &Block) -> Vec<Range<usize>> {
         if s.ed.read_only
             || s.source.is_some()
-            || block.sig
+            || (block.sig && s.ed.signature_locked)
             || !block.is_text()
             || matches!(block.kind, Kind::Pre)
             || block.text.is_empty()
@@ -1710,9 +1909,17 @@ impl Shared {
                 .map(|(_, m)| m.clone())
                 .unwrap_or_default();
             let linked = marks.link.is_some();
-            let mut run_color = marks.color.map_or(color, rgba_color);
+            // A colour that all but vanishes on what is behind it (a black chosen for a light
+            // page, on the dark theme) shows as the text around it, as in the page: only on
+            // screen, never sent.
+            let behind = marks.highlight.map_or(theme.bg, rgba_color);
+            let chosen = marks
+                .color
+                .map(rgba_color)
+                .filter(|c| contrast(*c, behind) >= 1.5);
+            let mut run_color = chosen.unwrap_or(color);
             let mut background = marks.highlight.map(rgba_color);
-            if background.is_some() && marks.color.is_none() {
+            if background.is_some() && chosen.is_none() {
                 // Highlighted text reads dark on its colour, as it does for who gets it; a
                 // colour chosen for the text stays.
                 run_color = Hsla {
@@ -2138,6 +2345,9 @@ impl Shared {
             let mut s = self.state.borrow_mut();
             if s.want_focus {
                 s.want_focus = false;
+                if s.body_caret.is_none() {
+                    s.keep_body_caret();
+                }
                 window.focus(focus, cx);
             }
             let width = placed.size.width;
@@ -2406,7 +2616,9 @@ impl Shared {
             let (sel_start, sel_end) = s.ed.sel.ordered();
             let selection_color = theme.accent.opacity(0.35);
             let body = s.ed.boundary();
-            let empty = body == 1 && s.ed.doc.blocks[0].text.is_empty();
+            let empty = body == 1
+                && s.ed.doc.blocks[0].text.is_empty()
+                && !matches!(s.ed.doc.blocks[0].kind, Kind::Image(_) | Kind::Item { .. });
             for (index, block) in s.layout.blocks.iter().enumerate() {
                 let top = origin.y + block.top;
                 if top > placed.bottom() || top + block.height < placed.top() {
@@ -2431,7 +2643,7 @@ impl Shared {
                     };
                     let shaped = window.text_system().shape_line(
                         SharedString::from(marker.clone()),
-                        px(BASE),
+                        px(BASE * theme.zoom),
                         &[run],
                         None,
                     );
@@ -2594,7 +2806,7 @@ impl Shared {
                 };
                 let shaped = window.text_system().shape_line(
                     SharedString::from(s.placeholder.clone()),
-                    px(BASE),
+                    px(BASE * theme.zoom),
                     &[run],
                     None,
                 );
@@ -2652,6 +2864,16 @@ impl Shared {
             if !has_keys {
                 return;
             }
+            // An open menu's, which hears it even so. Left to the window, a letter would run
+            // a shortcut (A: Reply all).
+            if wpe::menu_has_keys(window, cx) {
+                cx.stop_propagation();
+                return;
+            }
+            // Quit and Settings mean nothing in text: the app runs them.
+            if wpe::keys::is_apps(&event.keystroke, cx) {
+                return;
+            }
             let mut s = shared.state.borrow_mut();
             shared.trace(format_args!(
                 "key {:?} shift {} marked {}",
@@ -2694,6 +2916,9 @@ impl Shared {
                 return;
             }
             if let Some(focus) = me.focus.borrow().as_ref() {
+                if !focus.is_focused(window) {
+                    me.send(EditorEvent::Focused);
+                }
                 window.focus(focus, cx);
             }
             me.mouse_down(&mut me.state.borrow_mut(), event);
@@ -2762,7 +2987,8 @@ impl Shared {
                 .quote_hit
                 .as_ref()
                 .is_some_and(|hit| hit.is_hovered(window));
-            if phase != DispatchPhase::Bubble || !(over.is_hovered(window) || over_quote) {
+            if phase != DispatchPhase::Bubble || !(over.should_handle_scroll(window) || over_quote)
+            {
                 return;
             }
             let dy = match event.delta {
@@ -2783,7 +3009,12 @@ impl Shared {
             let wanted = s.scroll - dy;
             if wanted < px(0.) && s.scroll <= px(0.) || wanted > max && s.scroll >= max {
                 // No room to scroll: what holds the editor does.
+                // Settings scrolls its page by the event; left to go on, the turn would
+                // scroll it twice.
                 me.send(EditorEvent::Overscroll(f32::from(-dy)));
+                if s.tab_leaves {
+                    cx.stop_propagation();
+                }
                 return;
             }
             s.scroll = wanted.clamp(px(0.), max);
@@ -2838,10 +3069,7 @@ impl Shared {
             Action::LinkGo(url) => self.send(EditorEvent::OpenLink(url)),
             Action::LinkRemove => s.ed.set_link(None),
             Action::LinkChange => {
-                let text =
-                    s.ed.link_at(s.ed.sel.head)
-                        .map(|(_, href)| href)
-                        .unwrap_or_default();
+                let text = s.link_here().unwrap_or_default();
                 let cursor = text.len();
                 s.popup = Some(Popup::Link {
                     text,
@@ -2907,21 +3135,7 @@ impl Shared {
 
     /// Shows `html` as the message's signature.
     fn put_signature(&self, s: &mut State, html: &str, name: &str, edited: bool) {
-        let known = |_: &str| false;
-        let options = html::Options {
-            allow_images: true,
-            signature_pictures: true,
-            known_image: &known,
-        };
-        let mut blocks = html::parse(html, &options);
-        // Nothing but empty lines is no signature.
-        if blocks
-            .iter()
-            .all(|b| b.is_text() && b.text.trim().is_empty())
-        {
-            blocks.clear();
-        }
-        s.ed.set_signature(blocks);
+        s.show_signature(html);
         s.sig_name = name.to_string();
         s.sig_edited = edited;
         s.sig_known = true;
@@ -3156,6 +3370,26 @@ impl Shared {
             composing,
         }) = &mut s.popup
         else {
+            // With the keys in it: they go through its items, Return or Space picks.
+            if let Some(Popup::Menu {
+                kind, at: Some(at), ..
+            }) = &mut s.popup
+            {
+                if ctrl || k.modifiers.alt {
+                    return PopupKey::App;
+                }
+                let (kind, item) = (*kind, *at);
+                match key {
+                    "enter" | "space" => {
+                        if let Some(action) = popup::menu_items(kind).into_iter().nth(item) {
+                            self.act(s, action);
+                        }
+                    }
+                    "escape" | "tab" => s.popup = None,
+                    _ => *at = popup::menu_step(kind, item, key).unwrap_or(item),
+                }
+                return PopupKey::Took;
+            }
             // A menu goes away at Escape, or at any other key (which then does its work).
             let escape = key == "escape";
             s.popup = None;
@@ -3316,7 +3550,7 @@ impl Shared {
         hits.retain(|(b, _)| placed.intersects(b));
         let (family, size_now, align_now, marks) = self.current(s);
         match &s.popup {
-            Some(Popup::Menu { kind, x }) => {
+            Some(Popup::Menu { kind, x, at }) => {
                 let row = px(30.);
                 let width = match kind {
                     MenuKind::Color => px(2. * 152. + 12. + 24.),
@@ -3353,7 +3587,7 @@ impl Shared {
                         size(width - px(12.), row),
                     );
                     let held = s.pressed.as_ref().is_some_and(|(b, _)| *b == r);
-                    if held || hover(mouse, r) {
+                    if held || hover(mouse, r) || *at == Some(i) {
                         let shade = if held { 0.16 } else { 0.08 };
                         window.paint_quad(fill(r, theme.text.opacity(shade)).corner_radii(px(6.)));
                     }
@@ -3454,6 +3688,13 @@ impl Shared {
                                 point(gx + px(152. - 18.), b.top() + px(5.)),
                                 size(px(18.), px(18.)),
                             );
+                            // Where this group's items start among the menu's.
+                            let from = g * (popup::COLORS.len() + 1);
+                            if *at == Some(from) {
+                                window.paint_quad(
+                                    fill(reset, theme.text.opacity(0.08)).corner_radii(px(4.)),
+                                );
+                            }
                             let cross = shape(window, "×", 15., theme.dim, base.clone());
                             let _ = cross.paint(
                                 point(reset.left() + px(4.), reset.top()),
@@ -3481,7 +3722,9 @@ impl Shared {
                                     size(px(16.), px(16.)),
                                 );
                                 // Outlined as chosen as soon as the button goes down.
-                                let chosen = *current == Some(rgba)
+                                let on_it = *at == Some(from + 1 + i);
+                                let chosen = on_it
+                                    || at.is_none() && *current == Some(rgba)
                                     || s.pressed.as_ref().is_some_and(|(b, _)| *b == sw);
                                 window.paint_quad(
                                     fill(sw, rgba_color(rgba))
@@ -3591,12 +3834,8 @@ impl Shared {
             None => {
                 // The caret is in a link: where it goes, and Change and Remove.
                 let head = s.ed.sel.head;
-                let inside = s.ed.link_at(head).filter(|(r, _)| {
-                    s.ed.sel.is_caret() && r.start < head.offset && head.offset < r.end
-                });
-                if let (true, Some((_, href)), Some((p, h))) =
-                    (focused, inside, s.layout.caret(head))
-                {
+                let inside = self.link_inside(s).filter(|_| !s.bar_closed);
+                if let (true, Some(href), Some((p, h))) = (focused, inside, s.layout.caret(head)) {
                     let go = crate::i18n::lookup("compose-editor-link-go", None).to_string();
                     let change =
                         crate::i18n::lookup("compose-editor-link-change", None).to_string();
@@ -3671,6 +3910,7 @@ impl Shared {
         // while it is being moved or resized: the bar would be in the way.
         if s.popup.is_none()
             && focused
+            && !s.bar_closed
             && s.resize.is_none()
             && !s.moving.is_some_and(|m| m.dragging)
             && let Some(index) = self.picture(s)
@@ -3779,6 +4019,23 @@ impl Shared {
     }
 }
 
+/// How much `a` stands out from `b`, from 1 (not at all) to 21, as WCAG counts it.
+fn contrast(a: Hsla, b: Hsla) -> f32 {
+    let light = |color: Hsla| {
+        let c = Rgba::from(color);
+        let part = |v: f32| {
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * part(c.r) + 0.7152 * part(c.g) + 0.0722 * part(c.b)
+    };
+    let (a, b) = (light(a), light(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
 /// Is this alt text something somebody wrote: not empty, and not the file's name, which a
 /// picture is given when it is put in.
 fn alt_written(alt: &str) -> bool {
@@ -3860,6 +4117,21 @@ fn byte_of(text: &str, utf16: usize) -> usize {
     text.len()
 }
 
+impl Shared {
+    /// Whether the input method is composing, in the text or in the bar over it.
+    fn composing(&self) -> bool {
+        let s = self.state.borrow();
+        s.marked.is_some()
+            || matches!(
+                &s.popup,
+                Some(Popup::Link {
+                    composing: Some(_),
+                    ..
+                })
+            )
+    }
+}
+
 impl gpui::InputHandler for Input {
     fn selected_text_range(
         &mut self,
@@ -3911,6 +4183,10 @@ impl gpui::InputHandler for Input {
         cx: &mut App,
     ) {
         let shared = self.0.clone();
+        // Under an open menu, only what was being composed before it opened.
+        if !shared.composing() && wpe::menu_has_keys(window, cx) {
+            return;
+        }
         let mut s = shared.state.borrow_mut();
         shared.trace(format_args!(
             "typed {text:?} (popup: {})",
@@ -3944,6 +4220,9 @@ impl gpui::InputHandler for Input {
             field.insert_str(*cursor, &typed);
             *cursor += typed.len();
             shared.redraw(window, cx);
+            return;
+        }
+        if s.refuses_text() {
             return;
         }
         let block = s.ed.sel.head.block;
@@ -3990,9 +4269,12 @@ impl gpui::InputHandler for Input {
         {
             let marks = s.ed.doc.blocks[block].marks_at(r.end);
             s.ed.pending = Some(marks);
+            // Undo takes the whole composition back at once.
+            s.ed.composing = true;
         }
         s.marked = None;
         s.ed.insert_text(text);
+        s.ed.composing = false;
         shared.changed(s, true);
         shared.redraw(window, cx);
     }
@@ -4006,6 +4288,9 @@ impl gpui::InputHandler for Input {
         cx: &mut App,
     ) {
         let shared = self.0.clone();
+        if !shared.composing() && wpe::menu_has_keys(window, cx) {
+            return;
+        }
         let mut s = shared.state.borrow_mut();
         let s = &mut *s;
         if let Some(Popup::Link {
@@ -4039,6 +4324,9 @@ impl gpui::InputHandler for Input {
             }
             *cursor += typed.len();
             shared.redraw(window, cx);
+            return;
+        }
+        if s.refuses_text() {
             return;
         }
         let block = s.ed.sel.head.block;
@@ -4090,9 +4378,12 @@ impl gpui::InputHandler for Input {
         {
             let marks = s.ed.doc.blocks[block].marks_at(r.end);
             s.ed.pending = Some(marks);
+            // Undo takes the whole composition back at once.
+            s.ed.composing = true;
         }
         s.marked = None;
         s.ed.insert_text(text);
+        s.ed.composing = false;
         // Several lines (a commit that carries a line break) are not a composition: the
         // text is in, and the caret is where `insert_text` left it.
         if text.contains('\n') {
@@ -4209,15 +4500,7 @@ impl NativeEditor {
             s.quote_open = false;
             s.chords = Chords::from_json(&crate::shortcuts::editor_keys());
             s.source = None;
-            s.ed.read_only = false;
-            let known = |id: &str| s.images.contains_key(id);
-            let options = html::Options {
-                allow_images: s.allow_images,
-                signature_pictures: s.sig_pictures,
-                known_image: &known,
-            };
-            let blocks = html::parse(html, &options);
-            s.ed.set_doc(super::model::Doc { blocks });
+            s.open(html);
             s.scroll = px(0.);
             s.marked = None;
             s.last_format = None;
@@ -4288,18 +4571,16 @@ impl NativeEditor {
     }
     pub fn replace_selection(&self, html: &str) {
         self.with(|sh, s| {
-            // The text writing help worked on, where it was; nothing changes if it is gone.
-            if let Some((sel, text)) = s.pinned.take() {
-                if !s.ed.holds(sel) {
-                    return;
-                }
-                let now = s.ed.sel;
-                s.ed.sel = sel;
-                if s.ed.selected_body_text() != text {
-                    s.ed.sel = now;
-                    return;
-                }
-            }
+            // The text writing help worked on, where it was or where edits since have moved
+            // it to; nothing changes if it is gone, or was never there.
+            let Some(sel) = s
+                .pinned
+                .take()
+                .and_then(|(sel, text)| s.ed.find_pinned(sel, &text))
+            else {
+                return;
+            };
+            s.ed.select(sel);
             let known = |id: &str| s.images.contains_key(id);
             let options = html::Options {
                 known_image: &known,
@@ -4320,6 +4601,16 @@ impl NativeEditor {
             let blocks = html::parse(html, &options);
             s.ed.replace_body(blocks);
             sh.changed(s, true);
+        });
+    }
+
+    /// Puts a saved template in: as the message when nothing is written, else at the caret,
+    /// on a line of its own after text (never in the signature).
+    pub fn insert_template(&self, html: &str) {
+        self.with(|sh, s| {
+            if s.put_template(html) {
+                sh.changed(s, true);
+            }
         });
     }
 
@@ -4363,13 +4654,25 @@ impl NativeEditor {
                 let pos = s.layout.position_at(content);
                 s.ed.select(Selection::caret(pos));
             }
+            // Never in the signature, nor below it: where the message's caret was.
+            if s.ed.sel.ordered().1.block >= s.ed.boundary() {
+                s.ed.select(s.body_place());
+            }
+            // At its best fit, as the page puts it in: a photo is not sent wall-sized.
+            let room = f32::from(s.layout.width) - 2. * s.theme.side;
+            let room = if room > 40. { room } else { popup::BEST_FIT };
+            let (width, height) = picture_dimensions(data_uri)
+                .and_then(|(w, h)| {
+                    let (w, h) = (w as f32, h as f32);
+                    let fit = popup::picture_width(popup::PictureSize::Fit, w, room)?.round();
+                    Some((fit as u32, (fit * h / w).round().max(1.) as u32))
+                })
+                .unzip();
             let block = Block::new(Kind::Image(Image {
                 id: Some(id.to_string()),
-                src: None,
                 alt: name.unwrap_or_default().to_string(),
-                width: None,
-                height: None,
-                full: false,
+                width,
+                height,
                 ..Image::default()
             }));
             s.ed.insert_blocks(vec![block]);
@@ -4518,6 +4821,162 @@ mod tests {
             &ClipboardItem::new_string(String::new())
         ));
         assert_eq!(s.ed.selected_text(), "<b>Hello</b>");
+    }
+
+    fn texts(s: &State) -> Vec<&str> {
+        s.ed.doc.blocks.iter().map(|b| b.text.as_str()).collect()
+    }
+
+    #[test]
+    fn a_draft_stays_as_it_was_until_its_text_is_edited() {
+        let html = "<p>Hi</p><table border=\"1\"><tr><td style=\"padding:4px\">a</td>\
+                    <td>b</td></tr></table>";
+        let mut s = State::new();
+        s.open(html);
+        assert_eq!(s.message_html(), html);
+        // A signature coming, and an edit in it, change nothing of the message.
+        s.show_signature("<div>Luan</div>");
+        assert_eq!(s.message_html(), html);
+        s.ed.select(Selection::caret(
+            s.ed.region(Pos {
+                block: 3,
+                offset: 0,
+            })
+            .1,
+        ));
+        s.ed.insert_text("!");
+        assert!(s.ed.signature_changed);
+        assert_eq!(s.message_html(), html);
+        // An edit does, and Undo brings the whole message back.
+        s.ed.select(Selection::caret(Pos::default()));
+        s.ed.insert_text("x");
+        assert_eq!(s.message_html(), "<div>xHi</div><div>a</div><div>b</div>");
+        assert!(s.ed.undo());
+        assert_eq!(s.message_html(), html);
+    }
+
+    #[test]
+    fn a_signature_inside_an_old_drafts_text_stays_in_it() {
+        let html = "<div>Hi</div><div class=\"sig\"><div>-- </div><div>Luan</div></div>";
+        let mut s = State::new();
+        s.open(html);
+        s.show_signature("<div>New one</div>");
+        assert_eq!(texts(&s), ["Hi", "--", "Luan", "New one"]);
+        assert_eq!(s.ed.boundary(), 3);
+        s.ed.insert_text("x");
+        assert_eq!(
+            s.message_html(),
+            "<div>xHi</div><div>--</div><div>Luan</div>"
+        );
+    }
+
+    #[test]
+    fn a_signature_with_more_than_the_blocks_hold_is_not_edited() {
+        let mut s = State::new();
+        s.open("<div>Hi</div>");
+        s.show_signature("<table><tr><td>Luan</td><td>Riangle</td></tr></table>");
+        let before = s.ed.doc.clone();
+        s.ed.select(Selection::caret(Pos {
+            block: 1,
+            offset: 2,
+        }));
+        assert!(s.refuses_text());
+        s.ed.insert_text("x");
+        s.ed.enter();
+        s.ed.backspace();
+        s.ed.each_block(&|b| b.align = Align::Center);
+        s.ed.insert_blocks(vec![Block::paragraph("pasted")]);
+        assert_eq!(s.ed.doc, before);
+        assert!(s.ed.sel.is_caret());
+        assert!(!s.ed.signature_changed && !s.ed.can_undo());
+        // The message above it is.
+        s.ed.select(Selection::caret(Pos {
+            block: 0,
+            offset: 2,
+        }));
+        assert!(!s.refuses_text());
+        s.ed.insert_text("!");
+        assert_eq!(s.ed.doc.blocks[0].text, "Hi!");
+        // And a simple one after it is edited again.
+        s.show_signature("<div>Luan</div>");
+        s.ed.select(Selection::caret(Pos {
+            block: 1,
+            offset: 4,
+        }));
+        s.ed.insert_text("!");
+        assert_eq!(s.ed.doc.blocks[1].text, "Luan!");
+    }
+
+    #[test]
+    fn a_template_goes_where_the_caret_was_with_its_pictures() {
+        let mut s = State::new();
+        s.allow_images = true;
+        put_image(&mut s, "one", "data:image/png;base64,AAAA");
+        let html = "<h2>Offer</h2><div><img src=\"nimbra-img:one\"></div><div>Bye</div>";
+        // In place of a message with nothing written, the signature kept.
+        s.open("<div><br></div>");
+        s.show_signature("<div>Luan</div>");
+        assert!(s.put_template(html));
+        assert_eq!(texts(&s), ["Offer", "", "Bye", "Luan"]);
+        assert!(
+            matches!(&s.ed.doc.blocks[1].kind, Kind::Image(i) if i.id.as_deref() == Some("one"))
+        );
+        // At the end when the caret was never in the message.
+        s.open("<div>one</div><div>two</div>");
+        s.show_signature("<div>Luan</div>");
+        s.body_caret = None;
+        assert!(s.put_template(html));
+        assert_eq!(texts(&s), ["one", "two", "Offer", "", "Bye", "Luan"]);
+        // Before a line, its heading stays one; the caret being in the signature since
+        // changes nothing.
+        s.open("<div>one</div><div>two</div>");
+        s.show_signature("<div>Luan</div>");
+        s.ed.select(Selection::caret(Pos {
+            block: 1,
+            offset: 0,
+        }));
+        s.keep_body_caret();
+        s.ed.select(Selection::caret(Pos {
+            block: 2,
+            offset: 0,
+        }));
+        s.keep_body_caret();
+        assert!(s.put_template(html));
+        assert_eq!(texts(&s), ["one", "Offer", "", "Byetwo", "Luan"]);
+        assert_eq!(s.ed.doc.blocks[1].kind, Kind::Heading(2));
+        // All selected: in its place.
+        s.open("<div>one</div><div>two</div>");
+        s.show_signature("<div>Luan</div>");
+        let (anchor, head) = s.ed.region(Pos::default());
+        s.ed.select(Selection { anchor, head });
+        s.keep_body_caret();
+        assert!(s.put_template("<div>new</div>"));
+        assert_eq!(texts(&s), ["new", "Luan"]);
+        assert!(!s.put_template("<div><br></div>"));
+    }
+
+    #[test]
+    fn a_signature_takes_pasted_text_only() {
+        let mut s = State::new();
+        s.open("<div>Hi</div>");
+        s.show_signature("<div>Luan</div>");
+        s.ed.select(Selection::caret(Pos {
+            block: 1,
+            offset: 4,
+        }));
+        let item = ClipboardItem::new_html(" G".into(), "<ul><li><b>G</b></li></ul>".into());
+        assert!(Shared::insert_clipboard(&mut s, &item));
+        assert_eq!(texts(&s), ["Hi", "Luan G"]);
+        assert!(s.ed.doc.blocks[1].runs.is_empty());
+    }
+
+    #[test]
+    fn a_colour_that_vanishes_is_told_from_one_that_shows() {
+        let dark = Theme::default().bg;
+        assert!(contrast(rgba_color([0, 0, 0, 255]), dark) < 1.5);
+        assert!(contrast(rgba_color([255, 0, 0, 255]), dark) > 1.5);
+        let (black, white) = (rgba_color([0, 0, 0, 255]), rgba_color([255, 255, 255, 255]));
+        assert!((contrast(black, white) - 21.).abs() < 0.1);
     }
 
     fn caret_at(text: &str, offset: usize) -> Editor {

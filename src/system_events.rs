@@ -1775,18 +1775,18 @@ mod window_tests {
     }
 
     #[test]
-    fn a_mailto_message_keeps_its_text_when_the_editor_cannot_start() {
+    fn a_mailto_message_keeps_its_text_when_webkits_editor_cannot_start() {
         let mut app = gpui::TestAppContext::single();
         let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
-        // The first message of the run, where the rich editor can't start (as in the tests,
-        // or on Linux without WPE WebKit): it is written in the plain fields.
+        // The first message of the run, where WebKit's editor can't start (as in the tests):
+        // it is written in the app's own, or in the plain fields.
         let link = "mailto:mira@example.com?subject=Lunch&body=See%20you%20at%20noon";
         event(&nimbra, cx, mailto(link));
         let typed = nimbra.update(cx, |nimbra, cx| {
             let composer = nimbra.compose.as_ref().expect("a new message");
-            (composer.rich, composer.typed(cx))
+            composer.typed(cx)
         });
-        assert_eq!(typed, (false, "See you at noon".to_string()));
+        assert_eq!(typed, "See you at noon");
     }
 
     #[test]

@@ -9,6 +9,8 @@
 - **Templates for messages you write often.** The Templates button beside Attach files saves a message, with its formatting and pictures, and starts others from it. Rename or delete them in Settings › Composing. Backing up your settings keeps your templates, and importing adds them to the ones you have. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Start a new message from Nimbra's icon on Linux.** Right-click the icon in the dock or the app grid and choose New Message.
 - **Quick actions run several steps with one key.** Mark read, star, label, set a reminder, then archive or move, on one conversation or all those you selected. Make them in Settings › Shortcuts. One Undo takes the whole action back. Thanks, [kurrat](https://github.com/kurrat).
+- **Choose what draws your emails on Linux.** Blitz, in Settings › Reading › Email renderer, draws them in Nimbra itself, with no web page running behind them. It is new, so WebKit stays the one used until you change it. Thanks, [MDrueke](https://github.com/MDrueke).
+- **Write in Nimbra's own message editor on Linux.** Settings › Composing › Message editor has one that opens at once and uses less memory. A message it can't hold whole, such as a draft with a table, opens in WebKit's instead. WebKit's stays the one used until you change it. Thanks, [MDrueke](https://github.com/MDrueke).
 
 ### Changed
 

@@ -6526,7 +6526,8 @@ impl SettingsWindow {
             "renderer",
             "settings-renderer",
             "settings-renderer-detail",
-            keywords = ["blitz", "webkit", "engine", "html", "draw"]
+            keywords = ["blitz", "webkit", "engine", "html", "draw"],
+            available = |_| crate::webview::linux::webkit_runs()
         );
         let label = meta.label();
         // Where WebKit can't run there is nothing to choose: Blitz draws, whatever was saved.
@@ -6580,7 +6581,8 @@ impl SettingsWindow {
             "editor",
             "settings-editor",
             "settings-editor-detail",
-            keywords = ["native", "webkit", "composer", "rich text", "write"]
+            keywords = ["native", "webkit", "composer", "rich text", "write"],
+            available = |_| crate::webview::wpe::chosen()
         );
         let label = meta.label();
         // Where WebKit can't run there is nothing to choose: Nimbra's own editor writes.
@@ -10179,10 +10181,45 @@ impl SettingsWindow {
             }
             return;
         };
+        let native = self.owner.read(cx).settings.composer_editor
+            == nimbra_core::settings::ComposerEditor::Native;
+        // What the app's own editor can't show whole (a signature's table, exact sizes) is
+        // shown in the editor page. Decided when something else is to be shown, never while
+        // it is written.
+        #[cfg(target_os = "linux")]
+        let native = match &self.sig_editor {
+            Some(editor) if self.sig_loaded.as_ref() == Some(&wanted) => editor.is_native(),
+            _ => crate::editor::EditorView::wants_native(native, || {
+                let settings = &self.owner.read(cx).settings;
+                let Some(signature) = settings.signature(&wanted.0) else {
+                    return true;
+                };
+                let html = match wanted.1 {
+                    SigMode::Html => return true,
+                    SigMode::Text => signature.html.clone(),
+                    SigMode::Preview => signature.full_html(),
+                };
+                crate::rich_editor::html::fits(&crate::signature::for_display(&html), true)
+            }),
+        };
+        #[cfg(target_os = "linux")]
+        if self
+            .sig_editor
+            .as_ref()
+            .is_some_and(|editor| editor.is_native() != native)
+            && let Some(editor) = self.sig_editor.take()
+        {
+            editor.set_visible(false);
+            editor.blur();
+            self.sig_editor_ready = false;
+            self.sig_loaded = None;
+            self.sig_editor_dark = None;
+            self.sig_shown = false;
+            self.sig_painted = false;
+            self.sig_keys = false;
+        }
         if self.sig_editor.is_none() && !self.sig_editor_failed {
             let (events, mut incoming) = futures::channel::mpsc::unbounded();
-            let native = self.owner.read(cx).settings.composer_editor
-                == nimbra_core::settings::ComposerEditor::Native;
             match crate::editor::EditorView::new(window, events, native) {
                 Some(view) => {
                     self.sig_editor = Some(std::rc::Rc::new(view));

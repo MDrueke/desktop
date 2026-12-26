@@ -2,7 +2,7 @@
 //! a name with Return and Escape, in GPUI's test app with a server in memory, as
 //! `app_tests`.
 
-use super::app_tests::{sent, signed_in, undo_time, wait, write_new};
+use super::app_tests::{rewrite, sent, signed_in, undo_time, wait, write_new};
 use super::templates::TemplateChoice;
 use super::*;
 use nimbra_core::testing::Fake;
@@ -32,12 +32,7 @@ fn kept(
 
 fn body(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> String {
     nimbra.read_with(cx, |n, cx| {
-        let c = n.compose.as_ref().expect("a composer");
-        c.lines
-            .iter()
-            .map(|l| l.read(cx).text())
-            .collect::<Vec<_>>()
-            .join("\n")
+        n.compose.as_ref().expect("a composer").typed(cx)
     })
 }
 
@@ -193,7 +188,8 @@ fn saved_again_under_its_name_it_is_changed_not_doubled() {
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = signed_in(&mut app, fake);
     save_lunch(&nimbra, cx);
-    nimbra.update(cx, |n, cx| n.replace_plain_lines("See you at one", cx));
+    nimbra.update(cx, |n, cx| rewrite(n, |_| "See you at one".into(), cx));
+    cx.run_until_parked();
     ask_name(&nimbra, cx);
     cx.simulate_input("lunch");
     cx.simulate_keystrokes("enter");
@@ -254,7 +250,10 @@ fn put_after_what_is_written_it_keeps_the_subject_and_the_text() {
     nimbra.update(cx, |n, cx| n.template_chosen(0, cx));
     cx.run_until_parked();
     assert_eq!(subject(&nimbra, cx), "Re: Friday");
-    assert_eq!(body(&nimbra, cx), "Hi Sam,\n\nSee you at noon");
+    // On a line of its own in the editor, a line apart in the plain fields.
+    let rich = nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.rich));
+    let gap = if rich { "\n" } else { "\n\n" };
+    assert_eq!(body(&nimbra, cx), format!("Hi Sam,{gap}See you at noon"));
 }
 
 #[test]

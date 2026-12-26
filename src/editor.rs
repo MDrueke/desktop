@@ -1184,20 +1184,25 @@ mod drawn {
     }
 
     impl EditorView {
-        /// Use the same effective choice for creation and reuse. Without WPE
+        /// Use the same effective choice for creation and reuse: `native` is the
+        /// setting's, `fits` whether the native editor can hold what is to be edited
+        /// (`rich_editor::html::fits`); what it can't, the page edits. Without WPE
         /// the fallback stays native even when the preference is WebView.
-        pub fn wants_native(native: bool) -> bool {
-            super::forced().unwrap_or(native) || !crate::webview::wpe::chosen()
+        pub fn wants_native(native: bool, fits: impl FnOnce() -> bool) -> bool {
+            if !crate::webview::wpe::chosen() {
+                return true;
+            }
+            super::forced().unwrap_or_else(|| native && fits())
         }
 
-        /// Creates the (hidden) editor for the app window. `native` is the setting's
-        /// choice; the editor page is used otherwise, where WPE WebKit runs.
+        /// Creates the (hidden) editor for the app window: the native one, or the editor
+        /// page, as `wants_native` says.
         pub fn new(
             window: &gpui::Window,
             events: UnboundedSender<EditorEvent>,
             native: bool,
         ) -> Option<Self> {
-            if Self::wants_native(native) {
+            if native {
                 return crate::rich_editor::view::NativeEditor::new(window, events)
                     .map(EditorView::Native);
             }
@@ -1256,6 +1261,9 @@ mod drawn {
         }
         pub fn replace_body(&self, html: &str) {
             each!(self, e => e.replace_body(html))
+        }
+        pub fn insert_template(&self, html: &str) {
+            each!(self, e => e.insert_template(html))
         }
         pub fn insert_plain(&self, text: &str) {
             each!(self, e => e.insert_plain(text))
