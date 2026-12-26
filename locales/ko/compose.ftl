@@ -91,9 +91,11 @@ compose-forwarded-gone = 전달하려는 메시지가 더 이상 서버에 없�
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = 서명의 HTML을 붙여넣거나 작성하십시오
 compose-editor-signature-tip = 서명 선택
+compose-editor-quote-remove = 인용 제거
 compose-editor-signature-add = 서명 추가
 compose-editor-signature-edited = 편집됨
 compose-editor-quote-tip = 인용된 메시지 보기
+compose-editor-label = 메시지
 compose-editor-link-placeholder = 링크를 붙여넣거나 입력한 다음 Return 키를 누르십시오
 compose-smime-sign = 인증서로 서명
 compose-smime-signed = 인증서로 서명됨
@@ -193,6 +195,8 @@ compose-quoted-a11y = 인용된 메시지
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } / { $count }
 compose-suggestion-address-a11y = { $address }, { $position } / { $count }
+
+compose-editor-quote-failed = 미리보기를 사용할 수 없습니다. 인용은 전송됩니다.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

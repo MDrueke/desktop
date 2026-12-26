@@ -91,9 +91,11 @@ compose-forwarded-gone = Пересылаемого письма больше н
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Вставьте или напишите HTML-код подписи
 compose-editor-signature-tip = Выбрать подпись
+compose-editor-quote-remove = Удалить цитату
 compose-editor-signature-add = Добавить подпись
 compose-editor-signature-edited = Изменена
 compose-editor-quote-tip = Показать цитируемое письмо
+compose-editor-label = Письмо
 compose-editor-link-placeholder = Вставьте или введите ссылку и нажмите Return
 compose-smime-sign = Подписать вашим сертификатом
 compose-smime-signed = Подписано вашим сертификатом
@@ -211,6 +213,8 @@ compose-quoted-a11y = Цитируемое письмо
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } из { $count }
 compose-suggestion-address-a11y = { $address }, { $position } из { $count }
+
+compose-editor-quote-failed = Предпросмотр недоступен. Цитата будет отправлена.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

@@ -91,9 +91,11 @@ compose-forwarded-gone = Det vidarebefordrade meddelandet finns inte längre på
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Klistra in eller skriv signaturens HTML
 compose-editor-signature-tip = Välj en signatur
+compose-editor-quote-remove = Ta bort citat
 compose-editor-signature-add = Lägg till signatur
 compose-editor-signature-edited = Redigerad
 compose-editor-quote-tip = Visa det citerade meddelandet
+compose-editor-label = Meddelande
 compose-editor-link-placeholder = Klistra in eller skriv en länk och tryck sedan på returtangenten
 compose-smime-sign = Signera med ditt certifikat
 compose-smime-signed = Signerat med ditt certifikat
@@ -199,6 +201,8 @@ compose-quoted-a11y = Citerat meddelande
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } av { $count }
 compose-suggestion-address-a11y = { $address }, { $position } av { $count }
+
+compose-editor-quote-failed = Förhandsvisning är inte tillgänglig. Citatet skickas.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

@@ -91,9 +91,11 @@ compose-forwarded-gone = Mesajul redirecționat nu mai este pe server, așa că 
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Lipiți sau scrieți codul HTML al semnăturii
 compose-editor-signature-tip = Alegeți o semnătură
+compose-editor-quote-remove = Elimină citatul
 compose-editor-signature-add = Adaugă semnătura
 compose-editor-signature-edited = Editată
 compose-editor-quote-tip = Afișează mesajul citat
+compose-editor-label = Mesaj
 compose-editor-link-placeholder = Lipiți sau scrieți un link, apoi apăsați Enter
 compose-smime-sign = Semnează cu certificatul dvs.
 compose-smime-signed = Semnat cu certificatul dvs.
@@ -205,6 +207,8 @@ compose-quoted-a11y = Mesaj citat
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } din { $count }
 compose-suggestion-address-a11y = { $address }, { $position } din { $count }
+
+compose-editor-quote-failed = Previzualizare indisponibilă. Citatul va fi trimis.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

@@ -91,9 +91,11 @@ compose-forwarded-gone = Το μήνυμα που προωθείται δεν υ
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Επικολλήστε ή γράψτε τον κώδικα HTML της υπογραφής
 compose-editor-signature-tip = Επιλογή υπογραφής
+compose-editor-quote-remove = Αφαίρεση παράθεσης
 compose-editor-signature-add = Προσθήκη υπογραφής
 compose-editor-signature-edited = Επεξεργασμένη
 compose-editor-quote-tip = Εμφάνιση του μηνύματος σε παράθεση
+compose-editor-label = Μήνυμα
 compose-editor-link-placeholder = Επικολλήστε ή πληκτρολογήστε σύνδεσμο και πατήστε Return
 compose-smime-sign = Υπογραφή με το πιστοποιητικό σας
 compose-smime-signed = Υπογεγραμμένο με το πιστοποιητικό σας
@@ -199,6 +201,8 @@ compose-quoted-a11y = Μήνυμα σε παράθεση
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } από { $count }
 compose-suggestion-address-a11y = { $address }, { $position } από { $count }
+
+compose-editor-quote-failed = Η προεπισκόπηση δεν είναι διαθέσιμη. Η παράθεση θα σταλεί.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

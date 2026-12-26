@@ -91,9 +91,11 @@ compose-forwarded-gone = 転送するメッセージがサーバー上にもう�
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = 署名のHTMLをペーストまたは入力
 compose-editor-signature-tip = 署名を選択
+compose-editor-quote-remove = 引用を削除
 compose-editor-signature-add = 署名を追加
 compose-editor-signature-edited = 編集済み
 compose-editor-quote-tip = 引用されたメッセージを表示
+compose-editor-label = メッセージ
 compose-editor-link-placeholder = リンクをペーストまたは入力して、{ $os ->
         [macos] return
        *[other] Enter
@@ -196,6 +198,8 @@ compose-quoted-a11y = 引用されたメッセージ
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }、{ $address }、{ $position } / { $count }
 compose-suggestion-address-a11y = { $address }、{ $position } / { $count }
+
+compose-editor-quote-failed = プレビューを表示できません。引用は送信されます。
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

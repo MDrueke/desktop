@@ -91,9 +91,11 @@ compose-forwarded-gone = Den videresendte meldingen finnes ikke lenger på serve
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Lim inn eller skriv HTML-koden for signaturen
 compose-editor-signature-tip = Velg en signatur
+compose-editor-quote-remove = Fjern sitat
 compose-editor-signature-add = Legg til signatur
 compose-editor-signature-edited = Redigert
 compose-editor-quote-tip = Vis den siterte meldingen
+compose-editor-label = Melding
 compose-editor-link-placeholder = Lim inn eller skriv en lenke, og trykk så på returtasten
 compose-smime-sign = Signer med sertifikatet ditt
 compose-smime-signed = Signert med sertifikatet ditt
@@ -199,6 +201,8 @@ compose-quoted-a11y = Sitert melding
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } av { $count }
 compose-suggestion-address-a11y = { $address }, { $position } av { $count }
+
+compose-editor-quote-failed = Forhåndsvisning er ikke tilgjengelig. Sitatet blir sendt.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

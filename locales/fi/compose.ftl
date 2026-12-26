@@ -91,9 +91,11 @@ compose-forwarded-gone = Välitettävää viestiä ei ole enää palvelimella, j
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Liitä tai kirjoita allekirjoituksen HTML
 compose-editor-signature-tip = Valitse allekirjoitus
+compose-editor-quote-remove = Poista lainaus
 compose-editor-signature-add = Lisää allekirjoitus
 compose-editor-signature-edited = Muokattu
 compose-editor-quote-tip = Näytä lainattu viesti
+compose-editor-label = Viesti
 compose-editor-link-placeholder = Liitä tai kirjoita linkki ja paina rivinvaihtoa
 compose-smime-sign = Allekirjoita varmenteellasi
 compose-smime-signed = Allekirjoitettu varmenteellasi
@@ -199,6 +201,8 @@ compose-quoted-a11y = Lainattu viesti
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position }/{ $count }
 compose-suggestion-address-a11y = { $address }, { $position }/{ $count }
+
+compose-editor-quote-failed = Esikatselu ei ole käytettävissä. Lainaus lähetetään.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

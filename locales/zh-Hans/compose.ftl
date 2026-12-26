@@ -91,9 +91,11 @@ compose-forwarded-gone = 所转发的邮件已不在服务器上，因此其附�
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = 粘贴或编写签名的 HTML
 compose-editor-signature-tip = 选取签名
+compose-editor-quote-remove = 移除引用
 compose-editor-signature-add = 添加签名
 compose-editor-signature-edited = 已编辑
 compose-editor-quote-tip = 显示引用的邮件
+compose-editor-label = 邮件
 compose-editor-link-placeholder = 粘贴或输入链接，然后按回车键
 compose-smime-sign = 用你的证书签名
 compose-smime-signed = 已用你的证书签名
@@ -193,6 +195,8 @@ compose-quoted-a11y = 引用的邮件
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }，{ $address }，{ $position } / { $count }
 compose-suggestion-address-a11y = { $address }，{ $position } / { $count }
+
+compose-editor-quote-failed = 无法预览。引用内容仍会发送。
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

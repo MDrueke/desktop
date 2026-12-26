@@ -91,9 +91,11 @@ compose-forwarded-gone = Die weitergeleitete Nachricht ist nicht mehr auf dem Se
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = HTML der Signatur einfügen oder schreiben
 compose-editor-signature-tip = Signatur wählen
+compose-editor-quote-remove = Zitat entfernen
 compose-editor-signature-add = Signatur hinzufügen
 compose-editor-signature-edited = Bearbeitet
 compose-editor-quote-tip = Zitierte Nachricht zeigen
+compose-editor-label = Nachricht
 compose-editor-link-placeholder = Link einfügen oder eingeben, dann die Eingabetaste drücken
 compose-smime-sign = Mit deinem Zertifikat signieren
 compose-smime-signed = Mit deinem Zertifikat signiert
@@ -199,6 +201,8 @@ compose-quoted-a11y = Zitierte Nachricht
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } von { $count }
 compose-suggestion-address-a11y = { $address }, { $position } von { $count }
+
+compose-editor-quote-failed = Vorschau nicht verfügbar. Das Zitat wird gesendet.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

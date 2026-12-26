@@ -91,9 +91,11 @@ compose-forwarded-gone = İletilen ileti artık sunucuda değil, bu yüzden ekle
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = İmzanın HTML’ini yapıştırın veya yazın
 compose-editor-signature-tip = Bir imza seçin
+compose-editor-quote-remove = Alıntıyı kaldır
 compose-editor-signature-add = İmza ekle
 compose-editor-signature-edited = Düzenlendi
 compose-editor-quote-tip = Alıntılanan iletiyi göster
+compose-editor-label = İleti
 compose-editor-link-placeholder = Bir bağlantı yapıştırın veya yazın, sonra Return tuşuna basın
 compose-smime-sign = Sertifikanızla imzala
 compose-smime-signed = Sertifikanızla imzalandı
@@ -199,6 +201,8 @@ compose-quoted-a11y = Alıntılanan ileti
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } / { $count }
 compose-suggestion-address-a11y = { $address }, { $position } / { $count }
+
+compose-editor-quote-failed = Önizleme kullanılamıyor. Alıntı gönderilecek.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

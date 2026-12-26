@@ -91,9 +91,11 @@ compose-forwarded-gone = Het doorgestuurde bericht staat niet meer op de server,
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Plak of schrijf de HTML van de handtekening
 compose-editor-signature-tip = Kies een handtekening
+compose-editor-quote-remove = Citaat verwijderen
 compose-editor-signature-add = Voeg handtekening toe
 compose-editor-signature-edited = Bewerkt
 compose-editor-quote-tip = Toon het geciteerde bericht
+compose-editor-label = Bericht
 compose-editor-link-placeholder = Plak of typ een link en druk op Return
 compose-smime-sign = Ondertekenen met je certificaat
 compose-smime-signed = Ondertekend met je certificaat
@@ -199,6 +201,8 @@ compose-quoted-a11y = Geciteerd bericht
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } van { $count }
 compose-suggestion-address-a11y = { $address }, { $position } van { $count }
+
+compose-editor-quote-failed = Voorvertoning niet beschikbaar. Het citaat wordt verzonden.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

@@ -91,9 +91,11 @@ compose-forwarded-gone = Przekazywanej wiadomości nie ma już na serwerze, wię
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Wklej lub napisz kod HTML podpisu
 compose-editor-signature-tip = Wybierz podpis
+compose-editor-quote-remove = Usuń cytat
 compose-editor-signature-add = Dodaj podpis
 compose-editor-signature-edited = Edytowano
 compose-editor-quote-tip = Pokaż cytowaną wiadomość
+compose-editor-label = Wiadomość
 compose-editor-link-placeholder = Wklej lub wpisz link i naciśnij { $os ->
         [macos] Return
        *[other] Enter
@@ -214,6 +216,8 @@ compose-quoted-a11y = Cytowana wiadomość
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } z { $count }
 compose-suggestion-address-a11y = { $address }, { $position } z { $count }
+
+compose-editor-quote-failed = Podgląd niedostępny. Cytat zostanie wysłany.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

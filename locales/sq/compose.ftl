@@ -91,9 +91,11 @@ compose-forwarded-gone = Mesazhi që përcillet nuk është më në server, ndaj
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Ngjitni ose shkruani HTML-në e nënshkrimit
 compose-editor-signature-tip = Zgjidhni një nënshkrim
+compose-editor-quote-remove = Hiq citimin
 compose-editor-signature-add = Shto nënshkrim
 compose-editor-signature-edited = E ndryshuar
 compose-editor-quote-tip = Shfaq mesazhin e cituar
+compose-editor-label = Mesazhi
 compose-editor-link-placeholder = Ngjitni ose shkruani një lidhje, pastaj shtypni Enter
 compose-smime-sign = Nënshkruaje me certifikatën tuaj
 compose-smime-signed = I nënshkruar me certifikatën tuaj
@@ -199,6 +201,8 @@ compose-quoted-a11y = Mesazhi i cituar
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } nga { $count }
 compose-suggestion-address-a11y = { $address }, { $position } nga { $count }
+
+compose-editor-quote-failed = Pamja paraprake nuk është e disponueshme. Citimi do të dërgohet.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

@@ -95,9 +95,11 @@ compose-forwarded-gone = Přeposílaná zpráva už na serveru není, takže jej
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Vlož nebo napiš HTML podpisu
 compose-editor-signature-tip = Vybrat podpis
+compose-editor-quote-remove = Odebrat citaci
 compose-editor-signature-add = Přidat podpis
 compose-editor-signature-edited = Upraveno
 compose-editor-quote-tip = Zobrazit citovanou zprávu
+compose-editor-label = Zpráva
 compose-editor-link-placeholder = Vlož nebo napiš odkaz a stiskni Enter
 compose-smime-sign = Podepsat tvým certifikátem
 compose-smime-signed = Podepsáno tvým certifikátem
@@ -223,6 +225,8 @@ compose-quoted-a11y = Citovaná zpráva
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } z { $count }
 compose-suggestion-address-a11y = { $address }, { $position } z { $count }
+
+compose-editor-quote-failed = Náhled není k dispozici. Citace se odešle.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 

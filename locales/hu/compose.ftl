@@ -91,9 +91,11 @@ compose-forwarded-gone = A továbbított üzenet már nincs a szerveren, ezért 
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Illessze be vagy írja meg az aláírás HTML-kódját
 compose-editor-signature-tip = Aláírás kiválasztása
+compose-editor-quote-remove = Idézet eltávolítása
 compose-editor-signature-add = Aláírás hozzáadása
 compose-editor-signature-edited = Szerkesztve
 compose-editor-quote-tip = Az idézett üzenet mutatása
+compose-editor-label = Üzenet
 compose-editor-link-placeholder = Illesszen be vagy írjon egy hivatkozást, majd nyomja meg az Entert
 compose-smime-sign = Aláírás a tanúsítványával
 compose-smime-signed = Aláírva a tanúsítványával
@@ -199,6 +201,8 @@ compose-quoted-a11y = Idézett üzenet
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } / { $count }
 compose-suggestion-address-a11y = { $address }, { $position } / { $count }
+
+compose-editor-quote-failed = Az előnézet nem érhető el. Az idézet el lesz küldve.
 
 ## Templates: saved messages to start from (the button beside Attach files)
 
