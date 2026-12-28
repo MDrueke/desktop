@@ -205,6 +205,8 @@ settings-auto-update-detail =
         [windows] Checks Nimbra's releases on GitHub for a new version every few hours, downloads it in the background, and asks you to restart. The check sends nothing but the request.
        *[linux] Checks nimbra.me for a new version every few hours and offers it. Your system installs it from Nimbra's package source, then you restart. The check sends nothing but the request.
     }
+# Linux, the tarball and the AppImage, which download their updates themselves.
+settings-auto-update-detail-github = Checks Nimbra's releases on GitHub for a new version every few hours, downloads it in the background, and asks you to restart. The check sends nothing but the request.
 settings-mail-app = Default mail app
 settings-mail-app-make-default = Make default
 # Under Default mail app on Windows, where Make default opens Windows' own Settings.

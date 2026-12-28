@@ -191,6 +191,7 @@ settings-auto-update-detail =
         [windows] Birkaç saatte bir GitHub’daki Nimbra sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
        *[linux] Birkaç saatte bir nimbra.me’de yeni sürüm olup olmadığını denetler ve sunar. Sisteminiz onu Nimbra’nın paket kaynağından yükler, ardından siz yeniden başlatırsınız. Denetim, istek dışında hiçbir şey göndermez.
     }
+settings-auto-update-detail-github = Birkaç saatte bir GitHub’daki Nimbra sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
 settings-mail-app = Varsayılan posta uygulaması
 settings-mail-app-make-default = Varsayılan yap
 settings-mail-app-windows = Windows Ayarlar’ı açar; orada e-posta için Nimbra’yı seçin.

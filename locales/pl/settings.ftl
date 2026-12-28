@@ -219,6 +219,7 @@ settings-auto-update-detail =
         [windows] Co kilka godzin sprawdza nową wersję w wydaniach Nimbry na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
        *[linux] Co kilka godzin sprawdza nową wersję na nimbra.me i ją proponuje. Twój system instaluje ją ze źródła pakietów Nimbry, a potem uruchamiasz ją ponownie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
     }
+settings-auto-update-detail-github = Co kilka godzin sprawdza nową wersję w wydaniach Nimbry na GitHubie, pobiera ją w tle i prosi o ponowne uruchomienie. Sprawdzanie nie wysyła niczego poza samym zapytaniem.
 settings-mail-app = Domyślna aplikacja pocztowa
 settings-mail-app-make-default = Ustaw jako domyślną
 settings-mail-app-windows = Otwiera Ustawienia systemu Windows, gdzie wybierzesz Nimbrę dla poczty.

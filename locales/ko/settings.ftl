@@ -186,6 +186,7 @@ settings-auto-update-detail =
         [windows] 몇 시간마다 GitHub의 Nimbra 릴리스에서 새 버전을 확인하고, 백그라운드에서 다운로드한 다음 재시작을 요청합니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
        *[linux] 몇 시간마다 nimbra.me에서 새 버전을 확인하고 알려 드립니다. 시스템이 Nimbra 패키지 소스에서 설치하면 재시작하십시오. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
     }
+settings-auto-update-detail-github = 몇 시간마다 GitHub의 Nimbra 릴리스에서 새 버전을 확인하고, 백그라운드에서 다운로드한 다음 재시작을 요청합니다. 확인할 때는 요청 외에 아무것도 보내지 않습니다.
 settings-mail-app = 기본 메일 앱
 settings-mail-app-make-default = 기본으로 설정
 settings-mail-app-windows = Windows 설정이 열립니다. 여기에서 이메일 앱으로 Nimbra를 선택하십시오.

@@ -186,6 +186,7 @@ settings-auto-update-detail =
         [windows] 数時間ごとにGitHub上のNimbraのリリースで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
        *[linux] 数時間ごとにnimbra.meで新しいバージョンを確認してお知らせします。システムがNimbraのパッケージソースからインストールしたら、再起動してください。確認の際にはリクエスト以外何も送信されません。
     }
+settings-auto-update-detail-github = 数時間ごとにGitHub上のNimbraのリリースで新しいバージョンを確認し、バックグラウンドでダウンロードしてから、再起動を求めます。確認の際にはリクエスト以外何も送信されません。
 settings-mail-app = デフォルトのメールアプリ
 settings-mail-app-make-default = デフォルトにする
 settings-mail-app-windows = Windowsの設定が開きます。そこでメールにNimbraを選択してください。

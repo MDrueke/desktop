@@ -4168,9 +4168,7 @@ impl Nimbra {
         if self.draft_saving(mail) {
             return;
         }
-        if self.mailbox.base() == View::Drafts && !self.is_demo() {
-            self.prefetch_draft(self.selected, cx);
-        }
+        self.prefetch_shown_draft(cx);
         let Some(thread) = self.mails.get(self.selected).map(|m| self.thread_key(m)) else {
             return;
         };
@@ -4450,7 +4448,11 @@ impl Nimbra {
                             let before = (row == this.selected)
                                 .then(|| this.standing_in_key())
                                 .flatten();
+                            let draft_was = shown_draft(&this.mails[row]);
                             this.mails[row].fill(messages);
+                            if draft_was.is_some() && draft_was != shown_draft(&this.mails[row]) {
+                                this.draft_changed_in(&key, cx);
+                            }
                             this.stood_in_now(before);
                             this.open_found(row);
                             this.keep_loaded(&account, &this.mails[row]);
@@ -5662,6 +5664,15 @@ enum Opened {
     Kept(Box<Row>),
     /// From the server.
     Fetched(Vec<mail::Message>),
+}
+
+/// The draft among `mail`'s messages, once they are read: the provider's id of its message,
+/// which a save changes.
+fn shown_draft(mail: &Mail) -> Option<String> {
+    std::iter::once(&mail.header)
+        .chain(mail.earlier.iter().map(|e| &e.header))
+        .find(|header| header.draft && header.bin.is_none() && !header.key.is_empty())
+        .map(|header| header.key.clone())
 }
 
 /// A listed row with its messages, from the mail kept on this Mac (`db`): only when they are

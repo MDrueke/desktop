@@ -186,6 +186,7 @@ settings-auto-update-detail =
         [windows] 每隔几小时在 GitHub 上的 Nimbra 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
        *[linux] 每隔几小时在 nimbra.me 检查新版本并提示你。你的系统会从 Nimbra 的软件包源安装，然后你重新启动即可。检查时只发送请求本身。
     }
+settings-auto-update-detail-github = 每隔几小时在 GitHub 上的 Nimbra 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
 settings-mail-app = 默认邮件应用
 settings-mail-app-make-default = 设为默认
 settings-mail-app-windows = 将打开 Windows 设置，在其中为电子邮件选择 Nimbra。

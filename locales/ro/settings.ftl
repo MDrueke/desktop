@@ -211,6 +211,7 @@ settings-auto-update-detail =
         [windows] Caută o versiune nouă printre lansările Nimbra de pe GitHub la câteva ore, o descarcă în fundal și vă cere să reporniți. Verificarea nu trimite nimic în afară de cerere.
        *[linux] Caută o versiune nouă pe nimbra.me la câteva ore și v-o oferă. Sistemul o instalează din sursa de pachete Nimbra, apoi reporniți. Verificarea nu trimite nimic în afară de cerere.
     }
+settings-auto-update-detail-github = Caută o versiune nouă printre lansările Nimbra de pe GitHub la câteva ore, o descarcă în fundal și vă cere să reporniți. Verificarea nu trimite nimic în afară de cerere.
 settings-mail-app = Aplicație de e-mail implicită
 settings-mail-app-make-default = Setează ca implicită
 settings-mail-app-windows = Deschide Setările Windows, unde alegeți Nimbra pentru e-mail.

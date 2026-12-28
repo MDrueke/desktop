@@ -1297,10 +1297,13 @@ pub struct Nimbra {
     /// Earlier messages opening or folding, by thread and place (`reading::Fold`).
     folds: std::cell::RefCell<HashMap<(ThreadKey, usize), reading::Fold>>,
     /// Drafts fetched ahead as their rows are opened in Drafts (`prefetch_draft`), so
-    /// Edit draft opens the composer at once.
-    drafts_ready: HashMap<ThreadKey, mail::Draft>,
+    /// Edit draft opens the composer at once, and when each came (`now_ms`).
+    drafts_ready: HashMap<ThreadKey, (mail::Draft, i64)>,
     /// Drafts being fetched now, so a row opened again or Edit draft never fetches twice.
     drafts_fetching: std::collections::HashSet<ThreadKey>,
+    /// Those of them asked for before a draft was saved here: the answer may be from before
+    /// it, and is not used.
+    drafts_outdated: std::collections::HashSet<ThreadKey>,
     /// Edit draft was pressed while its draft was still on its way: opened when it is here
     /// (`true`: in a window of its own).
     draft_wanted: Option<(ThreadKey, bool)>,
@@ -2966,6 +2969,7 @@ impl Nimbra {
             folds: Default::default(),
             drafts_ready: HashMap::new(),
             drafts_fetching: Default::default(),
+            drafts_outdated: Default::default(),
             draft_wanted: None,
             closed_drafts: Vec::new(),
             local_drafts: Vec::new(),

@@ -206,6 +206,7 @@ settings-auto-update-detail =
         [windows] Kontrollon botimet e Nimbra-s në GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
        *[linux] Kontrollon nimbra.me për version të ri çdo disa orë dhe jua ofron. Sistemi juaj e instalon nga burimi i paketave të Nimbra-s, pastaj ju e rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
     }
+settings-auto-update-detail-github = Kontrollon botimet e Nimbra-s në GitHub për version të ri çdo disa orë, e shkarkon në sfond dhe ju kërkon ta rinisni. Kontrolli nuk dërgon asgjë përveç kërkesës.
 settings-mail-app = Aplikacioni i parazgjedhur i postës
 settings-mail-app-make-default = Bëje të parazgjedhur
 settings-mail-app-windows = Hap Cilësimet e Windows, ku zgjidhni Nimbra-n për email.

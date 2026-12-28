@@ -2284,6 +2284,46 @@ impl Render for SettingsWindow {
 
 // ---------------------------------------------------------------- building blocks
 
+/// Settings › General › Update automatically. `own_downloads` is Linux's tarball and
+/// AppImage, which fetch their updates from GitHub: the same switch, in other words.
+fn auto_update_setting(own_downloads: bool) -> &'static SettingMeta {
+    let updates = setting!(
+        General,
+        "auto-update",
+        "settings-auto-update",
+        "settings-auto-update-detail",
+        available = |_| {
+            cfg!(target_os = "macos")
+                || (!crate::update::downloads_own() && crate::update::enabled())
+        },
+    );
+    let own_updates = setting!(
+        General,
+        "auto-update-github",
+        "settings-auto-update",
+        "settings-auto-update-detail-github",
+        available = |_| crate::update::downloads_own() && crate::update::enabled(),
+    );
+    if own_downloads { own_updates } else { updates }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod auto_update_tests {
+    use super::auto_update_setting;
+    use crate::i18n::{self, Language};
+
+    #[test]
+    fn a_copy_that_downloads_its_updates_does_not_name_the_package_source() {
+        let detail = |own| {
+            let key = auto_update_setting(own).detail.unwrap();
+            i18n::lookup_in(Language::English, key).unwrap()
+        };
+        assert!(detail(true).contains("GitHub"));
+        assert!(!detail(true).contains("package source"));
+        assert!(detail(false).contains("package source"));
+    }
+}
+
 #[cfg(test)]
 thread_local! {
     /// Every title the plain row and group helpers drew, for the test that each one shown
@@ -3534,13 +3574,7 @@ impl SettingsWindow {
         if crate::system::can_open_at_login() {
             rows.insert(0, login_row);
         }
-        let updates = setting!(
-            General,
-            "auto-update",
-            "settings-auto-update",
-            "settings-auto-update-detail",
-            available = |_| cfg!(target_os = "macos") || crate::update::enabled(),
-        );
+        let updates = auto_update_setting(crate::update::downloads_own());
         if updates.is_available(self.owner.read(cx)) {
             rows.push(self.toggle(t, updates, updating, cx, |n| {
                 n.settings.auto_update = !n.settings.auto_update

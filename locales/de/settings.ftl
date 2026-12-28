@@ -203,6 +203,7 @@ settings-auto-update-detail =
         [windows] Sieht alle paar Stunden in Nimbras Releases auf GitHub nach einer neuen Version, lädt sie im Hintergrund und bittet dich um einen Neustart. Die Prüfung sendet nichts außer der Anfrage.
        *[linux] Sieht alle paar Stunden auf nimbra.me nach einer neuen Version und bietet sie an. Dein System installiert sie aus Nimbras Paketquelle, dann startest du neu. Die Prüfung sendet nichts außer der Anfrage.
     }
+settings-auto-update-detail-github = Sieht alle paar Stunden in Nimbras Releases auf GitHub nach einer neuen Version, lädt sie im Hintergrund und bittet dich um einen Neustart. Die Prüfung sendet nichts außer der Anfrage.
 settings-mail-app = Standard-Mail-App
 settings-mail-app-make-default = Als Standard
 settings-mail-app-windows = Öffnet die Windows-Einstellungen, in denen du Nimbra für E-Mail wählst.

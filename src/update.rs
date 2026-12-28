@@ -216,6 +216,20 @@ pub fn enabled() -> bool {
     FEED.is_some() && bundle().is_some()
 }
 
+/// Whether this is a Linux copy that downloads its updates itself (the tarball's, an
+/// AppImage), rather than the system (the .deb's, the .rpm's).
+pub fn downloads_own() -> bool {
+    // Asked on every draw of Settings, and telling a package apart runs dpkg-query.
+    #[cfg(target_os = "linux")]
+    return {
+        static OWN: std::sync::LazyLock<bool> =
+            std::sync::LazyLock::new(|| bundle().is_some_and(|exe| !linux::by_the_system(&exe)));
+        *OWN
+    };
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
 /// Where a copy that can't update itself is sent for the newest version (Windows).
 pub const DOWNLOAD_PAGE: &str = "https://nimbra.me/downloads";
 

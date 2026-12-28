@@ -191,6 +191,7 @@ settings-auto-update-detail =
         [windows] Néhány óránként új verziót keres a Nimbra GitHub-kiadásai között, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
        *[linux] Néhány óránként új verziót keres a nimbra.me oldalon, és felajánlja. A rendszer a Nimbra csomagforrásából telepíti, majd Ön újraindítja. Az ellenőrzés a kérésen kívül semmit sem küld.
     }
+settings-auto-update-detail-github = Néhány óránként új verziót keres a Nimbra GitHub-kiadásai között, a háttérben letölti, és újraindítást kér. Az ellenőrzés a kérésen kívül semmit sem küld.
 settings-mail-app = Alapértelmezett levelezőalkalmazás
 settings-mail-app-make-default = Legyen alapértelmezett
 settings-mail-app-windows = Megnyitja a Windows Gépházat, ahol a Nimbrát választhatja az e-mailekhez.

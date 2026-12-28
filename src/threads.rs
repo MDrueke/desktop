@@ -1393,7 +1393,7 @@ impl Nimbra {
 
     /// Takes the message `message` out of the conversation `key` wherever it is loaded (the
     /// list shown and those kept for a return), or puts `back` in again; what was taken.
-    fn take_message(
+    pub(super) fn take_message(
         &mut self,
         key: &ThreadKey,
         message: &crate::data::Header,

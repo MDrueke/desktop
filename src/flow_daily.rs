@@ -235,6 +235,27 @@ pub(super) fn draft_resumed(f: &mut Flow) {
     sent_from_drafts(f);
 }
 
+/// A reply an assistant left in its conversation, edited there: under the message it answers,
+/// then over it with the newest first, and sent.
+pub(super) fn draft_in_place(f: &mut Flow) {
+    f.reply_drafted("lunch", "Noon is perfect, see you there.");
+    f.click("ListBoxOption", "Subject lunch");
+    for newest_first in [false, true] {
+        f.newest_first(newest_first);
+        f.click("Button", &t!("reading-edit-draft"));
+        f.see(&t!("compose-send"));
+        f.keys("escape");
+        f.see(&t!("reading-message-draft"));
+    }
+    f.click("Button", &t!("reading-edit-draft"));
+    f.keys("secondary-enter");
+    f.waits(Duration::from_secs(30));
+    flow_troubles::sent_count(f, 1);
+    f.server("no draft left", |server| {
+        server.drafts.lock().unwrap().is_empty()
+    });
+}
+
 /// Opens a signed message: its seal says that the signature is not verified, and whose it is.
 pub(super) fn signed(f: &mut Flow) {
     f.click("ListBoxOption", "Ana Silva");

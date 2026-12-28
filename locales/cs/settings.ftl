@@ -227,6 +227,7 @@ settings-auto-update-detail =
         [windows] Každých pár hodin hledá novou verzi ve vydáních Nimbry na GitHubu, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
        *[linux] Každých pár hodin hledá novou verzi na nimbra.me a nabídne ji. Tvůj systém ji nainstaluje ze zdroje balíčků Nimbry a pak restartuješ. Kontrola neposílá nic kromě samotného dotazu.
     }
+settings-auto-update-detail-github = Každých pár hodin hledá novou verzi ve vydáních Nimbry na GitHubu, stáhne ji na pozadí a požádá tě o restart. Kontrola neposílá nic kromě samotného dotazu.
 settings-mail-app = Výchozí poštovní aplikace
 settings-mail-app-make-default = Nastavit jako výchozí
 settings-mail-app-windows = Otevře Nastavení Windows, kde vybereš Nimbru pro e-mail.

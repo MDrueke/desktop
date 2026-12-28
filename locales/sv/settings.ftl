@@ -203,6 +203,7 @@ settings-auto-update-detail =
         [windows] Söker efter en ny version bland Nimbras utgåvor på GitHub med några timmars mellanrum, hämtar den i bakgrunden och ber dig starta om. Sökningen skickar inget annat än själva förfrågan.
        *[linux] Söker efter en ny version på nimbra.me med några timmars mellanrum och erbjuder den. Systemet installerar den från Nimbras paketkälla, sedan startar du om. Sökningen skickar inget annat än själva förfrågan.
     }
+settings-auto-update-detail-github = Söker efter en ny version bland Nimbras utgåvor på GitHub med några timmars mellanrum, hämtar den i bakgrunden och ber dig starta om. Sökningen skickar inget annat än själva förfrågan.
 settings-mail-app = Standardapp för e-post
 settings-mail-app-make-default = Gör till standard
 settings-mail-app-windows = Öppnar Inställningar i Windows, där du väljer Nimbra för e-post.

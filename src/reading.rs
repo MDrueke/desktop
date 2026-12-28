@@ -1357,6 +1357,13 @@ impl Nimbra {
             &self.light_shown,
             trusted,
         );
+        // The draft open in the composer: its email stays ready, not shown.
+        if let Some(at) = self.draft_written(mail) {
+            let key = crate::mail_views::message_key(&thread, mail, at);
+            for view in wanted.iter_mut().filter(|w| !w.history && w.key == key) {
+                view.open = false;
+            }
+        }
         // The conversations beside it in the list: their latest email loaded and laid out,
         // hidden, so that moving to one (J, K, a click) shows it at once. The next first,
         // as the list is read down.
@@ -3300,6 +3307,7 @@ impl Nimbra {
             fold_lead: &self.fold_lead,
             scrolling: self.reader_scrolled.moving() && !self.mail_views.selecting(),
             to_latest: (&self.reader_scroll, &self.reader_to_latest),
+            written: self.draft_written(m),
         };
         // A reply to an earlier message is written under it, in the conversation, its
         // rows as far in as the messages' text (`reply_place`).
@@ -3546,7 +3554,7 @@ impl Nimbra {
         conv: &Conversation,
         under: Vec<AnyElement>,
         over: Vec<AnyElement>,
-        reply: Option<(usize, AnyElement)>,
+        reply: Option<(ReplyPlace, AnyElement)>,
         cx: &mut Context<Self>,
     ) -> Div {
         let in_pane = matches!(conv.selectable.place, super::selection::Place::Main(_));
@@ -3568,7 +3576,7 @@ impl Nimbra {
         conv: &Conversation,
         under: Vec<AnyElement>,
         over: Vec<AnyElement>,
-        reply: Option<(usize, AnyElement)>,
+        reply: Option<(ReplyPlace, AnyElement)>,
         cx: &mut Context<Self>,
     ) -> Div {
         let m = conv.mail;
@@ -3608,6 +3616,17 @@ impl Nimbra {
         }
         let target = self.thread_key(m);
         let hidden = hidden(m, self.revealed.contains(&target));
+        // The draft open in the composer is not shown as a message too.
+        let written = conv.written;
+        let mut reply = reply;
+        let mut top = reply
+            .take_if(|(place, _)| *place == ReplyPlace::Top)
+            .map(|(_, reply)| reply);
+        // The one message left beside a draft written again has no stack to put it in.
+        let over_one = top.take_if(|_| m.earlier.is_empty()).map(|top| {
+            let across = if original { ORIGINAL_SIDE } else { 0. };
+            div().mx(dp(-across)).child(top)
+        });
 
         let earlier = |face: AnyElement,
                        name: AnyElement,
@@ -3724,6 +3743,7 @@ impl Nimbra {
             .children(self.code_card(t, m, cx))
             .children(self.event_cards(t, m, cx))
             .children(under)
+            .children(over_one)
             // A conversation's messages, each under a line, oldest first and the latest
             // last (or the latest first, Settings › Appearance): the earlier ones fold to
             // their lines and open again, the latest stays open (a single message is drawn
@@ -3746,7 +3766,7 @@ impl Nimbra {
                                 .iter()
                                 .enumerate()
                                 .map(|(k, e)| {
-                                    if hidden.contains(&k) {
+                                    if hidden.contains(&k) || written == Some(k + 1) {
                                         return None;
                                     }
                                     let (tone, initials, when) = m.earlier_look(k);
@@ -3865,55 +3885,98 @@ impl Nimbra {
                                 ),
                                 above,
                             );
-                            let latest_entry = div()
-                                .id(("message", 0usize))
-                                .role(gpui::Role::Article)
-                                .aria_label(self.message_said(m, 0))
-                                .flex()
-                                .flex_col()
-                                .gap(dp(12.))
-                                .pt(dp(FOLD_LINE_PAD))
-                                .pb(dp(LATEST_PAD))
-                                .px(dp(across))
-                                .border_t_1()
-                                .border_color(t.border)
-                                .child(self.message_header(t, m, 0, original, conv.selectable, cx))
-                                .children(files_over)
-                                .children(over.take())
-                                .when(m.rich && above, |d| d.child(sample_files()))
-                                .child(
-                                    self.message_text(
+                            let latest_entry = (written != Some(0)).then(|| {
+                                div()
+                                    .id(("message", 0usize))
+                                    .role(gpui::Role::Article)
+                                    .aria_label(self.message_said(m, 0))
+                                    .flex()
+                                    .flex_col()
+                                    .gap(dp(12.))
+                                    .pt(dp(FOLD_LINE_PAD))
+                                    .pb(dp(LATEST_PAD))
+                                    .px(dp(across))
+                                    .border_t_1()
+                                    .border_color(t.border)
+                                    .child(self.message_header(
                                         t,
-                                        conv,
+                                        m,
                                         0,
-                                        (12., if trailing { 12. - ORIGINAL_SIDE } else { 14. }),
+                                        original,
+                                        conv.selectable,
                                         cx,
-                                    )
-                                    .when(!m.loaded, |d| {
-                                        d.child(self.loading_line(
+                                    ))
+                                    .children(files_over)
+                                    .children(over.take())
+                                    .when(m.rich && above, |d| d.child(sample_files()))
+                                    .child(
+                                        self.message_text(
                                             t,
-                                            m,
-                                            cx.entity(),
-                                            self.key_stop("message-retry", cx),
-                                        ))
+                                            conv,
+                                            0,
+                                            (12., if trailing { 12. - ORIGINAL_SIDE } else { 14. }),
+                                            cx,
+                                        )
+                                        .when(!m.loaded, |d| {
+                                            d.child(self.loading_line(
+                                                t,
+                                                m,
+                                                cx.entity(),
+                                                self.key_stop("message-retry", cx),
+                                            ))
+                                        })
+                                        .when(no_content(m), |d| d.child(no_content_line(t))),
+                                    )
+                                    .children(files_under)
+                                    .when(m.rich && !above, |d| d.child(sample_files()))
+                                    .when(mark_latest, |d| {
+                                        d.relative().child(latest_mark(scroll, to_latest))
                                     })
-                                    .when(no_content(m), |d| d.child(no_content_line(t))),
-                                )
-                                .children(files_under)
-                                .when(m.rich && !above, |d| d.child(sample_files()))
-                                .when(mark_latest, |d| {
-                                    d.relative().child(latest_mark(scroll, to_latest))
-                                })
-                                .into_any_element();
-                            let mut latest_entry = Some(latest_entry);
+                                    .into_any_element()
+                            });
+                            let mut latest_entry = latest_entry;
+                            // With the latest being written under it, the one before is the
+                            // last shown.
+                            if mark_latest
+                                && written == Some(0)
+                                && let Some(entry) =
+                                    earlier_entries.first_mut().and_then(Option::take)
+                            {
+                                earlier_entries[0] = Some(
+                                    div()
+                                        .relative()
+                                        .child(entry)
+                                        .child(latest_mark(scroll, to_latest))
+                                        .into_any_element(),
+                                );
+                            }
+                            // What is said over the latest's text (the summary, its images held
+                            // back) goes over the newest message still shown.
+                            if written == Some(0)
+                                && let Some(shown) =
+                                    earlier_entries.iter_mut().find(|e| e.is_some())
+                                && let Some(over) = over.take()
+                            {
+                                let entry = div()
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .px(dp(across))
+                                            .pb(dp(12.))
+                                            .debug_selector(|| "over-shown".into())
+                                            .child(over),
+                                    )
+                                    .children(shown.take());
+                                *shown = Some(entry.into_any_element());
+                            }
                             // The hidden messages' line, where the first of them would be.
                             let mut hidden_entry = (!hidden.is_empty()).then(|| {
                                 self.hidden_line(t, m, hidden.clone(), cx)
                                     .px(dp(across))
                                     .into_any_element()
                             });
-                            let mut reply = reply;
-                            stack_order(m.earlier.len(), newest_first)
+                            let stack = stack_order(m.earlier.len(), newest_first)
                                 .into_iter()
                                 .flat_map(|index| {
                                     let entry = match index {
@@ -3922,12 +3985,12 @@ impl Nimbra {
                                         k => earlier_entries[k - 1].take(),
                                     };
                                     let under = reply
-                                        .take_if(|(place, _)| *place == index)
+                                        .take_if(|(place, _)| *place == ReplyPlace::Under(index))
                                         .map(|(_, reply)| reply);
                                     [entry, under]
                                 })
-                                .flatten()
-                                .collect::<Vec<_>>()
+                                .flatten();
+                            top.into_iter().chain(stack).collect::<Vec<_>>()
                         }),
                 )
             })
@@ -4367,6 +4430,12 @@ impl Nimbra {
         } else {
             Default::default()
         };
+        // Beside the Draft chip, but in Drafts, whose toolbar has it.
+        let edits = (!self.in_drafts() && self.draft_message(mail) == Some(index))
+            .then(|| t!("app-assistant-edit"));
+        let edit_chip = edits
+            .clone()
+            .map(|label| self.edit_chip(t, label, index, cx));
         // An open message in a conversation folds again from its header row, as it opened
         // from its line (its buttons and recipients keep their own clicks).
         let foldable = index > 0;
@@ -4428,7 +4497,16 @@ impl Nimbra {
                     state: state
                         .as_ref()
                         // Its padding, icon and gap, then its word.
-                        .map(|(_, word, _)| (28. + mono_width(word, cx), 23.)),
+                        .map(|(_, word, _)| (28. + mono_width(word, cx), 23.))
+                        // Edit goes with the chip's word: the ⋯ has it too.
+                        .map(|(word, icon)| {
+                            let edit = edits.as_ref().map_or(0., |label| {
+                                NAME_GAP
+                                    + 2. * EDIT_PAD
+                                    + text_width(label, 12., crate::theme::SANS, cx)
+                            });
+                            (word + edit, icon)
+                        }),
                     answers: answers as f32 * ICON_BUTTON
                         + (answers - 1 + usize::from(has_menu)) as f32 * 2.,
                     menu: has_menu.then_some(ICON_BUTTON),
@@ -4768,6 +4846,7 @@ impl Nimbra {
                                     .children(to_beside)
                                     // Always whole, a draft's or a deleted message's.
                                     .children(state_chip(t, header, mail.listed_in, fit.state_word))
+                                    .children(edit_chip.filter(|_| fit.state_word))
                             })
                             .children(to_under),
                     )
@@ -6900,6 +6979,24 @@ impl Nimbra {
             .or_else(|| (self.in_drafts() && mail.loaded).then_some(0))
     }
 
+    /// Edit draft pressed on message `index`, in the reading pane or a message window.
+    fn edit_from_reader(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(host) = window.root::<MessageWindow>().flatten() else {
+            return self.edit_message(index, false, cx);
+        };
+        // In a message window: its thread is made the open one first, once this click
+        // is over, as for its menus (`menu_from_reader`).
+        let here = window.window_handle();
+        cx.defer(move |cx| {
+            here.update(cx, |_, window, cx| {
+                host.update(cx, |host, cx| {
+                    host.on_thread(window, cx, |n, _, cx| n.edit_message(index, true, cx))
+                })
+            })
+            .ok();
+        });
+    }
+
     /// Opens message `at` of the open conversation in the editor, when it is its draft
     /// (`draft_message`); `in_window`: in a window of its own.
     pub(super) fn edit_message(&mut self, at: usize, in_window: bool, cx: &mut Context<Self>) {
@@ -7668,6 +7765,8 @@ pub(super) struct Conversation<'a> {
     /// Where it scrolls, and whether a reply was just docked under it: then it brings its
     /// latest message's start into view (`latest_mark`).
     pub(super) to_latest: (&'a gpui::ScrollHandle, &'a ToLatest),
+    /// The draft open in the composer there (`Nimbra::draft_written`).
+    pub(super) written: Option<usize>,
     /// The place's stops for the keyboard (`reader_keys`).
     pub(super) stops: &'a super::reader_keys::Scope,
 }
@@ -7772,6 +7871,28 @@ pub(super) struct Answered {
 }
 
 impl Answered {
+    /// The message at `place` of `mail`.
+    pub(super) fn at(mail: &Mail, place: usize) -> Self {
+        let header = match place {
+            0 => &mail.header,
+            k => &mail.earlier[k - 1].header,
+        };
+        Answered {
+            nth: mail.earlier.len() - place,
+            key: header.key.clone(),
+            message_id: header.message_id.clone(),
+        }
+    }
+
+    /// What finds it again, as a header.
+    pub(super) fn header(&self) -> Header {
+        Header {
+            key: self.key.clone(),
+            message_id: self.message_id.clone(),
+            ..Default::default()
+        }
+    }
+
     /// Its place in `mail`'s stack (`stack_order`), while it is still in the conversation.
     fn place(&self, mail: &Mail) -> Option<usize> {
         let len = mail.earlier.len();
@@ -7787,6 +7908,15 @@ impl Answered {
             k => is(&mail.earlier[k - 1].header),
         })
     }
+}
+
+/// Where in a conversation a message being written shows, when not docked under it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ReplyPlace {
+    /// Over the others: a draft opened again, with the latest message first.
+    Top,
+    /// Under the message at this place.
+    Under(usize),
 }
 
 /// Where in `mail`'s stack (`stack_order`) a reply to `answered` is written: under that
@@ -7809,18 +7939,45 @@ fn reply_place_in(
 
 impl Nimbra {
     /// Where in `mail`'s stack (`stack_order`) the reply docked in the main window's reading
-    /// pane is written (`reply_place_in`); `None` docks it under the conversation.
-    pub(super) fn reply_place(&self, mail: &Mail) -> Option<usize> {
+    /// pane is written (`reply_place_in`); `None` docks it under the conversation. A draft
+    /// opened again goes where the latest message does, as each save makes it that one.
+    pub(super) fn reply_place(&self, mail: &Mail) -> Option<ReplyPlace> {
         if self.compose_host.is_some() {
             return None;
         }
         let composer = self.compose.as_ref().filter(|_| self.compose_docked())?;
+        if composer.writes.is_some() {
+            return self.settings.newest_first.then_some(ReplyPlace::Top);
+        }
         reply_place_in(
             mail,
             composer.answers_at.as_ref()?,
             self.settings.newest_first,
             self.revealed.contains(&self.thread_key(mail)),
         )
+        .map(ReplyPlace::Under)
+    }
+
+    /// The message of `mail` (by its place, 0 the latest) open in the composer docked in the
+    /// main window's reading pane: a draft, written there instead of shown.
+    /// One just discarded there is not shown again while Undo waits.
+    pub(super) fn draft_written(&self, mail: &Mail) -> Option<usize> {
+        if mail.earlier.is_empty() {
+            return None;
+        }
+        let here = self.compose_host.is_none() && self.compose_docked();
+        let open = self.compose.as_ref().filter(|_| here);
+        let key = self.thread_key(mail);
+        let discarded = self
+            .parked
+            .iter()
+            .filter(|(kind, c)| {
+                *kind == super::composer::Parked::Discarded && c.dock_on.as_ref() == Some(&key)
+            })
+            .map(|(_, c)| c);
+        open.into_iter()
+            .chain(discarded)
+            .find_map(|c| c.writes.as_ref()?.place(mail))
     }
 }
 
@@ -7919,6 +8076,50 @@ fn state_chip(
             .child(icon(name, 11., ink))
             .when(worded, |d| d.child(mono(word, words))),
     )
+}
+
+/// The padding at each side of the Edit beside a draft's chip.
+const EDIT_PAD: f32 = 7.;
+
+impl Nimbra {
+    /// Edit, beside the chip of the draft at `index`: opens it in the editor, as a click on
+    /// its text does.
+    fn edit_chip(
+        &self,
+        t: &Theme,
+        label: SharedString,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let hover = t.violet.opacity(0.14);
+        div()
+            .id(("edit-message-draft", index))
+            .debug_selector(|| format!("edit-message-draft-{index}"))
+            .reader_stop(
+                self.key_stop(("edit-message-draft", index), cx),
+                5.,
+                t.violet,
+            )
+            .flex()
+            .flex_none()
+            .items_center()
+            .h(dp(18.))
+            .px(dp(EDIT_PAD))
+            .rounded(dp(5.))
+            .text_size(dp(12.))
+            .text_color(t.violet)
+            .cursor_pointer()
+            .hover(move |d| d.bg(hover))
+            .role(gpui::Role::Button)
+            .aria_label(t!("reading-edit-draft"))
+            .tooltip(tip(t.dark, t!("reading-edit-draft-tip"), ""))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                // Not a click on the header row (which folds it).
+                cx.stop_propagation();
+                this.edit_from_reader(index, window, cx)
+            }))
+            .child(label)
+    }
 }
 
 /// The gap between the parts of a message's header, and between those of its name's line.
@@ -8187,20 +8388,7 @@ fn edits_on_click(
                 return;
             }
             cx.stop_propagation();
-            let Some(host) = window.root::<MessageWindow>().flatten() else {
-                return this.edit_message(index, false, cx);
-            };
-            // In a message window: its thread is made the open one first, once this click
-            // is over, as for its menus (`menu_from_reader`).
-            let here = window.window_handle();
-            cx.defer(move |cx| {
-                here.update(cx, |_, window, cx| {
-                    host.update(cx, |host, cx| {
-                        host.on_thread(window, cx, |n, _, cx| n.edit_message(index, true, cx))
-                    })
-                })
-                .ok();
-            });
+            this.edit_from_reader(index, window, cx);
         }))
 }
 

@@ -17,6 +17,7 @@
 
 - **A calmer top for an open email.** A line under the sender's name says how many other conversations you have with them and opens their card, with Unsubscribe beside it. Summarize is a button beside Reply, labels sit by the subject, and only notices that warn have a color. The sender's address is in their card. It stays beside the name when you should check it: on mail with a warning, that failed its checks, in Spam or from someone new. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - In a message's ⋯ menu, the history with its sender is just above Block, and both have icons in the same style. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Edit a draft where you read it.** A draft in a conversation has **Edit** beside its Draft mark, and opens in its place there instead of in a window floating over it. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ### Fixed
 
@@ -28,6 +29,7 @@
 - A reply on its way shows the picture in your signature instead of an empty frame. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - On IMAP accounts, the preview of an email in the list no longer runs into the sender's signature. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Scam warnings show in the inbox before you open the email.** Mail already kept on your computer is checked in the background, so a suspicious one gets its shield in the list. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- In the AppImage and the tarball on Linux, **Settings › General › Update automatically** says how they update: Nimbra downloads the new version from its releases on GitHub itself. Thanks, [cvcvka5](https://github.com/cvcvka5).
 
 ## [0.1.89] - 2026-12-28
 

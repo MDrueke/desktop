@@ -203,6 +203,7 @@ settings-auto-update-detail =
         [windows] Tarkistaa muutaman tunnin välein, onko Nimbran GitHub-julkaisuissa uusi versio, lataa sen taustalla ja pyytää sinua käynnistämään uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
        *[linux] Tarkistaa muutaman tunnin välein, onko nimbra.me-sivustolla uusi versio, ja tarjoaa sitä. Järjestelmäsi asentaa sen Nimbran pakettilähteestä, minkä jälkeen käynnistät uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
     }
+settings-auto-update-detail-github = Tarkistaa muutaman tunnin välein, onko Nimbran GitHub-julkaisuissa uusi versio, lataa sen taustalla ja pyytää sinua käynnistämään uudelleen. Tarkistus ei lähetä muuta kuin pyynnön.
 settings-mail-app = Oletussähköpostisovellus
 settings-mail-app-make-default = Aseta oletukseksi
 settings-mail-app-windows = Avaa Windowsin asetukset, joissa valitset Nimbran sähköpostille.

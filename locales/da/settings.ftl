@@ -203,6 +203,7 @@ settings-auto-update-detail =
         [windows] Tjekker Nimbras udgivelser på GitHub for en ny version med få timers mellemrum, henter den i baggrunden og beder dig genstarte. Tjekket sender ikke andet end selve forespørgslen.
        *[linux] Tjekker nimbra.me for en ny version med få timers mellemrum og tilbyder den. Dit system installerer den fra Nimbras pakkekilde, og derefter genstarter du. Tjekket sender ikke andet end selve forespørgslen.
     }
+settings-auto-update-detail-github = Tjekker Nimbras udgivelser på GitHub for en ny version med få timers mellemrum, henter den i baggrunden og beder dig genstarte. Tjekket sender ikke andet end selve forespørgslen.
 settings-mail-app = Standardmailprogram
 settings-mail-app-make-default = Gør til standard
 settings-mail-app-windows = Åbner Indstillinger i Windows, hvor du vælger Nimbra til e-mail.

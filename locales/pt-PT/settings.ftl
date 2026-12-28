@@ -203,6 +203,7 @@ settings-auto-update-detail =
         [windows] Procura uma nova versão nas versões do Nimbra no GitHub de poucas em poucas horas, descarrega-a em segundo plano e pede para reiniciar. A verificação não envia nada além do pedido.
        *[linux] Procura uma nova versão em nimbra.me de poucas em poucas horas e propõe-na. O sistema instala-a a partir da fonte de pacotes do Nimbra e depois basta reiniciar. A verificação não envia nada além do pedido.
     }
+settings-auto-update-detail-github = Procura uma nova versão nas versões do Nimbra no GitHub de poucas em poucas horas, descarrega-a em segundo plano e pede para reiniciar. A verificação não envia nada além do pedido.
 settings-mail-app = App de e-mail predefinida
 settings-mail-app-make-default = Predefinir
 settings-mail-app-windows = Abre as Definições do Windows, onde escolhe o Nimbra para e-mail.

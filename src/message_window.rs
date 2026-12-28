@@ -1043,6 +1043,7 @@ impl Render for MessageWindow {
                 fold_lead: &self.fold_lead,
                 scrolling: self.scrolled.moving() && !self.mail_views.selecting(),
                 to_latest: (&self.scroll, &self.to_latest),
+                written: None,
                 stops: &self.stops,
             };
             // Remote images held back: the buttons that load them here, or their sender's
