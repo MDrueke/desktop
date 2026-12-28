@@ -120,6 +120,7 @@ impl Nimbra {
                 parent: false,
                 inbox: false,
                 also: template.subject.clone(),
+                note: String::new(),
             })
             .collect();
         self.template_choices = choices;

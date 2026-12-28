@@ -57,6 +57,8 @@ compose-status-saved = U ruajt te Skicat
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = U ruajt lokalisht
 compose-status-sample = Modalitet shembull: asgjë nuk dërgohet.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Hyni përsëri për të dërguar.
 compose-status-drop = Lëshoni skedarët këtu për t’i bashkëngjitur.
 compose-discard-draft = Hidh skicën
 compose-send-later = Dërgo më vonë
@@ -227,3 +229,6 @@ compose-templates-too-large = Shumë i madh për shabllon. Hiqni një figurë dh
 compose-templates-full = Mund të keni deri në { $n } shabllone. Fshini një te Preferencat › Shkrimi.
 compose-templates-no-room = Nuk ka më vend për shabllone. Fshini një te Preferencat › Shkrimi.
 compose-templates-taken = Një shabllon tjetër e ka këtë emër.
+scam-reply-note = Ky mesazh u dërgua nga { $name } <{ $address }>, por përgjigjet shkojnë te { $reply }, një adresë së cilës nuk i keni shkruar kurrë.
+scam-reply-warned = Emaili të cilit po i përgjigjeni mund të jetë mashtrim. Përgjigjja juaj do të shkonte te { $reply }, një adresë së cilës nuk i keni shkruar kurrë, jo te { $address }.
+scam-reply-instead = Përgjigjju te { $address } në vend të saj

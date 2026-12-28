@@ -786,6 +786,16 @@ pub(super) fn swatch(
     hex: Option<&str>,
     picked: bool,
 ) -> Stateful<Div> {
+    swatch_of(t, id, hex.and_then(crate::theme::hex_color), picked)
+}
+
+/// `swatch` of a colour itself.
+pub(super) fn swatch_of(
+    t: &Theme,
+    id: impl Into<gpui::ElementId>,
+    color: Option<Hsla>,
+    picked: bool,
+) -> Stateful<Div> {
     let base = div()
         .id(id)
         .relative()
@@ -796,7 +806,7 @@ pub(super) fn swatch(
         .size(dp(SWATCH))
         .rounded_full()
         .cursor_pointer();
-    match (hex.and_then(crate::theme::hex_color), picked) {
+    match (color, picked) {
         (Some(color), true) => base.child(picked_ring(t.text, color)),
         (Some(color), false) => base.bg(color),
         (None, picked) => {

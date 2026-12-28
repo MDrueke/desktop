@@ -7,6 +7,7 @@
 #[path = "kept/refresh.rs"]
 mod refresh;
 
+use super::diagnostics::AccountKind as FillKind;
 use super::*;
 use nimbra_core::listing;
 use nimbra_core::mailstore::{self, Backfill, MailStore, Pace, Stalled, Window};
@@ -25,6 +26,21 @@ const GMAIL_IMAP_PACE: Pace = Pace {
     ..Pace::DEFAULT
 };
 
+/// How an account's fill is started, and at what pace. An IMAP server with no limit to keep
+/// to gives its mail without a pause (`Backfill::start_eager`); Microsoft, which slows an
+/// account down without saying where its limit is, is left as long a pause as each page took.
+fn fill_start(kind: FillKind) -> (StartFill, Pace) {
+    match kind {
+        FillKind::Imap => (Backfill::start_eager, Pace::DEFAULT),
+        FillKind::Jmap | FillKind::Microsoft => (Backfill::start_adaptive, Pace::DEFAULT),
+        FillKind::Gmail => (Backfill::start, Pace::DEFAULT),
+        FillKind::GmailImap => (Backfill::start, GMAIL_IMAP_PACE),
+    }
+}
+
+/// `Backfill::start` and its like.
+type StartFill = fn(Arc<mail::Client>, Arc<MailStore>, Pace) -> Backfill;
+
 /// A page of the store's rows asked for at once while scrolling.
 const KEPT_PAGE: usize = 50;
 
@@ -32,6 +48,10 @@ const KEPT_PAGE: usize = 50;
 const FILL_TICK: Duration = Duration::from_secs(2);
 /// How long the sidebar says the download finished before it folds the note away.
 const DOWNLOADED_FOR: Duration = Duration::from_secs(4);
+
+/// How long after a fill what it took is handed back to the system: its account's store
+/// lets go of the pages it keeps in memory 10 s after the last write.
+const FILLED_QUIET: Duration = Duration::from_secs(15);
 
 /// The most drafts the kept mail is looked at for (`drafts_listed`).
 const DRAFTS_LOOKED_AT: usize = 500;
@@ -305,6 +325,9 @@ pub(super) fn window_of(settings: &crate::settings::Settings, account: &str) -> 
 pub(super) fn fill_hint(progress: &mailstore::Progress) -> Option<String> {
     if progress.done {
         let oldest = progress.oldest_ms?;
+        // As far from the fixed day of the user flows' pictures as it is from today.
+        #[cfg(test)]
+        let oldest = oldest - (chrono::Utc::now().timestamp_millis() - composer::now_ms());
         let date = crate::when::millis(oldest, crate::when::MONTH_YEAR);
         if date.is_empty() {
             return None;
@@ -362,11 +385,20 @@ pub(super) fn paused_note(
     progress: &mailstore::Progress,
     cooling: Option<Duration>,
 ) -> Option<String> {
+    paused_note_at(progress, cooling, SystemTime::now())
+}
+
+/// `paused_note`, as it is `now`.
+fn paused_note_at(
+    progress: &mailstore::Progress,
+    cooling: Option<Duration>,
+    now: SystemTime,
+) -> Option<String> {
     if progress.done {
         return None;
     }
     let (why, at) = match cooling.filter(|_| progress.paused) {
-        Some(left) => (Stalled::SlowDown, Some(SystemTime::now() + left)),
+        Some(left) => (Stalled::SlowDown, Some(now + left)),
         None => (progress.stalled?, progress.retry_at),
     };
     let why = match why {
@@ -377,10 +409,16 @@ pub(super) fn paused_note(
         Stalled::DailyLimit => t!("app-kept-paused-daily-limit"),
     };
     // Once that time has come it is trying again: only why.
-    Some(match at.filter(|at| *at > SystemTime::now()) {
+    Some(match at.filter(|at| *at > now) {
         Some(at) => {
             let at: chrono::DateTime<chrono::Local> = at.into();
-            let now = chrono::Local::now();
+            let now: chrono::DateTime<chrono::Local> = now.into();
+            // As long after the fixed day of the user flows' pictures as it is from now.
+            #[cfg(test)]
+            let (at, now) = match composer::now_local() {
+                day if flow_tests::playing() => (day + (at - now), day),
+                _ => (at, now),
+            };
             // Past midnight (a daily limit's wait, say), with the day: "tomorrow at 9:41 AM".
             if crate::when::Ahead::of(at, now) == crate::when::Ahead::Today {
                 let time = crate::when::local(at, crate::when::TIME);
@@ -445,6 +483,12 @@ fn downloading_of(fills: &[(String, mailstore::Progress)]) -> Option<Downloading
         only,
         conversations: going.iter().map(|(_, p)| p.threads).sum(),
     })
+}
+
+/// How many of these fills are downloading: not done, nor waiting to try again (offline).
+fn at_work(fills: &[(String, mailstore::Progress)]) -> usize {
+    let works = |p: &mailstore::Progress| p.running && !p.done && p.stalled.is_none();
+    fills.iter().filter(|(_, p)| works(p)).count()
 }
 
 /// How long a fill is paused, or one of its steps runs, before the log says so.
@@ -669,13 +713,12 @@ impl Nimbra {
     }
 
     /// Starts, pauses or resumes each account's background fill. It runs once a mailbox
-    /// was checked from the store this session, and waits while a page is loading or a
-    /// message is being sent, so it never stands in the way.
+    /// was checked this session (or could not be), and waits while a page of the account's
+    /// mail is loading or a message of its is being sent, so it never stands in the way.
     pub(super) fn tend_fills(&mut self, cx: &mut Context<Self>) {
         if !self.fill_ready {
             return;
         }
-        let busy = self.loading_more || !self.sends.is_empty();
         let accounts: Vec<String> = self.dbs.keys().cloned().collect();
         self.fills.retain(|account, fill| {
             let keep = accounts.contains(account);
@@ -691,22 +734,15 @@ impl Nimbra {
             let Some(db) = self.db_of(&account) else {
                 continue;
             };
-            let start = if self.kind_of(&account) == Some(AccountKind::Jmap) {
-                Backfill::start_adaptive
-            } else {
-                Backfill::start
-            };
-            let cooling = self.cooling_left(&account).is_some();
-            let pace = if self.gmail_imap(&account) {
-                GMAIL_IMAP_PACE
-            } else {
-                Pace::default()
+            let entry = self.settings.accounts.iter().find(|a| a.id == account);
+            let Some((start, pace)) = entry.map(|entry| fill_start(FillKind::of(entry))) else {
+                continue;
             };
             let Some(fill) = self.fills.get(&account) else {
                 self.start_fill(account, start, client, db, pace, cx);
                 continue;
             };
-            if busy || cooling {
+            if self.fill_held_by(&account).is_some() {
                 fill.pause();
             } else {
                 fill.resume();
@@ -722,7 +758,7 @@ impl Nimbra {
     fn start_fill(
         &mut self,
         account: String,
-        start: fn(Arc<mail::Client>, Arc<MailStore>, Pace) -> Backfill,
+        start: StartFill,
         client: Arc<mail::Client>,
         db: Arc<MailStore>,
         pace: Pace,
@@ -765,7 +801,7 @@ impl Nimbra {
     /// go on: the window may have turned busy, or the server cooling, while it started.
     /// `None` if starting it panicked, so the account is not left starting for good.
     pub(super) fn started_held(
-        start: fn(Arc<mail::Client>, Arc<MailStore>, Pace) -> Backfill,
+        start: StartFill,
         client: Arc<mail::Client>,
         db: Arc<MailStore>,
         pace: Pace,
@@ -816,6 +852,10 @@ impl Nimbra {
                         // Finished, not stopped: said a moment, then folded away.
                         if !going && done {
                             this.downloaded = Some(false);
+                            // The files of what it kept are known now.
+                            if this.in_files() {
+                                this.load_files(cx);
+                            }
                         }
                         going
                     })
@@ -860,6 +900,9 @@ impl Nimbra {
             })
             .collect();
         now.sort_by(|a, b| a.0.cmp(&b.0));
+        if at_work(&now) < at_work(&self.fills_drawn) {
+            self.settle_fills(cx);
+        }
         if now != self.fills_drawn {
             self.fills_drawn = now;
             cx.notify();
@@ -888,12 +931,22 @@ impl Nimbra {
         }
     }
 
+    /// Hands back the memory a fill took, once its store let go of it too: the allocator
+    /// keeps what is freed, and nothing else may ask for a long while in an app left alone.
+    /// One timer at a time: another fill that finishes meanwhile starts it again.
+    fn settle_fills(&mut self, cx: &mut Context<Self>) {
+        self.fills_settling = Some(cx.spawn(async move |_, cx| {
+            cx.background_executor().timer(FILLED_QUIET).await;
+            crate::memory::settle();
+        }));
+    }
+
     /// What pauses an account's fill now (`tend_fills`), in a few words for the log; `None`
     /// when nothing should.
     fn fill_held_by(&self, account: &str) -> Option<&'static str> {
-        if self.loading_more {
+        if self.loading_more && self.loading_from.iter().any(|from| from == account) {
             Some("a page is loading")
-        } else if !self.sends.is_empty() {
+        } else if self.sends.iter().any(|job| job.account == account) {
             Some("a message is sending")
         } else if self.cooling_left(account).is_some() {
             Some("the server asked to slow down")
@@ -1032,7 +1085,7 @@ impl Nimbra {
             );
             // Held as loading meanwhile, so drawing does not ask at once, and the fills wait.
             self.loading_more = true;
-            self.pause_fills();
+            self.pause_fills(self.loading_from.clone());
             let generation = self.account_gen;
             cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(wait).await;
@@ -1061,6 +1114,9 @@ impl Nimbra {
         error: anyhow::Error,
         cx: &mut Context<Self>,
     ) {
+        // The fills waited for this first check: theirs may be other servers, and they wait
+        // by themselves for one that does not answer.
+        self.fill_ready = true;
         let busy = self.held_by_limit(&error);
         if busy {
             self.check_failures += 1;
@@ -1068,10 +1124,15 @@ impl Nimbra {
         if self.limited(&self.account_id, &error) {
             self.cool_down(&self.account_id.clone(), cx);
         }
+        self.tend_fills(cx);
         if quiet_failure(busy) {
             eprintln!("nimbra: the server asked to slow down; checking again next time");
             self.reached.asked = false;
             self.sync_owed = true;
+            // But for a search, which is never run again by itself (`keep_up`).
+            if self.mailbox.base() == View::Search {
+                self.search_not_answered();
+            }
             cx.notify();
             return;
         }
@@ -1084,6 +1145,18 @@ impl Nimbra {
         self.fail(error, cx);
     }
 
+    /// The server was too busy to search: said, with Try again, where the results would be, or
+    /// over those this computer found.
+    fn search_not_answered(&mut self) {
+        let why = t!("errors-busy");
+        if self.mails.is_empty() && self.status != Status::Ready {
+            self.status = Status::Failed(why);
+        } else {
+            self.notice_action = Some((why.clone(), NoticeAction::CheckAgain));
+            self.say_load_failure(why);
+        }
+    }
+
     /// Every fill takes its next step now (`Backfill::wake`): the network came back, or the
     /// computer woke.
     pub(super) fn wake_fills(&self) {
@@ -1092,11 +1165,13 @@ impl Nimbra {
         }
     }
 
-    /// Holds every fill after the page under way (a page of the list is wanted).
-    pub(super) fn pause_fills(&mut self) {
-        for fill in self.fills.values() {
+    /// Holds the fills of `accounts` after the page under way: a page of their mail is
+    /// wanted (`loading_more`). The others go on.
+    pub(super) fn pause_fills(&mut self, accounts: Vec<String>) {
+        for fill in accounts.iter().filter_map(|id| self.fills.get(id)) {
             fill.pause();
         }
+        self.loading_from = accounts;
     }
 
     /// Keep mail on this Mac for: in Privacy for every account (`None`; those that had
@@ -1614,7 +1689,7 @@ impl Nimbra {
             return false;
         };
         self.loading_more = true;
-        self.pause_fills();
+        self.pause_fills(vec![self.account_id.clone()]);
         cx.notify();
         let jmap = self.kind_of(&self.account_id) == Some(AccountKind::Jmap);
         let messages = self.messages_in(view);
@@ -1723,6 +1798,8 @@ impl Nimbra {
         let shown = self.account_id.clone();
         let generation = self.account_gen;
         self.loading_more = true;
+        // Read from the store: no account's download waits for it.
+        self.pause_fills(Vec::new());
         cx.notify();
         cx.spawn(async move |this, cx| {
             let found = cx
@@ -2207,7 +2284,7 @@ async fn kept_search_rows(
 /// `query` as the kept mail is asked it: without `in:`, Trash and Spam left out by the
 /// search itself (`hidden_from_search`), so a page is filled past newer mail in them rather
 /// than cut short when they are dropped after (and taken for the whole answer).
-fn searchable(query: &nimbra_core::query::Query) -> nimbra_core::query::Query {
+pub(super) fn searchable(query: &nimbra_core::query::Query) -> nimbra_core::query::Query {
     use nimbra_core::query::{Group, Place, Term, What};
     let mut query = query.clone();
     if !query.has_place() {
@@ -2348,6 +2425,27 @@ mod tests {
     }
 
     #[test]
+    fn each_kind_of_account_is_filled_at_its_own_pace() {
+        let same = |a: StartFill, b: StartFill| std::ptr::fn_addr_eq(a, b);
+        for (kind, start, budget) in [
+            (FillKind::Imap, Backfill::start_eager as StartFill, None),
+            (
+                FillKind::GmailImap,
+                Backfill::start,
+                GMAIL_IMAP_PACE.daily_bytes,
+            ),
+            (FillKind::Gmail, Backfill::start, None),
+            (FillKind::Microsoft, Backfill::start_adaptive, None),
+            (FillKind::Jmap, Backfill::start_adaptive, None),
+        ] {
+            let (starts, pace) = fill_start(kind);
+            assert!(same(starts, start), "{kind:?}");
+            assert_eq!(pace.daily_bytes, budget, "{kind:?}");
+            assert_eq!(pace.pause, Duration::from_secs(1), "{kind:?}");
+        }
+    }
+
+    #[test]
     fn the_hint_says_how_far_the_fill_has_come() {
         let filling = mailstore::Progress {
             threads: 4120,
@@ -2395,12 +2493,20 @@ mod tests {
             oldest_ms: Some(1_742_000_000_000),
             ..Default::default()
         };
-        assert_eq!(fill_hint(&done).as_deref(), Some("Kept through March 2025"));
+        assert_eq!(fill_hint(&done).as_deref(), Some("Kept since March 2025"));
         assert_eq!(fill_hint(&mailstore::Progress::default()), None);
     }
 
     #[test]
     fn a_waiting_fill_says_why_and_when_it_goes_on() {
+        use chrono::TimeZone as _;
+        // At a time of its own: near midnight, a minute from now is tomorrow.
+        let clock = |hour, minute| -> SystemTime {
+            let at = chrono::Local.with_ymd_and_hms(2026, 6, 10, hour, minute, 30);
+            at.unwrap().into()
+        };
+        let noon = clock(12, 0);
+        let paused_note = |progress: &_, cooling| paused_note_at(progress, cooling, noon);
         let going = mailstore::Progress {
             running: true,
             ..Default::default()
@@ -2416,7 +2522,7 @@ mod tests {
         );
         // With when it tries again, while that is still ahead.
         let later = mailstore::Progress {
-            retry_at: Some(SystemTime::now() + Duration::from_secs(300)),
+            retry_at: Some(noon + Duration::from_secs(300)),
             ..offline.clone()
         };
         let note = paused_note(&later, None).unwrap_or_default();
@@ -2424,7 +2530,7 @@ mod tests {
         // A daily limit's wait runs past midnight: the day says so.
         let limit = mailstore::Progress {
             stalled: Some(Stalled::DailyLimit),
-            retry_at: Some(SystemTime::now() + Duration::from_secs(24 * 3600)),
+            retry_at: Some(noon + Duration::from_secs(24 * 3600)),
             ..going.clone()
         };
         let note = paused_note(&limit, None).unwrap_or_default();
@@ -2440,6 +2546,13 @@ mod tests {
         let note = paused_note(&held, Some(Duration::from_secs(60))).unwrap_or_default();
         assert!(
             note.starts_with("The server asked to slow down. Retrying at "),
+            "{note}"
+        );
+        // Held back just before midnight, it goes on the day after.
+        let note = paused_note_at(&held, Some(Duration::from_secs(60)), clock(23, 59));
+        let note = note.unwrap_or_default();
+        assert!(
+            note.starts_with("The server asked to slow down. Retrying tomorrow at "),
             "{note}"
         );
         // Not once done.

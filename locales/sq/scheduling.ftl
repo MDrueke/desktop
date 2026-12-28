@@ -60,7 +60,7 @@ snooze-menu-next-week = Javën e ardhshme
 snooze-menu-today = Sot, { $time }
 snooze-menu-pick-date = Zgjidhni një datë
 # A switch: bring the conversation back only if nobody has answered by then.
-snooze-menu-no-reply = Vetëm nëse nuk përgjigjet askush
+snooze-menu-no-reply = Vetëm pa përgjigje
 snooze-menu-quick-times = Kohë të shpejta
 snooze-menu-time = Ora
 snooze-menu-time-placeholder = Çdo orë, p.sh. 16:45

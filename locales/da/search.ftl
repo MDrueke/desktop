@@ -21,11 +21,15 @@ search-tip-note = Med en note
 search-tip-unread = Kun ulæste
 search-tip-after = På eller efter en dato: 2026, 2026-03-15, marts 2026
 search-tip-combine = Udelad et ord, eller find et af dem
+search-tip-combine-words = -ord  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = Alle resultater for “{ $query }”
 # Tooltip on a person found.
 search-person-tip = Al mail udvekslet med personen
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = Ingen resultater for “{ $query }”
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

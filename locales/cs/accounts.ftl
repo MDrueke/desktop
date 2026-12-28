@@ -1,11 +1,11 @@
 # Accounts: signing in and out, adding and removing them, and their pictures.
 
 accounts-convert-jmap = Přepnout na JMAP
-accounts-convert-wait = Nejdříve dokončete koncepty a čekající změny.
-accounts-convert-later = Nejdříve odstraňte naplánované a odložené zprávy.
+accounts-convert-wait = Nejdříve dokonči koncepty a čekající změny.
+accounts-convert-later = Nejdříve odstraň naplánované a odložené zprávy.
 accounts-convert-failed = Přechod se nezdařil. IMAP zůstává beze změny.
-accounts-convert-busy = Předchozí přechod se ještě dokončuje. Zkuste to za chvíli znovu.
-accounts-convert-restart = Restartujte Nimbru, aby se předchozí přechod dokončil, a pak to zkuste znovu.
+accounts-convert-busy = Předchozí přechod se ještě dokončuje. Zkus to za chvíli znovu.
+accounts-convert-restart = Restartuj Nimbru, aby se předchozí přechod dokončil, a pak to zkus znovu.
 accounts-convert-save = Přechod byl přerušen. Data IMAP zůstala zachována.
 accounts-check-jmap = Zjistit JMAP
 accounts-checking-jmap = Zjišťování JMAP…

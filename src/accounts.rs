@@ -102,6 +102,7 @@ struct EveryList {
     removed_by: HashMap<ThreadKey, mail::Change>,
     removed_duplicates: HashMap<ThreadKey, Vec<super::RemovedDuplicate>>,
     moved: HashMap<ThreadKey, String>,
+    moved_part: HashMap<ThreadKey, Option<Vec<String>>>,
     left_folder: HashMap<ThreadKey, String>,
 }
 
@@ -132,7 +133,7 @@ impl Nimbra {
             Ok((pending, url)) => {
                 cx.open_url(&url);
                 self.status = Status::SigningIn;
-                self.notice = None;
+                self.mailbox_loaded();
                 cx.spawn(async move |this, cx| {
                     let result = cx
                         .background_executor()
@@ -187,7 +188,7 @@ impl Nimbra {
             Ok((pending, url)) => {
                 cx.open_url(&url);
                 self.status = Status::SigningIn;
-                self.notice = None;
+                self.mailbox_loaded();
                 cx.spawn(async move |this, cx| {
                     let result = cx
                         .background_executor()
@@ -387,8 +388,7 @@ impl Nimbra {
                             this.open_store(cx);
                         }
                         Err(error) => {
-                            this.notice =
-                                Some(t!("accounts-not-added", error = error_text(&error)));
+                            this.say_failure(t!("accounts-not-added", error = error_text(&error)));
                             cx.notify();
                         }
                     })
@@ -409,6 +409,7 @@ impl Nimbra {
             self.switch_sample_account(id, cx);
             return;
         }
+        self.leave_subscriptions();
         self.leave_sidebar(cx);
         let reachable = self.config.is_some() || self.not_gmail(&id);
         if !reachable || id == self.account_id || !mail::is_account_id(&id) {
@@ -472,6 +473,7 @@ impl Nimbra {
             removed_by: self.removed_by.clone(),
             removed_duplicates: self.removed_duplicates.clone(),
             moved: self.moved.clone(),
+            moved_part: self.moved_part.clone(),
             left_folder: self.left_folder.clone(),
         })
     }
@@ -492,6 +494,7 @@ impl Nimbra {
         self.removed_by = list.removed_by;
         self.removed_duplicates = list.removed_duplicates;
         self.moved = list.moved;
+        self.moved_part = list.moved_part;
         self.left_folder = list.left_folder;
         self.loaded();
         self.load_selected(cx);
@@ -1238,6 +1241,7 @@ impl Nimbra {
         self.prefetching = false;
         self.loading_more = false;
         self.body_failed.clear();
+        self.body_gone.clear();
         self.mailbox = View::Inbox;
         self.mails.clear();
         self.done.clear();
@@ -1288,12 +1292,14 @@ impl Nimbra {
         self.drafted.clear();
         self.removed_duplicates.clear();
         self.moved.clear();
+        self.moved_part.clear();
         self.left_folder.clear();
         crate::integration::end_pauses();
         self.details = None;
         self.open_when_listed = None;
         self.undo_in_place = None;
         self.undo_nested = None;
+        self.undo_away.clear();
         self.wake_failures.clear();
         self.search_opened = None;
         self.search_found_here = None;
@@ -1740,6 +1746,11 @@ impl Nimbra {
     /// threads cleared in the meantime, then saves it. Scrolled down, what is on screen
     /// stays where it is (`list_anchor`).
     pub(super) fn install(&mut self, fresh: Vec<Mail>, cx: &mut Context<Self>) {
+        // Files' rows go with its files: both are read again (an account turned off, say).
+        if self.in_files() && !self.is_demo() {
+            self.load_files(cx);
+            return;
+        }
         let anchor = self.list_anchor();
         let mut fresh = crate::data::flatten_mails(fresh);
         // The search result opened from the search panel, open while the servers' results
@@ -1888,9 +1899,7 @@ impl Nimbra {
         }
         self.back.clear();
         self.forward.clear();
-        if self.notice != self.must_show {
-            self.notice = None;
-        }
+        self.mailbox_loaded();
         self.loaded();
         self.cache.insert(self.mailbox, self.listed_light());
         self.count_listed();
@@ -2154,6 +2163,7 @@ impl Nimbra {
             return;
         }
         self.abandon_sends(&account);
+        self.forget_subscriptions(&account, cx);
         self.wipe_account(&account, cx);
         nimbra_core::accounts::remove(&mut self.settings, &account);
         crate::gmail_sorting::set(&account, false);
@@ -2297,11 +2307,15 @@ impl Nimbra {
             threads.is_empty()
         });
         let quick = self.forget_quick_of(account);
+        let kept = self.undo_away.len();
+        self.undo_away.retain(|away| away.key.1 != account);
+        let away = kept > 0 && self.undo_away.is_empty();
         if message.is_some()
             || discard.is_some()
             || unscheduled.is_some()
             || in_place.is_some()
             || quick
+            || away
         {
             self.close_undo(cx);
         }
@@ -2372,9 +2386,11 @@ impl Nimbra {
             return;
         }
         self.abandon_sends(&account);
+        self.forget_subscriptions(&account, cx);
         self.wipe_account(&account, cx);
         self.settings.accounts.retain(|a| a.id != account);
         self.settings.muted_accounts.remove(&account);
+        self.settings.muted_labels.remove(&account);
         self.settings.off_accounts.remove(&account);
         crate::gmail_sorting::set(&account, false);
         // The last account on gone, the first one turned off comes on (and is shown below),
@@ -2404,6 +2420,7 @@ impl Nimbra {
             self.tell(t!("accounts-signed-out-other"));
             return;
         }
+        self.leave_subscriptions();
         // No switch_account/reset_account follows the last removal. Invalidate
         // late browser and mailbox callbacks here too.
         self.account_gen += 1;
@@ -2426,7 +2443,9 @@ impl Nimbra {
         self.forget_checked();
         self.cache.clear();
         self.mails.clear();
+        self.row_tints.borrow_mut().forget();
         self.done.clear();
+        self.undo_away.clear();
         self.forget_undo();
         self.picked.clear();
         self.back.clear();

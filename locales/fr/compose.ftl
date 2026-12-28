@@ -57,6 +57,8 @@ compose-status-saved = Enregistré dans Brouillons
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Enregistré localement
 compose-status-sample = Mode exemple : rien n’est envoyé.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Reconnectez-vous pour envoyer.
 compose-status-drop = Déposez des fichiers ici pour les joindre.
 compose-discard-draft = Supprimer le brouillon
 compose-send-later = Envoyer plus tard
@@ -181,9 +183,9 @@ compose-image-remove = Supprimer
 compose-forgot-attachment = Vous avez écrit « { $word } », mais rien n’est joint. Vouliez-vous joindre des fichiers ?
 compose-send-anyway = Envoyer quand même
 compose-attachment-words = pièce jointe, pièces jointes, ci-joint, ci-jointe, en pièce jointe, je joins
-compose-answer-reply = Répondre
-compose-answer-reply-all = Répondre à tous
-compose-answer-forward = Transférer
+compose-answer-reply = Réponse
+compose-answer-reply-all = Réponse à tous
+compose-answer-forward = Transfert
 compose-answer-tip = Répondre, répondre à tous ou transférer
 
 # Said only to screen readers: the message's text field, the formatting toolbar, the
@@ -227,3 +229,6 @@ compose-templates-too-large = Trop volumineux pour un modèle. Retirez une image
 compose-templates-full = Vous pouvez avoir jusqu’à { $n } modèles. Supprimez-en un dans Réglages › Rédaction.
 compose-templates-no-room = Il n’y a plus de place pour vos modèles. Supprimez-en un dans Réglages › Rédaction.
 compose-templates-taken = Un autre modèle porte déjà ce nom.
+scam-reply-note = Ce message a été envoyé par { $name } <{ $address }>, mais les réponses vont à { $reply }, une adresse à laquelle vous n’avez jamais écrit.
+scam-reply-warned = L’e-mail auquel vous répondez est peut-être une arnaque. Votre réponse irait à { $reply }, une adresse à laquelle vous n’avez jamais écrit, et non à { $address }.
+scam-reply-instead = Répondre plutôt à { $address }

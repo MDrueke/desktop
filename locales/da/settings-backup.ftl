@@ -3,7 +3,7 @@
 settings-backup = Sikkerhedskopi
 settings-backup-title = Sikkerhedskopiér indstillinger
 # Shown under the buttons until one is used.
-settings-backup-detail = Præferencer, konti, signaturer, skabeloner, filtre, adresser, noter, etiketfarver, genveje, hurtighandlinger og strygehandlinger i én fil. Adgangskoder, logins og mail er ikke med. Filen er ikke krypteret.
+settings-backup-detail = Præferencer, konti, signaturer, skabeloner, filtre, adresser, noter, etiketfarver, farveregler, genveje, hurtighandlinger og strygehandlinger i én fil. Farveregler indeholder de adresser og ord fra emnet, du har givet dem. Adgangskoder, logins og mail er ikke med. Filen er ikke krypteret.
 settings-backup-export = Eksportér…
 settings-backup-import = Importér…
 # The button of the system's Open dialog.
@@ -50,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Erstat dine indstillinger?
 settings-backup-replace = Erstat
 # { $name } is the file's name.
-settings-backup-replace-detail = Dine præferencer, genveje, hurtighandlinger og strygehandlinger bliver dem i “{ $name }”.
+settings-backup-replace-detail = Dine præferencer, farveregler, genveje, hurtighandlinger og strygehandlinger bliver dem i “{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Dine præferencer, genveje, hurtighandlinger og strygehandlinger bliver dem i “{ $name }”, og det samme gør signaturer, adresser og etiketfarver for { $accounts }.
+settings-backup-replace-detail-accounts = Dine præferencer, farveregler, genveje, hurtighandlinger og strygehandlinger bliver dem i “{ $name }”, og det samme gør signaturer, adresser og etiketfarver for { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -62,7 +62,11 @@ settings-backup-replace-missing =
 # Follows the sentences above. { $accounts } lists the accounts the file adds to this
 # device, signed out ("a, b and c"): passwords and sign-ins are never in the file.
 settings-backup-replace-added = Den tilføjer også { $accounts }, logget ud: log ind, når den er færdig.
-settings-backup-replace-spaces = Dens { $n } områder erstatter dine.
+settings-backup-replace-spaces =
+    { $n ->
+        [one] Dens { $n } område erstatter dine.
+       *[other] Dens { $n } områder erstatter dine.
+    }
 settings-backup-replace-templates =
     { $n ->
         [one] Den føjer { $n } skabelon til dine.

@@ -29,8 +29,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = 再起動
 actions-menu-update = アップデート
 actions-menu-updating = Nimbra { $version }にアップデート中…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Nimbra { $version }を確認中…
 
 # Notices and the Undo pill.
@@ -80,6 +78,8 @@ actions-menu-delete-label = ラベルを削除…
 actions-menu-delete-tag = タグを削除…
 actions-menu-move-up = 上へ移動
 actions-menu-move-down = 下へ移動
+actions-menu-mute-notifications = 通知をミュート
+actions-menu-unmute-notifications = 通知のミュートを解除
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = サイドバーに表示
@@ -90,7 +90,7 @@ actions-menu-hide-from-sidebar = サイドバーで非表示
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] 受信トレイのカテゴリの順序をリセット
+        [split] 受信ボックスのカテゴリの順序をリセット
         [labels] ラベルの順序をリセット
        *[other] メールボックスの順序をリセット
     }
@@ -169,11 +169,19 @@ actions-snooze-next-week = 来週
 actions-snooze-no-reply-three-days = 3日以内に返信がなければリマインド
 actions-snooze-no-reply-week = 1週間以内に返信がなければリマインド
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
 actions-snoozed-reminder = 返信がなければ{ $when }に戻します
 actions-snoozed-until = { $when }までスヌーズしました
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }。
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] 「{ $subject }」を変更できなかったため、リストに戻しました：{ $error }
+       *[no] 「{ $subject }」を変更できませんでした：{ $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = まだ返信がありません

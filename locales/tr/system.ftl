@@ -68,6 +68,8 @@ system-notification-trash = Sil
 system-notification-mark-read-failed = İleti okundu olarak işaretlenemedi.
 system-notification-archive-failed = İleti arşivlenemedi.
 system-notification-trash-failed = İleti silinemedi.
+system-notification-code-copied = Doğrulama kodu kopyalandı
+system-notification-code-failed = Kod kopyalanamadı.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

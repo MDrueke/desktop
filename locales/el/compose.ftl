@@ -57,6 +57,8 @@ compose-status-saved = Αποθηκεύτηκε στα Πρόχειρα
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Αποθηκεύτηκε τοπικά
 compose-status-sample = Λειτουργία δείγματος: δεν στέλνεται τίποτα.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Συνδεθείτε ξανά για αποστολή.
 compose-status-drop = Αφήστε αρχεία εδώ για να τα επισυνάψετε.
 compose-discard-draft = Απόρριψη πρόχειρου
 compose-send-later = Αποστολή αργότερα
@@ -227,3 +229,6 @@ compose-templates-too-large = Πολύ μεγάλο για πρότυπο. Αφ�
 compose-templates-full = Μπορείτε να έχετε έως { $n } πρότυπα. Διαγράψτε ένα στις Ρυθμίσεις › Σύνταξη.
 compose-templates-no-room = Δεν υπάρχει άλλος χώρος για πρότυπα. Διαγράψτε ένα στις Ρυθμίσεις › Σύνταξη.
 compose-templates-taken = Υπάρχει ήδη άλλο πρότυπο με αυτό το όνομα.
+scam-reply-note = Αυτό το μήνυμα στάλθηκε από { $name } <{ $address }>, αλλά οι απαντήσεις πηγαίνουν στο { $reply }, μια διεύθυνση στην οποία δεν έχετε γράψει ποτέ.
+scam-reply-warned = Το email στο οποίο απαντάτε μπορεί να είναι απάτη. Η απάντησή σας θα πήγαινε στο { $reply }, μια διεύθυνση στην οποία δεν έχετε γράψει ποτέ, όχι στο { $address }.
+scam-reply-instead = Απάντηση στο { $address }

@@ -179,6 +179,7 @@ reading-images-failed = Denne e-mail bestod ikke afsenderens kontrol, så dens b
 reading-image-alt = Billede: { $alt }
 reading-no-content = Intet indhold
 reading-load-failed = Denne besked kunne ikke indlæses.
+reading-message-gone = Denne besked er ikke længere på serveren.
 reading-show-failed = Denne besked kunne ikke vises.
 reading-try-again = Prøv igen
 # The AI summary over a thread, and how many messages it sums up.
@@ -298,3 +299,54 @@ screener-no-tip = Bloker: deres mail går til Blokeret fra nu af
 screener-let-in = { $name } kan nu skrive til dig
 screener-offline = Du er offline. Det kræver forbindelse at blokere en afsender.
 screener-not-saved = Indstillingen kunne ikke ændres.
+scam-careful = Vær forsigtig med denne e-mail.
+scam-title = Denne besked kan være svindel
+scam-title-company = Denne er måske ikke fra { $company }
+scam-look-alike = Beskeden kom fra { $domain }, som ligner { $like }, men er et andet websted.
+scam-name-in-domain = Beskeden kom fra { $domain }, som bruger navnet på { $like }, men er et andet websted.
+scam-other-ending = Beskeden kom fra { $domain }, ikke { $like }.
+scam-claims-company = Afsenderens navn er “{ $name }”, men beskeden kom fra { $domain }.
+scam-personal-mailbox = Afsenderens navn er “{ $name }”, men beskeden kom fra en privat postkasse, { $address }.
+scam-unreadable-sender = Afsenderens navn er “{ $name }”, men adressen kan ikke læses.
+scam-hosted-page = Et link går til { $opens }, en tjeneste, hvor alle kan lave en side.
+scam-link-mismatch = Et link viser { $shown }, men åbner { $opens }.
+scam-link-look-alike = Et link viser { $shown }, men åbner { $opens }, som kun ligner det samme websted.
+scam-opens-look-alike = Et link åbner { $opens }, som er lavet til at ligne { $like }.
+scam-number-link = Et link åbner en ren taladresse, { $opens }.
+scam-known-name = { $name } skriver normalt fra { $usual }, ikke { $address }.
+scam-failed-checks = Beskeden siger, at den er fra { $domain }, men bestod ikke de kontroller, der ville bevise det.
+scam-address-in-name = Afsenderens navn viser en e-mailadresse, der ikke er afsenderens: { $name }.
+scam-risky-file = Filen { $name } kan skade din computer.
+scam-replies-elsewhere = Svar går til en anden adresse, { $address }.
+scam-first-from-domain = Du får normalt ikke e-mail fra { $domain }.
+scam-nameless = Beskeden kom fra { $domain }, men dens links går til { $opens }, og teksten nævner ingen af dem.
+scam-hidden-text = Beskeden skjuler en masse tekst, et trick for at komme forbi spamfiltre.
+scam-impossible-address = Afsenderens adresse, { $address }, kan ikke være ægte.
+scam-odd-letters = Der er skjult usynlige bogstaver eller bogstaver, der ligner andre, i “{ $text }”.
+scam-your-name = Afsenderens navn viser { $name }, som er dit, men beskeden kom et andet sted fra.
+scam-mailbox-notice = Beskeden handler om din postkasse, men intet viser, at din e-mailudbyder har sendt den.
+scam-greets-by-address = Beskeden tiltaler dig med din e-mailadresse, ikke dit navn.
+scam-only-picture = Beskeden er kun et billede, og intet beviser, hvem der har sendt den.
+scam-to-spam = Flyt til Spam
+scam-trust = Hav tillid til afsenderen
+scam-link-title = Dette link går et andet sted hen
+scam-link-detail = Teksten siger { $shown }, men linket åbner { $opens }.
+scam-link-stay = Åbn ikke
+scam-link-open = Åbn alligevel
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Historik med { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Vis alle
+reading-person-none = Ingen andre samtaler
+reading-person-about = Om afsenderen
+reading-person-count =
+    { $n ->
+        [one] { $n } anden samtale
+       *[other] { $n } andre samtaler
+    }
+reading-person-count-over = Mere end { $n } andre samtaler
+reading-person-show-in = Vis altid i
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

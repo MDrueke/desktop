@@ -161,3 +161,42 @@ list-loading-a11y = Ladataan postia
 list-loading-more-a11y = Ladataan lisää keskusteluja
 
 list-duplicate-also-in = Myös tilillä { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Kaikki tiedostot
+files-kind-image = Kuvat
+files-kind-pdf = PDF:t
+files-kind-document = Asiakirjat
+files-kind-sheet = Laskentataulukot
+files-kind-slides = Esitykset
+files-kind-video = Videot
+files-kind-audio = Ääni
+files-kind-archive = ZIP-tiedostot
+files-kind-invite = Kalenterikutsut
+files-kind-code = Koodi
+files-kind-other = Muut tiedostot
+files-anyone = Kuka tahansa
+files-you = Minä
+files-find = Etsi tiedosto
+files-kinds-a11y = Tiedostotyyppi
+files-senders-a11y = Lähettäjä
+files-since = Tiedostot { $date } alkaen
+files-everything = Kaikki tiedostot
+files-kept = Tiedostot kunkin tilin säilytetyistä viesteistä
+files-keep-more = Säilytä vanhemmat viestit
+files-downloading = Vanhempia viestejä ladataan vielä.
+files-empty = Ei vielä tiedostoja
+files-empty-line = Lähettämäsi ja vastaanottamasi tiedostot.
+files-empty-match = Ei sopivia tiedostoja
+files-show-all = Näytä kaikki tiedostot
+files-save-all = Tallenna kaikki
+files-clear = Tyhjennä
+files-picked = { $n ->
+    [one] 1 tiedosto valittu
+   *[other] { $n } tiedostoa valittu
+}
+files-saved = { $n ->
+    [one] 1 tiedosto tallennettiin kansioon { $folder }.
+   *[other] { $n } tiedostoa tallennettiin kansioon { $folder }.
+}

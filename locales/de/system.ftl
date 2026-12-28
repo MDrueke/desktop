@@ -68,6 +68,8 @@ system-notification-trash = Löschen
 system-notification-mark-read-failed = Die Nachricht konnte nicht als gelesen markiert werden.
 system-notification-archive-failed = Die Nachricht konnte nicht archiviert werden.
 system-notification-trash-failed = Die Nachricht konnte nicht gelöscht werden.
+system-notification-code-copied = Bestätigungscode kopiert
+system-notification-code-failed = Der Code konnte nicht kopiert werden.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

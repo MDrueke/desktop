@@ -68,6 +68,8 @@ system-notification-trash = Poista
 system-notification-mark-read-failed = Viestiä ei voitu merkitä luetuksi.
 system-notification-archive-failed = Viestiä ei voitu arkistoida.
 system-notification-trash-failed = Viestiä ei voitu poistaa.
+system-notification-code-copied = Vahvistuskoodi kopioitu
+system-notification-code-failed = Koodia ei voitu kopioida.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

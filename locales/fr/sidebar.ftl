@@ -48,7 +48,7 @@ sidebar-section-shared = PARTAGÉS
 
 ## Rows
 
-sidebar-all-inboxes = Toutes les boîtes de réception
+sidebar-all-inboxes = Toutes les boîtes
 # A row standing for a section's hidden mailboxes; $n is how many.
 sidebar-hidden =
     { $n ->

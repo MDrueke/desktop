@@ -68,6 +68,8 @@ system-notification-trash = Slett
 system-notification-mark-read-failed = Kunne ikke markere meldingen som lest.
 system-notification-archive-failed = Kunne ikke arkivere meldingen.
 system-notification-trash-failed = Kunne ikke slette meldingen.
+system-notification-code-copied = Bekreftelseskoden er kopiert
+system-notification-code-failed = Kunne ikke kopiere koden.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

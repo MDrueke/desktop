@@ -264,7 +264,12 @@ pub fn staged() -> Option<String> {
 /// is still `Nimbra.app.partial`, and never counts.
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 fn staged_in(work: &Path) -> Option<String> {
-    let version = version_of(&work.join("Nimbra.app"))?;
+    let app = work.join("Nimbra.app");
+    // Most launches have none waiting: no `defaults` to run and wait for then.
+    if !app.exists() {
+        return None;
+    }
+    let version = version_of(&app)?;
     newer(&version, env!("CARGO_PKG_VERSION")).then_some(version)
 }
 

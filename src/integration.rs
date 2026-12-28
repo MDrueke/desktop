@@ -26,11 +26,24 @@ pub enum Event {
         account: Option<String>,
         window: Option<gpui::AnyWindowHandle>,
     },
+    /// A web link clicked in an email's web view, for the same check as a click in the
+    /// reader's text before the browser opens it (`Nimbra::open_web_link`).
+    WebLink {
+        link: String,
+        account: Option<String>,
+        window: gpui::AnyWindowHandle,
+    },
     /// An answer to a notification. No account: the one shown (older notifications).
     Notification {
         account: Option<String>,
         thread: String,
         action: NoteAction,
+    },
+    /// A click on Copy code, on the notification of mail with a verification code.
+    CopyCode {
+        account: Option<String>,
+        thread: String,
+        code: String,
     },
     /// Quitting was put off: it would lose something (see `quitting`).
     QuitPutOff,
@@ -81,6 +94,8 @@ pub enum Event {
     },
     /// The conversations' notes were read, or one changed (`notes`).
     Notes,
+    /// The colour rules were read, or changed (`color_rules_kept`).
+    ColorRules,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,6 +157,25 @@ pub fn mailto_from_mail(
         return false;
     }
     post(Event::Mailto {
+        link: link.to_string(),
+        account,
+        window,
+    });
+    true
+}
+
+/// Hands a web link clicked in an email's web view to the app (`Event::WebLink`). False when
+/// it is not a web link.
+pub fn web_link_from_mail(
+    link: &str,
+    account: Option<String>,
+    window: gpui::AnyWindowHandle,
+) -> bool {
+    let lower = link.trim_start().to_ascii_lowercase();
+    if !(lower.starts_with("https://") || lower.starts_with("http://")) {
+        return false;
+    }
+    post(Event::WebLink {
         link: link.to_string(),
         account,
         window,
@@ -607,8 +641,12 @@ mod platform {
     }
 
     /// `Some(dark)` makes the app's own panels, menus and window buttons light or dark;
-    /// `None` lets them follow the Mac again. Main thread.
+    /// `None` lets them follow the Mac again. Main thread. Not in tests, which have none of
+    /// them: asking for the app makes the test process known to the Mac as one.
     pub fn set_app_appearance(dark: Option<bool>) {
+        if cfg!(test) {
+            return;
+        }
         // SAFETY: main thread; NSApp and the named appearances live as long as the app.
         unsafe {
             let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
@@ -664,8 +702,12 @@ mod platform {
     }
 
     /// Puts a check mark on the item titled `checked` in the menu bar submenu at `path`
-    /// (titles), and takes it off the others. Main thread.
+    /// (titles), and takes it off the others. Main thread. Not in tests, which have no menu
+    /// bar: asking for it would start AppKit's app in the test process.
     pub fn set_menu_check(path: &[&str], checked: &str) {
+        if cfg!(test) {
+            return;
+        }
         // SAFETY: main thread; every menu and item is checked for null before use, and
         // titles are compared as NSStrings made here.
         unsafe {
@@ -702,8 +744,15 @@ mod platform {
         }
     }
 
-    /// Thread-safe: `URLForApplicationToOpenURL:` may be called from any thread.
+    /// Thread-safe: `URLForApplicationToOpenURL:` may be called from any thread. Apple's in
+    /// tests, whatever this Mac's is.
     pub fn default_mail_app() -> Option<MailApp> {
+        if cfg!(test) {
+            return Some(MailApp {
+                ours: false,
+                name: "Mail".into(),
+            });
+        }
         objc2::rc::autoreleasepool(|_| {
             // SAFETY: inside an autorelease pool; each object is checked for null.
             unsafe {

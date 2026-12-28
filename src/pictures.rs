@@ -978,12 +978,15 @@ impl Nimbra {
     /// looks the same everywhere. None while a picture shows for them instead.
     pub(super) fn avatar_address_at(&self, at: usize) -> Option<String> {
         let header = self.message_header_at(at)?;
-        let address = header.from.address.trim();
-        if !mail::is_address(address) {
-            return None;
-        }
         let held = held(header.own_copy || self.in_drafts(), header.authenticity);
-        if self.picture_held(address, held).is_some() {
+        self.avatar_key(&header.from.address, held)
+    }
+
+    /// Whose initials a colour picked for `address`'s avatar colours: theirs, or the
+    /// account's own for one of the user's addresses. None while a picture shows instead.
+    pub(super) fn avatar_key(&self, address: &str, held: Held) -> Option<String> {
+        let address = address.trim();
+        if !mail::is_address(address) || self.picture_held(address, held).is_some() {
             return None;
         }
         Some(
@@ -991,6 +994,20 @@ impl Nimbra {
                 .map_or(address, |account| account.email.as_str())
                 .to_lowercase(),
         )
+    }
+
+    /// Colours the initials of `key` (`avatar_key`) `color` wherever they show; None gives
+    /// back the automatic colour.
+    pub(super) fn set_avatar_color_of(
+        &mut self,
+        key: &str,
+        color: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.settings.set_avatar_color(key, color) {
+            self.save_settings(cx);
+            cx.notify();
+        }
     }
 
     /// The colour picked for the initials of message `at`'s sender, if any.
@@ -1007,12 +1024,8 @@ impl Nimbra {
         color: Option<&str>,
         cx: &mut Context<Self>,
     ) {
-        let Some(address) = self.avatar_address_at(at) else {
-            return;
-        };
-        if self.settings.set_avatar_color(&address, color) {
-            self.save_settings(cx);
-            cx.notify();
+        if let Some(key) = self.avatar_address_at(at) {
+            self.set_avatar_color_of(&key, color, cx)
         }
     }
 
@@ -1048,20 +1061,6 @@ impl Nimbra {
                 initials,
                 size,
             ),
-        }
-    }
-
-    /// An account's avatar, as its row in the sidebar draws it: its photo, else its
-    /// initials on its tone (`menus::account_face`).
-    pub(super) fn account_avatar(&self, account: &str, size: f32) -> AnyElement {
-        match self.settings.accounts.iter().find(|a| a.id == account) {
-            Some(account) => super::menus::account_face(
-                &crate::data::account_initials(account),
-                &account.email,
-                self.photos.get(&account.id),
-                size,
-            ),
-            None => avatar(Tone::Graphite, &self.me_initials, size).into_any_element(),
         }
     }
 

@@ -60,7 +60,7 @@ snooze-menu-next-week = Наступного тижня
 snooze-menu-today = Сьогодні, { $time }
 snooze-menu-pick-date = Вибрати дату
 # A switch: bring the conversation back only if nobody has answered by then.
-snooze-menu-no-reply = Лише якщо ніхто не відповість
+snooze-menu-no-reply = Лише без відповіді
 snooze-menu-quick-times = Швидкий вибір
 snooze-menu-time = Час
 snooze-menu-time-placeholder = Будь-який час, напр. 16:45

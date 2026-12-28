@@ -15,6 +15,9 @@ sending-choose-sent = Choisir le dossier Envoyés
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Les pièces jointes sont encore en cours de transfert vers le compte choisi. Réessayez dans un instant.
 sending-empty = Écrivez d’abord un objet ou un message.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = « { $address } » n’est pas une adresse e-mail valide.
+sending-no-recipient = Ajoutez au moins un destinataire.
 sending-too-large = Les pièces jointes sont limitées à 25 Mo au total.
 sending-sample-mode = Mode exemple : le message n’a été envoyé nulle part.
 sending-not-connected = Ce compte n’est pas connecté. Réessayez dans un instant.
@@ -57,6 +60,8 @@ sending-forwarded-gone = « { $subject } » n’a pas été envoyé : le message
 sending-why-in-drafts = { $why } Il est dans Brouillons.
 sending-why-kept = { $why } Il est conservé sur votre { -device }.
 sending-why-lost = { $why } Il n’a pu être enregistré nulle part : quitter Nimbra le fera perdre.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Ce que vous écriviez sera dans Brouillons une fois reconnecté.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -68,7 +73,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Un message
 sending-quoted-subject = « { $subject } »
-sending-quit-writing = { $what } était en cours de rédaction quand Nimbra a quitté.
-sending-quit-unscheduled = { $what } n’avait pas été programmé quand Nimbra a quitté.
+sending-quit-writing = { $what } est resté inachevé.
+sending-quit-unscheduled = { $what } n’avait pas été programmé quand Nimbra s’est fermé.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Il est enregistré localement et ira dans Brouillons dès que le serveur répondra.

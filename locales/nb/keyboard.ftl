@@ -61,3 +61,15 @@ keyboard-then = så
 # An action with no key set.
 keyboard-no-key = ingen tast
 keyboard-right-click = Høyreklikk
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Skift
+keyboard-key-enter = Enter
+keyboard-key-backspace = Backspace
+keyboard-key-delete = Del
+keyboard-key-insert = Ins
+keyboard-key-home = Home
+keyboard-key-end = End
+keyboard-key-page-up = PgUp
+keyboard-key-page-down = PgDn
+keyboard-key-space = Mellomrom
+keyboard-key-escape = Esc

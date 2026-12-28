@@ -13,7 +13,8 @@
 //! - Calendar dates: `jan 5`, `5 jan`, `dec 25 2027`, `12/25`, `2027-01-15`, `15th`
 //!
 //! The words are English; the numbers with a unit (`7d`, `2w`, `1h`, `30min`), clock times
-//! (`16:30`) and ISO dates (`2027-01-15`) read the same in every language.
+//! (`16:30`) and ISO dates (`2027-01-15`) read the same in every language. Danish and Finnish
+//! also take their own `16.30`.
 
 use chrono::{
     DateTime, Datelike, Days, Duration, Local, LocalResult, Months, NaiveDate, TimeZone, Timelike,
@@ -558,6 +559,19 @@ fn parse_named_tod(tokens: &[&str]) -> Option<TimeOfDay> {
     }
 }
 
+/// `18.00` as `18:00` where the language writes its times with a dot (Danish, Finnish).
+/// Elsewhere that is more likely a date.
+fn dotted_clock(language: crate::i18n::Language, s: &str) -> Option<String> {
+    use crate::i18n::Language::{Danish, Finnish};
+    if !matches!(language, Danish | Finnish) {
+        return None;
+    }
+    let (hour, minute) = s.split_once('.')?;
+    let digits = |s: &str| s.chars().all(|c| c.is_ascii_digit());
+    ((1..=2).contains(&hour.len()) && minute.len() == 2 && digits(hour) && digits(minute))
+        .then(|| format!("{hour}:{minute}"))
+}
+
 /// Parses a clock time token or two-token pair like `"4pm"`, `"4", "pm"`, `"16:30"`, `"4"`.
 /// Rejects bare 4-digit year-like numbers (`2026`, `2027`) without `:` or `am`/`pm`.
 fn parse_clock_tokens(tokens: &[&str], allow_bare_hour: bool) -> Option<(u32, u32)> {
@@ -568,6 +582,7 @@ fn parse_clock_tokens(tokens: &[&str], allow_bare_hour: bool) -> Option<(u32, u3
         }
         _ => return None,
     };
+    let joined = dotted_clock(crate::i18n::language(), &joined).unwrap_or(joined);
     let s = joined.trim();
     if s.is_empty() {
         return None;
@@ -1651,6 +1666,20 @@ mod tests {
                 Self::winter()
             }
         }
+    }
+
+    #[test]
+    fn a_time_with_a_dot_is_read_where_times_are_written_so() {
+        for language in [Language::Danish, Language::Finnish] {
+            assert_eq!(dotted_clock(language, "18.00").as_deref(), Some("18:00"));
+            assert_eq!(dotted_clock(language, "8.30").as_deref(), Some("8:30"));
+            // An amount (`1.5h`), a date and an hour alone are not.
+            for other in ["1.5", "1.5h", "24.12.2026", "18", "18.", ".30"] {
+                assert_eq!(dotted_clock(language, other), None, "{other}");
+            }
+        }
+        // The 15th of January in German.
+        assert_eq!(dotted_clock(Language::German, "15.01"), None);
     }
 
     #[test]

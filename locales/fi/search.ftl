@@ -21,11 +21,15 @@ search-tip-note = Muistiinpanollinen
 search-tip-unread = Vain lukemattomat
 search-tip-after = Päivästä alkaen: 2026, 2026-03-15, maaliskuu 2026
 search-tip-combine = Jätä sana pois tai etsi jompaakumpaa
+search-tip-combine-words = -sana  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = Kaikki tulokset haulle ”{ $query }”
 # Tooltip on a person found.
 search-person-tip = Kaikki viestit, joita olet vaihtanut hänen kanssaan
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = Ei tuloksia haulle ”{ $query }”
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

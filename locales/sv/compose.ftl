@@ -57,6 +57,8 @@ compose-status-saved = Sparat i Utkast
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Sparat lokalt
 compose-status-sample = Exempelläge: inget skickas.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Logga in igen för att skicka.
 compose-status-drop = Släpp filer här för att bifoga dem.
 compose-discard-draft = Släng utkast
 compose-send-later = Skicka senare
@@ -227,3 +229,6 @@ compose-templates-too-large = För stort för en mall. Ta bort en bild och förs
 compose-templates-full = Du kan ha högst { $n } mallar. Radera en i Inställningar › Skriva.
 compose-templates-no-room = Det finns inte plats för fler mallar. Radera en i Inställningar › Skriva.
 compose-templates-taken = En annan mall har redan det här namnet.
+scam-reply-note = Det här meddelandet skickades från { $name } <{ $address }>, men svar går till { $reply }, en adress du aldrig har skrivit till.
+scam-reply-warned = Mejlet du svarar på kan vara ett bedrägeri. Ditt svar skulle gå till { $reply }, en adress du aldrig har skrivit till, inte till { $address }.
+scam-reply-instead = Svara till { $address } i stället

@@ -106,7 +106,7 @@ fn design(at: gpui::Point<Pixels>) -> (f32, f32) {
 /// Laid over a control whose focus is `focus`: the focus ring Settings' controls and the
 /// reader's stops have (`paint_ring`, corners `radius`), while it has the focus a key moved
 /// to it. The composer's rows of buttons and the label sheet use it.
-pub(super) fn focus_ring(
+pub(crate) fn focus_ring(
     focus: gpui::FocusHandle,
     radius: f32,
     color: gpui::Hsla,
@@ -236,6 +236,8 @@ impl Nimbra {
                 Some(SidebarRow::Account(id)) => self.open_account_menu_by_keys(id, window, cx),
                 _ => {}
             },
+            // The list is under the Subscriptions page.
+            Pane::List if self.subscriptions.is_open() => {}
             Pane::List => {
                 let index = self.selected;
                 if self.visible().contains(&index) {
@@ -351,6 +353,9 @@ impl Nimbra {
 
     /// The list's Unread filter on, or off again; on only with something unread, as its tab.
     pub(super) fn toggle_unread_only(&mut self, cx: &mut Context<Self>) {
+        if self.subscriptions.is_open() {
+            return;
+        }
         if self.unread_only {
             self.set_unread_only(false, cx);
         } else if self.unread_shown() > 0 {
@@ -487,6 +492,8 @@ pub(super) enum SideAction {
     NewInside,
     MoveUp,
     MoveDown,
+    Mute,
+    Unmute,
     Delete,
     Hide,
     Show,
@@ -524,11 +531,13 @@ impl Nimbra {
                     actions.push(SideAction::NewInside);
                 }
                 actions.extend(moves);
+                actions.push(self.mute_action(menu));
                 actions.push(SideAction::Delete);
             }
             Menu::EveryLabel(_) => {
                 actions.push(SideAction::Edit);
                 actions.extend(moves);
+                actions.push(self.mute_action(menu));
                 actions.push(SideAction::Delete);
             }
             Menu::Mailbox(view) => {
@@ -549,6 +558,55 @@ impl Nimbra {
             _ => {}
         }
         actions
+    }
+
+    /// Mute, or Unmute when the label's new mail is muted already.
+    fn mute_action(&self, menu: Menu) -> SideAction {
+        if self.label_muted(&self.menu_label_ids(menu)) {
+            SideAction::Unmute
+        } else {
+            SideAction::Mute
+        }
+    }
+
+    /// The label a label's menu is for, as (account, label id) pairs: the shown account's,
+    /// or each account's that has it, for All inboxes'.
+    fn menu_label_ids(&self, menu: Menu) -> Vec<(String, String)> {
+        match menu {
+            Menu::Label(index) => self
+                .labels
+                .get(index)
+                .map(|label| vec![(self.account_id.clone(), label.id.clone())])
+                .unwrap_or_default(),
+            Menu::EveryLabel(index) => self
+                .every_labels
+                .get(index)
+                .map(|label| label.ids.clone())
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Whether new mail with this label stays silent: in every account that has it.
+    pub(super) fn label_muted(&self, ids: &[(String, String)]) -> bool {
+        !ids.is_empty()
+            && ids
+                .iter()
+                .all(|(account, label)| self.settings.is_label_muted(account, label))
+    }
+
+    /// Mutes or unmutes new mail with this label, in every account that has it.
+    pub(super) fn mute_label(
+        &mut self,
+        ids: &[(String, String)],
+        muted: bool,
+        cx: &mut Context<Self>,
+    ) {
+        for (account, label) in ids {
+            self.settings.mute_label(account, label, muted);
+        }
+        self.save_settings(cx);
+        cx.notify();
     }
 
     /// The section a mailbox's Reset order puts back.
@@ -583,6 +641,8 @@ impl Nimbra {
             SideAction::NewInside => (glyph, t!("actions-menu-new-label-inside"), t.text2),
             SideAction::MoveUp => ("up", t!("actions-menu-move-up"), t.text2),
             SideAction::MoveDown => ("down", t!("actions-menu-move-down"), t.text2),
+            SideAction::Mute => ("bell-off", t!("actions-menu-mute-notifications"), t.text2),
+            SideAction::Unmute => ("bell", t!("actions-menu-unmute-notifications"), t.text2),
             SideAction::Delete if folders => ("trash", t!("actions-menu-delete-folder"), t.rose),
             SideAction::Delete if tag => ("trash", t!("actions-menu-delete-tag"), t.rose),
             SideAction::Delete => ("trash", t!("actions-menu-delete-label"), t.rose),
@@ -630,6 +690,10 @@ impl Nimbra {
                         let by = if action == SideAction::MoveUp { -1 } else { 1 };
                         self.move_sidebar_row(View::Label(now), by, cx);
                     }
+                    SideAction::Mute | SideAction::Unmute => {
+                        let ids = [(self.account_id.clone(), label.id.clone())];
+                        self.mute_label(&ids, action == SideAction::Mute, cx);
+                    }
                     SideAction::Delete => {
                         let shown = self.label_shown(&self.account_id, &label.name).to_string();
                         self.confirm = Some(Ask::DeleteLabel(label.id, shown));
@@ -643,6 +707,10 @@ impl Nimbra {
                 SideAction::MoveUp | SideAction::MoveDown => {
                     let by = if action == SideAction::MoveUp { -1 } else { 1 };
                     self.move_sidebar_row(View::every(View::Label(index)), by, cx);
+                }
+                SideAction::Mute | SideAction::Unmute => {
+                    let ids = self.menu_label_ids(menu);
+                    self.mute_label(&ids, action == SideAction::Mute, cx);
                 }
                 SideAction::Delete => {
                     if let Some(label) = self.every_labels.get(index).cloned() {

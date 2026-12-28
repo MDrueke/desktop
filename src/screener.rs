@@ -319,10 +319,10 @@ impl Nimbra {
 
     /// Puts the Screener's rows on screen, keeping the open one.
     pub(super) fn show_screener(&mut self, cx: &mut Context<Self>) {
-        let notice = self.notice.clone();
+        let said = self.said_now();
         let rows = self.screener_rows(self.mailbox.is_every());
         self.install(rows, cx);
-        self.notice = notice;
+        self.say_again(said);
     }
 
     /// The Screener opened: what waits is listed again from the servers.
@@ -361,7 +361,7 @@ impl Nimbra {
         self.screeners_changed(cx);
         let account = account.to_string();
         let working = self.writes.begin();
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::when::now_ms();
         cx.spawn(async move |this, cx| {
             let saved = cx
                 .background_executor()
@@ -688,20 +688,12 @@ impl Nimbra {
                     this.answer_sender(this.selected, let_in, cx)
                 }))
         };
-        div()
-            .flex()
+        super::reading::notice(t, None)
             .flex_wrap()
             .items_center()
-            .gap(dp(10.))
-            .px(dp(12.))
-            .py(dp(10.))
-            .rounded(dp(10.))
-            .border_1()
-            .border_color(t.border)
-            .bg(t.hover)
             .text_size(dp(13.))
             .line_height(dp(18.))
-            .child(icon("eye", 16., t.text3))
+            .child(icon("hat-glasses", 16., t.text3))
             .child(
                 div()
                     .flex_1()

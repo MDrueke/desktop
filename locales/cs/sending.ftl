@@ -15,6 +15,9 @@ sending-choose-sent = Vybrat složku Odeslané
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Přílohy se ještě přesouvají do vybraného účtu. Zkus to za chvíli znovu.
 sending-empty = Nejdřív napiš předmět nebo zprávu.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = „{ $address }“ není platná e-mailová adresa.
+sending-no-recipient = Přidej aspoň jednoho příjemce.
 sending-too-large = Přílohy mohou mít celkem 25 MB.
 sending-sample-mode = Ukázkový režim: zpráva se nikam neodeslala.
 sending-not-connected = Tento účet není připojený. Zkus to za chvíli znovu.
@@ -73,6 +76,8 @@ sending-why-kept = { $why } Je uložená na { $os ->
        *[linux] tomto počítači
     }.
 sending-why-lost = { $why } Nešlo ji nikam uložit, takže ukončením aplikace se ztratí.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Rozepsanou zprávu najdeš po přihlášení v konceptech.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -84,7 +89,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Zpráva
 sending-quoted-subject = Zpráva „{ $subject }“
-sending-quit-writing = { $what } se psala, když se Nimbra ukončila.
+sending-quit-writing = { $what } zůstala nedokončená.
 sending-quit-unscheduled = { $what } nebyla naplánována, než se Nimbra ukončila.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Je uložená místně a do konceptů se přesune, jakmile server odpoví.

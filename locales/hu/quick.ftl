@@ -68,7 +68,7 @@ quick-step-remove-tags = Címkék eltávolítása
 # Snoozing it: a choice of the snooze menu's times; the first is none.
 quick-step-remind = Emlékeztessen
 quick-no-reminder = Nincs emlékeztető
-quick-remind-detail = Elhagyja a Beérkezett üzeneteket, és akkor visszatér.
+quick-remind-detail = Elhagyja a Bejövőt, és akkor visszatér.
 # A step in the line under its name; { $when } is one of the snooze menu's times.
 quick-sum-snooze = Halasztás: { $when }
 # Where the conversation goes, after the other steps.

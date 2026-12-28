@@ -99,10 +99,18 @@ pub fn install() {
         .spawn(settling::run);
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often this thread called `settle`, for the tests: each has a thread of its own.
+    pub static ASKED_HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Memory was let go (an email's picture decoded, a conversation closed, a mailbox listed,
-/// the app sent to the background): it is handed back once things are quiet. Cheap: call
-/// it as often as it happens.
+/// an account's mail downloaded, the app sent to the background): it is handed back once
+/// things are quiet. Cheap: call it as often as it happens.
 pub fn settle() {
+    #[cfg(test)]
+    ASKED_HERE.set(ASKED_HERE.get() + 1);
     #[cfg(any(target_os = "macos", all(target_os = "linux", target_env = "gnu")))]
     settling::settle();
 }

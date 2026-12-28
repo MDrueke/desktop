@@ -82,7 +82,11 @@ impl Nimbra {
         self.reached.at_ms.insert(account.to_string(), now);
         self.no_network = false;
         self.reached.behind.remove(account);
-        self.reached.signed_out.remove(account);
+        if self.reached.signed_out.remove(account)
+            && let Some(expired) = self.sign_in_expired(account)
+        {
+            self.put_away(&expired);
+        }
         let Some((text, accounts)) = &mut self.reached.said else {
             return;
         };
@@ -90,13 +94,13 @@ impl Nimbra {
             return;
         }
         let (text, left) = (text.clone(), accounts.clone());
-        let showing = self.notice.as_ref() == Some(&text);
+        let showing = self.is_failure(&text);
         if left.is_empty() {
             self.reached.said = None;
         }
         if showing {
-            self.notice = None;
-            self.must_show = None;
+            self.put_away(&text);
+            self.must_show.take_if(|said| *said == text);
             if !left.is_empty() {
                 self.say_unreached(left);
             }
@@ -212,13 +216,27 @@ impl Nimbra {
         if shown || !self.reached.signed_out.insert(account.to_string()) {
             return;
         }
-        let Some(whose) = self.settings.accounts.iter().find(|a| a.id == account) else {
+        let Some(text) = self.sign_in_expired(account) else {
             return;
         };
-        let text = t!("app-other-sign-in-expired", whose = whose.shown_name());
         self.notice_action = Some((text.clone(), NoticeAction::SignInAgain(account.to_string())));
         self.say_failure(text.clone());
         self.must_show = Some(text);
+    }
+
+    /// Whether `account`'s sign-in ended: nothing is read or sent until it signs in again.
+    pub(super) fn is_signed_out(&self, account: &str) -> bool {
+        if account == self.account_id {
+            matches!(self.status, Status::SignedOut)
+        } else {
+            self.reached.signed_out.contains(account)
+        }
+    }
+
+    /// What is said of `account`, not the one shown, once its sign-in expired.
+    fn sign_in_expired(&self, account: &str) -> Option<SharedString> {
+        let whose = self.settings.accounts.iter().find(|a| a.id == account)?;
+        Some(t!("app-other-sign-in-expired", whose = whose.shown_name()))
     }
 
     /// A check of the open mailbox failed for `error` in a way that passes by itself: with

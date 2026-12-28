@@ -41,6 +41,7 @@ app-view-snoozed = Posticipati
 app-view-reminders = Promemoria
 app-view-screener = Gatekeeper
 app-view-scheduled = Programmati
+app-view-files = File
 app-view-drafts = Bozze
 app-view-sent = Inviati
 app-view-done = Fatti
@@ -52,6 +53,7 @@ app-view-trash = Cestino
 app-view-search = Ricerca
 # A label whose name is not known yet.
 app-view-label = Etichetta
+app-view-blocked = Bloccati
 
 ## Search fields.
 
@@ -130,6 +132,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Eliminare «{ $name }»?
 app-delete-folder-body = È una cartella sul server di questo account: viene eliminata insieme alla posta che contiene.
 app-delete-label-body = L’etichetta viene rimossa da Gmail. La posta a cui era applicata resta dov’è.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = L’etichetta viene rimossa dal tuo server di posta. La posta che si trova solo lì passa in Fatti; il resto rimane dov’è.
 app-delete-proton-label-body = L’etichetta viene rimossa da Proton Mail. La posta a cui era applicata resta dov’è.
 app-delete-proton-folder-body = La cartella viene rimossa da Proton Mail. La posta che contiene resta in «Tutti i messaggi».
 # A tag of an IMAP account (a keyword on its messages).
@@ -226,7 +230,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Salvata fino a { $date }
+app-kept-through = Salvata da { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Conteggio della posta: { $count } conversazione finora
@@ -264,13 +268,14 @@ app-loading-slow = Il server di posta ci sta mettendo un po’ a rispondere: la 
 app-loading-rate-limited = Il servizio di posta ha chiesto a Nimbra di rallentare per un momento. Continua a provare da solo; non devi fare nulla.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Sincronizzazione in pausa per { $account }: raggiunto il limite del servizio di posta
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Raggiunto il limite del servizio di posta: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Nuovo tentativo tra { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Nuovo tentativo…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Sincronizzazione in pausa
 app-cooldown-body = { $account } ha raggiunto il limite del suo servizio di posta. Nimbra riprova da solo tra { $time }.
 

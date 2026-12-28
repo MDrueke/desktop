@@ -80,7 +80,7 @@ sidebar-update-install-detail = Asenna päivitys
 sidebar-just-updated = Nimbra päivitettiin versioon { $version }
 sidebar-read-changelog = Lue muutosloki
 sidebar-open-release-notes = Avaa julkaisutiedot
-sidebar-dismiss = Hylkää
+sidebar-dismiss = Sulje
 
 ## The Settings row at the bottom
 

@@ -46,7 +46,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{GUID, HSTRING, PCWSTR, w};
 
-use super::{ALERTS, Sender, about, action_of, buttons};
+use super::{ALERTS, Sender, about, action_of, buttons, code_line, code_of, copy_action, event_of};
 
 /// The id Windows knows Nimbra's toasts and taskbar button by: the Mac app's bundle id.
 /// The installer's Start menu shortcut carries the same one (`windows/installer.iss`).
@@ -170,8 +170,16 @@ fn play(sound: &'static [u8]) {
 }
 
 /// Shows a toast for `id` (see the module above `notify`). A toast already shown for the
-/// same thread is replaced, not stacked.
-pub fn show_from(id: &str, title: &str, body: &str, sound: bool, sender: Option<Sender<'_>>) {
+/// same thread is replaced, not stacked. A verification `code` in the mail is shown under
+/// the subject, with Copy code.
+pub fn show_from(
+    id: &str,
+    title: &str,
+    body: &str,
+    code: Option<&str>,
+    sound: bool,
+    sender: Option<Sender<'_>>,
+) {
     let Some(notifier) = notifier() else {
         return;
     };
@@ -188,6 +196,7 @@ pub fn show_from(id: &str, title: &str, body: &str, sound: bool, sender: Option<
         id,
         title,
         body,
+        code,
         about.as_ref().is_some_and(|a| a.thread != "more"),
         picture.as_deref(),
         ACTIVATOR_READY.load(Ordering::Acquire),
@@ -252,6 +261,7 @@ fn toast_xml(
     id: &str,
     title: &str,
     body: &str,
+    code: Option<&str>,
     actions: bool,
     picture: Option<&str>,
     called: bool,
@@ -269,6 +279,9 @@ fn toast_xml(
         escape(title),
         escape(body),
     );
+    if let Some(code) = code_line(body, code) {
+        xml.push_str(&format!("<text>{}</text>", escape(code)));
+    }
     if let Some(picture) = picture {
         xml.push_str(&format!(
             "<image placement=\"appLogoOverride\" hint-crop=\"circle\" src=\"{}\"/>",
@@ -276,14 +289,20 @@ fn toast_xml(
         ));
     }
     xml.push_str("</binding></visual>");
-    let buttons = if actions { buttons() } else { Vec::new() };
-    if !buttons.is_empty() {
+    let mut shown: Vec<(String, gpui::SharedString)> = Vec::new();
+    if let Some(code) = code {
+        shown.push((copy_action(code), t!("reading-copy-code")));
+    }
+    if actions {
+        shown.extend(buttons().into_iter().map(|(id, label)| (id.into(), label)));
+    }
+    if !shown.is_empty() {
         xml.push_str("<actions>");
-        for (action, label) in buttons {
+        for (action, label) in shown {
             xml.push_str(&format!(
                 "<action content=\"{}\" activationType=\"{button}\" arguments=\"{}\"/>",
                 escape(&label),
-                link(action),
+                link(&action),
             ));
         }
         xml.push_str("</actions>");
@@ -403,15 +422,11 @@ fn parse(link: &str, key: Option<&str>) -> Option<crate::integration::Event> {
         return None;
     }
     let about = about(&id?)?;
-    Some(crate::integration::Event::Notification {
-        account: about.account,
-        thread: about.thread,
-        action: action_of(action.as_deref().unwrap_or_default()),
-    })
+    Some(event_of(about, action.as_deref().unwrap_or_default()))
 }
 
 /// Whether the running Nimbra comes forward for `link`: for all but a notification's
-/// buttons (Archive, Mark as Read, Trash), which act in the background. Asked by the second
+/// buttons (Archive, Mark as Read, Trash, Copy code), which act in the background. Asked by the second
 /// Nimbra that hands it over (`one_instance`), which has no key: the running one still
 /// checks it before acting.
 pub fn brings_forward(link: &str) -> bool {
@@ -425,7 +440,8 @@ pub fn brings_forward(link: &str) -> bool {
         .query_pairs()
         .find(|(name, _)| name == "action")
         .map(|(_, value)| value.into_owned());
-    action_of(action.as_deref().unwrap_or_default()).brings_forward()
+    let action = action.unwrap_or_default();
+    code_of(&action).is_none() && action_of(&action).brings_forward()
 }
 
 /// Nimbra's main window (GPUI's window class, titled Nimbra), shown if hidden in the tray,
@@ -915,6 +931,9 @@ mod tests {
         assert!(!brings_forward(
             "nimbra:notification?action=trash&id=t&key=k"
         ));
+        assert!(!brings_forward(
+            "nimbra:notification?action=copy-code%3A482913&id=t&key=k"
+        ));
         assert!(brings_forward("mailto:ann@example.com"));
         assert!(brings_forward("nimbra://message/abc"));
     }
@@ -940,6 +959,7 @@ mod tests {
             "acct:a:t",
             "Ann <ann@x>",
             "Q&A \"today\"",
+            None,
             true,
             None,
             false,
@@ -947,18 +967,32 @@ mod tests {
         assert!(xml.contains("Ann &lt;ann@x&gt;"));
         assert!(xml.contains("Q&amp;A &quot;today&quot;"));
         assert!(xml.contains("content=\"Archive\""));
-        let more = toast_xml("acct:a:more", "Nimbra", "2 more", false, None, false);
+        let more = toast_xml("acct:a:more", "Nimbra", "2 more", None, false, None, false);
         assert!(!more.contains("<actions>"));
     }
 
     #[test]
+    fn copy_code_carries_the_code_through_the_link() {
+        let xml = toast_xml("acct:a:t", "Ann", "Hi", Some("482913"), true, None, true);
+        assert!(xml.contains("<text>482913</text>"));
+        assert!(xml.contains("action=copy-code%3A482913&amp;id="));
+        assert!(xml.contains("content=\"Archive\""));
+        let link = "nimbra:notification?action=copy-code%3A482913&id=acct%3Aa%3At&key=k1";
+        let Some(Event::CopyCode { thread, code, .. }) = parse(link, Some("k1")) else {
+            panic!("the link was not taken");
+        };
+        assert_eq!((thread.as_str(), code.as_str()), ("t", "482913"));
+        assert!(parse(link, Some("k2")).is_none());
+    }
+
+    #[test]
     fn a_click_goes_to_the_activator_once_windows_calls_it_and_else_opens_the_link() {
-        let called = toast_xml("acct:a:t", "Ann", "Hi", true, None, true);
+        let called = toast_xml("acct:a:t", "Ann", "Hi", None, true, None, true);
         assert!(called.starts_with("<toast launch=\"nimbra:notification?"));
         assert!(called.contains("activationType=\"foreground\""));
         assert!(called.contains("<action content=\"Archive\" activationType=\"background\""));
         assert!(!called.contains("protocol"));
-        let linked = toast_xml("acct:a:t", "Ann", "Hi", true, None, false);
+        let linked = toast_xml("acct:a:t", "Ann", "Hi", None, true, None, false);
         assert!(linked.contains("activationType=\"protocol\""));
         assert!(!linked.contains("foreground") && !linked.contains("background"));
     }

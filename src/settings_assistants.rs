@@ -1081,7 +1081,7 @@ fn did(name: &str, tool: &str) -> String {
         "search_threads" => t!("settings-assistants-did-search", name = name),
         "read_thread" => t!("settings-assistants-did-read", name = name),
         "get_open" => t!("settings-assistants-did-open", name = name),
-        "list_attachments" | "get_attachment" => {
+        "list_attachments" | "get_attachment" | "search_files" => {
             t!("settings-assistants-did-attachments", name = name)
         }
         "change_threads" | "change_messages" | "label_threads" => {

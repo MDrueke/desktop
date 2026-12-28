@@ -161,3 +161,42 @@ list-loading-a11y = E-mail laden
 list-loading-more-a11y = Meer gesprekken laden
 
 list-duplicate-also-in = Ook in { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Alle bestanden
+files-kind-image = Afbeeldingen
+files-kind-pdf = Pdf’s
+files-kind-document = Documenten
+files-kind-sheet = Spreadsheets
+files-kind-slides = Presentaties
+files-kind-video = Video’s
+files-kind-audio = Audio
+files-kind-archive = Zipbestanden
+files-kind-invite = Uitnodigingen
+files-kind-code = Code
+files-kind-other = Andere bestanden
+files-anyone = Iedereen
+files-you = Ik
+files-find = Zoek een bestand
+files-kinds-a11y = Bestandstype
+files-senders-a11y = Gestuurd door
+files-since = Bestanden sinds { $date }
+files-everything = Alle bestanden
+files-kept = Bestanden uit de bewaarde e-mail van elk account
+files-keep-more = Oudere e-mail bewaren
+files-downloading = Oudere e-mail wordt nog gedownload.
+files-empty = Nog geen bestanden
+files-empty-line = Bestanden die je hebt verstuurd en ontvangen.
+files-empty-match = Geen bestanden gevonden
+files-show-all = Alle bestanden tonen
+files-save-all = Alles bewaren
+files-clear = Wissen
+files-picked = { $n ->
+    [one] 1 bestand gekozen
+   *[other] { $n } bestanden gekozen
+}
+files-saved = { $n ->
+    [one] 1 bestand bewaard in { $folder }.
+   *[other] { $n } bestanden bewaard in { $folder }.
+}

@@ -8,7 +8,7 @@ spaces-new = Yeni alan
 spaces-home = Ana sayfa
 spaces-home-a11y = Ana sayfa, tüm hesaplar
 spaces-hide-switcher = Alan değiştiriciyi gizle
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Kişisel
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Alan { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Her alanın kendi gelen kutusu, araması ve Kimden
 settings-spaces-switcher = Alan değiştiriciyi gösterin
 settings-spaces-switcher-detail = Henüz bir alan oluşturmadan önce de kenar çubuğunun altında görünür.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = İki veya daha fazla alan varken her zaman görünür. Kapalıyken, hiç alan yokken gizlenir.
+settings-spaces-switcher-detail-on = Bir veya daha fazla alan varken her zaman görünür. Kapalıyken, hiç alan yokken gizlenir.
 settings-spaces-count =
     { $n ->
         [0] Hesap yok

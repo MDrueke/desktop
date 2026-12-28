@@ -8,7 +8,7 @@ spaces-new = Hapësirë e re
 spaces-home = Kreu
 spaces-home-a11y = Kreu, të gjitha llogaritë
 spaces-hide-switcher = Fshih ndërruesin e hapësirave
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Personale
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Hapësira { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Çdo hapësirë ka kutinë e vet hyrëse, kërkimi
 settings-spaces-switcher = Shfaq ndërruesin e hapësirave
 settings-spaces-switcher-detail = Shfaqet në fund të shiritit anësor, edhe para se të krijoni një hapësirë.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Me dy ose më shumë hapësira shfaqet gjithmonë. Kur është i çaktivizuar, fshihet sa kohë nuk ka asnjë.
+settings-spaces-switcher-detail-on = Me një ose më shumë hapësira shfaqet gjithmonë. Kur është i çaktivizuar, fshihet sa kohë nuk ka asnjë.
 settings-spaces-count =
     { $n ->
         [0] Asnjë llogari

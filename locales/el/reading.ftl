@@ -179,6 +179,7 @@ reading-images-failed = Αυτό το email δεν πέρασε τον έλεγ�
 reading-image-alt = Εικόνα: { $alt }
 reading-no-content = Χωρίς περιεχόμενο
 reading-load-failed = Δεν ήταν δυνατή η φόρτωση αυτού του μηνύματος.
+reading-message-gone = Αυτό το μήνυμα δεν υπάρχει πλέον στον διακομιστή.
 reading-show-failed = Δεν ήταν δυνατή η εμφάνιση αυτού του μηνύματος.
 reading-try-again = Δοκιμάστε ξανά
 # The AI summary over a thread, and how many messages it sums up.
@@ -298,3 +299,54 @@ screener-no-tip = Αποκλεισμός: τα μηνύματα θα πηγαί�
 screener-let-in = { $name }: μπορεί πλέον να σας γράφει
 screener-offline = Είστε εκτός σύνδεσης. Ο αποκλεισμός αποστολέα χρειάζεται σύνδεση.
 screener-not-saved = Δεν ήταν δυνατή η αλλαγή αυτής της ρύθμισης.
+scam-careful = Προσέξτε αυτό το email.
+scam-title = Αυτό το μήνυμα μπορεί να είναι απάτη
+scam-title-company = Αυτό ίσως δεν είναι από { $company }
+scam-look-alike = Το μήνυμα ήρθε από { $domain }, που μοιάζει με { $like } αλλά είναι άλλος ιστότοπος.
+scam-name-in-domain = Το μήνυμα ήρθε από { $domain }, που χρησιμοποιεί το όνομα του { $like } αλλά είναι άλλος ιστότοπος.
+scam-other-ending = Το μήνυμα ήρθε από { $domain }, όχι από { $like }.
+scam-claims-company = Το όνομα του αποστολέα είναι «{ $name }», αλλά το μήνυμα ήρθε από { $domain }.
+scam-personal-mailbox = Το όνομα του αποστολέα είναι «{ $name }», αλλά το μήνυμα ήρθε από προσωπικό γραμματοκιβώτιο, { $address }.
+scam-unreadable-sender = Το όνομα του αποστολέα είναι «{ $name }», αλλά η διεύθυνσή του δεν μπορεί να διαβαστεί.
+scam-hosted-page = Ένας σύνδεσμος οδηγεί στο { $opens }, μια υπηρεσία όπου ο καθένας μπορεί να φτιάξει σελίδα.
+scam-link-mismatch = Ένας σύνδεσμος δείχνει { $shown } αλλά ανοίγει { $opens }.
+scam-link-look-alike = Ένας σύνδεσμος δείχνει { $shown } αλλά ανοίγει { $opens }, που απλώς μοιάζει με τον ίδιο ιστότοπο.
+scam-opens-look-alike = Ένας σύνδεσμος ανοίγει { $opens }, φτιαγμένο να μοιάζει με { $like }.
+scam-number-link = Ένας σύνδεσμος ανοίγει μια σκέτη αριθμητική διεύθυνση, { $opens }.
+scam-known-name = { $name }: συνήθως γράφει από { $usual }, όχι από { $address }.
+scam-failed-checks = Το μήνυμα ισχυρίζεται ότι είναι από { $domain }, αλλά απέτυχε στους ελέγχους που θα το αποδείκνυαν.
+scam-address-in-name = Το όνομα του αποστολέα δείχνει μια διεύθυνση email που δεν είναι δική του: { $name }.
+scam-risky-file = Το αρχείο { $name } μπορεί να βλάψει τον υπολογιστή σας.
+scam-replies-elsewhere = Οι απαντήσεις πηγαίνουν σε άλλη διεύθυνση, { $address }.
+scam-first-from-domain = Συνήθως δεν λαμβάνετε email από { $domain }.
+scam-nameless = Το μήνυμα ήρθε από { $domain }, αλλά οι σύνδεσμοί του οδηγούν στο { $opens } και το κείμενο δεν αναφέρει κανένα από τα δύο.
+scam-hidden-text = Το μήνυμα κρύβει πολύ κείμενο, ένα τέχνασμα για να περνά τα φίλτρα ανεπιθύμητων.
+scam-impossible-address = Η διεύθυνση του αποστολέα, { $address }, δεν μπορεί να είναι πραγματική.
+scam-odd-letters = Στο «{ $text }» κρύβονται αόρατα γράμματα ή γράμματα που μοιάζουν με άλλα.
+scam-your-name = Το όνομα του αποστολέα δείχνει { $name }, που είναι δικό σας, αλλά το μήνυμα ήρθε από αλλού.
+scam-mailbox-notice = Το μήνυμα αφορά το γραμματοκιβώτιό σας, αλλά τίποτα δεν δείχνει ότι το έστειλε ο πάροχος email σας.
+scam-greets-by-address = Το μήνυμα σας προσφωνεί με τη διεύθυνση email σας, όχι με το όνομά σας.
+scam-only-picture = Το μήνυμα είναι μόνο μια εικόνα και τίποτα δεν αποδεικνύει ποιος το έστειλε.
+scam-to-spam = Μετακίνηση στα Ανεπιθύμητα
+scam-trust = Εμπιστοσύνη στον αποστολέα
+scam-link-title = Αυτός ο σύνδεσμος οδηγεί αλλού
+scam-link-detail = Το κείμενο λέει { $shown }, αλλά ο σύνδεσμος ανοίγει { $opens }.
+scam-link-stay = Να μην ανοίξει
+scam-link-open = Άνοιγμα ούτως ή άλλως
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Ιστορικό με { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Εμφάνιση όλων
+reading-person-none = Καμία άλλη συζήτηση
+reading-person-about = Σχετικά με τον αποστολέα
+reading-person-count =
+    { $n ->
+        [one] { $n } άλλη συζήτηση
+       *[other] { $n } άλλες συζητήσεις
+    }
+reading-person-count-over = Πάνω από { $n } άλλες συζητήσεις
+reading-person-show-in = Εμφάνιση πάντα σε
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

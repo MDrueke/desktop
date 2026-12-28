@@ -71,7 +71,8 @@ pub(super) fn theme_label(choice: ThemeChoice) -> SharedString {
 /// defaults.
 pub(super) fn system_is_dark(cx: &App) -> bool {
     let forced = APPLIED.with(|applied| applied.get()).flatten().is_some();
-    if cfg!(target_os = "macos") && forced {
+    // Never the Mac's own in tests: it may turn dark at night.
+    if cfg!(target_os = "macos") && forced && !cfg!(test) {
         crate::integration::mac_is_dark()
     } else {
         matches!(
@@ -211,7 +212,10 @@ impl Nimbra {
         // either.
         let modal = self.modal_open();
         // No split with no row lit: nothing is aimed at (`aimless`).
-        let open = !modal && !self.aimless() && self.visible().contains(&self.selected);
+        let open = !modal
+            && !self.subscriptions.is_open()
+            && !self.aimless()
+            && self.visible().contains(&self.selected);
         let targets = !modal && !self.palette && !self.aimless() && !self.targets().is_empty();
         let source = open
             && !self.palette
@@ -588,6 +592,11 @@ impl Nimbra {
                     }
                 }
             }
+            Event::WebLink {
+                link,
+                account,
+                window,
+            } => self.open_web_link(link, account, window, cx),
             Event::Mailto {
                 link,
                 account,
@@ -609,6 +618,11 @@ impl Nimbra {
                 thread,
                 action,
             } => self.answer_notification(account, thread, action, cx),
+            Event::CopyCode {
+                account,
+                thread,
+                code,
+            } => self.copy_notified_code(account, thread, code, cx),
             Event::QuitPutOff => {
                 self.tell(t!("system-quit-would-lose"));
                 cx.notify();
@@ -622,7 +636,7 @@ impl Nimbra {
             Event::DisplayOptions => self.display_options_changed(cx),
             #[cfg(target_os = "windows")]
             Event::Wallpaper => self.notify_sidebar(cx),
-            Event::Notes => cx.refresh_windows(),
+            Event::Notes | Event::ColorRules => cx.refresh_windows(),
             Event::Appearance => self.apply_theme(cx),
             // Settings says when macOS has turned these off.
             Event::BadgeSetting => {
@@ -639,6 +653,7 @@ impl Nimbra {
                     |id| self.client_for(Some(id)),
                     |id| self.new_protection(id),
                     |id| self.leaving_later(id),
+                    |id| self.db_of(id),
                 );
                 let _ = answer.send(linked);
             }
@@ -714,6 +729,62 @@ impl Nimbra {
             .find(|handle| gpui::AnyWindowHandle::from(**handle) == window)?;
         let account = handle.read(cx).ok()?.account().to_string();
         Some((window, account))
+    }
+
+    /// A web link clicked in an email's web view in `window`: opened as the reader opens a
+    /// link in its text (`reading::open_mail_link`), asking first when its text shows one site
+    /// and it opens another. Its text is the one the message's own text gives that link.
+    fn open_web_link(
+        &mut self,
+        link: String,
+        account: Option<String>,
+        window: gpui::AnyWindowHandle,
+        cx: &mut Context<Self>,
+    ) {
+        let hosted = self
+            .message_windows
+            .iter()
+            .find(|handle| gpui::AnyWindowHandle::from(**handle) == window)
+            .and_then(|handle| handle.read(cx).ok())
+            .map(|w| (w.shown_mail().clone(), w.account().to_string()));
+        let open = hosted.or_else(|| {
+            let mail = self.mails.get(self.selected)?.clone();
+            let account = account
+                .clone()
+                .unwrap_or_else(|| self.account_of(&mail).to_string());
+            Some((mail, account))
+        });
+        let (text, allowed, account) = match open {
+            Some((mail, account)) => {
+                // The page says only where the link goes: of several links there, the one
+                // whose text would ask.
+                let warned = self.scam_verdict(&mail).is_some();
+                let mut texts = super::scam_card::link_texts(&mail, &link)
+                    .into_iter()
+                    .map(|(header, text)| (text, self.link_allowances(&account, header, warned)));
+                let asks = texts.find(|(text, allowed)| {
+                    let check = allowed.as_deref();
+                    check.is_some_and(|check| check.warning(text, &link).is_some())
+                });
+                let (text, allowed) = asks.unwrap_or_default();
+                (text, allowed, account)
+            }
+            None => (String::new(), None, account.unwrap_or_default()),
+        };
+        cx.defer(move |cx| {
+            window
+                .update(cx, |_, window, cx| {
+                    super::reading::open_mail_link(
+                        &link,
+                        &text,
+                        allowed.as_deref(),
+                        &account,
+                        window,
+                        cx,
+                    )
+                })
+                .ok();
+        });
     }
 
     /// A `mailto:` link: a new message, filled in as it asks, never sent by itself. From
@@ -840,6 +911,46 @@ impl Nimbra {
 
     /// Archive or Mark as Read from a notification does what the same action does in the
     /// app, to the thread and account the notification is about; a click opens it.
+    /// Copy code on a new mail's notification: Nimbra stays where it is, and says whether the
+    /// code was copied. The click took the notification away, so on Windows and Linux another
+    /// says so in its place, for a moment; a Mac's would be one banner too many.
+    fn copy_notified_code(
+        &mut self,
+        account: Option<String>,
+        thread: String,
+        code: String,
+        cx: &mut Context<Self>,
+    ) {
+        const SAID_FOR: Duration = Duration::from_secs(4);
+        let account = account.unwrap_or_else(|| self.account_id.clone());
+        let copying = crate::background_copy::copy(code.clone(), cx);
+        cx.spawn(async move |this, cx| {
+            let copied = copying.await;
+            let said = if copied {
+                t!("system-notification-code-copied")
+            } else {
+                t!("system-notification-code-failed")
+            };
+            this.update(cx, |this, cx| {
+                this.tell(said.clone());
+                cx.notify();
+            })
+            .ok();
+            if cfg!(target_os = "macos") {
+                return;
+            }
+            let id = format!("acct:{account}:{thread}");
+            // Not copied, it stays: the code is there to type.
+            let body = if copied { "" } else { code.as_str() };
+            crate::notify::show(&id, &said, body, false);
+            if copied {
+                cx.background_executor().timer(SAID_FOR).await;
+                crate::notify::withdraw(&account, &thread);
+            }
+        })
+        .detach();
+    }
+
     pub(super) fn answer_notification(
         &mut self,
         account: Option<String>,
@@ -1021,7 +1132,10 @@ impl Nimbra {
         };
         let on_dock = if dock { count } else { 0 };
         if self.badge != Some(on_dock) {
-            crate::system::set_badge(on_dock);
+            // A test's app has no icon there, and asking for one makes it known to the Mac.
+            if !cfg!(test) {
+                crate::system::set_badge(on_dock);
+            }
             self.badge = Some(on_dock);
         }
         crate::tray::set_count(if menu_bar {
@@ -1094,13 +1208,30 @@ impl Nimbra {
         self.settings.notifications && self.settings.notify_about == NotifyAbout::AllFolders
     }
 
-    /// Which of this account's inbox mail notifies (`Settings::notifies_only`).
-    pub(super) fn notifies_only(&self, account: &str) -> CategoryStyle {
-        self.settings
+    /// Which of this account's new mail notifies: as `Settings::notifies_only` says, and
+    /// none with a muted label or in a muted folder (`Settings::muted_labels_of`).
+    pub(super) fn notifies_only(&self, account: &str) -> (CategoryStyle, super::mailbox::Muted) {
+        let style = self
+            .settings
             .accounts
             .iter()
             .find(|a| a.id == account)
-            .map_or(CategoryStyle::Off, |a| self.settings.notifies_only(a))
+            .map_or(CategoryStyle::Off, |a| self.settings.notifies_only(a));
+        // Where mail is in folders (IMAP's and JMAP's), what is no tag is one.
+        let in_folders =
+            self.has_folders(account) || self.kind_of(account) == Some(AccountKind::Jmap);
+        let tags: Vec<&str> = self
+            .labels_of(account)
+            .iter()
+            .filter(|label| crate::keyboard::is_tag(label))
+            .map(|label| label.id.as_str())
+            .collect();
+        let (folders, labels) = self
+            .settings
+            .muted_labels_of(account)
+            .into_iter()
+            .partition(|id| in_folders && !tags.contains(&id.as_str()));
+        (style, super::mailbox::Muted { labels, folders })
     }
 
     /// Whether new mail filed in the user's own folders is screened for blocked senders:
@@ -1212,6 +1343,12 @@ impl Nimbra {
     pub(super) fn set_language(&mut self, language: Option<String>, cx: &mut Context<Self>) {
         self.settings.language = language;
         crate::i18n::set(crate::i18n::resolve(self.settings.language.as_deref()));
+        if !self.is_demo() {
+            self.relabel_times();
+        }
+        if self.palette {
+            self.palette_language_changed(cx);
+        }
         // Menus and toasts are their own windows, drawn in the language they opened in.
         self.close_menu_window(cx);
         crate::apply_shortcuts(cx);
@@ -1409,6 +1546,8 @@ impl Nimbra {
             &[t!("menu-view").as_ref(), t!("menu-appearance").as_ref()],
             &theme_label(self.settings.theme),
         );
+        // Menus, cards and notices open now, in windows of their own, follow too.
+        cx.refresh_windows();
         cx.notify();
     }
 }
@@ -1884,6 +2023,24 @@ mod window_tests {
         // "more" stands for several threads: only opening it means something.
         event(&nimbra, cx, note(None, "more", NoteAction::Archive));
         assert!(asked_of(&fake, "more").is_empty());
+    }
+
+    #[test]
+    fn copy_code_on_a_notification_copies_the_code_and_says_so() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+        let copy = Event::CopyCode {
+            account: None,
+            thread: "t1".into(),
+            code: "482913".into(),
+        };
+        event(&nimbra, cx, copy);
+        let copied = cx.read_from_clipboard().and_then(|item| item.text());
+        assert_eq!(copied.as_deref(), Some("482913"));
+        assert_eq!(
+            notice(&nimbra, cx),
+            Some(t!("system-notification-code-copied"))
+        );
     }
 
     #[test]

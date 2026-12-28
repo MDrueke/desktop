@@ -8,7 +8,7 @@ spaces-new = Nieuwe ruimte
 spaces-home = Start
 spaces-home-a11y = Start, alle accounts
 spaces-hide-switcher = Verberg de ruimtewisselaar
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Persoonlijk
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Ruimte { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Elke ruimte heeft een eigen inbox, zoekfunctie en 
 settings-spaces-switcher = Toon de ruimtewisselaar
 settings-spaces-switcher-detail = Staat onderaan de navigatiekolom, ook voordat je een ruimte maakt.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Met twee of meer ruimtes is hij altijd zichtbaar. Staat dit uit, dan verdwijnt hij zolang er geen zijn.
+settings-spaces-switcher-detail-on = Met een of meer ruimtes is hij altijd zichtbaar. Staat dit uit, dan verdwijnt hij zolang er geen zijn.
 settings-spaces-count =
     { $n ->
         [0] Geen accounts

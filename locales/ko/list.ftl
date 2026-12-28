@@ -154,3 +154,40 @@ list-loading-a11y = 메일 불러오는 중
 list-loading-more-a11y = 대화 더 불러오는 중
 
 list-duplicate-also-in = { $accounts }에도 있음
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = 모든 파일
+files-kind-image = 이미지
+files-kind-pdf = PDF
+files-kind-document = 문서
+files-kind-sheet = 스프레드시트
+files-kind-slides = 프레젠테이션
+files-kind-video = 비디오
+files-kind-audio = 오디오
+files-kind-archive = ZIP 파일
+files-kind-invite = 캘린더 초대
+files-kind-code = 코드
+files-kind-other = 기타 파일
+files-anyone = 모든 사람
+files-you = 나
+files-find = 파일 찾기
+files-kinds-a11y = 파일 유형
+files-senders-a11y = 보낸 사람
+files-since = { $date } 이후 파일
+files-everything = 모든 파일
+files-kept = 각 계정에 보관된 메일의 파일
+files-keep-more = 이전 메일도 보관
+files-downloading = 이전 메일을 아직 다운로드하는 중입니다.
+files-empty = 아직 파일이 없습니다
+files-empty-line = 주고받은 파일입니다.
+files-empty-match = 일치하는 파일이 없습니다
+files-show-all = 모든 파일 보기
+files-save-all = 모두 저장
+files-clear = 선택 해제
+files-picked = { $n ->
+   *[other] 파일 { $n }개 선택됨
+}
+files-saved = { $n ->
+   *[other] 파일 { $n }개를 { $folder }에 저장했습니다.
+}

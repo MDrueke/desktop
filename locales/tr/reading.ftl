@@ -179,6 +179,7 @@ reading-images-failed = Bu e-posta göndereninin denetiminden geçemedi, bu yüz
 reading-image-alt = Resim: { $alt }
 reading-no-content = İçerik yok
 reading-load-failed = Bu ileti yüklenemedi.
+reading-message-gone = Bu ileti artık sunucuda değil.
 reading-show-failed = Bu ileti gösterilemedi.
 reading-try-again = Yeniden dene
 # The AI summary over a thread, and how many messages it sums up.
@@ -269,7 +270,7 @@ reading-source-copied = Kaynak kopyalandı
 reading-source-saved = { $name } kaydedildi
 notes-add = Not ekle
 notes-edit = Notu düzenle
-notes-placeholder = Kendine bir not yaz…
+notes-placeholder = Kendinize bir not yazın…
 notes-save = Notu kaydet
 notes-delete = Notu sil
 notes-deleted = Not silindi
@@ -290,11 +291,61 @@ reading-labels-a11y = Etiketler
 
 reading-also-in = Şurada da var: { $accounts }
 
-screener-ask = { $name } sana ilk kez yazıyor. Postaları kabul edilsin mi?
+screener-ask = { $name } size ilk kez yazıyor. Postaları kabul edilsin mi?
 screener-yes = Kabul et
 screener-no = Engelle
-screener-yes-tip = Kabul et: postaları bundan sonra gelen kutuna gider
+screener-yes-tip = Kabul et: postaları bundan sonra gelen kutunuza gider
 screener-no-tip = Engelle: postaları bundan sonra Engellenenler’e gider
-screener-let-in = { $name } artık sana yazabilir
-screener-offline = Çevrimdışısın. Bir göndereni engellemek için bağlantı gerekir.
+screener-let-in = { $name } artık size yazabilir
+screener-offline = Çevrimdışısınız. Bir göndereni engellemek için bağlantı gerekir.
 screener-not-saved = Bu ayar değiştirilemedi.
+scam-careful = Bu e-postaya dikkat edin.
+scam-title = Bu ileti dolandırıcılık olabilir
+scam-title-company = Bu ileti { $company } tarafından gönderilmemiş olabilir
+scam-look-alike = İletinin geldiği yer: { $domain }. { $like } adresine benziyor ama farklı bir site.
+scam-name-in-domain = İletinin geldiği yer: { $domain }. { $like } adını kullanıyor ama farklı bir site.
+scam-other-ending = İletinin geldiği yer { $like } değil, { $domain }.
+scam-claims-company = Gönderenin adı “{ $name }” ama iletinin geldiği yer: { $domain }.
+scam-personal-mailbox = Gönderenin adı “{ $name }” ama ileti kişisel bir posta kutusundan geldi: { $address }.
+scam-unreadable-sender = Gönderenin adı “{ $name }” ama adresi okunamıyor.
+scam-hosted-page = Bir bağlantı, herkesin sayfa oluşturabildiği bir hizmete gidiyor: { $opens }.
+scam-link-mismatch = Bir bağlantı { $shown } gösteriyor ama { $opens } adresini açıyor.
+scam-link-look-alike = Bir bağlantı { $shown } gösteriyor ama yalnızca aynı siteye benzeyen { $opens } adresini açıyor.
+scam-opens-look-alike = Bir bağlantı, { $like } gibi görünmesi için yapılmış { $opens } adresini açıyor.
+scam-number-link = Bir bağlantı yalnızca sayılardan oluşan bir adres açıyor: { $opens }.
+scam-known-name = { $name } genellikle { $address } adresinden değil, { $usual } adresinden yazar.
+scam-failed-checks = İleti { $domain } adresinden geldiğini söylüyor ama bunu kanıtlayacak denetimleri geçemedi.
+scam-address-in-name = Gönderenin adında kendisine ait olmayan bir e-posta adresi görünüyor: { $name }.
+scam-risky-file = { $name } dosyası bilgisayarınıza zarar verebilir.
+scam-replies-elsewhere = Yanıtlar farklı bir adrese gidiyor: { $address }.
+scam-first-from-domain = { $domain } adresinden genellikle e-posta almazsınız.
+scam-nameless = İleti { $domain } adresinden geldi ama bağlantıları { $opens } adresine gidiyor ve metinde ikisi de geçmiyor.
+scam-hidden-text = İleti çok miktarda metin gizliyor; bu, spam filtrelerini aşmak için kullanılan bir hiledir.
+scam-impossible-address = Gönderenin adresi { $address } gerçek olamaz.
+scam-odd-letters = “{ $text }” içinde görünmez veya başkalarına benzeyen harfler gizli.
+scam-your-name = Gönderenin adı olarak sizin adınız, { $name }, görünüyor ama ileti başka bir yerden geldi.
+scam-mailbox-notice = İleti posta kutunuzla ilgili ama e-posta sağlayıcınızın gönderdiğini gösteren bir şey yok.
+scam-greets-by-address = İleti size adınızla değil, e-posta adresinizle sesleniyor.
+scam-only-picture = İleti yalnızca bir resimden oluşuyor ve kimin gönderdiğini kanıtlayan bir şey yok.
+scam-to-spam = Spam’e taşı
+scam-trust = Bu gönderene güven
+scam-link-title = Bu bağlantı başka bir yere gidiyor
+scam-link-detail = Metinde { $shown } yazıyor ama bağlantı { $opens } adresini açıyor.
+scam-link-stay = Açma
+scam-link-open = Yine de aç
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = { $name } ile geçmiş
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Tümünü göster
+reading-person-none = Başka görüşme yok
+reading-person-about = Gönderen hakkında
+reading-person-count =
+    { $n ->
+       *[other] { $n } görüşme daha
+    }
+reading-person-count-over = { $n } taneden fazla görüşme daha
+reading-person-show-in = Her zaman şurada göster
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

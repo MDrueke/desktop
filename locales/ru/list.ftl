@@ -175,3 +175,46 @@ list-loading-a11y = Загрузка почты
 list-loading-more-a11y = Загрузка других цепочек
 
 list-duplicate-also-in = Также в { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Все файлы
+files-kind-image = Изображения
+files-kind-pdf = PDF
+files-kind-document = Документы
+files-kind-sheet = Таблицы
+files-kind-slides = Презентации
+files-kind-video = Видео
+files-kind-audio = Аудио
+files-kind-archive = ZIP-архивы
+files-kind-invite = Приглашения
+files-kind-code = Код
+files-kind-other = Другие файлы
+files-anyone = Кто угодно
+files-you = Я
+files-find = Найти файл
+files-kinds-a11y = Тип файла
+files-senders-a11y = Отправитель
+files-since = Файлы с { $date }
+files-everything = Все файлы
+files-kept = Файлы из сохранённой почты каждого аккаунта
+files-keep-more = Хранить более старую почту
+files-downloading = Более старая почта ещё загружается.
+files-empty = Файлов пока нет
+files-empty-line = Файлы, которые вы отправили и получили.
+files-empty-match = Подходящих файлов нет
+files-show-all = Показать все файлы
+files-save-all = Сохранить все
+files-clear = Сбросить
+files-picked = { $n ->
+    [one] Выбран { $n } файл
+    [few] Выбрано { $n } файла
+    [many] Выбрано { $n } файлов
+   *[other] Выбрано { $n } файла
+}
+files-saved = { $n ->
+    [one] { $n } файл сохранён в { $folder }.
+    [few] { $n } файла сохранено в { $folder }.
+    [many] { $n } файлов сохранено в { $folder }.
+   *[other] { $n } файла сохранено в { $folder }.
+}

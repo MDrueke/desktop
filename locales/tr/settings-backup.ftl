@@ -3,7 +3,7 @@
 settings-backup = Yedekleme
 settings-backup-title = Ayarları yedekle
 # Shown under the buttons until one is used.
-settings-backup-detail = Tercihler, hesaplar, imzalar, şablonlar, filtreler, adresler, notlar, etiket renkleri, kısayollar, hızlı eylemler ve kaydırma eylemleri tek bir dosyada. Parolalar, oturum bilgileri ve postalar dahil değildir. Dosya şifrelenmez.
+settings-backup-detail = Tercihler, hesaplar, imzalar, şablonlar, filtreler, adresler, notlar, etiket renkleri, renk kuralları, kısayollar, hızlı eylemler ve kaydırma eylemleri tek bir dosyada. Renk kuralları, onlara verdiğiniz adresleri ve konu sözcüklerini içerir. Parolalar, oturum bilgileri ve postalar dahil değildir. Dosya şifrelenmez.
 settings-backup-export = Dışa aktar…
 settings-backup-import = İçe aktar…
 # The button of the system's Open dialog.
@@ -42,9 +42,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Ayarlarınız değiştirilsin mi?
 settings-backup-replace = Değiştir
 # { $name } is the file's name.
-settings-backup-replace-detail = Tercihleriniz, kısayollarınız, hızlı eylemleriniz ve kaydırma eylemleriniz “{ $name }” dosyasındakilerle değiştirilir.
+settings-backup-replace-detail = Tercihleriniz, renk kurallarınız, kısayollarınız, hızlı eylemleriniz ve kaydırma eylemleriniz “{ $name }” dosyasındakilerle değiştirilir.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Tercihleriniz, kısayollarınız, hızlı eylemleriniz ve kaydırma eylemleriniz “{ $name }” dosyasındakilerle değiştirilir; şu hesapların imzaları, adresleri ve etiket renkleri de: { $accounts }.
+settings-backup-replace-detail-accounts = Tercihleriniz, renk kurallarınız, kısayollarınız, hızlı eylemleriniz ve kaydırma eylemleriniz “{ $name }” dosyasındakilerle değiştirilir; şu hesapların imzaları, adresleri ve etiket renkleri de: { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

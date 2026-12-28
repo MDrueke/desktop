@@ -89,7 +89,7 @@ impl SettingsWindow {
     /// in a window too narrow for both, the sections come back in place of the page. Not
     /// while a dialog is open or a key is being typed for a shortcut.
     pub(super) fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.dialog_open() || self.record.is_some() {
+        if self.dialog_open() || self.record.is_some() || self.over_color_rules(cx) {
             return;
         }
         crate::ui::set_keyboard_focus(true);
@@ -120,12 +120,13 @@ impl SettingsWindow {
         self.focus_sections(cx);
     }
 
-    /// A Return or Space repeating from being held down, on the control a result chosen
-    /// with Return focused: kept from that control. GPUI presses a focused control when
+    /// A Return or Space repeating from being held down, on the control it just gave the
+    /// focus (a chosen result's, or the one a colour rule's menu, question or form was opened
+    /// from): kept from that control. GPUI presses a focused control when
     /// the key comes up after a key-down on it, and the repeats would be that key-down.
     /// A fresh key press ends the guard.
-    pub(super) fn held_on_jump(&mut self, event: &gpui::KeyDownEvent, window: &mut Window) {
-        let Some(target) = &self.search_jump else {
+    pub(super) fn held_on_target(&mut self, event: &gpui::KeyDownEvent, window: &mut Window) {
+        let Some(target) = &self.held_target else {
             return;
         };
         let stroke = &event.keystroke;
@@ -134,7 +135,7 @@ impl SettingsWindow {
         if event.is_held && activation && target.is_focused(window) {
             window.prevent_default();
         } else if !event.is_held {
-            self.search_jump = None;
+            self.held_target = None;
         }
     }
 
@@ -220,7 +221,7 @@ impl SettingsWindow {
         // Use the same scroll and focus ring as keyboard navigation. Never click the control.
         crate::ui::set_keyboard_focus(true);
         let target = self.stops.handle(setting.target(self.owner.read(cx)), cx);
-        self.search_jump = by_key.then(|| target.clone());
+        self.held_target = by_key.then(|| target.clone());
         self.pending_focus = Some(target);
         self.stops.reveal();
     }

@@ -19,7 +19,7 @@ ai-source-local = Na tym { -device }
 
 settings-tab-ai = AI
 settings-ai-on = Pomoc w pisaniu
-settings-ai-on-detail = Podsumowania, tłumaczenia i poprawki od wybranego przez ciebie modelu. Nimbra nie ma własnego serwera: zapytania trafiają tylko tam, gdzie wskażesz poniżej.
+settings-ai-on-detail = Podsumowania, tłumaczenia i poprawki od wybranego przez ciebie modelu. Nimbra nie ma własnego serwera: zapytania trafiają tylko tam, gdzie wskażesz.
 settings-ai-missing-model = Wybierz model poniżej. Do tego czasu Pomoc w pisaniu pozostaje ukryta w poczcie.
 settings-ai-missing-key = Dodaj poniżej swój klucz API. Do tego czasu Pomoc w pisaniu pozostaje ukryta w poczcie.
 settings-ai-missing-program = Program nie jest zainstalowany tam, gdzie szuka go Nimbra. Zainstaluj go i zaloguj się albo wybierz innego dostawcę. Do tego czasu Pomoc w pisaniu pozostaje ukryta w poczcie.
@@ -28,7 +28,7 @@ settings-ai-provider = Dokąd trafiają zapytania
 settings-ai-provider-label = Dostawca
 settings-ai-stays-local = Zostaje na tym { -device }: twoja poczta nigdzie nie jest wysyłana.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Wysyła pocztę, o którą pytasz, do: { $provider }, na jego warunkach.
+settings-ai-sends-to = Wysyła pocztę, o którą pytasz, i e-maile, które Nimbra znajdzie, by odpowiedzieć na twoje pytania, do: { $provider }, na jego warunkach.
 settings-ai-voice = Pisz jak ja
 settings-ai-voice-detail-local = Pokazuje modelowi do 10 wysłanych przez ciebie e-maili, żeby jego teksty brzmiały jak twoje. Zostają na tym { -device }.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -81,7 +81,7 @@ settings-ai-try-worked = Działa: „{ $answer }”
 settings-ai-facts = Jak to działa
 settings-ai-fact-server = Nimbra nie ma usługi AI ani serwera pośredniczącego: łączy się prosto z wybranym przez ciebie dostawcą, przy użyciu twojego klucza lub logowania.
 settings-ai-fact-review = Model niczego nie wysyła, nie przenosi ani nie zmienia. Najpierw widzisz każdą odpowiedź i decydujesz, co zachować.
-settings-ai-fact-tools = Modele dostają tekst, o który pytasz, i nic więcej: żadnych narzędzi, plików ani innej poczty.
+settings-ai-fact-tools = Modele dostają tekst, o który pytasz, albo e-maile, które Nimbra znajdzie, by odpowiedzieć na twoje pytanie, i nic więcej: żadnych narzędzi ani plików.
 
 ## The reader's card
 
@@ -175,3 +175,74 @@ ai-error-cancelled = Zatrzymano.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = Odpowiedź osiągnęła limit { $limit } tokenów i urwała się przed końcem.
 ai-limit-change = Zmień limit
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Zapytaj
+ask-placeholder = E-mail do znalezienia, pytanie…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Doprecyzuj albo zapytaj o coś innego…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = O „{ $subject }”
+# Over questions about every email.
+ask-about-all = W całej poczcie
+ask-new = Nowa rozmowa
+ask-send = Zapytaj
+ask-stopped = Zatrzymano.
+ask-suggest-find = Znajdź faktury z zeszłego miesiąca
+ask-suggest-week = Co ważnego przyszło w tym tygodniu?
+ask-suggest-todo = Co mam zrobić?
+ask-suggest-reply = Przygotuj odpowiedź
+ask-needs-model = Wybierz w Ustawieniach › AI model, który odpowiada.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Twoje pytania będą wysyłane do { $provider } na warunkach tego dostawcy. Gdy do odpowiedzi trzeba przeczytać e-maile, one też zostaną tam wysłane. To pytanie zobaczysz tylko raz.
+ask-replying = Odpowiedź jest otwarta. Pojawia się w niej proponowany tekst: przeczytaj go przed wysłaniem.
+ask-reply-busy = Najpierw dokończ lub zamknij wiadomość, którą piszesz.
+# The model's answer could not be used.
+ask-unclear = Model nie zrozumiał. Spróbuj ponownie albo powiedz to inaczej.
+ask-looking = Szukam…
+ask-found = { $n ->
+    [one] Znaleziono { $count } e-mail. Jest na liście.
+    [few] Znaleziono { $count } e-maile. Są na liście.
+    [many] Znaleziono { $count } e-maili. Są na liście.
+   *[other] Znaleziono { $count } e-maila. Są na liście.
+}
+ask-found-about = Znaleziono około { $count } e-maili. Są na liście.
+ask-found-none = Nie znaleziono żadnego e-maila.
+ask-wider-dates = Szukaj bez względu na datę
+ask-wider-words = Szukaj bez tych słów
+ask-read = { $count ->
+    [0] AI nie przeczytała żadnego e-maila
+    [one] { $count } e-mail przeczytany przez AI
+    [few] { $count } e-maile przeczytane przez AI
+    [many] { $count } e-maili przeczytanych przez AI
+   *[other] { $count } e-maila przeczytane przez AI
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Przeczytane przez AI: { $count } z { $found } znalezionych e-maili
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Przeczytane przez AI: { $count } z ponad { $found } znalezionych e-maili
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Przeczytaj jeszcze { $count }
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Odpowiedz: { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] { $count } znaleziony e-mail jest zaszyfrowany i nie został wysłany do { $provider }. Odpowiedź może być niepełna.
+    [few] { $count } znalezione e-maile są zaszyfrowane i nie zostały wysłane do { $provider }. Odpowiedź może być niepełna.
+    [many] { $count } znalezionych e-maili jest zaszyfrowanych i nie zostało wysłanych do { $provider }. Odpowiedź może być niepełna.
+   *[other] { $count } znalezionego e-maila jest zaszyfrowane i nie zostało wysłane do { $provider }. Odpowiedź może być niepełna.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Wyszukiwanie: { $what }
+ask-step-read = Czytam „{ $subject }”
+ask-with-word = „{ $word }”
+ask-with-from = od { $who }
+ask-with-to = do { $who }
+ask-with-person = z { $who }
+ask-with-subject = temat „{ $word }”
+ask-with-attachment = z załącznikiem
+ask-with-since = od { $day }
+ask-with-before = przed { $day }
+ask-with-not = nie { $what }
+ask-with-or = lub

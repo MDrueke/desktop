@@ -57,6 +57,8 @@ compose-status-saved = Guardado en Borradores
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Guardado localmente
 compose-status-sample = Modo de muestra: no se envía nada.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Vuelve a iniciar sesión para enviar.
 compose-status-drop = Suelta archivos aquí para adjuntarlos.
 compose-discard-draft = Descartar borrador
 compose-send-later = Enviar más tarde
@@ -227,3 +229,6 @@ compose-templates-too-large = Demasiado grande para una plantilla. Quita una ima
 compose-templates-full = Puedes tener hasta { $n } plantillas. Elimina una en Ajustes › Redacción.
 compose-templates-no-room = No queda espacio para más plantillas. Elimina una en Ajustes › Redacción.
 compose-templates-taken = Ya hay otra plantilla con este nombre.
+scam-reply-note = Este mensaje lo envió { $name } <{ $address }>, pero las respuestas van a { $reply }, una dirección a la que nunca has escrito.
+scam-reply-warned = El correo al que respondes puede ser una estafa. Tu respuesta iría a { $reply }, una dirección a la que nunca has escrito, no a { $address }.
+scam-reply-instead = Responder a { $address } en su lugar

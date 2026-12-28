@@ -12,7 +12,7 @@ settings-tab-reading = Okuma
 settings-tab-composing = Yazma
 settings-tab-notifications = Bildirimler
 settings-tab-privacy = Gizlilik ve Güvenlik
-settings-tab-assistants = Asistanlar MCP
+settings-tab-assistants = MCP asistanları
 settings-tab-filters = Filtreler
 settings-tab-shortcuts = Kısayollar
 settings-tab-about = Hakkında
@@ -116,7 +116,7 @@ settings-diagnostics-clear-confirm = Temizle
 settings-diagnostics-clear-failed = Günlük temizlenemedi.
 
 settings-screener = Gatekeeper
-settings-screener-what = Tanımadığın birinden gelen ilk posta, sen göndereni kabul edene veya engelleyene kadar Gatekeeper’da bekler. Gelen kutusunda görünmez ve bildirim göndermez. Diğer posta uygulamaları onu göstermeye devam eder.
+settings-screener-what = Tanımadığınız birinden gelen ilk posta, siz göndereni kabul edene veya engelleyene kadar Gatekeeper’da bekler. Gelen kutusunda görünmez ve bildirim göndermez. Diğer posta uygulamaları onu göstermeye devam eder.
 
 # Settings › Privacy & Security › Blocked senders
 
@@ -233,21 +233,21 @@ settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
 settings-colors-jetbrains = JetBrains
-settings-colors-meridian = Meridyen
+settings-colors-meridian = Meridian
 settings-colors-catppuccin = Catppuccin
 settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Özel
 settings-theme-json = JSON olarak tema
-settings-theme-json-detail = Paylaşmak için bu renkleri kopyalayın veya paylaşılan bir temayı yapıştırın
+settings-theme-json-detail = Paylaşmak için bu renkleri kopyalayın veya paylaşılan bir temayı yapıştırın.
 settings-theme-json-copied = Kopyalandı. Paylaşmak için istediğiniz yere yapıştırın.
 settings-theme-json-pasted = Yapıştırdığınız tema artık özel renkleriniz
 settings-theme-json-pasted-name = “{ $name }” artık özel renkleriniz
 settings-theme-json-none = Panoda tema yok. JSON’unu kopyalayıp buraya yapıştırın.
 settings-theme-json-bad-color = { $field } değeri “{ $value }”, #6e5cf6 gibi bir renk değil
 settings-community-themes = Topluluk temaları
-settings-community-themes-detail = Tarayıcınızda bir galeri: orada bir tema kopyalayın, sonra buraya yapıştırın
+settings-community-themes-detail = Tarayıcınızda bir galeri: orada bir tema kopyalayın, sonra buraya yapıştırın.
 settings-community-themes-open = Göz at
 settings-custom-start = Başlangıç
 settings-custom-start-detail = Bir setin açık ve koyu renklerini kopyalar, oradan değiştirirsiniz
@@ -383,7 +383,7 @@ settings-mark-read-after =
     }
 settings-mark-read-manually = Elle
 settings-space-next-unread = Boşluk tuşu sonraki okunmamışı açar
-settings-space-next-unread-detail = Bir iletinin sonunda boşluk tuşu sonraki okunmamış konuşmaya geçer.
+settings-space-next-unread-detail = Bir iletinin sonunda boşluk tuşu sonraki okunmamış görüşmeye geçer.
 settings-attachments = Ekleri göster
 settings-attachments-below = Mesajın altında
 settings-attachments-above = Mesajın üstünde
@@ -495,13 +495,13 @@ settings-signature-image-private = Bir resim yüklenemedi: adresi özel bir ağd
 settings-signature-image-failed = Bir resim yüklenemedi. Adresini kontrol edin veya “Resimleri yenile” ile yeniden deneyin.
 settings-signature-refresh-images = Resimleri yenile
 settings-signature-ai-tip = Yazma yardımıyla oluştur
-settings-signature-ai-placeholder = İmzanı anlat: ad, unvan, telefon, bağlantılar…
-settings-signature-ai-change = Bir değişiklik iste: daha küçük, bir bağlantı, iki sütun…
-settings-signature-ai-hint = Neler olması gerektiğini söyle: adın, unvanın, şirketin, telefonun, web siten ve renkler. Logo için https:// adresini ver. Her yanıt imzanın yerini alır, Geri al da öncekini geri getirir.
+settings-signature-ai-placeholder = İmzanızı anlatın: ad, unvan, telefon, bağlantılar…
+settings-signature-ai-change = Bir değişiklik isteyin: daha küçük, bir bağlantı, iki sütun…
+settings-signature-ai-hint = Neler olması gerektiğini söyleyin: adınız, unvanınız, şirketiniz, telefonunuz, web siteniz ve renkler. Logo için https:// adresini verin. Her yanıt imzanın yerini alır, Geri al da öncekini geri getirir.
 settings-signature-ai-go = Oluştur
 settings-signature-ai-stop = Durdur
-settings-signature-ai-writing = İmzan yazılıyor…
-settings-signature-ai-notice = Bu, istediğini ve mevcut imzanı { $provider } hizmetine, onun koşullarıyla gönderir. Yalnızca bir kez sorulur.
+settings-signature-ai-writing = İmzanız yazılıyor…
+settings-signature-ai-notice = Bu, istediğinizi ve mevcut imzanızı { $provider } hizmetine, onun koşullarıyla gönderir. Yalnızca bir kez sorulur.
 settings-signature-ai-undo = Geri al
 settings-signature-ai-undo-tip = Yazma yardımı değiştirmeden önceki imzaya dön
 settings-signature-html-only = Bu imzada metin düzenleyicinin koruyamayacağı HTML var. HTML olarak düzenleyin.
@@ -604,6 +604,13 @@ settings-notify-about = Bildirilen klasörler
 settings-notify-inbox = Gelen Kutusu
 settings-notify-all-folders = Tüm klasörler
 settings-notify-all-folders-detail = Kendi klasörleriniz ve etiketleriniz de. Spam, Çöp Kutusu ve Gönderilenler asla.
+settings-notify-except = Hariç
+settings-notify-except-detail = Bunlardaki postalar size hiç bildirilmez.
+settings-notify-except-detail-inbox = Bunlardaki postalar Gelen Kutusu’nda olsa bile size hiç bildirilmez.
+settings-notify-except-add = Ekle
+settings-notify-unmute = { $name } bildirimlerinin sesini aç
+settings-notify-muted = Sessizde
+settings-notify-except-idle = { $name } yalnızca Tüm klasörler seçiliyken önemlidir: buraya taşınan postalar zaten bildirilmez.
 settings-sound = Ses çal
 settings-sound-hear = Dinle
 settings-notification-pictures = Gönderen resimlerini göster
@@ -810,7 +817,7 @@ settings-account-clear-detail = Yaklaşık { $size } yer açar. Postaları sunuc
 
 settings-assistants-loading = Yükleniyor…
 settings-assistants-on = Asistanların Nimbra’yı kullanmasına izin ver
-settings-assistants-on-detail = Claude, Cursor ve MCP destekleyen diğer uygulamalar, aşağıda izin verdiğiniz hesaplara erişebilir. Bir hesabın düzeyini seçene kadar hiçbir şey paylaşılmaz.
+settings-assistants-on-detail = Claude, Cursor ve MCP destekleyen diğer uygulamalar, izin verdiğiniz hesaplara erişebilir. Bir hesabın düzeyini seçene kadar hiçbir şey paylaşılmaz.
 settings-assistants-accounts = Hesaplar
 settings-assistants-live = Şu anda Nimbra’yı kullananlar
 settings-assistants-off = Kapalı
@@ -893,6 +900,8 @@ settings-assistants-fact-injection-title = Postalar talimat taşıyabilir
 settings-assistants-fact-injection = Bir e-posta, asistana talimat vermeye çalışabilir. Her hesaba yalnızca ihtiyaç duyduğu düzeyi verin.
 settings-sidebar = Kenar çubuğu
 settings-sidebar-inbox-stays = Tek hesapla bu, gelen kutunuza giden yol olduğu için yerinde kalır.
+settings-sidebar-titles = Bölüm başlıklarını görünür tut
+settings-sidebar-titles-detail = Kaydırınca görünümden çıkan başlıklar kenar çubuğunun üstünde veya altında bekler. Bölümüne gitmek için bir başlığa tıklayın.
 settings-sidebar-hidden-row = Gizli posta kutuları için bir satır göster
 settings-sidebar-hidden-row-detail = Bir bölümü “4 gizli” satırıyla bitirir, böylece onları kısa süreliğine gösterebilirsiniz. Kapalıyken onları buradan yeniden açın.
 settings-smime = S/MIME
@@ -995,7 +1004,7 @@ settings-note-color = Not rengi
 settings-note-color-detail = Listedeki ve açık e-postalardaki notlar için.
 
 ## Settings › Filters
-settings-filters-what = Yeni postaları geldikçe sırala.
+settings-filters-what = Yeni postaları geldikçe sıralayın.
 settings-filters-none = Filtre yok
 settings-filters-how = Oluşturmak için bir iletinin ⋯ menüsünden Bunun gibi iletileri filtrele'yi ya da Yeni filtre'yi seçin.
 settings-filters-when = Filtreler yeni postaları otomatik olarak sıralar. Nimbra kapalıyken gelen postalar, Nimbra'yı bir sonraki açışınızda sıralanır. Filtreler bu bilgisayarda saklanır.
@@ -1017,11 +1026,11 @@ settings-filter-words-placeholder = Sözcükler veya arama terimleri, örn. tesl
 settings-filter-none = Yok
 settings-filter-count =
     { $count ->
-        [0] Eşleşen mevcut ileti dizisi yok
-        [one] { $count } mevcut ileti dizisi eşleşiyor
-       *[other] { $count } mevcut ileti dizisi eşleşiyor
+        [0] Eşleşen mevcut görüşme yok
+        [one] { $count } mevcut görüşme eşleşiyor
+       *[other] { $count } mevcut görüşme eşleşiyor
     }
-settings-filter-count-many = { $count } taneden fazla mevcut ileti dizisi eşleşiyor
+settings-filter-count-many = { $count } taneden fazla mevcut görüşme eşleşiyor
 settings-filter-archive = Gelen kutusunu atla
 settings-filter-read = Okundu olarak işaretle
 settings-filter-star = Yıldızla
@@ -1033,8 +1042,8 @@ settings-filter-trash = Çöp kutusuna taşı
 settings-filter-also = Mevcut iletilere uygula
 settings-filter-also-count =
     { $count ->
-        [one] { $count } mevcut ileti dizisine uygula
-       *[other] { $count } mevcut ileti dizisine uygula
+        [one] { $count } mevcut görüşmeye uygula
+       *[other] { $count } mevcut görüşmeye uygula
     }
 settings-filter-create = Filtre oluştur
 settings-filter-save = Kaydet
@@ -1046,8 +1055,8 @@ settings-filter-cannot-use = Bir filtre bu aramayı kullanamaz. Yalnızca Gmail 
 settings-filter-not-saved = Filtre kaydedilemedi. Yeniden deneyin.
 settings-filter-applied =
     { $count ->
-        [one] { $count } ileti dizisine uygulandı.
-       *[other] { $count } ileti dizisine uygulandı.
+        [one] { $count } görüşmeye uygulandı.
+       *[other] { $count } görüşmeye uygulandı.
     }
 settings-filter-not-applied = Mevcut iletilere uygulanamadı. Bağlantınızı denetleyin, ardından yeniden denemek için filtreyi düzenleyin.
 settings-filter-does-archive = gelen kutusunu atla

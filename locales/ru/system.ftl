@@ -68,6 +68,8 @@ system-notification-trash = Удалить
 system-notification-mark-read-failed = Не удалось отметить письмо как прочитанное.
 system-notification-archive-failed = Не удалось архивировать письмо.
 system-notification-trash-failed = Не удалось удалить письмо.
+system-notification-code-copied = Код подтверждения скопирован
+system-notification-code-failed = Не удалось скопировать код.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

@@ -426,7 +426,10 @@ fn task(action: &Action, job: &Job, in_their_voice: bool) -> String {
             "Change the TEXT as the user asks (their words, follow them): {}. Answer with the changed text only.",
             quoted_instruction(instruction)
         ),
-        Action::Summarize => "Summarize the THREAD for the user in their language (the language of the thread if unsure). Start with one sentence on what it is about. Then, only if there are any, a few short \"- \" points with decisions, open questions, and anything the user is asked to do, with dates. At most 90 words. Do not repeat the subject.".into(),
+        Action::Summarize => format!(
+            "Summarize the THREAD for the user in {}, so they can act on it without reading it. It may be a conversation or a single message; for a single message, do not guess at earlier ones it refers to. Start with one sentence on what it is about and where it stands now. If something is still asked of the user, say that next, with who asks, by when, and what happens if they do nothing, as far as the email says. Then, only if there are any, a few short \"- \" points with decisions, open questions, what others must do and key facts. Keep names, amounts, times, places and reference numbers exactly as written, and write a date like \"tomorrow\" as the actual date. If a later message changes an earlier one, give the latest. When people disagree, say who wants what. If it looks like a scam, start by saying it is **potentially a scam** and why, and suggest checking with the sender another way before doing what it asks. Leave out greetings, signatures, legal footers, ads, and anything already done. Never point out that something is missing or not stated. If all of it is an ad, give the offer, everything the user gets from it and when it ends, in one or two sentences. Be as short as the content allows: about 40 words for a short email, at most 90 for most, up to 150 only for a long one with a lot in it. Say nothing twice and do not repeat the subject. Put **double asterisks** around everything the user needs to do, with its deadline, and what happens if they do nothing, even when that is fine. Bold only the words that say it, and at most two other details they must not miss. Never bold what a suspicious email demands. Use no other formatting.",
+            crate::i18n::language().english()
+        ),
         Action::TranslateMessage { language } => format!(
             "Translate the MESSAGE into {}. Keep its meaning, tone, names and paragraphs. Translate only; do not answer it.",
             one_line(language)
@@ -436,7 +439,7 @@ fn task(action: &Action, job: &Job, in_their_voice: bool) -> String {
     }
 }
 
-fn block(out: &mut String, tag: &str, name: &str, text: &str) {
+pub(super) fn block(out: &mut String, tag: &str, name: &str, text: &str) {
     out.push_str(&format!("<<<NIMBRA-{tag} {name}>>>\n"));
     out.push_str(text.trim());
     out.push_str(&format!("\n<<<END NIMBRA-{tag} {name}>>>\n\n"));
@@ -448,12 +451,12 @@ fn quoted_instruction(text: &str) -> String {
     format!("\"{text}\"")
 }
 
-fn one_line(text: &str) -> String {
+pub(super) fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// 16 random hex characters: a tag no email can have been written to know.
-fn tag() -> String {
+pub(super) fn tag() -> String {
     let mut bytes = [0u8; 8];
     if getrandom::fill(&mut bytes).is_err() {
         // Still unguessable enough to frame; the rules hold without it too.
@@ -633,6 +636,13 @@ mod tests {
         // A new tag every time.
         let again = request(&Action::Summarize, &job, 10_000);
         assert_ne!(again.system, r.system);
+    }
+
+    #[test]
+    fn a_summary_is_in_the_apps_language() {
+        let r = request(&Action::Summarize, &Job::default(), 10_000);
+        let language = crate::i18n::language().english();
+        assert!(r.user.contains(&format!("for the user in {language}, so")));
     }
 
     #[test]

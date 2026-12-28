@@ -72,6 +72,9 @@ system-notification-trash = Delete
 system-notification-mark-read-failed = Could not mark the message as read.
 system-notification-archive-failed = Could not archive the message.
 system-notification-trash-failed = Could not delete the message.
+# Said once the Copy code button of a new mail's notification was clicked.
+system-notification-code-copied = Verification code copied
+system-notification-code-failed = Could not copy the code.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

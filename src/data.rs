@@ -392,6 +392,22 @@ impl Mail {
         }
     }
 
+    /// When message `index` (0 the latest) came, as short as the list says it: for a header
+    /// with no room for all of it.
+    pub fn brief_time(&self, index: usize) -> SharedString {
+        let at = match index {
+            0 if self.header.date_ms == 0 => self.timestamp_ms,
+            0 => self.header.date_ms,
+            k if self.sample.get(k - 1).is_some() => 0,
+            k => self.earlier.get(k - 1).map_or(0, |e| e.header.date_ms),
+        };
+        match crate::when::sent_briefly(at, chrono::Local::now()) {
+            brief if !brief.is_empty() => brief.into(),
+            _ if index == 0 => self.latest_time(),
+            _ => self.earlier_look(index - 1).2,
+        }
+    }
+
     /// An earlier message's avatar colour, initials and time, as the reader shows it.
     pub fn earlier_look(&self, k: usize) -> (Tone, SharedString, SharedString) {
         let Some(e) = self.earlier.get(k) else {
@@ -575,7 +591,7 @@ pub fn tone_for(name: &str) -> Tone {
 }
 
 /// A short label for a time, as the Mac shows times (`when`), and how old it is.
-fn format_time(timestamp_ms: i64) -> (String, crate::when::Age) {
+pub(crate) fn format_time(timestamp_ms: i64) -> (String, crate::when::Age) {
     use chrono::{Local, TimeZone};
     let Some(when) = Local.timestamp_millis_opt(timestamp_ms).single() else {
         return (String::new(), crate::when::Age::Year(0));
@@ -787,6 +803,10 @@ fn sample_threads() -> Vec<Mail> {
                 message_id: String::new(),
                 references: Vec::new(),
                 authenticity: mail::Authenticity::Unknown,
+                signers: Vec::new(),
+                enforced: false,
+                proof: mail::Proof::Unread,
+                on_list: false,
                 key: String::new(),
                 own_copy: false,
                 delivered_to: Vec::new(),

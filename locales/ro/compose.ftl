@@ -57,6 +57,8 @@ compose-status-saved = Salvat în Ciorne
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Salvat local
 compose-status-sample = Mod demonstrativ: nu se trimite nimic.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Conectați-vă din nou pentru a trimite.
 compose-status-drop = Plasați fișierele aici pentru a le atașa.
 compose-discard-draft = Renunță la ciornă
 compose-send-later = Trimite mai târziu
@@ -182,9 +184,9 @@ compose-image-beside = Lângă text
 compose-image-inline = În text
 compose-image-alt = Text alternativ
 compose-image-alt-edit = Editează textul alternativ
-compose-image-alt-placeholder = Descrie imaginea pentru cei care nu o pot vedea
+compose-image-alt-placeholder = Descrieți imaginea pentru cei care nu o pot vedea
 compose-image-remove = Elimină
-compose-forgot-attachment = Ai scris „{ $word }”, dar nu este nimic atașat. Voiai să atașezi fișiere?
+compose-forgot-attachment = Ați scris „{ $word }”, dar nu este nimic atașat. Doreați să atașați fișiere?
 compose-send-anyway = Trimite oricum
 compose-attachment-words = atașat, atașată, atașez, atașament, atașamentul, în atașament
 compose-answer-reply = Răspunde
@@ -233,3 +235,6 @@ compose-templates-too-large = Prea mare pentru un șablon. Scoateți o imagine �
 compose-templates-full = Puteți avea cel mult { $n } șabloane. Ștergeți unul din Setări › Compunere.
 compose-templates-no-room = Nu mai este loc pentru șabloane. Ștergeți unul din Setări › Compunere.
 compose-templates-taken = Alt șablon are deja acest nume.
+scam-reply-note = Acest mesaj a fost trimis de { $name } <{ $address }>, dar răspunsurile ajung la { $reply }, o adresă la care nu ați scris niciodată.
+scam-reply-warned = E-mailul la care răspundeți poate fi o înșelătorie. Răspunsul ar ajunge la { $reply }, o adresă la care nu ați scris niciodată, nu la { $address }.
+scam-reply-instead = Răspunde în schimb la { $address }

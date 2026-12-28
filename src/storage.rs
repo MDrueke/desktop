@@ -75,9 +75,25 @@ pub fn measure(accounts: Vec<AccountFiles>) -> Usage {
         }
         let bytes = store.as_deref().map_or(0, Store::size_on_disk);
         let kept = db.and_then(|db| db.kept().ok());
+        // What a file weighs hangs on when SQLite last tidied it: always the same in the user
+        // flows' pictures.
+        #[cfg(test)]
+        let bytes = if crate::app::flow_tests::playing() {
+            48_000_000
+        } else {
+            bytes
+        };
         usage.accounts.insert(id, AccountUse { bytes, kept });
     }
-    usage.drive = crate::folders::data().and_then(|dir| drive(&dir));
+    // Asking the Mac what it can make room for takes a while: a test has a drive of its own.
+    usage.drive = if cfg!(test) {
+        Some(Drive {
+            total: 500_000_000_000,
+            free: 120_000_000_000,
+        })
+    } else {
+        crate::folders::data().and_then(|dir| drive(&dir))
+    };
     usage
 }
 
@@ -177,16 +193,26 @@ fn system_drive(path: &Path) -> Option<Drive> {
     Some(Drive { total, free })
 }
 
-/// "1.8 TB", "4.8 GB", "820 MB", "340 KB": a size on disk, in the units Settings shows it.
+/// How many of a unit make the next one: as the system's own file manager counts them, so a
+/// file or a disk is as large here as there. Windows' counts by 1024, macOS' and Linux
+/// desktops' by 1000.
+const STEP: u64 = if cfg!(target_os = "windows") {
+    1024
+} else {
+    1000
+};
+
+/// "1.8 TB", "820 MB", "4.2 MB", "340 KB": the size of a file, a download or a disk.
 pub fn size(bytes: u64) -> String {
-    const KB: u64 = 1024;
-    const MB: u64 = KB * 1024;
-    const GB: u64 = MB * 1024;
-    const TB: u64 = GB * 1024;
-    let tenths = |unit: u64| format!("{:.1}", bytes as f64 / unit as f64);
+    const KB: u64 = STEP;
+    const MB: u64 = KB * STEP;
+    const GB: u64 = MB * STEP;
+    const TB: u64 = GB * STEP;
+    let tenths = |unit: u64| crate::i18n::tenths(bytes as f64 / unit as f64);
     match bytes {
         b if b < KB => t!("reading-size-bytes", size = b).to_string(),
         b if b < MB => t!("reading-size-kb", size = b / KB).to_string(),
+        b if b < 100 * MB => t!("reading-size-mb", size = tenths(MB)).to_string(),
         b if b < GB => t!("reading-size-mb", size = b / MB).to_string(),
         b if b < TB => t!("reading-size-gb", size = tenths(GB)).to_string(),
         _ => t!("reading-size-tb", size = tenths(TB)).to_string(),
@@ -234,15 +260,23 @@ impl Shares {
 mod tests {
     use super::*;
 
-    const GB: u64 = 1024 * 1024 * 1024;
+    const GB: u64 = STEP * STEP * STEP;
 
     #[test]
     fn sizes_take_the_unit_that_reads_best() {
         assert_eq!(size(512), "512 B");
-        assert_eq!(size(340 * 1024), "340 KB");
-        assert_eq!(size(820 * 1024 * 1024), "820 MB");
+        assert_eq!(size(340 * STEP), "340 KB");
+        assert_eq!(size(STEP * STEP * 42 / 10), "4.2 MB");
+        assert_eq!(size(820 * STEP * STEP), "820 MB");
         assert_eq!(size(GB * 48 / 10), "4.8 GB");
-        assert_eq!(size(GB * 1858), "1.8 TB");
+        assert_eq!(size(GB * STEP * 18 / 10), "1.8 TB");
+        // A disk sold as 500 GB is one, but on Windows, whose Explorer says so too.
+        let sold = if cfg!(target_os = "windows") {
+            "465.7 GB"
+        } else {
+            "500.0 GB"
+        };
+        assert_eq!(size(500_000_000_000), sold);
     }
 
     #[test]

@@ -15,6 +15,9 @@ sending-choose-sent = Valitse Lähetetyt-kansio
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Liitteitä siirretään vielä valitsemallesi tilille. Yritä hetken päästä uudelleen.
 sending-empty = Kirjoita ensin aihe tai viesti.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = ”{ $address }” ei ole kelvollinen sähköpostiosoite.
+sending-no-recipient = Lisää vähintään yksi vastaanottaja.
 sending-too-large = Liitteiden enimmäiskoko on yhteensä 25 Mt.
 sending-sample-mode = Esittelytila: viestiä ei lähetetty minnekään.
 sending-not-connected = Tiliä ei ole yhdistetty. Yritä hetken päästä uudelleen.
@@ -57,6 +60,8 @@ sending-forwarded-gone = Viestiä ”{ $subject }” ei lähetetty: välitettäv
 sending-why-in-drafts = { $why } Se on luonnoksissa.
 sending-why-kept = { $why } Se säilytetään tässä { -device }.
 sending-why-lost = { $why } Sitä ei voitu tallentaa minnekään, joten se katoaa, jos lopetat.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Kesken jäänyt viestisi on luonnoksissa, kun olet kirjautunut.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -68,7 +73,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Viesti
 sending-quoted-subject = ”{ $subject }”
-sending-quit-writing = { $what } oli kesken, kun Nimbra lopetettiin.
+sending-quit-writing = { $what } jäi kesken.
 sending-quit-unscheduled = { $what } jäi ajastamatta, kun Nimbra lopetettiin.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Se on tallennettu paikallisesti ja siirtyy luonnoksiin, kun palvelin vastaa.

@@ -125,6 +125,7 @@ pub(super) fn embed(pane: &Entity<PaneView>) -> impl IntoElement {
 
 fn sidebar(nimbra: &mut Nimbra, window: &mut Window, cx: &mut Context<Nimbra>) -> AnyElement {
     nimbra.scroll_sidebar_at_edge(window, cx);
+    nimbra.glide_sidebar(window);
     let began = std::time::Instant::now();
     // Tinted with the colour of the Space shown (blended while Spaces are switched).
     let t = nimbra.space_theme(nimbra.theme());
@@ -163,6 +164,7 @@ impl Nimbra {
     /// Before the first frame there are no panes, and the window is.
     pub(super) fn notify_reader(&self, cx: &mut Context<Self>) {
         match &self.panes {
+            _ if self.subscriptions_open() => cx.notify(),
             Some(panes) => panes.reader.update(cx, |_, cx| cx.notify()),
             None => cx.notify(),
         }

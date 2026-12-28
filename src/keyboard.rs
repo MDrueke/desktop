@@ -1,6 +1,8 @@
 //! The mail window without a mouse: which pane has the keys, the sidebar's rows in the
 //! order the arrows walk them, picking threads with Shift, and the shortcuts sheet.
 
+use std::borrow::Cow;
+
 use crate::mail::View;
 
 /// Where Up, Down, Enter and Escape go.
@@ -75,7 +77,7 @@ pub struct Sidebar<'a> {
     /// those are listed under Shared (`shared_groups`), never among the labels. Empty
     /// under All inboxes, whose labels are every account's own.
     pub label_shared: Vec<Option<Shared>>,
-    /// Two Spaces or more: their switcher is a stop of its own, before Settings.
+    /// One Space or more: their switcher is a stop of its own, before Settings.
     pub spaces: bool,
     /// The account shown keeps tags (IMAP keywords): its Tags section shows with none yet,
     /// to make the first. Never under All inboxes.
@@ -232,13 +234,24 @@ impl<'a> Holders<'a> {
 /// Inbox row; one of Proton Mail Bridge's without Bridge's ("Work" for "Folders/Work"), as
 /// the sidebar has it under Folders or Labels. The name the server knows it by stays the
 /// whole one.
-pub fn shown_label<'a>(name: &'a str, holders: Holders) -> &'a str {
+pub fn shown_label<'a>(name: &'a str, holders: Holders) -> Cow<'a, str> {
     if let Some(rest) = holders.inbox.and(inside_inbox(name)) {
-        return rest;
+        return label_said(rest);
     }
-    match Proton::part(name) {
+    label_said(match Proton::part(name) {
         Some((_, rest)) if holders.proton => rest,
         _ => name,
+    })
+}
+
+/// A label's name in words: the one Nimbra keeps the blocked senders' mail under in the
+/// language shown, any other as its owner wrote it. Only for what is drawn or spoken: the
+/// server, and everything that compares names, knows it as `blocking::LABEL`.
+pub fn label_said(name: &str) -> Cow<'_, str> {
+    if name == crate::blocking::LABEL {
+        t!("app-view-blocked").to_string().into()
+    } else {
+        name.into()
     }
 }
 
@@ -259,6 +272,7 @@ pub fn view_name(view: View) -> Option<&'static str> {
         View::Reminders => "reminders",
         View::Scheduled => "scheduled",
         View::Screener => "screener",
+        View::Files => "files",
         View::Drafts => "drafts",
         View::Sent => "sent",
         View::Done => "done",
@@ -267,6 +281,14 @@ pub fn view_name(view: View) -> Option<&'static str> {
         View::Trash => "trash",
         View::Every(_) | View::Search | View::Label(_) => return None,
     })
+}
+
+/// Where Files comes among a section's mailboxes: under Done, else last.
+fn files_place(views: &[View]) -> usize {
+    views
+        .iter()
+        .position(|view| view.base() == View::Done)
+        .map_or(views.len(), |at| at + 1)
 }
 
 /// `defaults` in the order dragged (`order`, by name); any not named keep their default
@@ -318,6 +340,14 @@ impl Sidebar<'_> {
         }
     }
 
+    /// The sections with a title, in the order they are drawn.
+    pub fn titles(&self) -> Vec<&'static str> {
+        ["accounts", "split", "mailbox", "labels", "tags", "shared"]
+            .into_iter()
+            .filter(|section| self.titled(section))
+            .collect()
+    }
+
     /// The section's mailboxes in their default order. Under All inboxes, every account's,
     /// without the inbox and the Split Inbox: All inboxes is every account's inbox.
     fn defaults(&self, section: &str) -> Vec<View> {
@@ -350,6 +380,9 @@ impl Sidebar<'_> {
                 .position(|view| *view == View::Inbox)
                 .map_or(0, |at| at + 1);
             views.insert(at, View::Screener);
+        }
+        if section == "mailbox" {
+            views.insert(files_place(&views), View::Files);
         }
         views
     }
@@ -427,6 +460,13 @@ impl Sidebar<'_> {
                 .position(|v| v.base() == View::Inbox)
                 .map_or(0, |at| at + 1);
             arranged.insert(under, screener);
+        }
+        // The same for Files, under Done.
+        if !order.iter().any(|name| name == "files")
+            && let Some(at) = arranged.iter().position(|v| v.base() == View::Files)
+        {
+            let files = arranged.remove(at);
+            arranged.insert(files_place(&arranged), files);
         }
         arranged
             .into_iter()
@@ -1958,7 +1998,8 @@ mod tests {
         assert!(!rows.contains(&Row::Section("accounts")));
         assert_eq!(rows[rows.len() - 2], Row::Mailbox(View::Label(2)));
         assert_eq!(rows.last(), Some(&Row::Settings));
-        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 10 + 1 + 3 + 1);
+        // Mailbox has 11 rows: Files under Done.
+        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 11 + 1 + 3 + 1);
     }
 
     #[test]

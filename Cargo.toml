@@ -2,7 +2,7 @@
 name = "nimbra"
 # `src/bin/nimbra-mcp.rs` is the assistants' helper; `cargo run` runs the app.
 default-run = "nimbra"
-version = "0.1.87"
+version = "0.1.89"
 edition = "2024"
 # GPUI 0.3 follows the latest stable Rust.
 rust-version = "1.100"
@@ -80,6 +80,15 @@ fluent-syntax = "0.12"
 nimbra-core = { git = "https://github.com/MDrueke/core", branch = "composer-editor", features = ["test-support"] }
 # GPUI's test app and windows (`TestAppContext`), to drive the app's views in tests.
 gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
+# The system's fonts and its renderer without a window, to draw each step of the user flows
+# (`src/flow_tests.rs`).
+gpui_platform = { version = "0.3.0", default-features = false, features = ["test-support"] }
+# Tells a step's picture from the approved one without reading that one again.
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+
+# macOS's fonts by themselves: its platform is made only on the main thread, where no test is.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_platform_apple = { version = "0.3.0", default-features = false, features = ["font-kit"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The debug log takes stderr's place (`logging::keep_in_file`).
@@ -173,6 +182,11 @@ glib = "0.22"
 # (`src/webview/wpe/gpu.rs`).
 gpui_platform_linux = "0.3.0"
 libc = "0.2"
+# Copying from a notification while another app has the keyboard, on Wayland
+# (`src/background_copy/linux.rs`), at the versions GPUI uses.
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 x11rb = "0.13"
 zbus = "6"
 # Blitz, the other engine emails in their own formatting can be drawn with
@@ -215,6 +229,27 @@ wry = "0.58"
 [profile.dev]
 debug = "line-tables-only"
 
+# The user flows save a picture for each step (`src/flow_tests.rs`): most of their time without.
+[profile.dev.package]
+png.opt-level = 3
+fdeflate.opt-level = 3
+flate2.opt-level = 3
+miniz_oxide.opt-level = 3
+crc32fast.opt-level = 3
+simd-adler32.opt-level = 3
+image.opt-level = 3
+
+# What `scripts/flows.sh` builds: optimised, since it plays hundreds of flows in a run, but
+# built again quickly after a change.
+[profile.flows]
+inherits = "dev"
+opt-level = 2
+debug = false
+[profile.flows.package."*"]
+opt-level = 3
+debug-assertions = false
+overflow-checks = false
+
 # A smaller app: the binary without its symbol table, optimised as one unit across crates.
 # 76 MB to 50 MB on an M-series Mac; a clean release build takes about 8 minutes instead
 # of 3.5. A crash report then names addresses, not Nimbra's functions (no dSYM is kept).
@@ -244,4 +279,4 @@ cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # than 32 levels deep refused, from nimbra-core (its vendor/imap-proto/NIMBRA.md). Keep its
 # rev on nimbra-core's tag's commit. Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "4cdffe965bf98eb8dbe426397f7edd4d1c28ea43" }
+imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "06ecd7c0de147eff450207cac0631c7f8dd12076" }

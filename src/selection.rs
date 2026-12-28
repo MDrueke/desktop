@@ -266,7 +266,10 @@ fn scroll_at_edge(
 
 /// The text position under the pointer: in the block it is over, else the end of the
 /// nearest block above it (or the start of the first, above them all).
-fn point_at(layouts: &[(usize, gpui::TextLayout)], at: gpui::Point<gpui::Pixels>) -> Option<Point> {
+pub(super) fn point_at(
+    layouts: &[(usize, gpui::TextLayout)],
+    at: gpui::Point<gpui::Pixels>,
+) -> Option<Point> {
     let mut above: Option<(usize, &gpui::TextLayout)> = None;
     let mut first: Option<(usize, &gpui::TextLayout)> = None;
     for (block, layout) in layouts {

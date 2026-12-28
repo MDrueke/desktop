@@ -15,6 +15,9 @@ sending-choose-sent = 选取“已发送”文件夹
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = 附件仍在移到你选择的账户。请稍后再试。
 sending-empty = 请先填写主题或邮件内容。
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = “{ $address }”不是有效的电子邮件地址。
+sending-no-recipient = 请至少添加一位收件人。
 sending-too-large = 附件总大小上限为 25 MB。
 sending-sample-mode = 示例模式：邮件未发送到任何地方。
 sending-not-connected = 该账户未连接。请稍后再试。
@@ -56,6 +59,8 @@ sending-forwarded-gone = “{ $subject }”未发送：所转发的邮件已不�
 sending-why-in-drafts = { $why }它在草稿中。
 sending-why-kept = { $why }它保存在这台{ -device }上。
 sending-why-lost = { $why }它无法保存到任何地方，因此退出将会丢失。
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why }登录后，你正在撰写的内容会在草稿中。
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -66,7 +71,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = 一封邮件
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = Nimbra 退出时，{ $what }正在撰写中。
+sending-quit-writing = { $what }尚未写完。
 sending-quit-unscheduled = Nimbra 退出前，{ $what }未完成定时。
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why }它已存储在本地，服务器响应后会存入草稿。

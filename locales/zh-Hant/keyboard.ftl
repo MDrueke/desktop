@@ -61,3 +61,15 @@ keyboard-then = 然後
 # An action with no key set.
 keyboard-no-key = 無按鍵
 keyboard-right-click = 按右鍵
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Shift
+keyboard-key-enter = Enter
+keyboard-key-backspace = Backspace
+keyboard-key-delete = Del
+keyboard-key-insert = Ins
+keyboard-key-home = Home
+keyboard-key-end = End
+keyboard-key-page-up = PgUp
+keyboard-key-page-down = PgDn
+keyboard-key-space = 空白鍵
+keyboard-key-escape = Esc

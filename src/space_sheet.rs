@@ -262,12 +262,13 @@ impl Nimbra {
                 }
             }
             None => {
-                let id = self
-                    .settings
-                    .add_space(&t!("spaces-first-name"), &name, icon, color);
-                for account in &accounts {
-                    self.settings.set_account_space(account, &id);
-                }
+                let id = self.settings.make_space(
+                    &t!("spaces-first-name"),
+                    &name,
+                    icon,
+                    color,
+                    &accounts,
+                );
                 self.save_settings(cx);
                 if !accounts.is_empty() {
                     self.spaces_changed(false, cx);
@@ -558,7 +559,10 @@ impl Nimbra {
                         .flex()
                         .items_center()
                         .gap(dp(10.))
-                        .px(dp(2.))
+                        // As far from its sides as the box is from its top and bottom, out
+                        // into the sheet's padding: the box stays under the heading.
+                        .px(dp(6.))
+                        .mx(dp(-6.))
                         .py(dp(5.))
                         .cursor_pointer()
                         .child(

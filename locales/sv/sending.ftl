@@ -15,6 +15,9 @@ sending-choose-sent = Välj Skickat-mapp
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Bilagorna flyttas fortfarande till kontot du valde. Försök igen om en stund.
 sending-empty = Skriv ett ämne eller ett meddelande först.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = ”{ $address }” är inte en giltig e-postadress.
+sending-no-recipient = Lägg till minst en mottagare.
 sending-too-large = Bilagorna får vara högst 25 MB totalt.
 sending-sample-mode = Exempelläge: meddelandet skickades ingenstans.
 sending-not-connected = Kontot är inte anslutet. Försök igen om en stund.
@@ -57,6 +60,8 @@ sending-forwarded-gone = ”{ $subject }” skickades inte: det vidarebefordrade
 sending-why-in-drafts = { $why } Det ligger i Utkast.
 sending-why-kept = { $why } Det sparas på din { -device }.
 sending-why-lost = { $why } Det kunde inte sparas någonstans, så det går förlorat om du avslutar.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Det du skrev på ligger i Utkast när du har loggat in.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -68,7 +73,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Ett meddelande
 sending-quoted-subject = ”{ $subject }”
-sending-quit-writing = { $what } höll på att skrivas när Nimbra avslutades.
+sending-quit-writing = { $what } blev inte färdigt.
 sending-quit-unscheduled = { $what } hann inte schemaläggas innan Nimbra avslutades.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Det är sparat lokalt och hamnar i Utkast så snart servern svarar.

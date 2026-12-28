@@ -4,14 +4,18 @@
 //! It folds as the list's other sections do, and is there only while someone waits.
 
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _,
+    AnyElement, AppContext as _, Context, FontWeight, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, div,
+    prelude::FluentBuilder as _,
 };
 use nimbra_core::mail::{self, View};
+use nimbra_core::scam::{Level, Verdict};
 
 use super::list::{ROW_PAD, ROW_RADIUS};
+use super::scam_card::{self, shield_face};
 use super::{Nimbra, inbox_like, short};
 use crate::a11y::Accessible as _;
 use crate::data::{Mail, Row};
@@ -22,6 +26,20 @@ const LINE_H: f32 = 52.;
 const SHOW_ALL_H: f32 = 36.;
 /// The most people with a line: "Show all" has everyone.
 const LINES: usize = 4;
+/// The most conversations whose kept messages are held for the checks (`sender_verdict`).
+const MOST_HELD: usize = 32;
+/// How long after finding none kept a conversation's messages are looked for again: a new
+/// sender's mail is often downloaded a moment after its line shows. One lookup in the
+/// store, off the main thread.
+const LOOK_AGAIN: Duration = Duration::from_secs(5);
+/// How many times they are looked for that often (two minutes), and then once a minute while
+/// the line is there: a first download, a slow server or no connection can take longer.
+const QUICK_LOOKS: u8 = 24;
+const LOOK_LATER: Duration = Duration::from_secs(60);
+
+/// The kept messages of the conversations with a line, by conversation, with when and how
+/// many times they were asked for.
+pub(super) type Held = HashMap<String, (Instant, u8, Option<Mail>)>;
 
 /// The height of what is under the section's heading, with `count` people waiting.
 pub(super) fn height(count: usize) -> f32 {
@@ -37,6 +55,34 @@ pub(super) struct NewSender {
     /// Their latest conversation, and how many more wait.
     pub latest: Mail,
     pub more: usize,
+}
+
+/// Whether a conversation's kept messages are read for the checks: never asked for (`asked`
+/// None), or found missing a while ago (`wait`). Not at every drawing.
+fn wants_reading(asked: Option<(Instant, u8)>, now: Instant) -> bool {
+    asked.is_none_or(|(last, looks)| now.duration_since(last) >= wait(looks))
+}
+
+/// How long after the `looks`th time kept messages were found missing they are looked for
+/// again.
+fn wait(looks: u8) -> Duration {
+    if looks < QUICK_LOOKS {
+        LOOK_AGAIN
+    } else {
+        LOOK_LATER
+    }
+}
+
+/// What a line says of a warning: the reader's heading when strong, "Be careful" when quiet,
+/// and the reasons.
+fn warning(verdict: &Verdict) -> (SharedString, String) {
+    let title = if verdict.level == Level::Strong {
+        scam_card::title(verdict)
+    } else {
+        t!("scam-careful")
+    };
+    let reasons: Vec<_> = verdict.signs.iter().map(scam_card::reason).collect();
+    (title, reasons.join(" "))
 }
 
 impl Nimbra {
@@ -96,6 +142,76 @@ impl Nimbra {
                 }
             })
             .collect()
+    }
+
+    /// What the scam checks find in a sender's latest conversation, as the reader would once
+    /// it opens: from its messages kept on this computer, read once in the background, and
+    /// from its row until then, or when none are kept.
+    fn sender_verdict(
+        &self,
+        account: &str,
+        latest: &Mail,
+        cx: &mut Context<Self>,
+    ) -> Option<Verdict> {
+        let key = format!(
+            "{account}/{}/{}",
+            latest.id.as_deref()?,
+            latest.timestamp_ms
+        );
+        let asked = match self.sender_mail.borrow().get(&key) {
+            Some((.., Some(kept))) => return self.scam_verdict(kept),
+            held => held.map(|(last, looks, _)| (*last, *looks)),
+        };
+        if wants_reading(asked, Instant::now()) {
+            let looks = asked.map_or(1, |(_, looks)| looks.saturating_add(1));
+            self.read_sender_mail(key, looks, account, latest, cx);
+        }
+        self.scam_verdict(latest)
+    }
+
+    /// Reads a conversation's kept messages for `sender_verdict`, and draws again once they
+    /// are read, or once it is time to look again for ones not kept yet.
+    fn read_sender_mail(
+        &self,
+        key: String,
+        looks: u8,
+        account: &str,
+        latest: &Mail,
+        cx: &mut Context<Self>,
+    ) {
+        {
+            let mut held = self.sender_mail.borrow_mut();
+            if held.len() >= MOST_HELD {
+                held.clear();
+            }
+            held.insert(key.clone(), (Instant::now(), looks, None));
+        }
+        let Some(db) = self.db_of(account) else {
+            return;
+        };
+        let (row, account) = (latest.row.clone(), account.to_string());
+        cx.spawn(async move |this, cx| {
+            let kept = cx
+                .background_spawn(async move { super::mailbox::read_kept(Some(&db), &row) })
+                .await;
+            let Some(kept) = kept else {
+                // Drawing again looks again, while the line is there.
+                cx.background_executor().timer(wait(looks)).await;
+                this.update(cx, |_, cx| cx.notify()).ok();
+                return;
+            };
+            this.update(cx, |this, cx| {
+                let mut kept = Mail::from(*kept);
+                kept.account = Some(account);
+                let now = Instant::now();
+                this.sender_mail
+                    .borrow_mut()
+                    .insert(key, (now, looks, Some(kept)));
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Opens the Screener, on conversation `id` of `account` when given.
@@ -159,6 +275,11 @@ impl Nimbra {
         } = sender;
         let name = short(&latest.sender, 40);
         let subject = latest.shown_subject().to_string();
+        // A warning shows before Accept is pressed: the reader's shield in place of the face
+        // and its heading in place of the subject when strong, a small shield when quiet.
+        let verdict = self.sender_verdict(&account, &latest, cx);
+        let strong = verdict.as_ref().is_some_and(|v| v.level == Level::Strong);
+        let warning = verdict.as_ref().map(warning);
         let answer = |let_in: bool| {
             let (id, icon_name, label, tip_text) = if let_in {
                 (
@@ -177,12 +298,14 @@ impl Nimbra {
             };
             let spoken: SharedString = format!("{label}: {name}").into();
             let (account, address, name) = (account.clone(), address.clone(), name.clone());
-            let (fill, over) = if let_in {
+            // Accepting a sender warned about is not what the line invites.
+            let invites = let_in && !strong;
+            let (fill, over) = if invites {
                 (t.violet.opacity(0.18), t.violet.opacity(0.28))
             } else {
                 (t.hover, t.selected)
             };
-            let ink = if let_in { t.violet } else { t.text2 };
+            let ink = if invites { t.violet } else { t.text2 };
             div()
                 .id(id)
                 .a11y_button(spoken)
@@ -222,7 +345,10 @@ impl Nimbra {
         div()
             .id(("new-sender", n))
             .a11y_button(name.clone())
-            .aria_description(format!("{address}, {subject}"))
+            .aria_description(match &warning {
+                Some((title, reasons)) => format!("{address}, {title} {reasons}, {subject}"),
+                None => format!("{address}, {subject}"),
+            })
             .flex()
             .flex_none()
             .items_center()
@@ -233,15 +359,29 @@ impl Nimbra {
             .hover(move |s| s.bg(over))
             .cursor_pointer()
             .own_press()
-            .child(self.sender_avatar(&latest, false, 28.))
+            .child(if strong {
+                shield_face(t, 28.)
+            } else {
+                self.sender_avatar(&latest, false, 28.)
+            })
             .child(
                 div()
                     .id(("new-sender-who", n))
                     .flex_1()
                     .min_w(dp(0.))
                     .ml(dp(ROW_PAD - 8.))
-                    // Who it is really from.
-                    .tooltip(tip(t.dark, address.clone(), ""))
+                    // Who it is really from, and why it is warned about.
+                    .map(|d| match warning.clone() {
+                        Some((title, detail)) => d.tooltip(crate::tooltip::card(
+                            t.dark,
+                            crate::tooltip::Card {
+                                title,
+                                detail: detail.into(),
+                                about: vec![name.clone(), address.clone().into()],
+                            },
+                        )),
+                        None => d.tooltip(tip(t.dark, address.clone(), "")),
+                    })
                     .child(
                         div()
                             .flex()
@@ -257,6 +397,9 @@ impl Nimbra {
                                     .text_color(t.text)
                                     .child(name.clone()),
                             )
+                            .when(verdict.is_some() && !strong, |d| {
+                                d.child(icon("shield-alert", 12., t.amber))
+                            })
                             .when(more > 0, |d| {
                                 d.child(
                                     div()
@@ -272,8 +415,10 @@ impl Nimbra {
                             .truncate()
                             .text_size(dp(12.))
                             .line_height(dp(16.))
-                            .text_color(t.text2)
-                            .child(subject),
+                            .map(|d| match warning.filter(|_| strong) {
+                                Some((title, _)) => d.text_color(t.rose).child(title),
+                                None => d.text_color(t.text2).child(subject),
+                            }),
                     ),
             )
             .child(answer(true))
@@ -294,5 +439,43 @@ mod tests {
         // However many wait, the inbox keeps its place.
         assert_eq!(height(5), 4. * LINE_H + SHOW_ALL_H);
         assert_eq!(height(5), height(500));
+    }
+
+    #[test]
+    fn mail_not_kept_yet_is_looked_for_again_after_a_while_not_at_every_drawing() {
+        let asked = Instant::now();
+        assert!(wants_reading(None, asked));
+        assert!(!wants_reading(
+            Some((asked, 1)),
+            asked + Duration::from_secs(1)
+        ));
+        assert!(wants_reading(Some((asked, 1)), asked + LOOK_AGAIN));
+        // Mail that takes long is looked for less often, but still looked for.
+        assert!(!wants_reading(
+            Some((asked, QUICK_LOOKS)),
+            asked + LOOK_AGAIN
+        ));
+        assert!(wants_reading(Some((asked, u8::MAX)), asked + LOOK_LATER));
+    }
+
+    #[test]
+    fn a_strong_warning_names_the_company_and_a_quiet_one_says_be_careful() {
+        use nimbra_core::scam::Sign;
+        let look_alike = Sign::LookAlike {
+            domain: "paypa1-secure.example".into(),
+            like: "paypal.example".into(),
+        };
+        let strong = Verdict {
+            level: Level::Strong,
+            signs: vec![look_alike.clone()],
+        };
+        let (title, reasons) = warning(&strong);
+        assert!(title.contains("paypal.example"), "{title}");
+        assert!(reasons.contains("paypa1-secure.example"), "{reasons}");
+        let quiet = Verdict {
+            level: Level::Quiet,
+            signs: vec![look_alike],
+        };
+        assert_eq!(warning(&quiet).0, t!("scam-careful"));
     }
 }

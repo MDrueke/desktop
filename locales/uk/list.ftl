@@ -175,3 +175,46 @@ list-loading-a11y = Завантаження пошти
 list-loading-more-a11y = Завантаження інших розмов
 
 list-duplicate-also-in = Також у { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Усі файли
+files-kind-image = Зображення
+files-kind-pdf = PDF
+files-kind-document = Документи
+files-kind-sheet = Таблиці
+files-kind-slides = Презентації
+files-kind-video = Відео
+files-kind-audio = Аудіо
+files-kind-archive = ZIP-архіви
+files-kind-invite = Запрошення
+files-kind-code = Код
+files-kind-other = Інші файли
+files-anyone = Будь-хто
+files-you = Я
+files-find = Знайти файл
+files-kinds-a11y = Тип файлу
+files-senders-a11y = Відправник
+files-since = Файли від { $date }
+files-everything = Усі файли
+files-kept = Файли зі збереженої пошти кожного облікового запису
+files-keep-more = Зберігати старішу пошту
+files-downloading = Старіша пошта ще завантажується.
+files-empty = Файлів поки немає
+files-empty-line = Файли, які ви надіслали й отримали.
+files-empty-match = Немає відповідних файлів
+files-show-all = Показати всі файли
+files-save-all = Зберегти всі
+files-clear = Скинути
+files-picked = { $n ->
+    [one] Вибрано { $n } файл
+    [few] Вибрано { $n } файли
+    [many] Вибрано { $n } файлів
+   *[other] Вибрано { $n } файлу
+}
+files-saved = { $n ->
+    [one] { $n } файл збережено в { $folder }.
+    [few] { $n } файли збережено в { $folder }.
+    [many] { $n } файлів збережено в { $folder }.
+   *[other] { $n } файлу збережено в { $folder }.
+}

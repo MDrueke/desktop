@@ -55,10 +55,10 @@ struct About {
     thread: String,
 }
 
-/// What notification `id` is about, as the account (when known) and the thread.
+/// What clicking `action` on notification `id` asks of the app.
 #[cfg(target_os = "linux")]
-pub(crate) fn about_note(id: &str) -> Option<(Option<String>, String)> {
-    about(id).map(|about| (about.account, about.thread))
+pub(crate) fn answer(id: &str, action: &str) -> Option<crate::integration::Event> {
+    about(id).map(|about| event_of(about, action))
 }
 
 fn about(id: &str) -> Option<About> {
@@ -90,9 +90,43 @@ fn ids_of(account: &str, thread: &str) -> [String; 2] {
 
 #[cfg_attr(any(target_os = "windows", target_os = "linux"), allow(dead_code))]
 const CATEGORY: &str = "thread";
+/// The same with Copy code first, for mail with a code.
+#[cfg(target_os = "macos")]
+const CATEGORY_WITH_CODE: &str = "thread-code";
 pub(crate) const ARCHIVE: &str = "archive";
 pub(crate) const MARK_READ: &str = "read";
 pub(crate) const TRASH: &str = "trash";
+/// Copy code, followed by the code: a click brings it back, so it is kept nowhere else.
+const COPY_CODE: &str = "copy-code:";
+
+/// The identifier of the button that copies `code`.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) fn copy_action(code: &str) -> String {
+    format!("{COPY_CODE}{code}")
+}
+
+/// The code a clicked button copies, if it is Copy code: 4 to 8 digits, as `codes` finds
+/// them, and nothing else, whoever sent the click.
+pub(crate) fn code_of(identifier: &str) -> Option<&str> {
+    let code = identifier.strip_prefix(COPY_CODE)?;
+    ((4..=8).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_digit())).then_some(code)
+}
+
+/// What a click on a notification's button (or on the notification) asks of the app.
+fn event_of(about: About, identifier: &str) -> crate::integration::Event {
+    match code_of(identifier) {
+        Some(code) => crate::integration::Event::CopyCode {
+            account: about.account,
+            thread: about.thread,
+            code: code.to_string(),
+        },
+        None => crate::integration::Event::Notification {
+            account: about.account,
+            thread: about.thread,
+            action: action_of(identifier),
+        },
+    }
+}
 
 pub(crate) fn action_of(identifier: &str) -> NoteAction {
     match identifier {
@@ -371,12 +405,19 @@ pub fn show_while_active() {
                     return;
                 }
                 let id = rust_string(msg_send![request, identifier]);
+                let mut action = action.unwrap_or_default();
+                // A Mac's buttons are the same for every notification: the code is its own.
+                if action == COPY_CODE {
+                    let content: *mut AnyObject = msg_send![request, content];
+                    let info: *mut AnyObject = msg_send![content, userInfo];
+                    let code: *mut AnyObject = msg_send![info, objectForKey: ns_string("code")];
+                    action.push_str(&rust_string(code).unwrap_or_default());
+                    if code_of(&action).is_none() {
+                        return;
+                    }
+                }
                 if let Some(about) = id.as_deref().and_then(about) {
-                    crate::integration::post(crate::integration::Event::Notification {
-                        account: about.account,
-                        thread: about.thread,
-                        action: action_of(action.as_deref().unwrap_or_default()),
-                    });
+                    crate::integration::post(event_of(about, &action));
                 }
             });
             if !handler.is_null() {
@@ -436,7 +477,7 @@ pub fn set_buttons() {
     if !available() {
         return;
     }
-    // SAFETY: main thread. The actions, category and set are autoreleased and retained by
+    // SAFETY: main thread. The actions, categories and set are autoreleased and retained by
     // the center, which replaces the categories it had.
     unsafe {
         let center = center();
@@ -445,25 +486,34 @@ pub fn set_buttons() {
             msg_send![class!(UNNotificationAction),
                 actionWithIdentifier: ns_string(id), title: ns_string(title), options: 0usize]
         };
-        let actions: Vec<*mut AnyObject> = buttons()
-            .iter()
-            .map(|(id, label)| action(id, label))
-            .collect();
+        // Copy code first, then the buttons picked; without it, those alone.
+        let actions: Vec<*mut AnyObject> =
+            std::iter::once(action(COPY_CODE, &t!("reading-copy-code")))
+                .chain(buttons().iter().map(|(id, label)| action(id, label)))
+                .collect();
         if actions.iter().any(|a| a.is_null()) {
             return;
         }
-        let actions: *mut AnyObject = msg_send![class!(NSArray),
-            arrayWithObjects: actions.as_ptr(), count: actions.len()];
-        let intents: *mut AnyObject = msg_send![class!(NSArray), array];
-        let category: *mut AnyObject = msg_send![class!(UNNotificationCategory),
-            categoryWithIdentifier: ns_string(CATEGORY),
-                           actions: actions,
-                 intentIdentifiers: intents,
-                           options: 0usize];
-        if category.is_null() {
+        let category = |id: &str, actions: &[*mut AnyObject]| -> *mut AnyObject {
+            let actions: *mut AnyObject = msg_send![class!(NSArray),
+                arrayWithObjects: actions.as_ptr(), count: actions.len()];
+            let intents: *mut AnyObject = msg_send![class!(NSArray), array];
+            msg_send![class!(UNNotificationCategory),
+                categoryWithIdentifier: ns_string(id),
+                               actions: actions,
+                     intentIdentifiers: intents,
+                               options: 0usize]
+        };
+        let both = [
+            category(CATEGORY, &actions[1..]),
+            category(CATEGORY_WITH_CODE, &actions),
+        ];
+        if both.iter().any(|c| c.is_null()) {
             return;
         }
-        let categories: *mut AnyObject = msg_send![class!(NSSet), setWithObject: category];
+        let both: *mut AnyObject = msg_send![class!(NSArray),
+            arrayWithObjects: both.as_ptr(), count: both.len()];
+        let categories: *mut AnyObject = msg_send![class!(NSSet), setWithArray: both];
         let _: () = msg_send![center, setNotificationCategories: categories];
     }
 }
@@ -645,10 +695,29 @@ fn mail_sound() -> Option<&'static str> {
     installed.then_some(INSTALLED_SOUND)
 }
 
+/// The line a notification shows the mail's verification code on: the code alone, or none
+/// when `body` (the subject) has it already.
+pub(crate) fn code_line<'a>(body: &str, code: Option<&'a str>) -> Option<&'a str> {
+    code.filter(|code| {
+        !body
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| w == *code)
+    })
+}
+
+/// A notification's text, with the mail's verification code under it (`code_line`).
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn with_code(body: &str, code: Option<&str>) -> String {
+    match code_line(body, code) {
+        Some(code) => format!("{body}\n{code}"),
+        None => body.to_string(),
+    }
+}
+
 /// Shows a notification. `id` identifies it (see the module), so the same thread never
 /// stacks up twice; `sound` plays Nimbra's mail sound with it.
 pub fn show(id: &str, title: &str, body: &str, sound: bool) {
-    show_from(id, title, body, sound, None);
+    show_from(id, title, body, None, sound, None);
 }
 
 #[cfg(any(target_os = "macos", test))]
@@ -674,6 +743,7 @@ pub async fn send_test(sound: bool) -> TestStatus {
         "test",
         "Nimbra",
         &t!("settings-guide-sample"),
+        None,
         sound,
         None,
         Some(done),
@@ -695,10 +765,18 @@ pub struct Sender<'a> {
 
 /// As `show`, for mail from `sender`: with the app's Communication Notifications
 /// entitlement (`communicates`), the sender's picture stands in for the app's icon, as in
-/// Messages; without it, the picture shows beside the text.
+/// Messages; without it, the picture shows beside the text. A verification `code` in the mail
+/// is shown under the subject, with Copy code.
 #[cfg(target_os = "macos")]
-pub fn show_from(id: &str, title: &str, body: &str, sound: bool, sender: Option<Sender<'_>>) {
-    submit(id, title, body, sound, sender, None);
+pub fn show_from(
+    id: &str,
+    title: &str,
+    body: &str,
+    code: Option<&str>,
+    sound: bool,
+    sender: Option<Sender<'_>>,
+) {
+    submit(id, title, body, code, sound, sender, None);
 }
 
 #[cfg(target_os = "macos")]
@@ -706,6 +784,7 @@ fn submit(
     id: &str,
     title: &str,
     body: &str,
+    code: Option<&str>,
     sound: bool,
     sender: Option<Sender<'_>>,
     done: Option<futures::channel::oneshot::Sender<TestStatus>>,
@@ -724,7 +803,13 @@ fn submit(
             return;
         }
         let _: () = msg_send![content, setTitle: ns_string(title)];
-        let _: () = msg_send![content, setBody: ns_string(body)];
+        let _: () = msg_send![content, setBody: ns_string(&with_code(body, code))];
+        if let Some(code) = code {
+            // For its Copy code (`did_receive`), also when Nimbra has quit since.
+            let info: *mut AnyObject = msg_send![class!(NSDictionary),
+                dictionaryWithObject: ns_string(code), forKey: ns_string("code")];
+            let _: () = msg_send![content, setUserInfo: info];
+        }
         if sound {
             // Nimbra's own chime (from assets/sounds, installed by `mail_sound`), or the
             // system's when the app has none.
@@ -740,7 +825,12 @@ fn submit(
             let group = format!("acct:{}", about.account.as_deref().unwrap_or_default());
             let _: () = msg_send![content, setThreadIdentifier: ns_string(&group)];
             if about.thread != "more" {
-                let _: () = msg_send![content, setCategoryIdentifier: ns_string(CATEGORY)];
+                let category = if code.is_some() {
+                    CATEGORY_WITH_CODE
+                } else {
+                    CATEGORY
+                };
+                let _: () = msg_send![content, setCategoryIdentifier: ns_string(category)];
             }
         }
         let mut shown: *mut AnyObject = content;
@@ -973,7 +1063,15 @@ pub fn show_while_active() {}
 pub fn set_buttons() {}
 
 #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-pub fn show_from(_id: &str, _title: &str, _body: &str, _sound: bool, _sender: Option<Sender<'_>>) {}
+pub fn show_from(
+    _id: &str,
+    _title: &str,
+    _body: &str,
+    _code: Option<&str>,
+    _sound: bool,
+    _sender: Option<Sender<'_>>,
+) {
+}
 
 #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 pub fn withdraw(_account: &str, _thread: &str) {}
@@ -993,13 +1091,21 @@ mod linux {
     );
 
     /// Shows a notification for `id` (see the module), replacing the same thread's.
-    pub fn show_from(id: &str, title: &str, body: &str, sound: bool, sender: Option<Sender<'_>>) {
+    /// A verification `code` in the mail is shown under the subject, with Copy code.
+    pub fn show_from(
+        id: &str,
+        title: &str,
+        body: &str,
+        code: Option<&str>,
+        sound: bool,
+        sender: Option<Sender<'_>>,
+    ) {
         let actions = about(id).is_some_and(|about| about.thread != "more");
         let picture = sender
             .as_ref()
             .and_then(|sender| sender.picture)
             .and_then(picture_file);
-        crate::freedesktop::notifications::show(id, title, body, actions, picture, sound);
+        crate::freedesktop::notifications::show(id, title, body, code, actions, picture, sound);
     }
 
     /// Takes a thread's notification away (read, archived or deleted here).
@@ -1130,6 +1236,42 @@ mod tests {
         assert_eq!(
             action_of("com.apple.UNNotificationDismissActionIdentifier"),
             NoteAction::Open
+        );
+    }
+
+    #[test]
+    fn copy_code_brings_back_its_code_and_nothing_else() {
+        use crate::integration::Event;
+        let answer = |action: &str| event_of(about("acct:a1:t9").unwrap(), action);
+        let Event::CopyCode {
+            account,
+            thread,
+            code,
+        } = answer(&copy_action("482913"))
+        else {
+            panic!("Copy code was not taken");
+        };
+        assert_eq!(
+            (account.as_deref(), thread.as_str(), code.as_str()),
+            (Some("a1"), "t9", "482913")
+        );
+        for other in ["copy-code:", "copy-code:123", "copy-code:rm -rf", "archive"] {
+            assert_eq!(code_of(other), None, "{other}");
+            assert!(matches!(answer(other), Event::Notification { .. }));
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    #[test]
+    fn a_code_is_shown_under_the_subject() {
+        assert_eq!(with_code("Sign in", None), "Sign in");
+        assert_eq!(with_code("Sign in", Some("482913")), "Sign in\n482913");
+        // Once is enough.
+        let subject = "482913 is your login code";
+        assert_eq!(with_code(subject, Some("482913")), subject);
+        assert_eq!(
+            with_code("Order 14829130", Some("482913")),
+            "Order 14829130\n482913"
         );
     }
 

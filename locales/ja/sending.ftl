@@ -15,6 +15,9 @@ sending-choose-sent = 送信済みフォルダを選択
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = 添付ファイルを選択したアカウントに移動中です。しばらくしてからもう一度お試しください。
 sending-empty = 先に件名かメッセージを入力してください。
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = 「{ $address }」は有効なメールアドレスではありません。
+sending-no-recipient = 宛先を1つ以上追加してください。
 sending-too-large = 添付ファイルは合計25 MBまでです。
 sending-sample-mode = サンプルモード：メッセージはどこにも送信されていません。
 sending-not-connected = そのアカウントは接続されていません。しばらくしてからもう一度お試しください。
@@ -55,6 +58,8 @@ sending-forwarded-gone = 「{ $subject }」は送信されませんでした：�
 sending-why-in-drafts = { $why }下書きにあります。
 sending-why-kept = { $why }この{ -device }に保存されています。
 sending-why-lost = { $why }どこにも保存できなかったため、終了すると失われます。
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why }作成中だった内容は、サインインすると下書きに入ります。
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -65,7 +70,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = メッセージ
 sending-quoted-subject = 「{ $subject }」
-sending-quit-writing = Nimbraの終了時に{ $what }を作成中でした。
+sending-quit-writing = { $what }が作成途中のままです。
 sending-quit-unscheduled = Nimbraの終了前に{ $what }は予約されませんでした。
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why }ローカルに保存されており、サーバーが応答すると下書きに移ります。

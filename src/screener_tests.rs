@@ -1,7 +1,7 @@
 //! The Screener in the app: what waits, and what Yes, No, Undo and turning it off do (in
 //! GPUI's test app, with a server in memory, as `app_tests`).
 
-use super::app_tests::{OneApp, launched_with};
+use super::app_tests::{OneApp, downloaded, launched_with};
 use super::*;
 use nimbra_core::testing::Fake;
 
@@ -32,6 +32,7 @@ fn screened(app: &mut gpui::TestAppContext) -> Launched<'_> {
         n.set_screener(&account, true, cx);
     });
     settle(cx);
+    downloaded(&nimbra, cx);
     for (id, after) in [("ana", 60_000), ("ben", 120_000)] {
         fake.add(Fake::thread(id, &["INBOX", "UNREAD"], now + after));
         let mut changes = fake.changes.lock().unwrap();
@@ -164,6 +165,7 @@ fn the_inbox_count_is_the_same_with_the_screener_open() {
         nimbra_core::screener::allow(store, "cleo@example.com").unwrap();
     });
     let now = chrono::Utc::now().timestamp_millis();
+    downloaded(&nimbra, cx);
     fake.add(Fake::thread("cleo", &["INBOX", "UNREAD"], now + 180_000));
     {
         let mut changes = fake.changes.lock().unwrap();
@@ -249,6 +251,23 @@ fn new_senders_have_a_line_over_the_inbox_until_they_are_answered() {
     nimbra.update(cx, |n, cx| n.undo(cx));
     settle(cx);
     assert_eq!(lines(&nimbra, cx), (true, vec![ben.to_string()]));
+}
+
+#[test]
+fn the_new_senders_ground_keeps_off_the_header_and_goes_when_folded() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _fake, nimbra, cx) = screened(&mut app);
+    let list = nimbra.read_with(cx, |n, _| n.list_scroll.bounds());
+    // The last piece painted: the lines', under the heading's.
+    let ground = cx.debug_bounds("senders-ground").expect("open");
+    let over = from_screen(ground.top() - list.top());
+    assert_eq!(over, super::list::GROUND_ROOM + super::list::HEADER_H);
+    nimbra.update(cx, |n, cx| {
+        n.settings.collapsed.push("list:senders".into());
+        cx.notify();
+    });
+    settle(cx);
+    assert_eq!(cx.debug_bounds("senders-ground"), None);
 }
 
 #[test]
@@ -340,6 +359,7 @@ fn mail_let_in_shows_in_a_list_of_messages_and_undo_takes_it_out() {
         n.set_screener(&account, true, cx);
     });
     settle(cx);
+    downloaded(&nimbra, cx);
     fake.add_message("ana", "ana", &["INBOX", "UNREAD"], now + 60_000);
     {
         let mut changes = fake.changes.lock().unwrap();
@@ -383,6 +403,7 @@ fn mail_let_in_that_a_filter_archives_does_not_stay_in_the_inbox() {
     settle(cx);
     assert!(!fake.labels_of("ana").contains(&"INBOX".to_string()));
     // The server's feed says so, as it does after any change.
+    downloaded(&nimbra, cx);
     fake.changes.lock().unwrap().threads.push("ana".into());
     nimbra.update(cx, |n, cx| n.refresh(cx));
     settle(cx);

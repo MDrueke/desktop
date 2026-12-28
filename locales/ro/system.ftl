@@ -68,6 +68,8 @@ system-notification-trash = Șterge
 system-notification-mark-read-failed = Mesajul nu a putut fi marcat ca citit.
 system-notification-archive-failed = Mesajul nu a putut fi arhivat.
 system-notification-trash-failed = Mesajul nu a putut fi șters.
+system-notification-code-copied = Codul de verificare a fost copiat
+system-notification-code-failed = Codul nu a putut fi copiat.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

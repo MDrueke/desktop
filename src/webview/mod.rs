@@ -288,11 +288,14 @@ fn navigation(link: &str, clicked: bool, loads: u32) -> Navigation {
 }
 
 /// A followed link: a `mailto:` one opens Nimbra's composer (from `account`, the mail's,
-/// in `window`), any other goes to the system's browser. Only for links `leaves_app` let
-/// through.
+/// in `window`), any other goes to the app, which checks it as a click in the reader's text
+/// is checked (`Event::WebLink`) before the system's browser opens it. Only for links
+/// `leaves_app` let through.
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 fn follow_link(link: &str, account: Option<String>, window: gpui::AnyWindowHandle) {
-    if !crate::integration::mailto_from_mail(link, account, Some(window)) {
+    if !crate::integration::mailto_from_mail(link, account.clone(), Some(window))
+        && !crate::integration::web_link_from_mail(link, account, window)
+    {
         open_in_browser(link);
     }
 }

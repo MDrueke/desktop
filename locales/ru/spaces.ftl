@@ -8,7 +8,7 @@ spaces-new = Новое пространство
 spaces-home = Главная
 spaces-home-a11y = Главная, все аккаунты
 spaces-hide-switcher = Скрыть переключатель пространств
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Личное
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Пространство { $n }
@@ -146,7 +146,7 @@ settings-spaces-intro-short = У каждого пространства сво�
 settings-spaces-switcher = Показывать переключатель пространств
 settings-spaces-switcher-detail = Виден внизу боковой панели, даже пока вы не создали пространство.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Если пространств два или больше, он виден всегда. Если выключено, он скрыт, пока пространств нет.
+settings-spaces-switcher-detail-on = Если есть хотя бы одно пространство, он виден всегда. Если выключено, он скрыт, пока пространств нет.
 settings-spaces-count =
     { $n ->
         [0] Нет аккаунтов

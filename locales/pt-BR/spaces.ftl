@@ -8,7 +8,7 @@ spaces-new = Novo espaço
 spaces-home = Início
 spaces-home-a11y = Início, todas as contas
 spaces-hide-switcher = Ocultar o seletor de espaços
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Pessoal
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Espaço { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Cada espaço tem sua própria caixa de entrada, bu
 settings-spaces-switcher = Mostrar o seletor de espaços
 settings-spaces-switcher-detail = Aparece na parte de baixo da barra lateral, mesmo antes de você criar um espaço.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Com dois ou mais espaços, ele sempre aparece. Desativado, fica oculto enquanto não houver nenhum.
+settings-spaces-switcher-detail-on = Com um ou mais espaços, ele sempre aparece. Desativado, fica oculto enquanto não houver nenhum.
 settings-spaces-count =
     { $n ->
         [0] Nenhuma conta

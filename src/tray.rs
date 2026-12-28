@@ -326,6 +326,7 @@ fn say_still_running() {
         STILL_RUNNING,
         &t!("tray-still-running"),
         &t!("tray-still-running-detail"),
+        None,
         false,
         None,
         false,

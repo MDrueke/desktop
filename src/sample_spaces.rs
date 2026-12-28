@@ -325,7 +325,7 @@ impl Nimbra {
             crate::notify::show_from,
         );
         #[cfg(test)]
-        mailbox::deliver_new_mail(&self.settings, account, news, faces, |id, _, _, _, _| {
+        mailbox::deliver_new_mail(&self.settings, account, news, faces, |id, _, _, _, _, _| {
             TOLD.with(|told| told.borrow_mut().push(id.to_string()))
         });
     }

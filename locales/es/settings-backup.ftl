@@ -3,7 +3,7 @@
 settings-backup = Copia de seguridad
 settings-backup-title = Copia de seguridad de los ajustes
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferencias, cuentas, firmas, plantillas, filtros, direcciones, notas, colores de etiquetas, atajos, acciones rápidas y acciones de deslizamiento, en un solo archivo. Las contraseñas, los inicios de sesión y el correo quedan fuera. El archivo no está cifrado.
+settings-backup-detail = Preferencias, cuentas, firmas, plantillas, filtros, direcciones, notas, colores de etiquetas, reglas de color, atajos, acciones rápidas y acciones de deslizamiento, en un solo archivo. Las reglas de color contienen las direcciones y las palabras del asunto que les diste. Las contraseñas, los inicios de sesión y el correo quedan fuera. El archivo no está cifrado.
 settings-backup-export = Exportar…
 settings-backup-import = Importar…
 # The button of the system's Open dialog.
@@ -50,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = ¿Reemplazar tus ajustes?
 settings-backup-replace = Reemplazar
 # { $name } is the file's name.
-settings-backup-replace-detail = Tus preferencias, atajos, acciones rápidas y acciones de deslizamiento pasan a ser los de «{ $name }».
+settings-backup-replace-detail = Tus preferencias, reglas de color, atajos, acciones rápidas y acciones de deslizamiento pasan a ser los de «{ $name }».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Tus preferencias, atajos, acciones rápidas y acciones de deslizamiento pasan a ser los de «{ $name }», y también las firmas, direcciones y colores de etiquetas de { $accounts }.
+settings-backup-replace-detail-accounts = Tus preferencias, reglas de color, atajos, acciones rápidas y acciones de deslizamiento pasan a ser los de «{ $name }», y también las firmas, direcciones y colores de etiquetas de { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -62,7 +62,11 @@ settings-backup-replace-missing =
 # Follows the sentences above. { $accounts } lists the accounts the file adds to this
 # device, signed out ("a, b and c"): passwords and sign-ins are never in the file.
 settings-backup-replace-added = También añade { $accounts }, sin sesión iniciada: inicia sesión al terminar.
-settings-backup-replace-spaces = Sus { $n } espacios sustituyen a los tuyos.
+settings-backup-replace-spaces =
+    { $n ->
+        [one] Su { $n } espacio sustituye a los tuyos.
+       *[other] Sus { $n } espacios sustituyen a los tuyos.
+    }
 settings-backup-replace-templates =
     { $n ->
         [one] Añade { $n } plantilla a las tuyas.

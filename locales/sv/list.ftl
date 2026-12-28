@@ -161,3 +161,42 @@ list-loading-a11y = Läser in e-post
 list-loading-more-a11y = Läser in fler konversationer
 
 list-duplicate-also-in = Även i { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Alla filer
+files-kind-image = Bilder
+files-kind-pdf = PDF:er
+files-kind-document = Dokument
+files-kind-sheet = Kalkylark
+files-kind-slides = Presentationer
+files-kind-video = Videor
+files-kind-audio = Ljud
+files-kind-archive = ZIP-filer
+files-kind-invite = Inbjudningar
+files-kind-code = Kod
+files-kind-other = Andra filer
+files-anyone = Alla
+files-you = Jag
+files-find = Hitta en fil
+files-kinds-a11y = Filtyp
+files-senders-a11y = Skickat av
+files-since = Filer sedan { $date }
+files-everything = Alla filer
+files-kept = Filer från varje kontos sparade e-post
+files-keep-more = Spara äldre e-post
+files-downloading = Äldre e-post hämtas fortfarande.
+files-empty = Inga filer än
+files-empty-line = Filer du har skickat och tagit emot.
+files-empty-match = Inga filer matchar
+files-show-all = Visa alla filer
+files-save-all = Spara alla
+files-clear = Rensa
+files-picked = { $n ->
+    [one] 1 fil vald
+   *[other] { $n } filer valda
+}
+files-saved = { $n ->
+    [one] Sparade 1 fil i { $folder }.
+   *[other] Sparade { $n } filer i { $folder }.
+}

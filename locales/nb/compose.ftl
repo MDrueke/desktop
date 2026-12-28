@@ -57,6 +57,8 @@ compose-status-saved = Lagret i Utkast
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Lagret lokalt
 compose-status-sample = Eksempelmodus: ingenting sendes.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Logg på igjen for å sende.
 compose-status-drop = Slipp filer her for å legge dem ved.
 compose-discard-draft = Forkast utkast
 compose-send-later = Send senere
@@ -227,3 +229,6 @@ compose-templates-too-large = For stor for en mal. Fjern et bilde og prøv igjen
 compose-templates-full = Du kan ha opptil { $n } maler. Slett en i Innstillinger › Skriving.
 compose-templates-no-room = Det er ikke plass til flere maler. Slett en i Innstillinger › Skriving.
 compose-templates-taken = En annen mal har allerede dette navnet.
+scam-reply-note = Denne meldingen ble sendt fra { $name } <{ $address }>, men svar går til { $reply }, en adresse du aldri har skrevet til.
+scam-reply-warned = E-posten du svarer på, kan være svindel. Svaret ditt ville gått til { $reply }, en adresse du aldri har skrevet til, ikke til { $address }.
+scam-reply-instead = Svar til { $address } i stedet

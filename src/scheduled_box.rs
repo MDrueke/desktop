@@ -103,7 +103,7 @@ pub fn sends(at_ms: i64) -> String {
     use crate::when::{DAY_MONTH, WEEKDAY_TIME, millis};
     sends_label(
         at_ms,
-        chrono::Utc::now().timestamp_millis(),
+        crate::when::now_ms(),
         &millis(at_ms, WEEKDAY_TIME),
         &millis(at_ms, DAY_MONTH),
     )
@@ -114,7 +114,7 @@ pub fn when(at_ms: i64) -> String {
     use crate::when::{DAY_MONTH, WEEKDAY_TIME, millis};
     soon_or_later(
         at_ms,
-        chrono::Utc::now().timestamp_millis(),
+        crate::when::now_ms(),
         &millis(at_ms, WEEKDAY_TIME),
         &millis(at_ms, DAY_MONTH),
     )

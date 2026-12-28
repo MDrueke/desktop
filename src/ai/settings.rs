@@ -161,6 +161,9 @@ pub struct Settings {
     /// The providers whose notice the user has accepted with Write like me on, which says
     /// that emails they sent go too (`voice`). This computer's own, as `acknowledged` is.
     pub voice_acknowledged: Vec<Provider>,
+    /// The providers whose notice the user has accepted for the Ask panel, which says that
+    /// the emails it finds go too. This computer's own, as `acknowledged` is.
+    pub ask_acknowledged: Vec<Provider>,
     /// The language last translated into, offered first next time.
     pub last_language: String,
     /// The longest answer a model may give, in tokens, its thinking included
@@ -194,6 +197,7 @@ impl Default for Settings {
             picked: Vec::new(),
             acknowledged: Vec::new(),
             voice_acknowledged: Vec::new(),
+            ask_acknowledged: Vec::new(),
             last_language: String::new(),
             limit: DEFAULT_LIMIT,
             voice: false,
@@ -213,6 +217,7 @@ impl Settings {
             custom_key_for: None,
             acknowledged: Vec::new(),
             voice_acknowledged: Vec::new(),
+            ask_acknowledged: Vec::new(),
             ..self.clone()
         }
     }
@@ -231,6 +236,7 @@ impl Settings {
             custom_key_for: here.custom_key_for.clone(),
             acknowledged: here.acknowledged.clone(),
             voice_acknowledged: here.voice_acknowledged.clone(),
+            ask_acknowledged: here.ask_acknowledged.clone(),
             ..self
         };
         if other_service {
@@ -259,6 +265,7 @@ impl Settings {
     fn forget_custom_notices(&mut self) {
         self.acknowledged.retain(|p| *p != Provider::Custom);
         self.voice_acknowledged.retain(|p| *p != Provider::Custom);
+        self.ask_acknowledged.retain(|p| *p != Provider::Custom);
     }
 
     /// Whether the key saved for `provider` is for the service it is set to now.
@@ -302,6 +309,17 @@ impl Settings {
     /// Whether the chosen provider's data notice still has to be shown before a request.
     pub fn needs_notice(&self) -> bool {
         !self.stays_local() && !self.acknowledged.contains(&self.provider)
+    }
+
+    /// Whether the Ask panel's own notice still has to be shown before a question.
+    pub fn needs_ask_notice(&self) -> bool {
+        !self.stays_local() && !self.ask_acknowledged.contains(&self.provider)
+    }
+
+    pub fn accept_ask_notice(&mut self) {
+        if !self.ask_acknowledged.contains(&self.provider) {
+            self.ask_acknowledged.push(self.provider);
+        }
     }
 
     /// Whether `action` sends the user's own emails too (Write like me), to a provider off

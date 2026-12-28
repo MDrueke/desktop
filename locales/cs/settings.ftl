@@ -130,7 +130,7 @@ settings-diagnostics-clear-confirm = Vymazat
 settings-diagnostics-clear-failed = Protokol se nepodařilo vymazat.
 
 settings-screener = Gatekeeper
-settings-screener-what = První zpráva od někoho, koho neznáte, čeká v Gatekeeper, dokud odesílatele nepřijmete nebo nezablokujete. V doručené poště se nezobrazí a neupozorní. Ostatní poštovní aplikace ji ukazují dál.
+settings-screener-what = První zpráva od někoho, koho neznáš, čeká v Gatekeeper, dokud odesílatele nepřijmeš nebo nezablokuješ. V doručené poště se nezobrazí a neupozorní. Ostatní poštovní aplikace ji ukazují dál.
 
 # Settings › Privacy & Security › Blocked senders
 
@@ -154,7 +154,7 @@ settings-mail-app-not-made =
 settings-sign-out = Odhlásit se
 # { $email } is the account's address.
 settings-sign-out-title = Odhlásit se z účtu { $email }?
-settings-sign-out-detail = Nimbra se z něj odhlásí a smaže jeho poštu a vaše poznámky k ní z { $os ->
+settings-sign-out-detail = Nimbra se z něj odhlásí a smaže jeho poštu a tvé poznámky k ní z { $os ->
         [macos] tohoto Macu
         [windows] tohoto PC
        *[linux] tohoto počítače
@@ -276,17 +276,17 @@ settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Vlastní
 settings-theme-json = Motiv jako JSON
-settings-theme-json-detail = Zkopírujte tyto barvy a sdílejte je, nebo vložte motiv, který někdo sdílel
-settings-theme-json-copied = Zkopírováno. Sdílejte vložením kamkoli.
-settings-theme-json-pasted = Vložený motiv je teď ve vašich vlastních barvách
-settings-theme-json-pasted-name = „{ $name }“ je teď ve vašich vlastních barvách
-settings-theme-json-none = Ve schránce není žádný motiv. Zkopírujte jeho JSON a vložte ho sem.
+settings-theme-json-detail = Zkopíruj tyto barvy a sdílej je, nebo vlož motiv, který někdo sdílel.
+settings-theme-json-copied = Zkopírováno. Sdílej vložením kamkoli.
+settings-theme-json-pasted = Vložený motiv je teď ve tvých vlastních barvách
+settings-theme-json-pasted-name = „{ $name }“ je teď ve tvých vlastních barvách
+settings-theme-json-none = Ve schránce není žádný motiv. Zkopíruj jeho JSON a vlož ho sem.
 settings-theme-json-bad-color = { $field } je „{ $value }“, ne barva jako #6e5cf6
 settings-community-themes = Motivy komunity
-settings-community-themes-detail = Galerie ve vašem prohlížeči: zkopírujte tam motiv a vložte ho sem
+settings-community-themes-detail = Galerie ve tvém prohlížeči: zkopíruj tam motiv a vlož ho sem.
 settings-community-themes-open = Procházet
 settings-custom-start = Začít od
-settings-custom-start-detail = Zkopíruje světlé a tmavé barvy sady, abyste je mohli upravit
+settings-custom-start-detail = Zkopíruje světlé a tmavé barvy sady, které pak můžeš upravit
 settings-custom-start-pick = Vybrat…
 settings-custom-editing = Úpravy
 settings-custom-editing-detail = Světlý a tmavý motiv mají každý své barvy
@@ -344,7 +344,7 @@ settings-two-line-preview-detail = Pod předmětem zabírá začátek e-mailu dv
 settings-unread-stand-out = Zvýraznit nepřečtené e-maily
 settings-unread-stand-out-detail = Nepřečtené e-maily tučně, přečtené tlumeněji.
 settings-account-colors = Barvy účtů
-settings-account-colors-detail = V seznamu více účtů, například Všechny doručené, ukazuje úzký pruh vlevo od každého e-mailu barvu jeho účtu. Kroužek ve stejné barvě obklopuje obrázek účtu v postranním panelu: barvu změníte kliknutím pravým tlačítkem na účet.
+settings-account-colors-detail = V seznamu více účtů, například Všechny doručené, ukazuje úzký pruh vlevo od každého e-mailu barvu jeho účtu. Kroužek ve stejné barvě obklopuje obrázek účtu v postranním panelu: barvu změníš kliknutím pravým tlačítkem na účet.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Slunce a měsíc
@@ -362,7 +362,7 @@ settings-newest-first-detail = Konverzace se otevírají s nejnovější zprávo
 settings-conversations = Seskupovat zprávy do konverzací
 settings-conversations-detail = Odpovědi jsou spolu v jednom řádku. Když je vypnuto, seznam ukazuje každý e-mail zvlášť.
 settings-deduplicate-mail = Sloučit duplicitní e-maily
-settings-deduplicate-mail-detail = Když stejný e-mail dorazí na více vašich účtů, ve Všech doručených se zobrazí jako jeden řádek a upozornění přijde jen jednou. Co s ním uděláte, platí pro všechny kopie.
+settings-deduplicate-mail-detail = Když stejný e-mail dorazí na více tvých účtů, ve Všech doručených se zobrazí jako jeden řádek a upozornění přijde jen jednou. Co s ním uděláš, platí pro všechny kopie.
 settings-pictures = Profilové obrázky
 
 # The mail text size's names, in Settings and over each message.
@@ -439,7 +439,7 @@ settings-images = Načítat vzdálené obrázky
 settings-images-detail = Obrázky mohou odesílatelům prozradit, že byla jejich pošta otevřena.
 settings-images-from = Vždy načítat obrázky od
 settings-images-from-what = Jejich vzdálené obrázky se načtou i při vypnutých obrázcích, pokud zpráva prokáže, že je od nich.
-settings-images-from-how = Odesílatele nebo doménu přidáte volbou „Vždy od“ pod „Načíst obrázky“ v některé z jejich zpráv.
+settings-images-from-how = Odesílatele nebo doménu přidáš volbou „Vždy od“ pod „Načíst obrázky“ v některé z jejich zpráv.
 settings-images-from-none = Zatím nikdo
 settings-images-from-remove = Odebrat
 settings-reader-images = Zobrazit obrázky v zobrazení čtečky
@@ -468,7 +468,7 @@ settings-addresses-account-other = Další adresy, ze kterých tento účet odes
 settings-addresses-name = Tvé jméno
 settings-addresses-name-detail = Pošta z této adresy odchází s ním, například „Jan Novák <jan@novak.cz>“. Nech prázdné, chceš-li posílat jen adresu.
 settings-always-bcc = Vždy skrytá kopie
-settings-always-bcc-detail = Každá zpráva, kterou tento účet odešle, i odpovědi a přeposlání, jde na tyto adresy jako skrytá kopie. Oddělte je čárkami. Ze zprávy ji odeberete v poli Skrytá kopie.
+settings-always-bcc-detail = Každá zpráva, kterou tento účet odešle, i odpovědi a přeposlání, jde na tyto adresy jako skrytá kopie. Odděl je čárkami. Ze zprávy ji odebereš v poli Skrytá kopie.
 # { $address } is where replies go.
 settings-addresses-reply-to = Odpovědi jdou na { $address }
 # A pill beside an address that Gmail lists.
@@ -538,17 +538,17 @@ settings-signature-preview-hint = Obrázky se ukládají na { $os ->
         [windows] tomto PC
        *[linux] tomto počítači
     }.
-settings-signature-image-private = Obrázek se nepodařilo načíst: jeho adresa je v soukromé síti. Přidejte ho ze souboru pomocí Přidat obrázek…
-settings-signature-image-failed = Obrázek se nepodařilo načíst. Zkontrolujte jeho adresu, nebo to zkuste znovu pomocí Obnovit obrázky.
+settings-signature-image-private = Obrázek se nepodařilo načíst: jeho adresa je v soukromé síti. Přidej ho ze souboru pomocí Přidat obrázek…
+settings-signature-image-failed = Obrázek se nepodařilo načíst. Zkontroluj jeho adresu, nebo to zkus znovu pomocí Obnovit obrázky.
 settings-signature-refresh-images = Obnovit obrázky
 settings-signature-ai-tip = Vytvořit s pomocí s psaním
-settings-signature-ai-placeholder = Popište svůj podpis: jméno, pozice, telefon, odkazy…
-settings-signature-ai-change = Požádejte o změnu: menší, odkaz, dva sloupce…
-settings-signature-ai-hint = Řekněte, co má obsahovat: jméno, pozici, firmu, telefon, web a barvy. U loga uveďte jeho adresu https://. Každá odpověď podpis nahradí a Zpět vrátí ten předchozí.
+settings-signature-ai-placeholder = Popiš svůj podpis: jméno, pozice, telefon, odkazy…
+settings-signature-ai-change = Požádej o změnu: menší, odkaz, dva sloupce…
+settings-signature-ai-hint = Řekni, co má obsahovat: jméno, pozici, firmu, telefon, web a barvy. U loga uveď jeho adresu https://. Každá odpověď podpis nahradí a Zpět vrátí ten předchozí.
 settings-signature-ai-go = Vytvořit
 settings-signature-ai-stop = Zastavit
-settings-signature-ai-writing = Píšu váš podpis…
-settings-signature-ai-notice = Tím se odešle, o co žádáte, a váš současný podpis do { $provider } podle jeho podmínek. Zeptáme se jen jednou.
+settings-signature-ai-writing = Píšu tvůj podpis…
+settings-signature-ai-notice = Tím se odešle, o co žádáš, a tvůj současný podpis do { $provider } podle jeho podmínek. Zeptáme se jen jednou.
 settings-signature-ai-undo = Zpět
 settings-signature-ai-undo-tip = Zpět k podpisu před změnou od pomoci s psaním
 settings-signature-html-only = Tento podpis obsahuje HTML, které textový editor nedokáže zachovat. Uprav ho v HTML.
@@ -558,7 +558,7 @@ settings-signature-placeholder = Napiš svůj podpis…
 # The signature's picture (a logo), in rows under its editor. It is sent inside each
 # message, not as an attachment.
 settings-signature-picture = Obrázek
-settings-signature-picture-detail = Logo nebo fotka: PNG, JPEG, GIF nebo WebP. Je přímo v každé zprávě, ne jako příloha. Vloží se na místo kurzoru: přetažením ho přesunete, kliknutím změníte velikost.
+settings-signature-picture-detail = Logo nebo fotka: PNG, JPEG, GIF nebo WebP. Je přímo v každé zprávě, ne jako příloha. Vloží se na místo kurzoru: přetažením ho přesuneš, kliknutím změníš velikost.
 settings-signature-picture-add = Přidat obrázek…
 # On the button while the chosen file is being prepared.
 settings-signature-picture-adding = Přidávám…
@@ -628,37 +628,44 @@ settings-notifications-blocked = Pro Nimbru vypnuto v: { -notification-settings 
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = Poslat test
 settings-notification-testing = Čekám na systém…
-settings-notification-failed = Oznámení se nepodařilo odeslat. Zkontrolujte nastavení systému.
+settings-notification-failed = Oznámení se nepodařilo odeslat. Zkontroluj nastavení systému.
 settings-guide-ask = Povolit oznámení o nové poště
-settings-guide-ask-detail = Váš { -device } se zeptá, jestli vám Nimbra smí posílat oznámení.
+settings-guide-ask-detail = Tvůj { -device } se zeptá, jestli ti Nimbra smí posílat oznámení.
 settings-guide-allow = Požádat o povolení
 settings-guide-prompt = Čekám na povolení
-settings-guide-prompt-detail = V žádosti systému { -os } zvolte „Povolit“.
+settings-guide-prompt-detail = V žádosti systému { -os } zvol „Povolit“.
 settings-guide-checking = Kontroluji nastavení oznámení…
-settings-guide-bundle = Pro nastavení oznámení otevřete Nimbra.app.
+settings-guide-bundle = Pro nastavení oznámení otevři Nimbra.app.
 settings-guide-unavailable = K nastavení oznámení nelze získat přístup
-settings-guide-manual = Otevřete Nastavení systému › Oznámení › Nimbra a pak se sem vraťte.
+settings-guide-manual = Otevři Nastavení systému › Oznámení › Nimbra a pak se sem vrať.
 settings-guide-blocked = Oznámení jsou pro Nimbru na tomto zařízení ({ -device }) vypnutá
 settings-guide-still-blocked = Oznámení jsou v Nastavení systému stále vypnutá
 settings-guide-still-quiet = Bannery jsou v Nastavení systému stále vypnuté
-settings-guide-allow-detail = V Nastavení systému › Oznámení › Nimbra zapněte „Povolit oznámení“. Pro test se sem vraťte.
+settings-guide-allow-detail = V Nastavení systému › Oznámení › Nimbra zapni „Povolit oznámení“. Pro test se sem vrať.
 settings-guide-quiet = Bannery jsou vypnuté
-settings-guide-banner-detail = V Nastavení systému › Oznámení › Nimbra vyberte „Bannery“ nebo „Upozornění“. Pro test se sem vraťte.
+settings-guide-banner-detail = V Nastavení systému › Oznámení › Nimbra vyber „Bannery“ nebo „Upozornění“. Pro test se sem vrať.
 settings-guide-open = Otevřít Nastavení systému
 settings-guide-check = Zkontrolovat znovu
 settings-guide-ready = Oznámení jsou povolena
 settings-guide-sample = Toto je testovací oznámení od Nimbry.
-settings-guide-test-detail = Pošlete testovací banner bez použití vaší pošty.
-settings-guide-confirm = Viděli jste testovací banner?
+settings-guide-test-detail = Pošli testovací banner bez použití tvé pošty.
+settings-guide-confirm = Zobrazil se testovací banner?
 settings-guide-seen = Ano, viděl(a)
 settings-guide-not-seen = Ne
 settings-guide-done = Oznámení fungují
-settings-guide-missing = Zkontrolujte Soustředění a bannery
-settings-guide-focus = V Ovládacím centru zkontrolujte, jestli režim soustředění neztlumuje Nimbru. V Nastavení systému › Oznámení › Nimbra vyberte „Bannery“ nebo „Upozornění“. Pak to zkuste znovu.
+settings-guide-missing = Zkontroluj Soustředění a bannery
+settings-guide-focus = V Ovládacím centru zkontroluj, jestli režim soustředění neztlumuje Nimbru. V Nastavení systému › Oznámení › Nimbra vyber „Bannery“ nebo „Upozornění“. Pak to zkus znovu.
 settings-notify-about = Upozorňovat na
 settings-notify-inbox = Doručená pošta
 settings-notify-all-folders = Všechny složky
 settings-notify-all-folders-detail = I tvé vlastní složky a štítky. Nikdy spam, koš ani odeslané.
+settings-notify-except = Kromě
+settings-notify-except-detail = Pošta v nich tě nikdy neupozorní.
+settings-notify-except-detail-inbox = Pošta v nich tě nikdy neupozorní, ani v Doručené poště.
+settings-notify-except-add = Přidat
+settings-notify-unmute = Zrušit ztlumení { $name }
+settings-notify-muted = Ztlumeno
+settings-notify-except-idle = { $name } má vliv jen s volbou Všechny složky: pošta zařazená sem stejně neupozorňuje.
 settings-sound = Přehrát zvuk
 settings-sound-hear = Poslechnout
 settings-notification-pictures = Zobrazovat obrázky odesílatelů
@@ -843,11 +850,11 @@ settings-account-nickname-detail = Zobrazuje se v postranním panelu místo adre
 settings-account-color = Barva
 settings-account-color-detail = Obarví výběr v postranním panelu, když je zobrazen tento účet. Označí i jeho e-maily, když je v nastavení vzhledu zapnuto Barvy účtů.
 settings-account-avatar-color = Barva avataru
-settings-account-avatar-color-detail = Za vašimi iniciálami všude, kde chybí fotka, i u vaší pošty.
+settings-account-avatar-color-detail = Za tvými iniciálami všude, kde chybí fotka, i u tvé pošty.
 settings-inbox-categories = Kategorie doručené pošty
 settings-inbox-categories-detail = Kategorie (Lidé, Oznámení, Zpravodaje) nebo Důležité a Ostatní.
 settings-gmail-sorting = Třídit i v Gmailu
-settings-gmail-sorting-detail = Přesouvá automatické e-maily z kategorie Primární přímo v Gmailu a umožní vám vybrat, kam patří pošta od odesílatele.
+settings-gmail-sorting-detail = Přesouvá automatické e-maily z kategorie Primární přímo v Gmailu a umožní ti vybrat, kam patří pošta od odesílatele.
 settings-important-only = Upozorňovat jen na důležitou poštu
 settings-important-only-categories = Jen Lidé a Oznámení.
 settings-important-only-important = Jen Důležité.
@@ -904,7 +911,7 @@ settings-account-clear-detail = Uvolní asi { $size }. Pošta zůstane na server
 
 settings-assistants-loading = Načítání…
 settings-assistants-on = Povolit asistentům používat Nimbru
-settings-assistants-on-detail = Claude, Cursor a další aplikace, které umí MCP, mají přístup k účtům, které níže povolíš. Nic se nesdílí, dokud účtu nezvolíš úroveň.
+settings-assistants-on-detail = Claude, Cursor a další aplikace, které umí MCP, mají přístup k účtům, které povolíš. Nic se nesdílí, dokud účtu nezvolíš úroveň.
 settings-assistants-accounts = Účty
 settings-assistants-live = Právě používají Nimbru
 settings-assistants-off = Vypnuto
@@ -967,7 +974,7 @@ settings-assistants-did-mailboxes = { $name }: vypsány schránky
 settings-assistants-did-list = { $name }: vypsány konverzace
 settings-assistants-did-search = { $name }: prohledána tvá pošta
 settings-assistants-did-read = { $name }: přečtena konverzace
-settings-assistants-did-open = { $name }: zjištěno, co máte otevřené
+settings-assistants-did-open = { $name }: zjištěno, co máš otevřené
 settings-assistants-did-attachments = { $name }: prohlédnuty přílohy
 settings-assistants-did-change = { $name }: uspořádány konverzace
 settings-assistants-did-draft = { $name }: napsán koncept
@@ -991,8 +998,10 @@ settings-assistants-fact-injection-title = Pošta může nést pokyny
 settings-assistants-fact-injection = E-mail se může pokusit dát asistentovi pokyny. Dej každému účtu jen takovou úroveň, jakou potřebuje.
 settings-sidebar = Postranní panel
 settings-sidebar-inbox-stays = S jedním účtem je to cesta k doručené poště, proto zůstává.
+settings-sidebar-titles = Nechat názvy sekcí na očích
+settings-sidebar-titles-detail = Názvy odrolované ze zobrazení čekají nahoře nebo dole v postranním panelu. Kliknutím na název přejdeš na jeho sekci.
 settings-sidebar-hidden-row = Zobrazit řádek se skrytými schránkami
-settings-sidebar-hidden-row-detail = Na konci sekce ukáže „Skryté: 4“, abyste je mohli dočasně zobrazit. Když je to vypnuté, zapnete je znovu zde.
+settings-sidebar-hidden-row-detail = Na konci sekce ukáže „Skryté: 4“ pro jejich dočasné zobrazení. Když je to vypnuté, zapneš je znovu zde.
 settings-smime = S/MIME
 settings-smime-certificate = Certifikát
 settings-smime-certificate-detail = Podepisuj svou poštu a čti poštu zašifrovanou pro tebe. Importuj svůj certifikát jako soubor .p12 nebo .pfx.
@@ -1121,7 +1130,7 @@ settings-note-color-detail = Pro poznámky v seznamu i v otevřených e-mailech.
 ## Settings › Filters
 settings-filters-what = Třídit novou poštu hned po doručení.
 settings-filters-none = Žádné filtry
-settings-filters-how = Filtr vytvoříte volbou Filtrovat podobné zprávy v nabídce ⋯ u zprávy nebo volbou Nový filtr.
+settings-filters-how = Filtr vytvoříš volbou Filtrovat podobné zprávy v nabídce ⋯ u zprávy nebo volbou Nový filtr.
 settings-filters-when = Filtry třídí novou poštu automaticky. Pošta doručená, když je Nimbra zavřená, se roztřídí při příštím spuštění Nimbry. Filtry jsou uložené v tomto počítači.
 settings-filter-new = Nový filtr
 settings-filter-edit = Upravit filtr
@@ -1166,12 +1175,12 @@ settings-filter-also-count =
     }
 settings-filter-create = Vytvořit filtr
 settings-filter-save = Uložit
-settings-filter-gone = Tento štítek nebo složka už neexistuje. Upravte filtr a vyberte jiný.
-settings-filter-needs-match = Přidejte něco, co pošta musí obsahovat.
-settings-filter-needs-action = Vyberte, co má filtr dělat.
+settings-filter-gone = Tento štítek nebo složka už neexistuje. Uprav filtr a vyber jiný.
+settings-filter-needs-match = Přidej něco, co pošta musí obsahovat.
+settings-filter-needs-action = Vyber, co má filtr dělat.
 settings-filter-too-many = Účet může mít nejvýše 200 filtrů.
 settings-filter-cannot-use = Toto hledání ve filtru použít nejde. Odeberte, co zná jen hledání Gmailu, nebo ho zkraťte.
-settings-filter-not-saved = Filtr se nepodařilo uložit. Zkuste to znovu.
+settings-filter-not-saved = Filtr se nepodařilo uložit. Zkus to znovu.
 settings-filter-applied =
     { $count ->
         [one] Použito na { $count } konverzaci.
@@ -1179,7 +1188,7 @@ settings-filter-applied =
         [many] Použito na { $count } konverzace.
        *[other] Použito na { $count } konverzací.
     }
-settings-filter-not-applied = Na existující zprávy se ho nepodařilo použít. Zkontrolujte připojení a zkuste to znovu úpravou filtru.
+settings-filter-not-applied = Na existující zprávy se ho nepodařilo použít. Zkontroluj připojení a zkus to znovu úpravou filtru.
 settings-filter-does-archive = přeskočit doručenou poštu
 settings-filter-does-read = označit jako přečtené
 settings-filter-does-star = označit hvězdičkou

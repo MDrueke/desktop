@@ -182,6 +182,7 @@ reading-images-failed = Ky email nuk e kaloi kontrollin e dërguesit të tij, nd
 reading-image-alt = Imazh: { $alt }
 reading-no-content = Pa përmbajtje
 reading-load-failed = Ky mesazh nuk u ngarkua dot.
+reading-message-gone = Ky mesazh nuk është më në server.
 reading-show-failed = Ky mesazh nuk u shfaq dot.
 reading-try-again = Provo përsëri
 # The AI summary over a thread, and how many messages it sums up.
@@ -301,3 +302,54 @@ screener-no-tip = Blloko: posta shkon te Të bllokuarat tani e tutje
 screener-let-in = { $name } tani mund të të shkruajë
 screener-offline = Je jashtë linje. Bllokimi i një dërguesi kërkon lidhje.
 screener-not-saved = Ky cilësim nuk u ndryshua dot.
+scam-careful = Kini kujdes me këtë email.
+scam-title = Ky mesazh mund të jetë mashtrim
+scam-title-company = Ky mund të mos jetë nga { $company }
+scam-look-alike = Mesazhi erdhi nga { $domain }, që ngjan me { $like }, por është një sajt tjetër.
+scam-name-in-domain = Mesazhi erdhi nga { $domain }, që përdor emrin e { $like }, por është një sajt tjetër.
+scam-other-ending = Mesazhi erdhi nga { $domain }, jo nga { $like }.
+scam-claims-company = Emri i dërguesit është “{ $name }”, por mesazhi erdhi nga { $domain }.
+scam-personal-mailbox = Emri i dërguesit është “{ $name }”, por mesazhi erdhi nga një kuti postare personale, { $address }.
+scam-unreadable-sender = Emri i dërguesit është “{ $name }”, por adresa e tij nuk lexohet.
+scam-hosted-page = Një lidhje çon te { $opens }, një shërbim ku kushdo mund të krijojë një faqe.
+scam-link-mismatch = Një lidhje tregon { $shown }, por hap { $opens }.
+scam-link-look-alike = Një lidhje tregon { $shown }, por hap { $opens }, që vetëm duket si i njëjti sajt.
+scam-opens-look-alike = Një lidhje hap { $opens }, e bërë që të ngjajë me { $like }.
+scam-number-link = Një lidhje hap një adresë vetëm me numra, { $opens }.
+scam-known-name = { $name } zakonisht shkruan nga { $usual }, jo nga { $address }.
+scam-failed-checks = Mesazhi pretendon se është nga { $domain }, por nuk i kaloi kontrollet që do ta vërtetonin këtë.
+scam-address-in-name = Emri i dërguesit tregon një adresë emaili që nuk është e tij: { $name }.
+scam-risky-file = Skedari { $name } mund të dëmtojë kompjuterin tuaj.
+scam-replies-elsewhere = Përgjigjet shkojnë te një adresë tjetër, { $address }.
+scam-first-from-domain = Zakonisht nuk merrni email nga { $domain }.
+scam-nameless = Mesazhi erdhi nga { $domain }, por lidhjet e tij çojnë te { $opens }, dhe teksti nuk përmend asnjërën.
+scam-hidden-text = Mesazhi fsheh shumë tekst, një truk për të kaluar filtrat e spamit.
+scam-impossible-address = Adresa e dërguesit, { $address }, nuk mund të jetë e vërtetë.
+scam-odd-letters = Te “{ $text }” janë fshehur shkronja të padukshme ose që ngjajnë me të tjera.
+scam-your-name = Emri i dërguesit tregon { $name }, që është i juaji, por mesazhi erdhi nga diku tjetër.
+scam-mailbox-notice = Mesazhi flet për kutinë tuaj postare, por asgjë nuk tregon se e dërgoi ofruesi juaj i emailit.
+scam-greets-by-address = Mesazhi ju drejtohet me adresën e emailit, jo me emër.
+scam-only-picture = Mesazhi është vetëm një figurë, dhe asgjë nuk vërteton kush e dërgoi.
+scam-to-spam = Zhvendos te Spam
+scam-trust = Beso këtë dërgues
+scam-link-title = Kjo lidhje çon diku tjetër
+scam-link-detail = Teksti thotë { $shown }, por lidhja hap { $opens }.
+scam-link-stay = Mos e hap
+scam-link-open = Hape gjithsesi
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Historiku me { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Shfaqi të gjitha
+reading-person-none = Asnjë bisedë tjetër
+reading-person-about = Rreth dërguesit
+reading-person-count =
+    { $n ->
+        [one] { $n } bisedë tjetër
+       *[other] { $n } biseda të tjera
+    }
+reading-person-count-over = Më shumë se { $n } biseda të tjera
+reading-person-show-in = Shfaq gjithmonë te
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

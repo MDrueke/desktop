@@ -37,6 +37,7 @@ app-view-snoozed = スヌーズ中
 app-view-reminders = リマインダー
 app-view-screener = Gatekeeper
 app-view-scheduled = 送信予定
+app-view-files = ファイル
 app-view-drafts = 下書き
 app-view-sent = 送信済み
 app-view-done = 完了
@@ -48,6 +49,7 @@ app-view-trash = ゴミ箱
 app-view-search = 検索
 # A label whose name is not known yet.
 app-view-label = ラベル
+app-view-blocked = ブロック中
 
 ## Search fields.
 
@@ -78,7 +80,7 @@ app-delete-forever-body = サーバーから完全に削除されます。この
 app-delete-forever = 完全に削除
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = { $name }を許可しますか？
-app-allow-assistant-body = { $name }がNimbraのアシスタントツールを使おうとしています。アクセスできるのは「設定 › アシスタント MCP」でオンにしたアカウントだけで、何かを送信する前には必ずNimbraが確認します。読み取られたメールは、そのアシスタントの提供元に送られます。
+app-allow-assistant-body = { $name }がNimbraのアシスタントツールを使おうとしています。アクセスできるのは「設定 › MCPアシスタント」でオンにしたアカウントだけで、何かを送信する前には必ずNimbraが確認します。読み取られたメールは、そのアシスタントの提供元に送られます。
 app-allow-assistant = 許可
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = { $name }の代わりに送信しますか？
@@ -125,6 +127,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = 「{ $name }」を削除しますか？
 app-delete-folder-body = このアカウントのサーバー上のフォルダです。中のメールも一緒に削除されます。
 app-delete-label-body = ラベルはGmailから削除されます。ラベルが付いていたメールはそのまま残ります。
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = ラベルはメールサーバーから削除されます。このラベルだけにあるメールは「完了」に移動し、それ以外はそのまま残ります。
 app-delete-proton-label-body = ラベルはProton Mailから削除されます。ラベルが付いていたメールはそのまま残ります。
 app-delete-proton-folder-body = フォルダはProton Mailから削除されます。中のメールは「すべてのメール」に残ります。
 # A tag of an IMAP account (a keyword on its messages).
@@ -219,7 +223,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = { $date }まで保存済み
+app-kept-through = { $date }以降を保存済み
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
        *[other] メールを数えています：これまでに{ $count }件の会話
@@ -254,13 +258,14 @@ app-loading-slow = メールサーバーの応答に時間がかかっていま�
 app-loading-rate-limited = メールサービスから、少し速度を落とすよう求められました。自動的に再試行するので、操作は必要ありません。
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = { $account } の同期を一時停止中：メールサービスの上限に達しました
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = メールサービスの上限に達しました：{ $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = { $time } 後に再試行
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = 再試行中…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = 同期を一時停止しました
 app-cooldown-body = { $account } がメールサービスの上限に達しました。Nimbraは { $time } 後に自動的に再試行します。
 

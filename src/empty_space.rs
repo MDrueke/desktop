@@ -310,7 +310,7 @@ impl Nimbra {
             .child(lede)
             .child(div().h(dp(if layout.wide { 44. } else { 32. })))
             .child(columns);
-        let keys = layout.wide.then(|| self.empty_keys(t));
+        let keys = (layout.wide && self.settings.spaces.len() > 1).then(|| self.empty_keys(t));
         div()
             .id("empty-space-pane")
             .debug_selector(|| "empty-space-pane".into())

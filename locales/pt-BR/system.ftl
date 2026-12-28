@@ -68,6 +68,8 @@ system-notification-trash = Apagar
 system-notification-mark-read-failed = Não foi possível marcar a mensagem como lida.
 system-notification-archive-failed = Não foi possível arquivar a mensagem.
 system-notification-trash-failed = Não foi possível apagar a mensagem.
+system-notification-code-copied = Código de verificação copiado
+system-notification-code-failed = Não foi possível copiar o código.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

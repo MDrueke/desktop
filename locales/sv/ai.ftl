@@ -19,7 +19,7 @@ ai-source-local = På din { -device }
 
 settings-tab-ai = AI
 settings-ai-on = Skrivhjälp
-settings-ai-on-detail = Sammanfattningar, översättningar och redigeringar från en modell du väljer. Nimbra har ingen egen server: förfrågningar går bara dit du väljer nedan.
+settings-ai-on-detail = Sammanfattningar, översättningar och redigeringar från en modell du väljer. Nimbra har ingen egen server: förfrågningar går bara dit du väljer.
 settings-ai-missing-model = Välj en modell nedan. Tills dess är Skrivhjälp dold i din e-post.
 settings-ai-missing-key = Lägg till din API-nyckel nedan. Tills dess är Skrivhjälp dold i din e-post.
 settings-ai-missing-program = Programmet är inte installerat där Nimbra letar. Installera det och logga in, eller välj en annan leverantör. Tills dess är Skrivhjälp dold i din e-post.
@@ -28,7 +28,7 @@ settings-ai-provider = Vart förfrågningar går
 settings-ai-provider-label = Leverantör
 settings-ai-stays-local = Stannar på din { -device }: din e-post skickas ingenstans.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Skickar e-posten du frågar om till { $provider }, enligt deras villkor.
+settings-ai-sends-to = Skickar e-posten du frågar om, och mejlen som Nimbra hittar för att svara på dina frågor, till { $provider }, enligt deras villkor.
 settings-ai-voice = Skriv som jag
 settings-ai-voice-detail-local = Visar modellen upp till 10 mejl som du har skickat, så att det den skriver låter som du. De stannar på din { -device }.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -81,7 +81,7 @@ settings-ai-try-worked = Det fungerar: ”{ $answer }”
 settings-ai-facts = Så fungerar det
 settings-ai-fact-server = Nimbra har ingen AI-tjänst och ingen server emellan: den pratar direkt med leverantören du väljer, med din egen nyckel eller inloggning.
 settings-ai-fact-review = Inget skickas, flyttas eller ändras av en modell. Du ser varje svar först och väljer vad du vill behålla.
-settings-ai-fact-tools = Modeller får texten du frågar om och inget annat: inga verktyg, inga filer, ingen annan e-post.
+settings-ai-fact-tools = Modeller får texten du frågar om, eller mejlen som Nimbra hittar för att svara på din fråga, och inget annat: inga verktyg, inga filer.
 
 ## The reader's card
 
@@ -173,3 +173,68 @@ ai-error-cancelled = Stoppat.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = Svaret nådde gränsen på { $limit } tokens och slutade innan det var klart.
 ai-limit-change = Ändra gräns
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Fråga
+ask-placeholder = Ett mejl att hitta, en fråga…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Förtydliga, eller fråga något annat…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = Om ”{ $subject }”
+# Over questions about every email.
+ask-about-all = I all din e-post
+ask-new = Ny konversation
+ask-send = Fråga
+ask-stopped = Stoppat.
+ask-suggest-find = Hitta förra månadens fakturor
+ask-suggest-week = Vad har kommit den här veckan som är viktigt?
+ask-suggest-todo = Vad behöver jag göra?
+ask-suggest-reply = Skriv ett utkast till svar
+ask-needs-model = Välj modellen som svarar i Inställningar › AI.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Dina frågor skickas till { $provider }, enligt deras villkor. När mejl måste läsas för att svara skickas även de dit. Du får bara frågan en gång.
+ask-replying = Svaret är öppet. Den föreslagna texten skrivs där: läs den innan du skickar.
+ask-reply-busy = Skriv klart eller stäng först meddelandet du håller på med.
+# The model's answer could not be used.
+ask-unclear = Modellen förstod inte. Försök igen, eller säg det på ett annat sätt.
+ask-looking = Söker…
+ask-found = { $n ->
+    [one] { $count } mejl hittades. Det finns i listan.
+   *[other] { $count } mejl hittades. De finns i listan.
+}
+ask-found-about = Omkring { $count } mejl hittades. De finns i listan.
+ask-found-none = Inget mejl hittades.
+ask-wider-dates = Sök på alla datum
+ask-wider-words = Sök utan orden
+ask-read = { $count ->
+    [0] Inget mejl läst av AI:n
+    [one] { $count } mejl läst av AI:n
+   *[other] { $count } mejl lästa av AI:n
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Läst av AI:n: { $count } av { $found } hittade mejl
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Läst av AI:n: { $count } av fler än { $found } hittade mejl
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Läs { $count } till
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Svara { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] Ett hittat mejl är krypterat och har inte skickats till { $provider }. Svaret kan vara ofullständigt.
+   *[other] { $count } hittade mejl är krypterade och har inte skickats till { $provider }. Svaret kan vara ofullständigt.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Sökning: { $what }
+ask-step-read = Läser ”{ $subject }”
+ask-with-word = ”{ $word }”
+ask-with-from = från { $who }
+ask-with-to = till { $who }
+ask-with-person = med { $who }
+ask-with-subject = ämne ”{ $word }”
+ask-with-attachment = med en bilaga
+ask-with-since = sedan { $day }
+ask-with-before = före { $day }
+ask-with-not = inte { $what }
+ask-with-or = eller

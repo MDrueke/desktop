@@ -231,6 +231,68 @@ fn a_conversation_moved_where_it_was_already_keeps_that_label_when_undone() {
     assert_eq!(there(&servers[0], "both"), ["INBOX", "github"]);
 }
 
+/// A reply to a conversation filed before: the folder is on it already, but the reply is in
+/// the inbox alone. Without the folder asked for again it would go to Archive.
+#[test]
+fn one_filed_in_part_goes_into_the_folder_before_it_leaves_the_inbox() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let now = chrono::Utc::now().timestamp_millis();
+    servers[0].add(Fake::thread("both", &["INBOX", "github"], now));
+    let (_one, _, nimbra, cx) = both_connected(&mut app, &servers);
+    show(&nimbra, View::Inbox, cx);
+    run(&nimbra, &["both", "w1"], &to_github(), cx);
+    for id in ["both", "w1"] {
+        let asked: Vec<String> = (servers[0].asked().into_iter())
+            .filter(|(of, _)| of == id)
+            .map(|(_, what)| what)
+            .collect();
+        assert_eq!(asked, ["relabel +[\"github\"] -[]", "Archive"], "{id}");
+    }
+    assert_eq!(there(&servers[0], "both"), ["github"]);
+}
+
+/// Refused, it is as it was: still in the folder with what was filed before.
+#[test]
+fn one_filed_in_part_keeps_the_folder_when_it_is_refused() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let now = chrono::Utc::now().timestamp_millis();
+    servers[0].add(Fake::thread("both", &["INBOX", "github"], now));
+    let (_one, _, nimbra, cx) = both_connected(&mut app, &servers);
+    show(&nimbra, View::Inbox, cx);
+    // The server does not know it any more, so it refuses the folder.
+    servers[0]
+        .threads
+        .lock()
+        .unwrap()
+        .retain(|t| t.id != "both");
+    run(&nimbra, &["both"], &to_github(), cx);
+    let asked = servers[0].asked();
+    assert!(asked.iter().all(|(_, what)| what != "Archive"), "{asked:?}");
+    let (labels, listed) = here(&nimbra, "both", cx);
+    assert!(listed, "back in the list");
+    assert_eq!(labels, ["INBOX", "github"]);
+}
+
+/// Picked with one that is new to the folder: refused, only the new one loses it again.
+#[test]
+fn one_new_to_the_folder_leaves_it_when_refused_beside_one_filed_in_part() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let now = chrono::Utc::now().timestamp_millis();
+    servers[0].add(Fake::thread("both", &["INBOX", "github"], now));
+    let (_one, _, nimbra, cx) = both_connected(&mut app, &servers);
+    show(&nimbra, View::Inbox, cx);
+    // The server does not know it any more, so it refuses the folder.
+    servers[0].threads.lock().unwrap().retain(|t| t.id != "w0");
+    run(&nimbra, &["both", "w0"], &to_github(), cx);
+    assert_eq!(there(&servers[0], "both"), ["github"]);
+    let (labels, listed) = here(&nimbra, "w0", cx);
+    assert!(listed, "back in the list");
+    assert_eq!(labels, ["INBOX", "UNREAD"]);
+}
+
 #[test]
 fn each_account_goes_by_its_own_folders_and_what_is_left_is_said() {
     let mut app = gpui::TestAppContext::single();
@@ -708,6 +770,26 @@ fn each_undo_takes_back_the_whole_action_before() {
     });
 }
 
+/// What an earlier move put in the folder (`moved_part`) is not what this action did.
+#[test]
+fn undo_takes_off_the_folder_whatever_an_earlier_move_put_there() {
+    let servers = servers();
+    let work = &servers[0];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = both_connected(&mut app, &servers);
+    show(&nimbra, View::Inbox, cx);
+    nimbra.update(cx, |n, _| {
+        let key = n.undo_key(row(n, "w0")).expect("its key");
+        n.moved_part.insert(key, Some(Vec::new()));
+    });
+    run(&nimbra, &["w0"], &to_github(), cx);
+    assert!(work.labels_of("w0").contains(&"github".to_string()));
+    undo(&nimbra, cx);
+    let labels = work.labels_of("w0");
+    assert!(!labels.contains(&"github".to_string()), "{labels:?}");
+    assert!(labels.contains(&"INBOX".to_string()), "{labels:?}");
+}
+
 #[test]
 fn cancelled_before_it_went_out_nothing_of_it_is_left() {
     let mut app = gpui::TestAppContext::single();
@@ -871,14 +953,17 @@ fn of_two_folders_shown_alike_the_one_by_that_whole_name_is_taken() {
 #[test]
 fn the_key_of_a_space_is_not_free_for_a_quick_action() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx, work, _) = spaces_tests::launched_in_spaces(&mut app);
+    let (_one, _, nimbra, cx, work, home) = spaces_tests::launched_in_spaces(&mut app);
     let key = spaces::space_keys()[0];
     let taken = |key: &str| {
         let now = crate::shortcuts::current();
         crate::shortcuts::taken_in_mail(&now, key, &crate::fixed_in_mail())
     };
     assert!(matches!(taken(key), crate::shortcuts::Taken::Fixed(_)));
-    nimbra.update(cx, |n, cx| n.delete_space(&work, cx));
+    nimbra.update(cx, |n, cx| {
+        n.delete_space(&work, cx);
+        n.delete_space(&home, cx);
+    });
     cx.run_until_parked();
     assert!(matches!(taken(key), crate::shortcuts::Taken::Free));
 }
@@ -1397,6 +1482,253 @@ fn on_gmail_a_label_is_put_on_and_a_move_undone() {
     });
     run(&nimbra, &["filed"], &file, cx);
     assert_eq!(there(&fake, "filed"), ["STARRED", "github"]);
+}
+
+/// Work off, and out of the inbox.
+fn out_of_work() -> QuickAction {
+    QuickAction {
+        remove_tags: vec!["Work".into()],
+        then: Then::Archive,
+        ..action("Out of Work")
+    }
+}
+
+/// An account with Work open, holding "in", which is in the inbox as well, then "filed" and
+/// "last", which are not.
+fn work_open(
+    app: &mut gpui::TestAppContext,
+) -> (
+    Arc<Fake>,
+    super::app_tests::OneApp,
+    Entity<Nimbra>,
+    &mut gpui::VisualTestContext,
+) {
+    let fake = Fake::new("me@gmail.example");
+    let now = chrono::Utc::now().timestamp_millis();
+    let labels = [("work", "Work"), ("bills", "Bills")];
+    let labels = labels.map(|(id, name)| mail::Label::new(id, name));
+    fake.labels.lock().unwrap().extend(labels);
+    fake.add(Fake::thread("in", &["INBOX", "UNREAD", "work"], now));
+    fake.add(Fake::thread("filed", &["work"], now - 60_000));
+    fake.add(Fake::thread("last", &["work"], now - 120_000));
+    let (one, nimbra, cx) = super::app_tests::signed_in(app, fake.clone());
+    let work = nimbra.read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "work"));
+    show(&nimbra, View::Label(work.expect("Work")), cx);
+    (fake, one, nimbra, cx)
+}
+
+/// What the list shows, by id.
+fn listed(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> Vec<String> {
+    nimbra.read_with(cx, |n, _| {
+        let rows = n.visible().into_iter();
+        rows.filter_map(|row| n.mails[row].id.clone()).collect()
+    })
+}
+
+/// Without the open label it leaves the list at once, as out of the inbox. Undo puts in the
+/// inbox only what was there.
+#[test]
+fn without_the_open_label_it_leaves_the_list_and_undo_brings_it_back() {
+    let mut app = gpui::TestAppContext::single();
+    let (fake, _one, nimbra, cx) = work_open(&mut app);
+    let counts = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            ["INBOX", "work"].map(|label| n.counts.get(label).map(|(unread, _)| *unread))
+        })
+    };
+    let before = counts(cx);
+    assert!(before.iter().all(Option::is_some), "{before:?}");
+
+    run(&nimbra, &["in"], &out_of_work(), cx);
+    assert_eq!(there(&fake, "in"), ["UNREAD"]);
+    assert_eq!(listed(&nimbra, cx), ["filed", "last"]);
+    nimbra.read_with(cx, |n, _| {
+        assert_eq!(n.mails[n.selected].id.as_deref(), Some("filed"));
+    });
+    run(&nimbra, &["filed"], &out_of_work(), cx);
+    assert!(there(&fake, "filed").is_empty());
+    assert_eq!(listed(&nimbra, cx), ["last"]);
+
+    // Each Undo takes back one of them, the last first, also once the list was read anew.
+    fake.changes.lock().unwrap().threads = vec!["in".into(), "filed".into()];
+    nimbra.update(cx, |n, cx| n.refresh(cx));
+    cx.run_until_parked();
+    assert_eq!(listed(&nimbra, cx), ["last"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&fake, "filed"), ["work"]);
+    assert_eq!(listed(&nimbra, cx), ["filed", "last"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&fake, "in"), ["INBOX", "UNREAD", "work"]);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+    for id in ["in", "filed"] {
+        assert_eq!(here(&nimbra, id, cx).0, there(&fake, id));
+    }
+    let asked = |change: &str| {
+        let asked = fake.asked().into_iter().filter(|(_, what)| what == change);
+        asked.map(|(id, _)| id).collect::<Vec<_>>()
+    };
+    assert_eq!(asked("Archive"), ["in"]);
+    assert_eq!(asked("Unarchive"), ["in"]);
+    assert_eq!(counts(cx), before);
+    nimbra.read_with(cx, |n, _| assert!(!n.can_undo()));
+}
+
+/// Undo of the label alone leaves a move made before it as it is.
+#[test]
+fn undo_of_the_open_label_leaves_an_earlier_move_alone() {
+    let mut app = gpui::TestAppContext::single();
+    let (fake, _one, nimbra, cx) = work_open(&mut app);
+    let work = nimbra.read_with(cx, |n, _| n.mailbox);
+    show(&nimbra, View::Inbox, cx);
+    let to_bills = QuickAction {
+        then: Then::Move("Bills".into()),
+        ..action("To Bills")
+    };
+    run(&nimbra, &["in"], &to_bills, cx);
+    assert_eq!(there(&fake, "in"), ["UNREAD", "bills", "work"]);
+    show(&nimbra, work, cx);
+    let off = QuickAction {
+        then: Then::Stay,
+        ..out_of_work()
+    };
+    run(&nimbra, &["in"], &off, cx);
+    assert_eq!(there(&fake, "in"), ["UNREAD", "bills"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&fake, "in"), ["UNREAD", "bills", "work"]);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+}
+
+/// It is no longer in the open label wherever else it goes: only one that keeps it stays.
+#[test]
+fn only_what_keeps_the_open_label_stays_listed() {
+    let mut app = gpui::TestAppContext::single();
+    let (fake, _one, nimbra, cx) = work_open(&mut app);
+    let all = ["in", "filed", "last"];
+    let off = QuickAction {
+        then: Then::Stay,
+        ..out_of_work()
+    };
+    run(&nimbra, &["in", "filed"], &off, cx);
+    assert_eq!(there(&fake, "in"), ["INBOX", "UNREAD"]);
+    assert_eq!(listed(&nimbra, cx), ["last"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&fake, "in"), ["INBOX", "UNREAD", "work"]);
+    assert_eq!(there(&fake, "filed"), ["work"]);
+    assert_eq!(listed(&nimbra, cx), all);
+
+    let to_bills = QuickAction {
+        remind: Some(Remind::TomorrowMorning),
+        then: Then::Move("Bills".into()),
+        ..out_of_work()
+    };
+    run(&nimbra, &["in", "filed"], &to_bills, cx);
+    assert_eq!(there(&fake, "in"), ["UNREAD", "bills"]);
+    assert_eq!(listed(&nimbra, cx), ["last"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&fake, "in"), ["INBOX", "UNREAD", "work"]);
+    assert_eq!(there(&fake, "filed"), ["work"]);
+    assert!(snoozed(&nimbra, cx).is_empty());
+    assert_eq!(listed(&nimbra, cx), all);
+
+    let keeps = QuickAction {
+        remove_tags: Vec::new(),
+        add_tags: vec!["Bills".into()],
+        ..out_of_work()
+    };
+    run(&nimbra, &["in"], &keeps, cx);
+    assert_eq!(there(&fake, "in"), ["UNREAD", "bills", "work"]);
+    assert_eq!(listed(&nimbra, cx), all);
+}
+
+/// Refused or cancelled, it is listed again with its label, and Undo is for the others.
+#[test]
+fn refused_or_cancelled_it_is_back_under_the_open_label() {
+    let mut app = gpui::TestAppContext::single();
+    let (fake, _one, nimbra, cx) = work_open(&mut app);
+    let before = ["INBOX", "UNREAD", "work"];
+    let starred = QuickAction {
+        star: Some(true),
+        ..out_of_work()
+    };
+    run_and_cancel(&nimbra, &["in", "filed"], &starred, cx);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+    assert_eq!(here(&nimbra, "in", cx).0, before);
+    assert_eq!(there(&fake, "in"), before);
+
+    // Its label comes off, then leaving the inbox is refused.
+    crate::quick_actions::set_current(vec![out_of_work()]);
+    nimbra.update(cx, |n, cx| {
+        n.picked = ["in", "filed"].map(|id| row(n, id)).into();
+        n.selected = row(n, "in");
+        n.run_quick_action("quick-1", cx);
+    });
+    while there(&fake, "in").contains(&"work".to_string()) {
+        assert!(cx.executor().tick(), "the label comes off");
+    }
+    fake.refused_threads.lock().unwrap().push("in".into());
+    while listed(&nimbra, cx) == ["last"] {
+        assert!(cx.executor().tick(), "the archive is refused");
+    }
+    fake.refused_threads.lock().unwrap().clear();
+    cx.run_until_parked();
+    assert_eq!(listed(&nimbra, cx), ["in", "last"]);
+    assert_eq!(here(&nimbra, "in", cx).0, before);
+    assert_eq!(there(&fake, "in"), before);
+    undo(&nimbra, cx);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+    assert_eq!(there(&fake, "filed"), ["work"]);
+    assert_eq!(there(&fake, "in"), before);
+
+    // The server does not know it any more, so it refuses the label.
+    fake.threads.lock().unwrap().retain(|t| t.id != "filed");
+    run(&nimbra, &["in", "filed"], &out_of_work(), cx);
+    assert_eq!(listed(&nimbra, cx), ["filed", "last"]);
+    assert_eq!(here(&nimbra, "filed", cx).0, ["work"]);
+    // Done on its own after that, it is not the action's to undo.
+    let now = chrono::Utc::now().timestamp_millis();
+    fake.add(Fake::thread("filed", &["work"], now - 60_000));
+    nimbra.update(cx, |n, cx| {
+        n.selected = row(n, "filed");
+        n.remove_selected(mail::Change::Archive, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(listed(&nimbra, cx), ["last"]);
+    undo(&nimbra, cx);
+    assert_eq!(listed(&nimbra, cx), ["filed", "last"]);
+    assert_eq!(there(&fake, "in"), ["UNREAD"]);
+    undo(&nimbra, cx);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+    assert_eq!(there(&fake, "in"), before);
+}
+
+/// The same tag open for every account.
+#[test]
+fn it_leaves_the_tag_open_for_every_account() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    let todo = nimbra.read_with(cx, |n, _| {
+        let mut every = n.every_labels.iter();
+        every.position(|l| l.ids.iter().any(|(_, id)| id == "todo"))
+    });
+    show(&nimbra, View::every(View::Label(todo.expect("Todo"))), cx);
+    let off = QuickAction {
+        remove_tags: vec!["Todo".into()],
+        ..out_of_work()
+    };
+    run(&nimbra, &["w2", "h2"], &off, cx);
+    for (fake, id) in servers.iter().zip(["w2", "h2"]) {
+        assert_eq!(there(fake, id), ["UNREAD"]);
+        assert!(!here(&nimbra, id, cx).1, "{id} is off the list");
+    }
+    undo(&nimbra, cx);
+    for (fake, id) in servers.iter().zip(["w2", "h2"]) {
+        assert_eq!(there(fake, id), ["INBOX", "UNREAD", "todo"]);
+        let (labels, listed) = here(&nimbra, id, cx);
+        assert!(listed, "{id} is back in the list");
+        assert_eq!(labels, there(fake, id));
+    }
 }
 
 /// An imported backup's quick actions are there at once, with their keys.

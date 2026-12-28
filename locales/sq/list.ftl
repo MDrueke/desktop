@@ -161,3 +161,42 @@ list-loading-a11y = Po ngarkohet posta
 list-loading-more-a11y = Po ngarkohen më shumë biseda
 
 list-duplicate-also-in = Edhe në { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Të gjithë skedarët
+files-kind-image = Figura
+files-kind-pdf = PDF
+files-kind-document = Dokumente
+files-kind-sheet = Fletëllogaritëse
+files-kind-slides = Prezantime
+files-kind-video = Video
+files-kind-audio = Audio
+files-kind-archive = Skedarë ZIP
+files-kind-invite = Ftesa
+files-kind-code = Kod
+files-kind-other = Skedarë të tjerë
+files-anyone = Kushdo
+files-you = Unë
+files-find = Gjej një skedar
+files-kinds-a11y = Lloji i skedarit
+files-senders-a11y = Dërguar nga
+files-since = Skedarë që nga { $date }
+files-everything = Të gjithë skedarët
+files-kept = Skedarë nga posta e ruajtur e çdo llogarie
+files-keep-more = Mbaj postën më të vjetër
+files-downloading = Posta më e vjetër po shkarkohet ende.
+files-empty = Ende pa skedarë
+files-empty-line = Skedarët që keni dërguar dhe marrë.
+files-empty-match = Asnjë skedar nuk përputhet
+files-show-all = Shfaq të gjithë skedarët
+files-save-all = Ruaji të gjithë
+files-clear = Pastro
+files-picked = { $n ->
+    [one] 1 skedar i zgjedhur
+   *[other] { $n } skedarë të zgjedhur
+}
+files-saved = { $n ->
+    [one] U ruajt 1 skedar te { $folder }.
+   *[other] U ruajtën { $n } skedarë te { $folder }.
+}

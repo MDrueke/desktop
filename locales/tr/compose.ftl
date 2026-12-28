@@ -57,6 +57,8 @@ compose-status-saved = Taslaklara kaydedildi
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Yerel olarak kaydedildi
 compose-status-sample = Örnek mod: hiçbir şey gönderilmez.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Göndermek için yeniden oturum açın.
 compose-status-drop = Eklemek için dosyaları buraya bırakın.
 compose-discard-draft = Taslağı sil
 compose-send-later = Daha sonra gönder
@@ -227,3 +229,6 @@ compose-templates-too-large = Şablon için çok büyük. Bir resmi çıkarıp y
 compose-templates-full = En fazla { $n } şablonunuz olabilir. Ayarlar › Yazma bölümünden birini silin.
 compose-templates-no-room = Şablonlar için yer kalmadı. Ayarlar › Yazma bölümünden birini silin.
 compose-templates-taken = Bu ada sahip başka bir şablon var.
+scam-reply-note = Bu iletiyi { $name } <{ $address }> gönderdi ama yanıtlar daha önce hiç yazmadığınız bir adrese gidiyor: { $reply }.
+scam-reply-warned = Yanıtladığınız e-posta dolandırıcılık olabilir. Yanıtınız { $address } adresine değil, daha önce hiç yazmadığınız { $reply } adresine gider.
+scam-reply-instead = Bunun yerine { $address } adresini yanıtla

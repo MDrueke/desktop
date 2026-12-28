@@ -30,12 +30,10 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Újraindítás
 actions-menu-update = Frissítés
 actions-menu-updating = Frissítés erre: Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Ellenőrzés: Nimbra { $version }…
 
 # Notices and the Undo pill.
-actions-menu-dismiss = Elvetés
+actions-menu-dismiss = Bezárás
 actions-notice-in-palette-a11y = A(z) { $action } a parancspalettán is megtalálható, { $key }.
 actions-menu-undo = Visszavonás
 actions-menu-undo-key = { -mod }Z
@@ -81,6 +79,8 @@ actions-menu-delete-label = Címke törlése…
 actions-menu-delete-tag = Kulcsszó törlése…
 actions-menu-move-up = Feljebb
 actions-menu-move-down = Lejjebb
+actions-menu-mute-notifications = Értesítések némítása
+actions-menu-unmute-notifications = Értesítések némításának feloldása
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Megjelenítés az oldalsávban
@@ -91,7 +91,7 @@ actions-menu-hide-from-sidebar = Elrejtés az oldalsávból
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] A beérkezett kategóriák sorrendjének visszaállítása
+        [split] A Bejövő-kategóriák sorrendjének visszaállítása
         [labels] A címkék sorrendjének visszaállítása
        *[other] A postafiókok sorrendjének visszaállítása
     }
@@ -172,11 +172,19 @@ actions-snooze-next-week = Jövő héten
 actions-snooze-no-reply-three-days = Emlékeztessen, ha 3 napig nincs válasz
 actions-snooze-no-reply-week = Emlékeztessen, ha egy hétig nincs válasz
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
 actions-snoozed-reminder = Ha senki sem válaszol, visszahozom ekkor: { $when }
 actions-snoozed-until = Elhalasztva eddig: { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] Nem sikerült módosítani, ezért visszakerült a listára: „{ $subject }”: { $error }
+       *[no] Nem sikerült módosítani: „{ $subject }”: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Még nincs válasz

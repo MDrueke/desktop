@@ -68,6 +68,8 @@ system-notification-trash = Fshi
 system-notification-mark-read-failed = Mesazhi nuk u shënua dot si i lexuar.
 system-notification-archive-failed = Mesazhi nuk u arkivua dot.
 system-notification-trash-failed = Mesazhi nuk u fshi dot.
+system-notification-code-copied = Kodi i verifikimit u kopjua
+system-notification-code-failed = Kodi nuk u kopjua dot.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

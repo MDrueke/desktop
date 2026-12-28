@@ -175,7 +175,8 @@ impl SettingsWindow {
                     .labelled_tip(t.dark, t!("quick-delete"), "")
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.quick_delete = Some(delete.clone());
-                        this.pending_focus = Some(this.stops.handle("quick-delete-no", cx));
+                        this.dialog_return = Some(this.stops.handle(("quick-delete", i), cx));
+                        this.pending_focus = Some(this.dialog_focus.clone());
                         cx.notify();
                     })),
             );
@@ -203,16 +204,9 @@ impl SettingsWindow {
                     .child(icon("grip", 16., t.text3)),
             );
         }
-        let line = div()
-            .flex()
-            .flex_col()
-            .child(row(t, &name, &steps, control))
-            .children(
-                (self.quick_delete.as_ref() == Some(&action.id))
-                    .then(|| self.quick_delete_line(t, &name, cx)),
-            );
+        let line = row(t, &name, &steps, control);
         if !moves || count < 2 {
-            return line.into_any_element();
+            return line;
         }
         let dragged = DraggedQuick {
             id: action.id.clone(),
@@ -232,56 +226,47 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// "Delete “GitHub”?" under its row, with Cancel and Delete.
-    fn quick_delete_line(&self, t: &Theme, name: &str, cx: &mut Context<Self>) -> AnyElement {
-        let question = t!("quick-delete-question", name = name);
-        div()
-            .id("quick-delete-ask")
-            .role(Role::Alert)
-            .aria_live(gpui::Live::Assertive)
-            .aria_label(question.clone())
-            .flex()
-            .items_center()
-            .gap(dp(10.))
-            .px(dp(16.))
-            .py(dp(10.))
-            .bg(t.selected)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(dp(0.))
-                    .text_color(t.text)
-                    .child(question),
-            )
-            .child(
-                button(t, ButtonKind::Secondary, &t!("settings-cancel"), None)
-                    .id("quick-delete-no")
-                    .a11y_button(t!("settings-cancel"))
-                    .stop(self.stops.get("quick-delete-no", cx), t)
-                    .press_soft()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.quick_delete = None;
-                        this.pending_focus = Some(this.stops.handle("quick-new", cx));
-                        cx.notify();
-                    })),
-            )
-            .child(
-                button(t, ButtonKind::Secondary, &t!("quick-delete"), None)
-                    .id("quick-delete-yes")
-                    .a11y_button(t!("quick-delete"))
-                    .text_color(t.rose)
-                    .stop(self.stops.get("quick-delete-yes", cx), t)
-                    .press_soft()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if let Some(id) = this.quick_delete.take() {
-                            let mut actions = quick_actions::current();
-                            actions.retain(|a| a.id != id);
-                            this.keep_quick(actions, cx);
-                        }
-                        this.pending_focus = Some(this.stops.handle("quick-new", cx));
-                    })),
-            )
-            .into_any_element()
+    /// The dialog asking whether to delete a quick action (its row's bin).
+    pub(super) fn quick_delete_dialog(
+        &self,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let id = self.quick_delete.as_ref()?;
+        let name = quick_actions::current()
+            .into_iter()
+            .find(|a| &a.id == id)?
+            .name;
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "delete-quick",
+                title: t!("quick-delete-question", name = name),
+                detail: None,
+                confirm: t!("quick-delete"),
+                on_cancel: Self::cancel_delete_quick,
+                on_confirm: Self::confirm_delete_quick,
+            },
+            cx,
+        ))
+    }
+
+    fn cancel_delete_quick(&mut self, cx: &mut Context<Self>) {
+        self.quick_delete = None;
+        self.dialog_closed();
+        cx.notify();
+    }
+
+    fn confirm_delete_quick(&mut self, cx: &mut Context<Self>) {
+        if let Some(id) = self.quick_delete.take() {
+            let mut actions = quick_actions::current();
+            actions.retain(|a| a.id != id);
+            self.keep_quick(actions, cx);
+        }
+        // Its row is gone, with the button that asked.
+        self.dialog_return = Some(self.stops.handle("quick-new", cx));
+        self.dialog_closed();
+        cx.notify();
     }
 
     fn move_quick(
@@ -918,6 +903,7 @@ impl SettingsWindow {
                 own: pick.own.clone(),
                 above: pick.above.iter().filter_map(|a| at(*a)).collect(),
                 parent: pick.parent,
+                heading: false,
             });
         }
         let picked: Vec<String> = picks.iter().map(|p| names[p.item].clone()).collect();

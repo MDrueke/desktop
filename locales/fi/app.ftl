@@ -37,6 +37,7 @@ app-view-snoozed = Torkutetut
 app-view-reminders = Muistutukset
 app-view-screener = Gatekeeper
 app-view-scheduled = Ajastetut
+app-view-files = Tiedostot
 app-view-drafts = Luonnokset
 app-view-sent = Lähetetyt
 app-view-done = Valmiit
@@ -48,6 +49,7 @@ app-view-trash = Roskakori
 app-view-search = Haku
 # A label whose name is not known yet.
 app-view-label = Tunniste
+app-view-blocked = Estetyt
 
 ## Search fields.
 
@@ -79,7 +81,7 @@ app-delete-forever-body = Ne poistetaan palvelimelta lopullisesti. Tätä ei voi
 app-delete-forever = Poista pysyvästi
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = Sallitaanko { $name }?
-app-allow-assistant-body = { $name } haluaa käyttää Nimbran avustajatyökaluja. Se pääsee vain tileille, jotka otat käyttöön kohdassa Asetukset › Avustajat MCP, ja Nimbra kysyy sinulta ennen kuin mitään lähetetään. Sen lukemat viestit menevät avustajan palveluntarjoajalle.
+app-allow-assistant-body = { $name } haluaa käyttää Nimbran avustajatyökaluja. Se pääsee vain tileille, jotka otat käyttöön kohdassa Asetukset › MCP-avustajat, ja Nimbra kysyy sinulta ennen kuin mitään lähetetään. Sen lukemat viestit menevät avustajan palveluntarjoajalle.
 app-allow-assistant = Salli
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Lähetetäänkö { $name } -avustajan viesti?
@@ -126,6 +128,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Poistetaanko ”{ $name }”?
 app-delete-folder-body = Se on kansio tämän tilin palvelimella: se poistetaan sisältämineen viesteineen.
 app-delete-label-body = Tunniste poistetaan Gmailista. Viestit, joissa se oli, pysyvät paikallaan.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Tunniste poistetaan sähköpostipalvelimeltasi. Viestit, jotka ovat vain siinä, siirtyvät kohtaan Valmiit; muut pysyvät paikallaan.
 app-delete-proton-label-body = Tunniste poistetaan Proton Mailista. Viestit, joissa se oli, pysyvät paikallaan.
 app-delete-proton-folder-body = Kansio poistetaan Proton Mailista. Sen viestit jäävät kansioon ”Kaikki viestit”.
 # A tag of an IMAP account (a keyword on its messages).
@@ -260,13 +264,14 @@ app-loading-slow = Sähköpostipalvelimen vastaus kestää: suuren postilaatikon
 app-loading-rate-limited = Sähköpostipalvelu pyysi Nimbraa hidastamaan hetkeksi. Se yrittää itse uudelleen, sinun ei tarvitse tehdä mitään.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Synkronointi keskeytetty tilillä { $account }: sähköpostipalvelun raja täyttyi
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Sähköpostipalvelun raja täyttyi: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Yritetään uudelleen { $time } kuluttua
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Yritetään uudelleen…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Synkronointi keskeytetty
 app-cooldown-body = { $account } saavutti sähköpostipalvelunsa rajan. Nimbra yrittää itse uudelleen { $time } kuluttua.
 

@@ -407,8 +407,6 @@ fn page(nonce: &str) -> String {
     ];
     let page = include_str!("editor.html")
         .replace("__NONCE__", nonce)
-        .replace("__REGULAR__", &STANDARD.encode(REGULAR))
-        .replace("__BOLD__", &STANDARD.encode(BOLD))
         .replace(
             "__MAC__",
             if cfg!(target_os = "macos") {
@@ -417,9 +415,13 @@ fn page(nonce: &str) -> String {
                 "false"
             },
         );
-    words.iter().fold(page, |page, (mark, text)| {
+    let page = words.iter().fold(page, |page, (mark, text)| {
         page.replace(mark, &html_escaped(text))
-    })
+    });
+    // The fonts after the words: each word is looked for in the whole page, which they make
+    // several times longer.
+    page.replace("__REGULAR__", &STANDARD.encode(REGULAR))
+        .replace("__BOLD__", &STANDARD.encode(BOLD))
 }
 
 // The HTML part sent and a draft's signature: the engine's (both apps send the same).

@@ -37,6 +37,7 @@ app-view-snoozed = Uitgesteld
 app-view-reminders = Herinneringen
 app-view-screener = Gatekeeper
 app-view-scheduled = Gepland
+app-view-files = Bestanden
 app-view-drafts = Concepten
 app-view-sent = Verstuurd
 app-view-done = Klaar
@@ -48,6 +49,7 @@ app-view-trash = Prullenmand
 app-view-search = Zoeken
 # A label whose name is not known yet.
 app-view-label = Label
+app-view-blocked = Geblokkeerd
 
 ## Search fields.
 
@@ -79,7 +81,7 @@ app-delete-forever-body = Ze worden definitief van de server verwijderd. Dit kan
 app-delete-forever = Verwijder definitief
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = { $name } toestaan?
-app-allow-assistant-body = { $name } wil de assistenttools van Nimbra gebruiken. Het kan alleen de accounts bereiken die je aanzet in Instellingen › Assistenten MCP, en Nimbra vraagt het je voordat er iets wordt verstuurd. E-mail die het leest, gaat naar de aanbieder van die assistent.
+app-allow-assistant-body = { $name } wil de assistenttools van Nimbra gebruiken. Het kan alleen de accounts bereiken die je aanzet in Instellingen › MCP-assistenten, en Nimbra vraagt het je voordat er iets wordt verstuurd. E-mail die het leest, gaat naar de aanbieder van die assistent.
 app-allow-assistant = Sta toe
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Versturen voor { $name }?
@@ -126,6 +128,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = “{ $name }” verwijderen?
 app-delete-folder-body = Het is een map op de server van dit account: hij wordt verwijderd met de e-mail erin.
 app-delete-label-body = Het label wordt uit Gmail verwijderd. De e-mail met dit label blijft waar die is.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Het label wordt van je mailserver verwijderd. E-mail die alleen onder dit label staat, gaat naar Klaar; de rest blijft waar die is.
 app-delete-proton-label-body = Het label wordt uit Proton Mail verwijderd. De e-mail met dit label blijft waar die is.
 app-delete-proton-folder-body = De map wordt uit Proton Mail verwijderd. De e-mail erin blijft in “Alle e-mail”.
 # A tag of an IMAP account (a keyword on its messages).
@@ -222,7 +226,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Bewaard tot en met { $date }
+app-kept-through = Bewaard vanaf { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] E-mail tellen: tot nu toe { $count } gesprek
@@ -260,13 +264,14 @@ app-loading-slow = De mailserver doet er even over om te antwoorden: een grote p
 app-loading-rate-limited = De maildienst vroeg Nimbra om even rustiger aan te doen. Nimbra blijft het zelf proberen; je hoeft niets te doen.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Synchronisatie gepauzeerd voor { $account }: limiet van de maildienst bereikt
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Limiet van de maildienst bereikt: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Opnieuw proberen over { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Opnieuw proberen…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Synchronisatie gepauzeerd
 app-cooldown-body = { $account } heeft de limiet van zijn maildienst bereikt. Nimbra probeert het zelf opnieuw over { $time }.
 

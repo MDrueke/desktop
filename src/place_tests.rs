@@ -2,7 +2,7 @@
 //! list as far as it was scrolled nor moves what is on screen (in GPUI's test app, with
 //! servers in memory, as `app_tests`).
 
-use super::app_tests::{launched_after, launched_with, left_on_all_inboxes, rows};
+use super::app_tests::{downloaded, launched_after, launched_with, left_on_all_inboxes, rows};
 use super::*;
 use nimbra_core::testing::Fake;
 
@@ -23,7 +23,8 @@ fn named(name: &str, count: usize) -> Vec<String> {
 }
 
 /// New mail, which the change feed tells of.
-fn arrives(fake: &Fake, id: &str) {
+fn arrives(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, fake: &Fake, id: &str) {
+    downloaded(nimbra, cx);
     let now = chrono::Utc::now().timestamp_millis();
     fake.add(Fake::thread(id, &["INBOX"], now));
     fake.changes.lock().unwrap().threads = vec![id.to_string()];
@@ -68,6 +69,7 @@ fn a_check_takes_out_what_is_gone_however_far_down() {
     let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
     list_down_to(&nimbra, cx, 600);
     let listed = rows(&nimbra, cx);
+    downloaded(&nimbra, cx);
     fake.threads.lock().unwrap().retain(|t| t.id != "t550");
     fake.changes.lock().unwrap().threads = vec!["t550".to_string()];
     check(&nimbra, cx);
@@ -124,7 +126,7 @@ fn new_mail_above_moves_nothing_on_screen_unless_at_the_top() {
     };
     // At the top, it shows there.
     assert!(nimbra.read_with(cx, |nimbra, _| nimbra.list_laid_out()));
-    arrives(&fake, "n1");
+    arrives(&nimbra, cx, &fake, "n1");
     check(&nimbra, cx);
     assert_eq!(rows(&nimbra, cx)[0], "n1");
     assert_eq!(scroll(&nimbra, cx), 0.);
@@ -137,7 +139,7 @@ fn new_mail_above_moves_nothing_on_screen_unless_at_the_top() {
     });
     cx.run_until_parked();
     let before = on_screen(&nimbra, cx, "t62");
-    arrives(&fake, "n2");
+    arrives(&nimbra, cx, &fake, "n2");
     check(&nimbra, cx);
     assert_eq!(rows(&nimbra, cx)[0], "n2");
     let after = on_screen(&nimbra, cx, "t62");
@@ -149,7 +151,7 @@ fn new_mail_above_moves_nothing_on_screen_unless_at_the_top() {
         nimbra.synced_to.insert(record, "1".into());
         nimbra.paged.insert(nimbra.mailbox);
     });
-    arrives(&fake, "n3");
+    arrives(&nimbra, cx, &fake, "n3");
     check(&nimbra, cx);
     assert_eq!(rows(&nimbra, cx)[0], "n3");
     let after = on_screen(&nimbra, cx, "t62");
@@ -242,9 +244,9 @@ fn a_click_that_opens_nimbra_opens_mail_that_came_while_it_was_closed() {
         inbox_of("me@club.example", "c", 3),
     ];
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, ..) = launched_with(&mut app, &servers);
+    let (_one, ids, closed, cx) = launched_with(&mut app, &servers);
     // No kept mail has it, only the checks of its account.
-    arrives(&servers[2], "new");
+    arrives(&closed, cx, &servers[2], "new");
     let (nimbra, cx) = app.add_window_view(|_, cx| {
         let mut nimbra = Nimbra::new(cx);
         nimbra.open_thread(format!("acct:{}:new", ids[2]), cx);

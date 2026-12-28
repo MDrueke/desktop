@@ -68,6 +68,8 @@ system-notification-trash = 刪除
 system-notification-mark-read-failed = 無法將郵件標示為已讀。
 system-notification-archive-failed = 無法封存郵件。
 system-notification-trash-failed = 無法刪除郵件。
+system-notification-code-copied = 已拷貝驗證碼
+system-notification-code-failed = 無法拷貝驗證碼。
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

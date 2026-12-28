@@ -3,7 +3,7 @@
 settings-backup = 備份
 settings-backup-title = 備份設定
 # Shown under the buttons until one is used.
-settings-backup-detail = 偏好設定、帳號、簽名、範本、篩選器、地址、備註、標籤顏色、快速鍵、快速動作和滑動動作，全部存成一個檔案。不包含密碼、登入資訊和郵件。檔案未加密。
+settings-backup-detail = 偏好設定、帳號、簽名、範本、篩選器、地址、備註、標籤顏色、顏色規則、快速鍵、快速動作和滑動動作，全部存成一個檔案。顏色規則包含你填寫的地址和主旨字詞。不包含密碼、登入資訊和郵件。檔案未加密。
 settings-backup-export = 輸出…
 settings-backup-import = 輸入…
 # The button of the system's Open dialog.
@@ -41,9 +41,9 @@ settings-backup-list-separator = 、
 settings-backup-replace-title = 要取代你的設定嗎？
 settings-backup-replace = 取代
 # { $name } is the file's name.
-settings-backup-replace-detail = 你的偏好設定、快速鍵、快速動作和滑動動作會變成「{ $name }」中的設定。
+settings-backup-replace-detail = 你的偏好設定、顏色規則、快速鍵、快速動作和滑動動作會變成「{ $name }」中的設定。
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = 你的偏好設定、快速鍵、快速動作和滑動動作會變成「{ $name }」中的設定，{ $accounts } 的簽名、地址和標籤顏色也一樣。
+settings-backup-replace-detail-accounts = 你的偏好設定、顏色規則、快速鍵、快速動作和滑動動作會變成「{ $name }」中的設定，{ $accounts } 的簽名、地址和標籤顏色也一樣。
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

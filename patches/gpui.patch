@@ -217,6 +217,17 @@ keeps the weights each font covers (cleared by db_mut, as its matches are), so a
 once. The order is the same. Send it upstream (github.com/pop-os/cosmic-text) and drop it once
 a release has it.
 
+gpui (app.rs, elements/text.rs, scene.rs, window.rs, text_system) and gpui_platform_apple (metal_renderer.rs,
+text_system.rs), for tests only (test-support):
+- App::hold_test_draws and App::draw_test_windows: a test's windows are drawn when it asks,
+  with what was asked for the next frame, in place of after every update that changed them.
+- Pictures without a window: the texture is kept for the next one, and its pixels copied to
+  a buffer by the GPU. The user flows (src/flow_tests.rs) draw thousands.
+- Scene::fingerprint and Window::rendered_scene: whether two drawings are of the very same
+  things, without rendering them. LineLayout is Clone, and AppleTextSystem::font_name and
+  font_named give a font's name and find it again, to keep the text laid out between runs.
+- note_painted: which texts a window painted, where, and the room they had.
+
 Send these upstream (github.com/zed-industries/gpui); remove each part once a release has
 it, and this patch, scripts/gpui-patch.sh and [patch.crates-io] once none is left.
 
@@ -1346,10 +1357,28 @@ index 1e15ef0aecd7d3c9ee0ca5bb379b877d4528dbe4..b8595c0c8fc1cbe9bdc7dadf5a81ef92
          }]);
  
 diff --git a/third_party/gpui/gpui/src/app.rs b/third_party/gpui/gpui/src/app.rs
-index f1a55cb5ca1072fa240d45749ed747b538642663..c668e815bfd925d1ac3666dcdf2bf94423bf0eac 100644
+index f1a55cb5ca1072fa240d45749ed747b538642663..24d3f639e5624d3b3c2fa8b7bb5a24d222cb086e 100644
 --- a/third_party/gpui/gpui/src/app.rs
 +++ b/third_party/gpui/gpui/src/app.rs
-@@ -1783,7 +1783,9 @@ impl App {
+@@ -1058,6 +1058,8 @@ pub struct App {
+     pub(crate) mode: GpuiMode,
+     pub(crate) cursor_hide_mode: CursorHideMode,
+     pub(crate) reduce_motion: bool,
++    #[cfg(any(test, feature = "test-support"))]
++    hold_test_draws: bool,
+     /// Origin of the shared clock that phase-locks synced repeating animations.
+     pub(crate) synced_animation_epoch: Instant,
+     power_mode: PowerMode,
+@@ -1114,6 +1116,8 @@ impl App {
+                 text_system,
+                 text_rendering_mode: Rc::new(Cell::new(TextRenderingMode::default())),
+                 mode: GpuiMode::Production,
++                #[cfg(any(test, feature = "test-support"))]
++                hold_test_draws: false,
+                 actions: Rc::new(ActionRegistry::default()),
+                 pending_updates: 0,
+                 active_drag: None,
+@@ -1783,7 +1787,9 @@ impl App {
          })
      }
  
@@ -1360,6 +1389,58 @@ index f1a55cb5ca1072fa240d45749ed747b538642663..c668e815bfd925d1ac3666dcdf2bf944
          &mut self,
          options: crate::WindowOptions,
          build_root_view: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+@@ -2397,6 +2403,42 @@ impl App {
+     /// Called at the end of [`App::update`] to complete any side effects
+     /// such as notifying observers, emitting events, etc. Effects can themselves
+     /// cause effects, so we continue looping until all effects are processed.
++    /// Whether a test's windows wait for `draw_test_windows` to be drawn, as a real window
++    /// waits for its next frame, in place of being drawn after every update that changed them.
++    #[cfg(any(test, feature = "test-support"))]
++    pub fn hold_test_draws(&mut self, hold: bool) {
++        self.hold_test_draws = hold;
++    }
++
++    /// A frame of each window: what was asked for the next one (`Window::on_next_frame`)
++    /// runs, then the windows that changed are drawn. Says whether there was any to do.
++    #[cfg(any(test, feature = "test-support"))]
++    pub fn draw_test_windows(&mut self) -> bool {
++        let mut any = false;
++        for handle in self.windows() {
++            any |= self
++                .update_window(handle, |_, window, cx| {
++                    let callbacks = window.next_frame_callbacks.take();
++                    let asked = !callbacks.is_empty();
++                    for callback in callbacks {
++                        callback(window, cx);
++                    }
++                    asked
++                })
++                .unwrap_or(false);
++            any |= self
++                .update_window(handle, |_, window, cx| {
++                    let changed = window.invalidator.is_dirty();
++                    if changed {
++                        window.draw(cx).clear(cx);
++                    }
++                    changed
++                })
++                .unwrap_or(false);
++        }
++        any
++    }
++
+     fn flush_effects(&mut self) {
+         loop {
+             self.release_dropped_entities();
+@@ -2434,7 +2476,7 @@ impl App {
+                 }
+             } else {
+                 #[cfg(any(test, feature = "test-support"))]
+-                if matches!(self.mode, GpuiMode::Test { .. }) {
++                if matches!(self.mode, GpuiMode::Test { .. }) && !self.hold_test_draws {
+                     for window in self
+                         .windows
+                         .values()
 diff --git a/third_party/gpui/gpui/src/app/test_context.rs b/third_party/gpui/gpui/src/app/test_context.rs
 index 2a48c82887d932ea6517152502a32b46ee8f391a..498a157d07f76e24e558f4691ad8025986ba7e16 100644
 --- a/third_party/gpui/gpui/src/app/test_context.rs
@@ -2131,6 +2212,132 @@ index 7d67693d128285165dba673c886d3674cf29dcd1..78f8c5892731466f4a0ffd143d531bc2
 +        );
 +    }
  }
+diff --git a/third_party/gpui/gpui/src/elements/text.rs b/third_party/gpui/gpui/src/elements/text.rs
+index 096e3040f22bd90ab5d5af3e1c762bbfa3e0984f..f9061a1ce501db42784f4290fe073530527796b5 100644
+--- a/third_party/gpui/gpui/src/elements/text.rs
++++ b/third_party/gpui/gpui/src/elements/text.rs
+@@ -865,6 +865,8 @@ impl TextLayout {
+     }
+ 
+     fn paint(&self, text: &str, window: &mut Window, cx: &mut App) {
++        #[cfg(any(test, feature = "test-support"))]
++        self.note_painted(text, window);
+         self.paint_lines(TextPaintPass::All, window, cx)
+             .with_context(|| format!("failed to paint {text}"))
+             .unwrap();
+@@ -1078,6 +1080,112 @@ impl TextLayout {
+     }
+ }
+ 
++/// What a window painted, in turn, while it was noted ([`note_painted`]).
++#[cfg(any(test, feature = "test-support"))]
++#[derive(Clone, Debug)]
++pub enum Painted {
++    /// A text, and where.
++    Text {
++        /// The window it is in.
++        window: crate::WindowId,
++        /// The whole of it.
++        text: String,
++        /// What of it is there, once shortened to its room.
++        shown: String,
++        /// Each line of it, as wide as its letters.
++        rows: Vec<Bounds<Pixels>>,
++        /// The room the layout gave it.
++        bounds: Bounds<Pixels>,
++        /// Where it is cut.
++        mask: Bounds<Pixels>,
++    },
++    /// A background or a border.
++    Quad {
++        /// The window it is in.
++        window: crate::WindowId,
++        /// Where, before it is cut.
++        bounds: Bounds<Pixels>,
++        /// Where it is cut.
++        mask: Bounds<Pixels>,
++        /// Whether it hides what was painted there before.
++        opaque: bool,
++    },
++}
++
++#[cfg(any(test, feature = "test-support"))]
++thread_local! {
++    static PAINTED: RefCell<Option<Vec<Painted>>> = const { RefCell::new(None) };
++}
++
++/// Notes what this thread's windows paint from now on, and gives what was noted since the last
++/// time.
++#[cfg(any(test, feature = "test-support"))]
++pub fn note_painted() -> Vec<Painted> {
++    PAINTED.replace(Some(Vec::new())).unwrap_or_default()
++}
++
++/// Adds something painted, if it is being noted.
++#[cfg(any(test, feature = "test-support"))]
++pub(crate) fn painted(what: impl FnOnce() -> Option<Painted>) {
++    PAINTED.with_borrow_mut(|painted| {
++        if let Some(painted) = painted {
++            painted.extend(what());
++        }
++    });
++}
++
++#[cfg(any(test, feature = "test-support"))]
++impl TextLayout {
++    fn note_painted(&self, text: &str, window: &Window) {
++        painted(|| {
++            let color = window.text_style().color;
++            if window.element_opacity() * color.a < 0.05 {
++                return None;
++            }
++            let state = self.0.borrow();
++            let state = state.as_ref()?;
++            let bounds = state.bounds?;
++            let align = window.text_style().text_align;
++            let (mut rows, mut y) = (Vec::new(), bounds.top());
++            for line in &state.lines {
++                let layout = &line.layout.unwrapped_layout;
++                let ends = line
++                    .layout
++                    .wrap_boundaries
++                    .iter()
++                    .map(|end| layout.runs[end.run_ix].glyphs[end.glyph_ix].position.x)
++                    .chain([layout.width]);
++                let mut start = crate::px(0.);
++                for end in ends {
++                    let width = end - start;
++                    let x = match align {
++                        crate::TextAlign::Left => bounds.left(),
++                        crate::TextAlign::Center => {
++                            bounds.left() + (bounds.size.width - width) / 2.
++                        }
++                        crate::TextAlign::Right => bounds.right() - width,
++                    };
++                    rows.push(Bounds::new(
++                        crate::point(x, y),
++                        crate::size(width, state.line_height),
++                    ));
++                    y += state.line_height;
++                    start = end;
++                }
++            }
++            let shown = state.lines.iter().map(|line| &line.text).join("\n");
++            Some(Painted::Text {
++                window: window.handle.window_id(),
++                text: text.to_string(),
++                shown,
++                rows,
++                bounds,
++                mask: window.content_mask().bounds,
++            })
++        });
++    }
++}
++
+ /// A text element that can be interacted with.
+ pub struct InteractiveText {
+     element_id: ElementId,
 diff --git a/third_party/gpui/gpui/src/gpui.rs b/third_party/gpui/gpui/src/gpui.rs
 index 012d6a1d0aa98b6cb2cccf22329257b7bc92afce..7b167b37bbdd1ceda5b0428471144cb700d712cf 100644
 --- a/third_party/gpui/gpui/src/gpui.rs
@@ -2338,10 +2545,91 @@ index 23603daa0e51476c8a06324efec6af87e09ed873..1a059c14d0aae05ac4ab912cb4a3398e
      pub(crate) fn simulate_accessibility_activation(&self) {
          let callbacks = self.0.lock().a11y_callbacks.take();
 diff --git a/third_party/gpui/gpui/src/scene.rs b/third_party/gpui/gpui/src/scene.rs
-index b9f2d823e78be238364d7b3809af8992a0d5fedd..625fb9c38af1d19a378d1898b8bb7eb2c5ee6d06 100644
+index b9f2d823e78be238364d7b3809af8992a0d5fedd..2b576f8e1e391a270eb96a3b246078bc2acb8f75 100644
 --- a/third_party/gpui/gpui/src/scene.rs
 +++ b/third_party/gpui/gpui/src/scene.rs
-@@ -1254,6 +1254,7 @@ pub struct PaintedPath {
+@@ -115,6 +115,80 @@ impl Scene {
+             .min()
+     }
+ 
++    /// Everything the renderer is given to draw this scene, in one number: two scenes with
++    /// the same one make the same picture. `hash` is of bytes, and `tile` of what an atlas
++    /// tile holds, as where the atlas put it changes from a run to the next. `None` when
++    /// the scene has what only its pixels tell (a video's frame).
++    #[cfg(any(test, feature = "test-support"))]
++    pub fn fingerprint(
++        &self,
++        hash: &dyn Fn(&[u8]) -> u128,
++        tile: &dyn Fn(&AtlasTile) -> u128,
++    ) -> Option<u128> {
++        /// The bytes of `items`, whose type has no padding: `repr(C)`, 32-bit fields only.
++        fn bytes<T>(items: &[T]) -> &[u8] {
++            const { assert!(align_of::<T>() == 4) };
++            // SAFETY: every type below is `repr(C)` with fields of 32 bits, so that each byte
++            // is initialized.
++            unsafe { std::slice::from_raw_parts(items.as_ptr().cast(), size_of_val(items)) }
++        }
++        // Sprites of the same order are sorted by their place in the atlas, and never
++        // overlap: summed, so that their order does not matter.
++        fn sprites<T: Clone>(
++            items: &[T],
++            hash: &dyn Fn(&[u8]) -> u128,
++            tile: &dyn Fn(&AtlasTile) -> u128,
++            tile_of: fn(&mut T) -> &mut AtlasTile,
++        ) -> u128 {
++            items.iter().fold(0, |sum, item| {
++                let mut item = item.clone();
++                let place = tile_of(&mut item);
++                let holds = tile(place);
++                let size = place.bounds.size;
++                *place = AtlasTile {
++                    texture_id: AtlasTextureId {
++                        index: 0,
++                        kind: place.texture_id.kind,
++                    },
++                    tile_id: crate::TileId(0),
++                    padding: place.padding,
++                    bounds: Bounds {
++                        origin: Point::default(),
++                        size,
++                    },
++                };
++                let item = hash(bytes(std::slice::from_ref(&item)));
++                sum.wrapping_add((item ^ holds).wrapping_mul(0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835))
++            })
++        }
++        if !self.surfaces.is_empty() {
++            return None;
++        }
++        let (mut paints, mut curves, mut tiles) = (Vec::new(), Vec::new(), Vec::new());
++        let mut orders = Vec::new();
++        for path in &self.paths {
++            path.append_to(&mut paints, &mut curves, &mut tiles);
++            orders.push(path.order);
++        }
++        let parts = [
++            hash(bytes(&self.shadows)),
++            hash(bytes(&self.quads)),
++            hash(bytes(&self.underlines)),
++            hash(bytes(&orders)),
++            hash(bytes(&paints)),
++            hash(bytes(&curves)),
++            hash(bytes(&tiles)),
++            sprites(&self.monochrome_sprites, hash, tile, |s| &mut s.tile),
++            sprites(&self.subpixel_sprites, hash, tile, |s| &mut s.tile),
++            sprites(&self.polychrome_sprites, hash, tile, |s| &mut s.tile),
++        ];
++        let mut all = Vec::with_capacity(parts.len() * 16);
++        for part in parts {
++            all.extend_from_slice(&part.to_le_bytes());
++        }
++        Some(hash(&all))
++    }
++
+     /// Moves every animated sprite to its pose at `elapsed` time on the app's
+     /// synced animation clock, without the scene being rebuilt.
+     pub(crate) fn advance_animations(&mut self, elapsed: Duration) {
+@@ -1254,6 +1328,7 @@ pub struct PaintedPath {
      bounds: Bounds<ScaledPixels>,
      tiles: Rc<PathTiles>,
      paint: PathPaint,
@@ -2349,7 +2637,7 @@ index b9f2d823e78be238364d7b3809af8992a0d5fedd..625fb9c38af1d19a378d1898b8bb7eb2
  }
  
  #[expect(missing_docs)]
-@@ -1280,9 +1281,22 @@ impl PaintedPath {
+@@ -1280,9 +1355,22 @@ impl PaintedPath {
              bounds: tiles.painted_bounds(),
              tiles: Rc::new(tiles),
              paint,
@@ -2372,6 +2660,19 @@ index b9f2d823e78be238364d7b3809af8992a0d5fedd..625fb9c38af1d19a378d1898b8bb7eb2
      pub fn tile_count(&self) -> usize {
          self.tiles.tiles().len()
      }
+diff --git a/third_party/gpui/gpui/src/text_system/line_layout.rs b/third_party/gpui/gpui/src/text_system/line_layout.rs
+index 5f586d1a9dde7a48af504c511aed124368e96a0c..9bab60b08e80287c81f8a40652ce41a460bf863a 100644
+--- a/third_party/gpui/gpui/src/text_system/line_layout.rs
++++ b/third_party/gpui/gpui/src/text_system/line_layout.rs
+@@ -17,7 +17,7 @@ use std::{
+ use super::LineWrapper;
+ 
+ /// A laid out and styled line of text
+-#[derive(Default, Debug)]
++#[derive(Clone, Default, Debug)]
+ pub struct LineLayout {
+     /// The font size for this line
+     pub font_size: Pixels,
 diff --git a/third_party/gpui/gpui/src/view.rs b/third_party/gpui/gpui/src/view.rs
 index 8173b28fdd4f641830333013764d2547be1651f1..36e21f7c40dce20507455b8c16801923023720f4 100644
 --- a/third_party/gpui/gpui/src/view.rs
@@ -2391,7 +2692,7 @@ index 8173b28fdd4f641830333013764d2547be1651f1..36e21f7c40dce20507455b8c16801923
                      let prepaint_start = window.prepaint_index();
                      window.reuse_prepaint(element_state.prepaint_range.clone());
 diff --git a/third_party/gpui/gpui/src/window.rs b/third_party/gpui/gpui/src/window.rs
-index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5cbc3b91fc 100644
+index 1e993e6493892a51fa90956743cc259efdbeb32e..96bb80e4d9c7a161f40a395dbc7752036dfad76f 100644
 --- a/third_party/gpui/gpui/src/window.rs
 +++ b/third_party/gpui/gpui/src/window.rs
 @@ -1983,6 +1983,7 @@ impl Window {
@@ -2449,6 +2750,15 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
  
          self.bounds_observers
              .clone()
+@@ -3558,7 +3567,7 @@ impl Window {
+ 
+     /// Borrows the most recently rendered frame's scene, so benchmarks can validate their
+     /// output and report batch counts without cloning it.
+-    #[cfg(feature = "bench-support")]
++    #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
+     pub fn rendered_scene(&self) -> &Scene {
+         &self.rendered_frame.scene
+     }
 @@ -3762,6 +3771,13 @@ impl Window {
              .set_background_appearance(background_appearance);
      }
@@ -2463,7 +2773,25 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
      /// Mark the window as dirty at the platform level.
      pub fn set_window_edited(&mut self, edited: bool) {
          self.platform_window.set_edited(edited);
-@@ -5617,6 +5633,19 @@ impl Window {
+@@ -5494,6 +5510,17 @@ impl Window {
+         self.invalidator.debug_assert_paint();
+ 
+         let opacity = self.element_opacity();
++        #[cfg(any(test, feature = "test-support"))]
++        crate::painted(|| {
++            let background = quad.background.opacity(opacity);
++            let border = quad.border_widths != Edges::default() && quad.border_color.a > 0.;
++            (!background.is_transparent() || border).then(|| crate::Painted::Quad {
++                window: self.handle.window_id(),
++                bounds: quad.bounds,
++                mask: self.content_mask().bounds,
++                opaque: background.as_solid().is_some_and(|color| color.a > 0.9),
++            })
++        });
+         let snapped_bounds = self.snap_bounds(quad.bounds);
+         let snapped_border_widths = self.snap_border_widths(quad.border_widths);
+         let quad = Quad {
+@@ -5617,6 +5644,19 @@ impl Window {
          ));
      }
  
@@ -2483,7 +2811,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
      /// Paint an underline into the scene for the next frame at the current z-index.
      ///
      /// This method should only be called as part of the paint phase of element drawing.
-@@ -6613,6 +6642,15 @@ impl Window {
+@@ -6613,6 +6653,15 @@ impl Window {
          self.last_input_modality = match &event {
              PlatformInput::KeyDown(_) => InputModality::Keyboard,
              PlatformInput::MouseMove(_) | PlatformInput::MouseDown(_) => InputModality::Mouse,
@@ -2499,7 +2827,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
              PlatformInput::Touch(_) => InputModality::Touch,
              _ => self.last_input_modality,
          };
-@@ -7661,6 +7699,13 @@ impl Window {
+@@ -7661,6 +7710,13 @@ impl Window {
          self.platform_window.activate();
      }
  
@@ -2513,7 +2841,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
      /// Requests that the operating system draw attention to this window.
      pub fn request_attention(&self) {
          self.platform_window.request_attention();
-@@ -8088,7 +8133,16 @@ impl Window {
+@@ -8088,7 +8144,16 @@ impl Window {
  
          // Fall back to built-in action handling.
          match request.action {
@@ -2530,7 +2858,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..f498f29593ee2229f331cd913e97bf5c
                  if let Some(bounds) = self.a11y.node_bounds.get(&request.target_node).copied() {
                      let center = bounds.center();
                      let mouse_down = PlatformInput::MouseDown(crate::MouseDownEvent {
-@@ -8128,6 +8182,106 @@ impl Window {
+@@ -8128,6 +8193,106 @@ impl Window {
          }
      }
  
@@ -2883,10 +3211,21 @@ index e184c3f5536c2351f83327e6f119cd9432afe781..aef03660a44635b2b24d1604055a7bda
      if let Some(v) = node.size_of_set() {
          aria.insert("size_of_set".into(), json!(v));
 diff --git a/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs b/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs
-index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b919ea47f56 100644
+index 72f4643735e328de3c14b7de7143b794fe757399..739c5b8512eeae19654c9d9c1475c9956803e12d 100644
 --- a/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs
 +++ b/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs
-@@ -62,10 +62,14 @@ pub struct InstanceBufferPool {
+@@ -30,7 +30,9 @@ use objc2_metal::{
+     MTLTextureUsage, MTLViewport,
+ };
+ #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
+-use objc2_metal::{MTLBlitCommandEncoder, MTLOrigin, MTLRegion, MTLSize};
++use objc2_metal::{MTLBlitCommandEncoder, MTLOrigin, MTLSize};
++#[cfg(test)]
++use objc2_metal::MTLRegion;
+ use objc2_quartz_core::{CAMetalDrawable, CAMetalLayer};
+ use parking_lot::Mutex;
+ 
+@@ -62,10 +64,14 @@ pub struct InstanceBufferPool {
      buffers: Vec<InstanceBuffer>,
  }
  
@@ -2902,7 +3241,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
              buffers: Vec::new(),
          }
      }
-@@ -111,18 +115,40 @@ impl InstanceBufferPool {
+@@ -111,18 +117,40 @@ impl InstanceBufferPool {
      }
  
      fn release(&mut self, buffer: InstanceBuffer) {
@@ -2944,10 +3283,15 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
      /// For headless rendering, tracks whether output should be opaque
      opaque: bool,
      /// Whether the last scene drawn to the layer let native views show through it.
-@@ -147,6 +173,12 @@ pub struct MetalRenderer {
+@@ -147,6 +175,17 @@ pub struct MetalRenderer {
      /// rendering headlessly without reading pixels back.
      #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
      headless_render_target: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
++    #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
++    readback_target: Option<(
++        Retained<ProtocolObject<dyn MTLTexture>>,
++        Retained<ProtocolObject<dyn MTLBuffer>>,
++    )>,
 +    /// Nimbra: the drawables the layer keeps now (`BUSY_DRAWABLES` or `RESTING_DRAWABLES`).
 +    drawables: usize,
 +    /// Nimbra: whether a frame was drawn since the window last completed one, and the
@@ -2957,7 +3301,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
  }
  
  impl MetalRenderer {
-@@ -196,7 +228,10 @@ impl MetalRenderer {
+@@ -196,7 +235,10 @@ impl MetalRenderer {
          // Support direct-to-display rendering if the window is not transparent
          // https://developer.apple.com/documentation/metal/managing-your-game-window-for-metal-in-macos
          layer.setOpaque(!transparent);
@@ -2969,7 +3313,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
          // Allow texture reading for visual tests and UI automation screenshots
          // (captures without ScreenCaptureKit). Only debug builds pay the
          // presentation cost, even when `test-support` is compiled in.
-@@ -390,6 +425,8 @@ impl MetalRenderer {
+@@ -390,6 +432,8 @@ impl MetalRenderer {
              device,
              layer,
              presents_with_transaction: false,
@@ -2978,10 +3322,12 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
              is_apple_gpu,
              is_unified_memory,
              opaque,
-@@ -412,9 +449,39 @@ impl MetalRenderer {
+@@ -412,9 +456,41 @@ impl MetalRenderer {
              core_video_texture_cache,
              #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
              headless_render_target: None,
++            #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
++            readback_target: None,
 +            drawables: BUSY_DRAWABLES,
 +            drew: false,
 +            frames_at_rest: 0,
@@ -3018,7 +3364,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
      pub fn layer(&self) -> Option<&CAMetalLayer> {
          self.layer.as_deref()
      }
-@@ -436,8 +503,29 @@ impl MetalRenderer {
+@@ -436,8 +512,29 @@ impl MetalRenderer {
  
      pub fn set_presents_with_transaction(&mut self, presents_with_transaction: bool) {
          self.presents_with_transaction = presents_with_transaction;
@@ -3050,7 +3396,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
          }
      }
  
-@@ -475,6 +563,14 @@ impl MetalRenderer {
+@@ -475,6 +572,14 @@ impl MetalRenderer {
              self.shows_native_views = shows_native_views;
              layer.setOpaque(self.opaque && !shows_native_views);
          }
@@ -3065,7 +3411,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
          let Some(drawable) = layer.nextDrawable() else {
              log::error!(
                  "failed to retrieve next drawable, drawable size: {:?}",
-@@ -498,7 +594,7 @@ impl MetalRenderer {
+@@ -498,7 +603,7 @@ impl MetalRenderer {
              }
          };
  
@@ -3074,6 +3420,154 @@ index 72f4643735e328de3c14b7de7143b794fe757399..a98cab1fb065053a10fe3069b6c22b91
              command_buffer.commit();
              command_buffer.waitUntilScheduled();
              drawable.present();
+@@ -611,44 +716,80 @@ impl MetalRenderer {
+             anyhow::bail!("Invalid size for render_offscreen: {:?}", size);
+         }
+ 
+-        let texture_descriptor = MTLTextureDescriptor::new();
+-        // SAFETY: The dimensions are positive and this descriptor creates a 2D texture.
+-        unsafe {
+-            texture_descriptor.setWidth(size.width.0 as usize);
+-            texture_descriptor.setHeight(size.height.0 as usize);
+-        }
+-        texture_descriptor.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
+-        texture_descriptor.setUsage(MTLTextureUsage::RenderTarget | MTLTextureUsage::ShaderRead);
+-        // Like the atlas, only Apple GPUs can create shared textures on macOS;
+-        // Intel Macs cannot, even with unified memory. iOS has no managed storage.
+-        let uses_shared_storage = cfg!(target_os = "ios") || self.is_apple_gpu;
+-        texture_descriptor.setStorageMode(if uses_shared_storage {
+-            MTLStorageMode::Shared
+-        } else {
+-            MTLStorageMode::Managed
+-        });
+-        let target_texture = self
+-            .device
+-            .newTextureWithDescriptor(&texture_descriptor)
+-            .context("allocating offscreen render target")?;
++        let (width, height) = (size.width.0 as usize, size.height.0 as usize);
++        let bytes_per_row = width * 4;
++        // The next picture is most often of the same size.
++        let kept = self
++            .readback_target
++            .take()
++            .filter(|(texture, _)| texture.width() == width && texture.height() == height);
++        let (target_texture, pixels) = match kept {
++            Some(kept) => kept,
++            None => {
++                let texture_descriptor = MTLTextureDescriptor::new();
++                // SAFETY: The dimensions are positive and this descriptor creates a 2D texture.
++                unsafe {
++                    texture_descriptor.setWidth(width);
++                    texture_descriptor.setHeight(height);
++                }
++                texture_descriptor.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
++                texture_descriptor
++                    .setUsage(MTLTextureUsage::RenderTarget | MTLTextureUsage::ShaderRead);
++                texture_descriptor.setStorageMode(MTLStorageMode::Private);
++                let texture = self
++                    .device
++                    .newTextureWithDescriptor(&texture_descriptor)
++                    .context("allocating offscreen render target")?;
++                let pixels = self
++                    .device
++                    .newBufferWithLength_options(
++                        bytes_per_row * height,
++                        MTLResourceOptions::StorageModeShared,
++                    )
++                    .context("allocating offscreen pixels")?;
++                (texture, pixels)
++            }
++        };
+ 
+         let command_buffer = self.render_frame(scene, &target_texture, size)?;
+ 
+-        // Managed textures require an explicit blit synchronize before the CPU
+-        // can read back the rendered data. Without this, get_bytes returns
+-        // stale zeros.
+-        if !uses_shared_storage {
+-            let blit = command_buffer
+-                .blitCommandEncoder()
+-                .context("creating blit command encoder")?;
+-            blit.synchronizeResource(ProtocolObject::from_ref(&*target_texture));
+-            blit.endEncoding();
++        // The GPU lays the pixels out in rows: quicker than the CPU undoing its texture's.
++        let blit = command_buffer
++            .blitCommandEncoder()
++            .context("creating blit command encoder")?;
++        // SAFETY: The region is the whole texture, and the buffer has room for its rows.
++        unsafe {
++            blit.copyFromTexture_sourceSlice_sourceLevel_sourceOrigin_sourceSize_toBuffer_destinationOffset_destinationBytesPerRow_destinationBytesPerImage(
++                &target_texture,
++                0,
++                0,
++                MTLOrigin { x: 0, y: 0, z: 0 },
++                MTLSize {
++                    width,
++                    height,
++                    depth: 1,
++                },
++                &pixels,
++                0,
++                bytes_per_row,
++                bytes_per_row * height,
++            );
+         }
+-
++        blit.endEncoding();
+         command_buffer.commit();
+         command_buffer.waitUntilCompleted();
+ 
+-        read_texture_to_image(&target_texture)
++        // SAFETY: The buffer is this long, and the GPU is done with it.
++        let bgra = unsafe {
++            slice::from_raw_parts(pixels.contents().as_ptr().cast::<u8>(), bytes_per_row * height)
++        };
++        let mut rgba = vec![0u8; bgra.len()];
++        for (to, from) in rgba.chunks_exact_mut(4).zip(bgra.chunks_exact(4)) {
++            to.copy_from_slice(&[from[2], from[1], from[0], from[3]]);
++        }
++        self.readback_target = Some((target_texture, pixels));
++        RgbaImage::from_raw(width as u32, height as u32, rgba)
++            .context("creating RGBA image from pixel data")
+     }
+ 
+     /// Renders a scene to a reused offscreen texture without reading pixels
+@@ -1325,7 +1466,7 @@ fn new_command_encoder_for_texture(
+     Ok(command_encoder)
+ }
+ 
+-#[cfg(any(test, feature = "bench-support", feature = "test-support"))]
++#[cfg(test)]
+ fn read_texture_to_image(texture: &ProtocolObject<dyn MTLTexture>) -> Result<RgbaImage> {
+     let width = texture.width() as u32;
+     let height = texture.height() as u32;
+diff --git a/third_party/gpui/gpui_platform_apple/src/text_system.rs b/third_party/gpui/gpui_platform_apple/src/text_system.rs
+index 6df45cc683d89481f734672d183a0e5af274531a..330036d60834198884ba2083d0a92d8742a46884 100644
+--- a/third_party/gpui/gpui_platform_apple/src/text_system.rs
++++ b/third_party/gpui/gpui_platform_apple/src/text_system.rs
+@@ -108,6 +108,22 @@ impl AppleTextSystem {
+             sized_fonts: FxHashMap::default(),
+         }))
+     }
++
++    /// The font's PostScript name, by which `font_named` finds it.
++    #[cfg(feature = "test-support")]
++    pub fn font_name(&self, font_id: FontId) -> Option<String> {
++        self.0.read().fonts.get(font_id.0)?.postscript_name()
++    }
++
++    /// The font a line's run gets for this PostScript name, if one was loaded.
++    #[cfg(feature = "test-support")]
++    pub fn font_named(&self, postscript_name: &str) -> Option<FontId> {
++        let state = self.0.read();
++        state
++            .font_ids_by_postscript_name
++            .get(postscript_name)
++            .copied()
++    }
+ }
+ 
+ impl Default for AppleTextSystem {
 diff --git a/third_party/gpui/gpui_platform_linux/Cargo.toml b/third_party/gpui/gpui_platform_linux/Cargo.toml
 index 58286d27e63ce8c3de2c679a4a2631d0fc942797..03c2335954ff81943af4bed7fdb9a9f13db080e1 100644
 --- a/third_party/gpui/gpui_platform_linux/Cargo.toml
@@ -3418,7 +3912,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
              wl_pointer::Event::AxisDiscrete {
                  axis: WEnum::Value(axis),
                  discrete,
-@@ -2721,36 +2779,86 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
+@@ -2721,35 +2779,85 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                  }
              }
              wl_pointer::Event::Frame => {
@@ -3501,8 +3995,8 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
 +                    } else {
 +                        let before = state.glide.take();
 +                        state.glide = Some(Glide::wheel((discrete.x, discrete.y), now, before));
-                     }
-                 }
++                    }
++                }
 +                if stopped && state.finger_scroll {
 +                    state.finger_scroll = false;
 +                    inputs.push(ScrollEvent {
@@ -3515,7 +4009,7 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
 +                    // Only fingers fling: a trackpoint or a knob stops where it is.
 +                    if state.axis_source == AxisSource::Finger {
 +                        state.glide = Glide::fling(&state.finger_moved, now);
-+                    }
+                     }
 +                    state.finger_moved.clear();
 +                }
 +                let glides = state.glide.is_some();
@@ -3525,10 +4019,9 @@ index 8b509e8b720b6b2123fba80b026cec869d9d013a..e21a585e49d7a9a8c9afe4df401880cf
 +                }
 +                if glides {
 +                    start_glide(this);
-+                }
+                 }
              }
              _ => {}
-         }
 @@ -3540,3 +3648,60 @@ mod tests {
          );
      }
@@ -4449,8 +4942,6 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
              }
 +            Event::RandrScreenChangeNotify(_) => self.update_layout(None),
              Event::ConfigureNotify(event) => {
--                let bounds = Bounds {
--                    origin: Point {
 +                let window = self.get_window(event.window)?;
 +                // Under a window manager that frames its windows, a real ConfigureNotify gives
 +                // the window's place inside its frame (0,32 below the title bar), and only one
@@ -4461,17 +4952,18 @@ index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..e3cfbb4b86c8ecc3a672355b5aa34b12
 +                let synthetic = event.response_type & 0x80 != 0;
 +                let origin = if synthetic {
 +                    Some(Point {
-                         x: event.x.into(),
-                         y: event.y.into(),
--                    },
++                        x: event.x.into(),
++                        y: event.y.into(),
 +                    })
 +                } else {
 +                    window.root_origin()
 +                };
-+                let bounds = Bounds {
+                 let bounds = Bounds {
+-                    origin: Point {
 +                    origin: origin.unwrap_or(Point {
-+                        x: event.x.into(),
-+                        y: event.y.into(),
+                         x: event.x.into(),
+                         y: event.y.into(),
+-                    },
 +                    }),
                      size: Size {
                          width: event.width.into(),
@@ -7866,9 +8358,7 @@ index cbd64756664f1a283c73011b310d0a8082be33e1..662689a416e94e49f4d4fdc56188777a
              "en-US".to_string(),
              cosmic_text::fontdb::Database::new(),
          );
-+        Self::with_font_system(system_font_fallback, move || font_system)
-+    }
- 
+-
 -        Self(RwLock::new(CosmicTextSystemState {
 -            font_system,
 -            scratch: ShapeBuffer::default(),
@@ -7880,6 +8370,9 @@ index cbd64756664f1a283c73011b310d0a8082be33e1..662689a416e94e49f4d4fdc56188777a
 -            system_font_fallback: system_font_fallback.to_string(),
 -            missing_glyph_sink: None,
 -        }))
++        Self::with_font_system(system_font_fallback, move || font_system)
++    }
++
 +    fn with_font_system(
 +        system_font_fallback: &str,
 +        font_system: impl FnOnce() -> FontSystem + Send + 'static,
@@ -8001,10 +8494,8 @@ index a8642f82ed98a3ec819f4797b99090c1c3f5552e..5eb6a0d2b30f9d33f5fafdf10f02f83a
 -    pub fn new(
 -        instance: wgpu::Instance,
 -        surface: &wgpu::Surface<'_>,
-+    pub fn new<W>(
-+        window: &W,
-         config: &WgpuSurfaceConfig,
-         compositor_gpu: Option<CompositorGpuHint>,
+-        config: &WgpuSurfaceConfig,
+-        compositor_gpu: Option<CompositorGpuHint>,
 -    ) -> anyhow::Result<Self> {
 -        Self::new_with_options(instance, surface, config, compositor_gpu, false)
 -    }
@@ -8013,8 +8504,10 @@ index a8642f82ed98a3ec819f4797b99090c1c3f5552e..5eb6a0d2b30f9d33f5fafdf10f02f83a
 -    pub fn new_rejecting_software(
 -        instance: wgpu::Instance,
 -        surface: &wgpu::Surface<'_>,
--        config: &WgpuSurfaceConfig,
--        compositor_gpu: Option<CompositorGpuHint>,
++    pub fn new<W>(
++        window: &W,
+         config: &WgpuSurfaceConfig,
+         compositor_gpu: Option<CompositorGpuHint>,
 -    ) -> anyhow::Result<Self> {
 -        Self::new_with_options(instance, surface, config, compositor_gpu, true)
 +        reject_software: bool,

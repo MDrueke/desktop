@@ -28,10 +28,16 @@ fn speed(y: Pixels, view: Bounds<Pixels>, zoom: f32) -> f32 {
     FASTEST * (down * down - up * up)
 }
 
-/// Scrolls `handle`'s list for `dt` with the pointer at `y`. How far what is in it moved on
-/// the screen: 0 away from the edges, and at the list's end.
-pub fn step(handle: &ScrollHandle, y: Pixels, zoom: f32, dt: Duration) -> Pixels {
-    let speed = speed(y, handle.bounds(), zoom);
+/// Scrolls `handle`'s list, of which `view` shows, for `dt` with the pointer at `y`. How far
+/// what is in it moved on the screen: 0 away from the edges, and at the list's end.
+pub fn step(
+    handle: &ScrollHandle,
+    view: Bounds<Pixels>,
+    y: Pixels,
+    zoom: f32,
+    dt: Duration,
+) -> Pixels {
+    let speed = speed(y, view, zoom);
     let now = handle.offset();
     let to = moved(now.y, handle.max_offset().y, speed * zoom, dt);
     if to != now.y {
@@ -40,10 +46,10 @@ pub fn step(handle: &ScrollHandle, y: Pixels, zoom: f32, dt: Duration) -> Pixels
     to - now.y
 }
 
-/// Whether the pointer at `y` would scroll `handle`'s list: it is near an edge, and there is
-/// more of the list past it.
-pub fn scrolls(handle: &ScrollHandle, y: Pixels, zoom: f32) -> bool {
-    let speed = speed(y, handle.bounds(), zoom);
+/// Whether the pointer at `y` would scroll `handle`'s list, of which `view` shows: it is near
+/// an edge, and there is more of the list past it.
+pub fn scrolls(handle: &ScrollHandle, view: Bounds<Pixels>, y: Pixels, zoom: f32) -> bool {
+    let speed = speed(y, view, zoom);
     let now = handle.offset().y;
     moved(now, handle.max_offset().y, speed * zoom, MAX_STEP) != now
 }
@@ -69,7 +75,8 @@ impl TextDrag {
 
     /// Whether the pointer at `y` scrolls `handle`'s content now.
     pub fn scrolls(&self, handle: &ScrollHandle, y: Pixels, zoom: f32) -> bool {
-        towards_edge(self.from, y, handle.bounds(), zoom) && scrolls(handle, y, zoom)
+        let view = handle.bounds();
+        towards_edge(self.from, y, view, zoom) && scrolls(handle, view, y, zoom)
     }
 
     /// As `step`, for the time since the last one: none for the first.
@@ -82,6 +89,7 @@ impl TextDrag {
         let last = self.at.replace(now);
         step(
             handle,
+            handle.bounds(),
             y,
             zoom,
             last.map_or(Duration::ZERO, |last| now - last),

@@ -73,10 +73,23 @@ pub struct Theme {
     pub kbd_border: Hsla,
     pub shadow: Hsla,
     pub scrim: Hsla,
+    /// What a tinted row draws differently (`tinted_for`). None on a plain one.
+    pub on_tint: Option<OnTint>,
     /// Drawn with increased contrast (`heightened`, `forced`): what is worked out from it
     /// later (`in_sidebar`, `with_account_color`) keeps to the same ratios.
     pub heightened: bool,
 }
+
+/// A snooze chip's fill and words on a tinted row, and the row's edge when open or picked.
+#[derive(Clone, Copy)]
+pub struct OnTint {
+    snooze: Hsla,
+    snooze_words: Hsla,
+    edge: Hsla,
+}
+
+/// How much amber is behind a snooze's time; on a tinted row, at most.
+const SNOOZE_FILL: f32 = 0.14;
 
 /// How opaque the sidebar is: 88% over the blur on macOS, and on Linux where the desktop
 /// blurs what is behind windows; solid once the system reduces transparency, the desktop has
@@ -94,6 +107,7 @@ fn sidebar_alpha() -> f32 {
 /// The contrast of text with increased contrast (WCAG's enhanced level, 1.4.6).
 pub const HIGH_TEXT_CONTRAST: f32 = 7.0;
 
+use crate::color_rules::Tint;
 /// A set of colours, each with a light and a dark version (Settings › Appearance › Colors),
 /// kept in core's settings beside the theme.
 pub use crate::settings::ThemeColors as Colors;
@@ -422,6 +436,44 @@ fn readable_at(ink: Hsla, behind: &[Hsla], dark: bool, ratio: f32) -> Hsla {
     with(enough)
 }
 
+impl Theme {
+    /// A word a search found, lit up: its ink and the amber behind it. The amber is as
+    /// strong as lets the ink read on every background a row has. On a tinted row: black on
+    /// solid yellow, which reads on any tint.
+    pub fn found(&self) -> (Hsla, Hsla) {
+        if self.on_tint.is_some() {
+            return (c(0x000000, 1.), self.tint_hue(Tint::Yellow));
+        }
+        let ratio = if self.heightened {
+            HIGH_TEXT_CONTRAST
+        } else {
+            TEXT_CONTRAST
+        };
+        let rows: Vec<Hsla> = [self.surface, self.raised]
+            .into_iter()
+            .flat_map(|ground| {
+                let selected = over(self.selected, ground);
+                [
+                    ground,
+                    over(self.hover, ground),
+                    selected,
+                    over(self.hover, selected),
+                ]
+            })
+            .collect();
+        // Percents, from the usual amber down to one that is still seen.
+        for percent in (15..=40).rev().step_by(5) {
+            let amber = self.amber.opacity(percent as f32 / 100.);
+            let lit: Vec<Hsla> = rows.iter().map(|row| over(amber, *row)).collect();
+            let ink = readable_at(self.text, &lit, self.dark, ratio);
+            if percent == 15 || lit.iter().all(|lit| contrast(ink, *lit) >= ratio) {
+                return (ink, amber);
+            }
+        }
+        unreachable!("the last amber is always taken")
+    }
+}
+
 /// `color` as `0xRRGGBB`.
 fn to_hex(color: Hsla) -> u32 {
     let rgba = color.to_rgb();
@@ -445,6 +497,28 @@ fn control_edge_alpha(ink: u32, hover: f32, grounds: &[Hsla]) -> f32 {
         .map(|n| n as f32 / 100.)
         .find(|a| shows(*a))
         .unwrap_or(1.)
+}
+
+/// `control_edge_alpha`, worked out once for the colours it is asked for again: a theme is
+/// made many times a frame.
+fn control_edge_once(ink: u32, hover: f32, grounds: [u32; 3]) -> f32 {
+    type Kept = Vec<((u32, u32, [u32; 3]), f32)>;
+    thread_local! {
+        static KEPT: std::cell::RefCell<Kept> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    let key = (ink, hover.to_bits(), grounds);
+    KEPT.with_borrow_mut(|kept| {
+        if let Some((_, alpha)) = kept.iter().find(|(of, _)| *of == key) {
+            return *alpha;
+        }
+        // The light and dark of a few themes, as they are looked through in Settings.
+        if kept.len() == 16 {
+            kept.remove(0);
+        }
+        let alpha = control_edge_alpha(ink, hover, &grounds.map(|hex| c(hex, 1.)));
+        kept.push((key, alpha));
+        alpha
+    })
 }
 
 thread_local! {
@@ -491,6 +565,90 @@ fn heightened_once(theme: Theme) -> Theme {
         *last = Some((key, heightened));
         heightened
     })
+}
+
+/// A tint's full colour in the light theme and in the dark, as `0xRRGGBB`.
+fn tint_hexes(tint: Tint) -> (u32, u32) {
+    match tint {
+        Tint::Red => (0xe5484d, 0xff6369),
+        Tint::Orange => (0xf76b15, 0xff8b3e),
+        Tint::Yellow => (0xe2a336, 0xf5c451),
+        Tint::Green => (0x30a46c, 0x3dd68c),
+        Tint::Teal => (0x12a594, 0x0bd8b6),
+        Tint::Blue => (0x3e7bfa, 0x70a7ff),
+        Tint::Purple => (0x8e4ec6, 0xbf7af0),
+        Tint::Pink => (0xd6409f, 0xff7ab6),
+    }
+}
+
+/// How much of its colour a tint gives a row's ground: light, dark.
+fn tint_mix(dark: bool) -> f32 {
+    if dark { 0.14 } else { 0.10 }
+}
+
+/// How many tinted themes are kept: a few themes' eight tints.
+const TINTED_KEPT: usize = 64;
+
+thread_local! {
+    /// The tinted themes worked out, by what they were made from and the tint: a list asks for
+    /// one on every row of every frame, and working it out takes a few thousand contrast sums.
+    static TINTED: std::cell::RefCell<std::collections::HashMap<(
+        [u32; TINTED_FROM],
+        Tint,
+    ), Theme>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// What `tinted_for` reads: the colours it works from, and the light or dark and contrast.
+const TINTED_FROM: usize = 21 * 4 + 2;
+
+/// `theme.tinted_for(tint)`, worked out again only when `theme` or `tint` differs from one
+/// before. What is kept is the colours it changes; the rest are `theme`'s own.
+fn tinted_once(theme: Theme, tint: Tint) -> Theme {
+    // Everything `tinted_for` reads, so a change of theme, of light and dark or of contrast
+    // never meets an old one.
+    let from = [
+        theme.surface,
+        theme.raised,
+        theme.hover,
+        theme.selected,
+        theme.border,
+        theme.border_strong,
+        theme.text,
+        theme.text2,
+        theme.text3,
+        theme.faint,
+        theme.violet,
+        theme.focus,
+        theme.control_edge,
+        theme.rose,
+        theme.amber,
+        theme.kbd_border,
+        theme.tints[0],
+        theme.tints[1],
+        theme.tints[2],
+        theme.tints[3],
+        theme.tints[4],
+    ];
+    let mut key = [0u32; TINTED_FROM];
+    for (i, h) in from.iter().enumerate() {
+        key[i * 4..i * 4 + 4].copy_from_slice(&[h.h, h.s, h.l, h.a].map(f32::to_bits));
+    }
+    key[TINTED_FROM - 2] = u32::from(theme.dark);
+    key[TINTED_FROM - 1] = u32::from(theme.heightened);
+    let tinted = TINTED.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        if let Some(found) = kept.get(&(key, tint)) {
+            return *found;
+        }
+        let tinted = theme.tinted_for(tint);
+        if kept.len() >= TINTED_KEPT {
+            kept.clear();
+        }
+        kept.insert((key, tint), tinted);
+        tinted
+    });
+    theme.with_row_colours(&tinted)
 }
 
 #[cfg(test)]
@@ -540,6 +698,21 @@ fn edge_alpha(ink: u32, grounds: &[Hsla], ratio: f32) -> f32 {
                 .all(|g| contrast(over(c(ink, *a), *g), *g) >= ratio)
         })
         .unwrap_or(1.)
+}
+
+/// `fill` as strong as it can be, `most` at most in steps of a hundredth, with `words` on it
+/// at `ratio` over each of `grounds`; clear where they are not even without it.
+fn strongest_fill(fill: Hsla, most: f32, words: Hsla, grounds: &[Hsla], ratio: f32) -> Hsla {
+    let at = |a: f32| Hsla { a, ..fill };
+    (0..=(most * 100.).round() as u32)
+        .rev()
+        .map(|n| at(n as f32 / 100.))
+        .find(|fill| {
+            grounds
+                .iter()
+                .all(|g| contrast(words, over(*fill, *g)) >= ratio)
+        })
+        .unwrap_or(at(0.))
 }
 
 /// `ink` moved toward `toward` (the theme's own text) just enough to read at `ratio` on each
@@ -765,6 +938,11 @@ pub fn set_dark(dark: bool) {
     SHOWN_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Whether the windows are dark now (`set_dark`).
+pub fn shown_dark() -> bool {
+    SHOWN_DARK.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 static SHOWN_DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The brand's gradient, as `0xRRGGBB` (glows, the progress bar): a preset's in both
@@ -773,7 +951,7 @@ static SHOWN_DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 pub fn primary() -> (u32, u32) {
     match colors() {
         Colors::Custom => {
-            let dark = SHOWN_DARK.load(std::sync::atomic::Ordering::Relaxed);
+            let dark = shown_dark();
             let hexes = custom_hexes(&custom_side(dark), dark);
             (hexes[4], hexes[5])
         }
@@ -971,11 +1149,7 @@ impl Theme {
             focus,
             control_edge: c(
                 ink,
-                control_edge_alpha(
-                    ink,
-                    hover,
-                    &[p.surface, p.raised, p.sidebar].map(|hex| c(hex, 1.)),
-                ),
+                control_edge_once(ink, hover, [p.surface, p.raised, p.sidebar]),
             ),
             rose,
             error: c(p.error, 1.),
@@ -990,6 +1164,7 @@ impl Theme {
             kbd_border: c(ink, kbd_border),
             shadow: c(p.shadow, shadow),
             scrim: c(p.scrim, scrim),
+            on_tint: None,
             heightened: false,
         }
     }
@@ -1078,6 +1253,197 @@ impl Theme {
         [text, level(text2), level(text3), level(faint)]
     }
 
+    /// This theme for a row in `tint`: its `surface` the tint mixed in, its text, marks and
+    /// lines readable there (at `TEXT_CONTRAST`, or `HIGH_TEXT_CONTRAST` with increased
+    /// contrast). None in a Windows contrast theme, which has no tints.
+    pub fn tinted(&self, tint: Tint) -> Option<Theme> {
+        if crate::integration::display_options()
+            .forced_colors
+            .is_some()
+        {
+            return None;
+        }
+        Some(tinted_once(*self, tint))
+    }
+
+    /// A snooze chip's fill, and its icon and words.
+    pub fn snooze(&self) -> (Hsla, Hsla) {
+        match self.on_tint {
+            Some(on) => (on.snooze, on.snooze_words),
+            None => (self.amber.opacity(SNOOZE_FILL), self.amber),
+        }
+    }
+
+    /// The edge of an open or picked row while rows may be tinted: solid, as its wash alone
+    /// is close to some tints.
+    pub fn row_edge(&self) -> Hsla {
+        match self.on_tint {
+            Some(on) => on.edge,
+            None => self.edge_beside(self.surface),
+        }
+    }
+
+    /// `row_edge` in a list whose plain rows are on `beside`: `violet` where that shows
+    /// against both the lit row and `beside`, else the text's colour.
+    fn edge_beside(&self, beside: Hsla) -> Hsla {
+        let shows = [over(self.selected, self.surface), beside]
+            .iter()
+            .all(|ground| contrast(self.violet, *ground) >= NON_TEXT_CONTRAST);
+        if shows { self.violet } else { self.text }
+    }
+
+    /// The tint at full strength: a swatch, and yellow behind found words (`found`).
+    pub fn tint_hue(&self, tint: Tint) -> Hsla {
+        let (light, dark) = tint_hexes(tint);
+        c(if self.dark { dark } else { light }, 1.)
+    }
+
+    /// `self` with the colours of `row`, a tinted theme made from it, that `tinted_for`
+    /// changes.
+    fn with_row_colours(&self, row: &Theme) -> Theme {
+        Self {
+            surface: row.surface,
+            raised: row.raised,
+            hover: row.hover,
+            selected: row.selected,
+            border: row.border,
+            border_strong: row.border_strong,
+            control_edge: row.control_edge,
+            kbd_border: row.kbd_border,
+            text: row.text,
+            text2: row.text2,
+            text3: row.text3,
+            faint: row.faint,
+            violet: row.violet,
+            amber: row.amber,
+            rose: row.rose,
+            focus: row.focus,
+            tints: row.tints,
+            on_tint: row.on_tint,
+            ..*self
+        }
+    }
+
+    /// `tinted`, worked out: the ground the tint mixed into `surface`, then the text, marks
+    /// and lines moved only as far as they must to read on it (the row at rest, under the
+    /// pointer, selected and both), and on a note, which is drawn on the plain surface.
+    fn tinted_for(&self, tint: Tint) -> Theme {
+        let dark = self.dark;
+        let hue = self.tint_hue(tint);
+        let mix = tint_mix(dark);
+        let surface = mixed(self.surface, hue, mix);
+        let raised = mixed(self.raised, hue, mix);
+        // A note is drawn on the plain surface, so the tint and the washes stay out from
+        // under it.
+        let note = over(crate::notes::colors(self, None).0, self.surface);
+        let ink = if dark { 0xffffff } else { 0x000000 };
+        let (hover, selected) = if self.heightened {
+            let (hover, selected) = heightened_washes(ink, self.selected, dark, &[surface]);
+            let words = c(ink, 1.);
+            let room = |hover: Hsla, selected: Hsla| {
+                [
+                    surface,
+                    over(hover, surface),
+                    over(selected, surface),
+                    over(hover, over(selected, surface)),
+                ]
+                .iter()
+                .all(|g| contrast(words, *g) >= HIGH_TEXT_CONTRAST + ROUNDING)
+            };
+            // How far a selected row is from the ground: in the plain theme (what the
+            // increased contrast one started from), and here.
+            let apart = |selected: Hsla, ground: Hsla| {
+                let (a, b) = (Rgba::from(over(selected, ground)), Rgba::from(ground));
+                ((a.r - b.r).powi(2) + (a.g - b.g).powi(2) + (a.b - b.b).powi(2)).sqrt()
+            };
+            let wanted = 0.7 * apart(self.selected, self.surface);
+            if room(hover, selected) && apart(selected, surface) >= wanted {
+                (hover, selected)
+            } else {
+                // The wash that lightens the ground leaves no room for text in `ink` or
+                // too little to see: one that darkens it (lightens, in the light theme)
+                // does neither, as deep as selected is told apart.
+                let against = c(if dark { 0x000000 } else { 0xffffff }, 1.);
+                let deep = (1..=100)
+                    .map(|n| n as f32 / 100.)
+                    .find(|a| apart(Hsla { a: *a, ..against }, surface) >= wanted)
+                    .unwrap_or(1.);
+                (
+                    Hsla {
+                        a: hover.a,
+                        ..against
+                    },
+                    Hsla { a: deep, ..against },
+                )
+            }
+        } else {
+            (self.hover, self.selected)
+        };
+        let row = [
+            surface,
+            over(hover, surface),
+            over(selected, surface),
+            over(hover, over(selected, surface)),
+        ];
+        let grounds: Vec<Hsla> = row.into_iter().chain([note, raised]).collect();
+        let (words, marks) = if self.heightened {
+            (HIGH_TEXT_CONTRAST, NON_TEXT_CONTRAST)
+        } else {
+            (TEXT_CONTRAST, NON_TEXT_CONTRAST)
+        };
+        let text = readable_at(self.text, &grounds, dark, words);
+        let level = |ink: Hsla| toward_ratio(ink, text, &grounds, words);
+        let mark = |ink: Hsla| readable_at(ink, &grounds, dark, marks);
+        let mut tinted = Self {
+            surface,
+            raised,
+            hover,
+            selected,
+            text,
+            text2: level(self.text2),
+            text3: level(self.text3),
+            faint: level(self.faint),
+            violet: mark(self.violet),
+            amber: mark(self.amber),
+            rose: mark(self.rose),
+            focus: readable_at(
+                self.focus,
+                &grounds,
+                dark,
+                if self.heightened {
+                    TEXT_CONTRAST
+                } else {
+                    marks
+                },
+            ),
+            tints: self.tints.map(|t| readable_at(t, &grounds, dark, words)),
+            ..*self
+        };
+        // Fades only where even white words would not read on the usual fill: with increased
+        // contrast, in some dark themes.
+        let snooze = strongest_fill(tinted.amber, SNOOZE_FILL, c(ink, 1.), &row, words);
+        tinted.on_tint = Some(OnTint {
+            edge: tinted.edge_beside(self.surface),
+            snooze,
+            snooze_words: readable_at(
+                tinted.amber,
+                &row.map(|ground| over(snooze, ground)),
+                dark,
+                words,
+            ),
+        });
+        if self.heightened {
+            // Lines the least of the ink that shows, as `heightened_on` draws them.
+            let edge = edge_alpha(ink, &grounds, NON_TEXT_CONTRAST);
+            let strong = edge_alpha(ink, &grounds, TEXT_CONTRAST);
+            tinted.border = c(ink, edge);
+            tinted.border_strong = c(ink, edge);
+            tinted.control_edge = c(ink, strong.max(self.control_edge.a));
+            tinted.kbd_border = c(ink, strong);
+        }
+        tinted
+    }
+
     /// The interface in a Windows contrast theme's own colours (`GetSysColor`), as Windows'
     /// apps draw: its text colour for every level of text and every line, its window colour
     /// behind, its button colour for the sidebar, its highlight for what is selected (a
@@ -1116,6 +1482,7 @@ impl Theme {
             kbd_border: text,
             shadow: c(0x000000, 0.),
             scrim: c(colors.window, 0.8),
+            on_tint: None,
             heightened: true,
         }
     }
@@ -1237,6 +1604,22 @@ impl Theme {
             Some(given) => given,
             None => self.tints[index % self.tints.len()],
         }
+    }
+
+    /// `ink`, one of this theme's colours for a menu's icons, as `now` has it. One that is
+    /// not the theme's (a label's own) stays.
+    pub fn same_in(&self, now: &Self, ink: Hsla) -> Hsla {
+        let inks = |t: &Self| {
+            let words = [t.text, t.text2, t.text3, t.faint, t.violet, t.rose, t.error];
+            words
+                .into_iter()
+                .chain(t.label_icons().tints)
+                .chain(t.tints)
+        };
+        inks(self)
+            .zip(inks(now))
+            .find_map(|(was, now)| (was == ink).then_some(now))
+            .unwrap_or(ink)
     }
 
     /// A label chip's colour.
@@ -1367,6 +1750,23 @@ pub fn serif_italic() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_open_menus_icons_change_with_the_theme() {
+        let of = |dark| Theme::of_colors(Colors::Nimbra, dark);
+        for (was, now) in [(of(false), of(true)), (of(true), of(false))] {
+            assert_ne!(was.text2, now.text2);
+            assert_eq!(was.same_in(&now, was.text), now.text);
+            assert_eq!(was.same_in(&now, was.text2), now.text2);
+            assert_eq!(was.same_in(&now, was.text3), now.text3);
+            for (was_tint, now_tint) in was.tints.into_iter().zip(now.tints) {
+                assert_eq!(was.same_in(&now, was_tint), now_tint);
+            }
+            // A label's own colour is no theme's.
+            let own = hex_color("#123456").unwrap();
+            assert_eq!(was.same_in(&now, own), own);
+        }
+    }
 
     #[test]
     fn a_label_is_in_the_colour_it_was_given_else_its_places_tint() {
@@ -1502,6 +1902,23 @@ mod tests {
                         contrast(t.error, behind),
                         TEXT_CONTRAST,
                     );
+                }
+                // A word a search found, on every row of the list and the search panel.
+                let (found, amber) = t.found();
+                for ground in [surface, raised] {
+                    let selected = over(t.selected, ground);
+                    for row in [
+                        ground,
+                        over(t.hover, ground),
+                        selected,
+                        over(t.hover, selected),
+                    ] {
+                        check(
+                            format!("{theme} found words"),
+                            contrast(found, over(amber, row)),
+                            TEXT_CONTRAST,
+                        );
+                    }
                 }
                 check(
                     format!("{theme} text3 on a hovered selected row"),

@@ -154,3 +154,40 @@ list-loading-a11y = メールを読み込み中
 list-loading-more-a11y = さらに会話を読み込み中
 
 list-duplicate-also-in = { $accounts } にもあります
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = すべてのファイル
+files-kind-image = 画像
+files-kind-pdf = PDF
+files-kind-document = 書類
+files-kind-sheet = スプレッドシート
+files-kind-slides = プレゼンテーション
+files-kind-video = ビデオ
+files-kind-audio = オーディオ
+files-kind-archive = ZIPファイル
+files-kind-invite = カレンダーの招待
+files-kind-code = コード
+files-kind-other = その他のファイル
+files-anyone = すべての送信者
+files-you = 自分
+files-find = ファイルを検索
+files-kinds-a11y = ファイルの種類
+files-senders-a11y = 送信者
+files-since = { $date } 以降のファイル
+files-everything = すべてのファイル
+files-kept = 各アカウントで保存したメールのファイル
+files-keep-more = 古いメールも保存
+files-downloading = 古いメールはまだダウンロード中です。
+files-empty = ファイルはまだありません
+files-empty-line = 送受信したファイル。
+files-empty-match = 一致するファイルはありません
+files-show-all = すべてのファイルを表示
+files-save-all = すべて保存
+files-clear = 選択解除
+files-picked = { $n ->
+   *[other] { $n }個のファイルを選択
+}
+files-saved = { $n ->
+   *[other] { $n }個のファイルを{ $folder }に保存しました。
+}

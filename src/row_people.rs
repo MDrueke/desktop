@@ -89,7 +89,7 @@ fn stacked(front: AnyElement, back: AnyElement, size: f32, ring: Hsla) -> AnyEle
 
 impl Nimbra {
     /// Whether the open mailbox's rows name their recipients: Sent and Drafts.
-    fn lists_recipients(&self) -> bool {
+    pub(super) fn lists_recipients(&self) -> bool {
         matches!(self.mailbox.base(), View::Sent | View::Drafts)
     }
 
@@ -163,7 +163,17 @@ impl Nimbra {
     /// Row `m`'s avatar: the first person it names in front of the second, if there is
     /// one other than the user, parted by `ring`; the sender's alone on a row that names
     /// no one yet.
-    pub(super) fn row_faces(&self, m: &Mail, size: f32, ring: Hsla) -> AnyElement {
+    pub(super) fn row_faces(
+        &self,
+        t: &crate::theme::Theme,
+        m: &Mail,
+        size: f32,
+        ring: Hsla,
+    ) -> AnyElement {
+        // A strong scam warning shows in the list too, as a shield (`scam_card`).
+        if self.scam_warned(m) {
+            return super::scam_card::shield_face(t, size);
+        }
         let (mut named, _) = self.named(m);
         // The user's own face only when no one else is named: the row is about the others.
         if named.len() > 1 {

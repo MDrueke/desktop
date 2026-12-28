@@ -175,3 +175,46 @@ list-loading-a11y = Wczytywanie poczty
 list-loading-more-a11y = Wczytywanie kolejnych wątków
 
 list-duplicate-also-in = Także w { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Wszystkie pliki
+files-kind-image = Obrazy
+files-kind-pdf = PDF-y
+files-kind-document = Dokumenty
+files-kind-sheet = Arkusze
+files-kind-slides = Prezentacje
+files-kind-video = Wideo
+files-kind-audio = Audio
+files-kind-archive = Pliki ZIP
+files-kind-invite = Zaproszenia
+files-kind-code = Kod
+files-kind-other = Inne pliki
+files-anyone = Ktokolwiek
+files-you = Ja
+files-find = Znajdź plik
+files-kinds-a11y = Typ pliku
+files-senders-a11y = Od
+files-since = Pliki od { $date }
+files-everything = Wszystkie pliki
+files-kept = Pliki z zachowanej poczty każdego konta
+files-keep-more = Zachowaj starszą pocztę
+files-downloading = Starsza poczta wciąż się pobiera.
+files-empty = Jeszcze nie ma plików
+files-empty-line = Pliki, które wysłano i odebrano.
+files-empty-match = Brak pasujących plików
+files-show-all = Pokaż wszystkie pliki
+files-save-all = Zapisz wszystkie
+files-clear = Wyczyść
+files-picked = { $n ->
+    [one] Wybrano 1 plik
+    [few] Wybrano { $n } pliki
+    [many] Wybrano { $n } plików
+   *[other] Wybrano { $n } pliku
+}
+files-saved = { $n ->
+    [one] Zapisano 1 plik w { $folder }.
+    [few] Zapisano { $n } pliki w { $folder }.
+    [many] Zapisano { $n } plików w { $folder }.
+   *[other] Zapisano { $n } pliku w { $folder }.
+}

@@ -16,6 +16,7 @@
 pub mod access;
 pub mod connect;
 mod drafts;
+mod files;
 mod filters;
 pub mod local;
 mod notes;
@@ -57,6 +58,8 @@ pub struct Linked {
     /// The drafts of this account the user has set to go out later. They go as the user
     /// left them, with nobody asked again: assistants keep their hands off them.
     pub scheduled: Vec<String>,
+    /// Its kept mail, whose files `search_files` lists; none before it is open.
+    pub kept: Option<Arc<nimbra_core::mailstore::MailStore>>,
 }
 
 /// An assistant's draft it wants sent, for the user to look at in Nimbra. The answer is
@@ -202,6 +205,11 @@ pub async fn on_screen() -> Result<OnScreen, String> {
 #[cfg(test)]
 pub static TEST_ACCOUNTS: Mutex<Vec<(String, String, Arc<mail::Client>)>> = Mutex::new(Vec::new());
 
+/// Tests' kept mail, by account id.
+#[cfg(test)]
+pub static TEST_KEPT: Mutex<Option<HashMap<String, Arc<nimbra_core::mailstore::MailStore>>>> =
+    Mutex::new(None);
+
 /// Tests' drafts set to go out later, in every account.
 #[cfg(test)]
 pub static TEST_SCHEDULED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -232,6 +240,11 @@ pub async fn accounts() -> Result<Vec<Linked>, String> {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .clone(),
+            kept: TEST_KEPT
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .as_ref()
+                .and_then(|kept| kept.get(id).cloned()),
         })
         .collect())
 }
@@ -489,6 +502,7 @@ pub fn linked(
     client_for: impl Fn(&str) -> Option<Arc<mail::Client>>,
     protection: impl Fn(&str) -> Protection,
     scheduled: impl Fn(&str) -> Vec<String>,
+    kept: impl Fn(&str) -> Option<Arc<nimbra_core::mailstore::MailStore>>,
 ) -> Vec<Linked> {
     use nimbra_core::accounts::Kind;
     let shared = Arc::new(settings.clone());
@@ -510,6 +524,7 @@ pub fn linked(
                 settings: shared.clone(),
                 protection: protection(&account.id),
                 scheduled: scheduled(&account.id),
+                kept: kept(&account.id),
             })
         })
         .collect()

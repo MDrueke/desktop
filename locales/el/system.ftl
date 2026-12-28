@@ -68,6 +68,8 @@ system-notification-trash = Διαγραφή
 system-notification-mark-read-failed = Δεν ήταν δυνατή η σήμανση του μηνύματος ως αναγνωσμένου.
 system-notification-archive-failed = Δεν ήταν δυνατή η αρχειοθέτηση του μηνύματος.
 system-notification-trash-failed = Δεν ήταν δυνατή η διαγραφή του μηνύματος.
+system-notification-code-copied = Ο κωδικός επαλήθευσης αντιγράφηκε
+system-notification-code-failed = Δεν ήταν δυνατή η αντιγραφή του κωδικού.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

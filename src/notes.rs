@@ -224,7 +224,7 @@ pub fn get(account: &str, thread: &str) -> Option<Note> {
 /// Writes (or, blank, removes) the note on a conversation and keeps it; every window
 /// shows it. Whether it changed: never before the notes are read.
 pub fn set(account: &str, thread: &str, text: &str, subject: &str) -> bool {
-    let at_ms = chrono::Utc::now().timestamp_millis();
+    let at_ms = crate::when::now_ms();
     change(|notes| notes.set(account, thread, text, subject, at_ms))
 }
 

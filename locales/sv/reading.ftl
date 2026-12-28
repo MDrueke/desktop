@@ -179,6 +179,7 @@ reading-images-failed = Det här mejlet klarade inte avsändarens kontroll, så 
 reading-image-alt = Bild: { $alt }
 reading-no-content = Inget innehåll
 reading-load-failed = Meddelandet kunde inte läsas in.
+reading-message-gone = Meddelandet finns inte längre på servern.
 reading-show-failed = Meddelandet kunde inte visas.
 reading-try-again = Försök igen
 # The AI summary over a thread, and how many messages it sums up.
@@ -298,3 +299,54 @@ screener-no-tip = Blockera: deras e-post hamnar i Blockerat från och med nu
 screener-let-in = { $name } kan nu skriva till dig
 screener-offline = Du är offline. Att blockera en avsändare kräver en anslutning.
 screener-not-saved = Inställningen kunde inte ändras.
+scam-careful = Var försiktig med det här mejlet.
+scam-title = Det här meddelandet kan vara ett bedrägeri
+scam-title-company = Det här kanske inte är från { $company }
+scam-look-alike = Meddelandet kom från { $domain }, som liknar { $like } men är en annan webbplats.
+scam-name-in-domain = Meddelandet kom från { $domain }, som använder namnet på { $like } men är en annan webbplats.
+scam-other-ending = Meddelandet kom från { $domain }, inte { $like }.
+scam-claims-company = Avsändarens namn är ”{ $name }”, men meddelandet kom från { $domain }.
+scam-personal-mailbox = Avsändarens namn är ”{ $name }”, men meddelandet kom från en privat brevlåda, { $address }.
+scam-unreadable-sender = Avsändarens namn är ”{ $name }”, men adressen går inte att läsa.
+scam-hosted-page = En länk går till { $opens }, en tjänst där vem som helst kan göra en sida.
+scam-link-mismatch = En länk visar { $shown } men öppnar { $opens }.
+scam-link-look-alike = En länk visar { $shown } men öppnar { $opens }, som bara ser ut som samma webbplats.
+scam-opens-look-alike = En länk öppnar { $opens }, gjord för att likna { $like }.
+scam-number-link = En länk öppnar en ren sifferadress, { $opens }.
+scam-known-name = { $name } skriver vanligtvis från { $usual }, inte { $address }.
+scam-failed-checks = Meddelandet uppger sig vara från { $domain }, men klarade inte kontrollerna som skulle bevisa det.
+scam-address-in-name = Avsändarens namn visar en e-postadress som inte är avsändarens: { $name }.
+scam-risky-file = Filen { $name } kan skada din dator.
+scam-replies-elsewhere = Svar går till en annan adress, { $address }.
+scam-first-from-domain = Du brukar inte få e-post från { $domain }.
+scam-nameless = Meddelandet kom från { $domain }, men länkarna går till { $opens }, och texten nämner ingen av dem.
+scam-hidden-text = Meddelandet döljer mycket text, ett knep för att ta sig förbi skräppostfilter.
+scam-impossible-address = Avsändarens adress, { $address }, kan inte vara äkta.
+scam-odd-letters = Osynliga eller förväxlingsbara bokstäver är dolda i ”{ $text }”.
+scam-your-name = Avsändarens namn visar { $name }, som är ditt, men meddelandet kom från något annat håll.
+scam-mailbox-notice = Meddelandet handlar om din brevlåda, men inget visar att din e-postleverantör skickade det.
+scam-greets-by-address = Meddelandet hälsar dig med din e-postadress, inte ditt namn.
+scam-only-picture = Meddelandet är bara en bild, och inget bevisar vem som skickade det.
+scam-to-spam = Flytta till Skräppost
+scam-trust = Lita på avsändaren
+scam-link-title = Den här länken går någon annanstans
+scam-link-detail = Texten säger { $shown }, men länken öppnar { $opens }.
+scam-link-stay = Öppna inte
+scam-link-open = Öppna ändå
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Historik med { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Visa alla
+reading-person-none = Inga andra konversationer
+reading-person-about = Om avsändaren
+reading-person-count =
+    { $n ->
+        [one] { $n } annan konversation
+       *[other] { $n } andra konversationer
+    }
+reading-person-count-over = Fler än { $n } andra konversationer
+reading-person-show-in = Visa alltid i
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

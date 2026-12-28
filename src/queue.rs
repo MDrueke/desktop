@@ -841,8 +841,49 @@ pub(super) struct Waiting {
     pub(super) kinds: Vec<(outbox::Action, usize)>,
 }
 
+/// The changes of an offline queue that still change something: one and its Undo, both
+/// waiting, come to nothing. For what is shown only; the queue itself sends them all.
+pub(super) fn still_waiting(
+    waiting: &[(String, outbox::Action)],
+) -> Vec<&(String, outbox::Action)> {
+    let undoes = |a: &outbox::Action, b: &outbox::Action| match (a, b) {
+        (outbox::Action::Change(a), outbox::Action::Change(b)) => {
+            super::kept::opposite(*a) == Some(*b)
+        }
+        (
+            outbox::Action::Relabel { add, remove },
+            outbox::Action::Relabel {
+                add: added,
+                remove: removed,
+            },
+        ) => add == removed && remove == added,
+        _ => false,
+    };
+    // Where each thread's changes left so far are.
+    let mut left: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut stays = vec![true; waiting.len()];
+    for (at, (id, action)) in waiting.iter().enumerate() {
+        let of = left.entry(id).or_default();
+        match of
+            .iter()
+            .rposition(|before| undoes(&waiting[*before].1, action))
+        {
+            Some(undone) => {
+                stays[of.remove(undone)] = false;
+                stays[at] = false;
+            }
+            None => of.push(at),
+        }
+    }
+    let kept = waiting.iter().zip(stays);
+    kept.filter(|(_, stays)| *stays)
+        .map(|(change, _)| change)
+        .collect()
+}
+
 impl Waiting {
     pub(super) fn of(waiting: &[(String, outbox::Action)]) -> Waiting {
+        let waiting = still_waiting(waiting);
         let mut kinds: Vec<(&outbox::Action, Vec<&str>)> = Vec::new();
         for (id, action) in waiting.iter().rev() {
             match kinds.iter_mut().find(|(kind, _)| *kind == action) {
@@ -1329,10 +1370,10 @@ impl Nimbra {
     fn waiting_rows_of(&self, account: &str, waiting: &Waiting, whose: Option<&str>) -> Vec<Row> {
         let labels = self.labels_of(account);
         let name = |id: &str| {
-            labels
-                .iter()
-                .find(|l| l.id == id)
-                .map_or_else(|| id.to_string(), |l| l.name.clone())
+            labels.iter().find(|l| l.id == id).map_or_else(
+                || id.to_string(),
+                |l| crate::keyboard::label_said(&l.name).into_owned(),
+            )
         };
         waiting_rows(
             account,
@@ -1789,6 +1830,31 @@ pub(super) fn ring(t: &Theme, progress: f32, size: f32) -> impl IntoElement {
     .flex_none()
 }
 
+/// "Mark done · 2 waiting": an action on `n` threads that waits for the connection.
+fn kept_line(kind: &Kind, n: usize) -> String {
+    format!("{} · {}", title(kind), t!("queue-sum-waiting", n = n))
+}
+
+/// The longest of what `job`'s Undo pill says, for its width: how far it is, that it waits
+/// for the connection, or what it did.
+pub(super) fn widest_line(job: &Job) -> String {
+    let total = job.total();
+    let running = t!(
+        "queue-pill-one",
+        title = title(&job.kind),
+        done = total,
+        total = total
+    );
+    [
+        running.to_string(),
+        kept_line(&job.kind, total),
+        finished_line(&job.kind, total),
+    ]
+    .into_iter()
+    .max_by_key(String::len)
+    .unwrap_or_default()
+}
+
 /// The Undo pill of a bulk action (`UndoToast`): how far it is, and Cancel while it runs.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Toast {
@@ -1809,7 +1875,13 @@ impl Toast {
     pub(super) fn of(job: &Job) -> Toast {
         let (done, total) = (job.settled(), job.total());
         match job.phase() {
-            Phase::Waiting | Phase::Running | Phase::Kept if !job.cancelled => Toast {
+            // Not done: it goes out once the connection is back.
+            Phase::Kept if !job.cancelled => Toast {
+                lead: ToastLead::Ring(job.with(Outcome::Through).count() as f32 / total as f32),
+                text: kept_line(&job.kind, job.with(Outcome::Kept).count()),
+                cancel: None,
+            },
+            Phase::Waiting | Phase::Running if !job.cancelled => Toast {
                 lead: ToastLead::Ring(if total == 0 {
                     0.
                 } else {
@@ -1822,7 +1894,7 @@ impl Toast {
                     total = total
                 )
                 .to_string(),
-                cancel: (job.phase() != Phase::Kept).then_some(job.id),
+                cancel: Some(job.id),
             },
             Phase::Failed => Toast {
                 lead: ToastLead::Failed,
@@ -2549,6 +2621,46 @@ mod tests {
         jobs.ended(id, ("", "c"), Outcome::Through, None);
         assert_eq!(job(&jobs), (Phase::Finished, 3));
         assert_eq!(jobs.get(id).unwrap().went(), 3);
+    }
+
+    #[test]
+    fn a_job_left_in_the_offline_queue_says_it_waits_not_that_it_is_done() {
+        let mut jobs = Jobs::default();
+        let kind = Kind::Change(mail::Change::Archive);
+        let id = jobs.begin(kind.clone(), threads(&["a", "b"]), 0).unwrap();
+        jobs.turn(id, &[("", "a"), ("", "b")]);
+        jobs.ended(id, ("", "a"), Outcome::Kept, None);
+        jobs.ended(id, ("", "b"), Outcome::Kept, None);
+        let toast = Toast::of(jobs.get(id).unwrap());
+        assert_eq!(toast.text, format!("{} · 2 waiting", title(&kind)));
+        assert_eq!(toast.lead, ToastLead::Ring(0.));
+        assert_eq!(toast.cancel, None);
+    }
+
+    #[test]
+    fn a_change_and_its_undo_both_waiting_count_for_nothing() {
+        let change = |id: &str, change: mail::Change| (id.to_string(), change.into());
+        let moved = |add: &str, remove: &str| {
+            let (add, remove) = (vec![add.to_string()], vec![remove.to_string()]);
+            ("a".to_string(), outbox::Action::Relabel { add, remove })
+        };
+        let waiting = [
+            change("a", mail::Change::Archive),
+            change("b", mail::Change::Archive),
+            change("a", mail::Change::MarkRead),
+            change("a", mail::Change::Unarchive),
+        ];
+        let left: Vec<_> = still_waiting(&waiting).into_iter().cloned().collect();
+        assert_eq!(left, [waiting[1].clone(), waiting[2].clone()]);
+        assert_eq!(Waiting::of(&waiting).changes, 2);
+        assert!(still_waiting(&[moved("L1", "INBOX"), moved("INBOX", "L1")]).is_empty());
+        // Done, undone, done again: once.
+        let again = [
+            change("a", mail::Change::Archive),
+            change("a", mail::Change::Unarchive),
+            change("a", mail::Change::Archive),
+        ];
+        assert_eq!(still_waiting(&again).len(), 1);
     }
 
     #[test]

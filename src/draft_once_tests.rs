@@ -295,6 +295,28 @@ fn discarded_from_its_conversation(undo: bool) {
 }
 
 #[test]
+fn a_draft_saved_and_closed_is_counted_though_the_server_counts_it_late() {
+    let fake = a_draft();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let drafts = |n: &Nimbra| n.counts.get("DRAFT").map(|c| c.1).unwrap_or(0);
+    let before = nimbra.read_with(cx, |n, _| drafts(n));
+    super::app_tests::write_new(cx, "mira@example.com", "Lunch", "See you at noon");
+    nimbra.update(cx, |n, cx| {
+        n.compose.as_mut().expect("writing").keep_draft = true;
+        n.close_compose(cx);
+    });
+    cx.run_until_parked();
+    // The server's own count, asked for before it had the draft.
+    nimbra.update(cx, |n, _| {
+        n.counts.insert("DRAFT".into(), (0, before));
+    });
+    fake.add(Fake::thread("t9", &["DRAFT"], 9_000));
+    wait(cx, Duration::from_secs(7));
+    assert_eq!(nimbra.read_with(cx, |n, _| drafts(n)), before + 1);
+}
+
+#[test]
 fn a_draft_deleted_in_drafts_leaves_its_count_at_once_and_says_discard() {
     use super::menus::RowAction;
     let fake = a_draft();

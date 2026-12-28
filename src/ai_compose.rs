@@ -371,6 +371,7 @@ impl Nimbra {
                     .find(|l| l.label() == language)
                     .map(|l| l.english().to_string())
                     .unwrap_or_default(),
+                note: String::new(),
             })
             .collect()
     }
@@ -518,7 +519,7 @@ impl Nimbra {
             .iter()
             .find(|m| m.loaded && &self.thread_key(m) == key)
         {
-            return Some(Thread::from_row(mail));
+            return Some(Thread::from_shown(mail));
         }
         let quoted = composer.quoted.as_ref()?;
         Some(Thread {
@@ -1153,7 +1154,7 @@ fn card_source(source: &str, voice: usize) -> SharedString {
     format!("{source} · {}", t!("ai-card-voice", count = voice)).into()
 }
 
-/// The reader card's frame (`reading::brief_frame`), sized for the composer.
+/// The composer's writing help frame.
 fn review_frame(t: &Theme, inner: Div) -> Div {
     div()
         .p(dp(1.))

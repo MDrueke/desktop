@@ -30,8 +30,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Riavvia
 actions-menu-update = Aggiorna
 actions-menu-updating = Aggiornamento a Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Verifica di Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -81,6 +79,8 @@ actions-menu-delete-label = Elimina etichetta…
 actions-menu-delete-tag = Elimina tag…
 actions-menu-move-up = Sposta su
 actions-menu-move-down = Sposta giù
+actions-menu-mute-notifications = Silenzia le notifiche
+actions-menu-unmute-notifications = Riattiva le notifiche
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Mostra nella barra laterale
@@ -172,11 +172,19 @@ actions-snooze-next-week = Settimana prossima
 actions-snooze-no-reply-three-days = Ricordamelo se nessuno risponde in 3 giorni
 actions-snooze-no-reply-week = Ricordamelo se nessuno risponde in una settimana
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
-actions-snoozed-reminder = Se nessuno risponde, te la riporto il { $when }
-actions-snoozed-until = Posticipata fino al { $when }
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
+actions-snoozed-reminder = Se nessuno risponde, te la riporto { $when }
+actions-snoozed-until = Posticipata fino a { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] Non è stato possibile modificare «{ $subject }», che è di nuovo nell’elenco: { $error }
+       *[no] Non è stato possibile modificare «{ $subject }»: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Ancora nessuna risposta

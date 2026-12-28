@@ -15,6 +15,9 @@ sending-choose-sent = Elküldött mappa kiválasztása
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = A mellékletek még a kiválasztott fiókba kerülnek át. Próbálja újra egy pillanat múlva.
 sending-empty = Előbb írjon tárgyat vagy üzenetet.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = Nem érvényes e-mail-cím: „{ $address }”.
+sending-no-recipient = Adjon meg legalább egy címzettet.
 sending-too-large = A mellékletek összesen legfeljebb 25 MB-osak lehetnek.
 sending-sample-mode = Mintamód: az üzenet nem lett elküldve sehová.
 sending-not-connected = Ez a fiók nincs csatlakoztatva. Próbálja újra egy pillanat múlva.
@@ -57,6 +60,8 @@ sending-forwarded-gone = Nincs elküldve: „{ $subject }”. A továbbított ü
 sending-why-in-drafts = { $why } A Piszkozatokban van.
 sending-why-kept = { $why } Ezen a { -device } van tárolva.
 sending-why-lost = { $why } Sehová sem sikerült menteni, így kilépéskor elvész.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Amit éppen írt, bejelentkezés után a Piszkozatokban lesz.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -68,7 +73,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Egy üzenet
 sending-quoted-subject = „{ $subject }”
-sending-quit-writing = A Nimbra kilépett, miközben ez íródott: { $what }.
+sending-quit-writing = Befejezetlenül maradt: { $what }.
 sending-quit-unscheduled = A Nimbra kilépett, mielőtt ez ütemezve lett volna: { $what }.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Helyben mentve, és a Piszkozatokba kerül, amint a szerver válaszol.

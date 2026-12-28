@@ -32,8 +32,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Перезапустить
 actions-menu-update = Обновить
 actions-menu-updating = Обновление до Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } МБ
 actions-menu-checking = Проверка Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -83,6 +81,8 @@ actions-menu-delete-label = Удалить ярлык…
 actions-menu-delete-tag = Удалить тег…
 actions-menu-move-up = Переместить вверх
 actions-menu-move-down = Переместить вниз
+actions-menu-mute-notifications = Отключить уведомления
+actions-menu-unmute-notifications = Включить уведомления
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Показать в боковой панели
@@ -178,11 +178,19 @@ actions-snooze-next-week = На следующей неделе
 actions-snooze-no-reply-three-days = Напомнить, если нет ответа 3 дня
 actions-snooze-no-reply-week = Напомнить, если нет ответа неделю
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
-actions-snoozed-reminder = Если никто не ответит, верну в { $when }
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
+actions-snoozed-reminder = Если никто не ответит, верну { $when }
 actions-snoozed-until = Отложено до { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] Не удалось изменить «{ $subject }», письмо снова в списке: { $error }
+       *[no] Не удалось изменить «{ $subject }»: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Ответа пока нет

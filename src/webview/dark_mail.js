@@ -12,6 +12,7 @@
 // a colour of its own is under it), and so does a light box (a button, a card) on a
 // dark background the mail painted itself: it was designed for the dark. Unless its text is
 // light as well: then the mail's dark styles missed the box, and it takes the dark around it.
+// A box in a strong colour was not missed: white on a bright button is how it was designed.
 (() => {
   'use strict';
 
@@ -104,11 +105,15 @@
   const css = (rgb, alpha = 1) => `rgba(${rgb.map(Math.round).join(',')},${alpha})`;
   const over = (top, alpha, under) => top.map((v, i) => v * alpha + under[i] * (1 - alpha));
 
+  /// A strong colour (a brand's button or header), not white, a grey or a pale tint.
+  const vivid = ([, a, b]) => Math.hypot(a, b) > 0.12;
+
   const darkBackground = (rgb) => {
     const surface = toLab(SURFACE);
-    const [L, a, b] = toLab(rgb);
+    const lab = toLab(rgb);
+    const [L, a, b] = lab;
     // Dark already, or a brand colour.
-    if (L < 0.62 || Math.hypot(a, b) > 0.12) return rgb;
+    if (L < 0.62 || vivid(lab)) return rgb;
     return fromLab([surface[0] + (1 - L) * 0.5, surface[1] + a * 0.8, surface[2] + b * 0.8]);
   };
   const lightText = (rgb) => {
@@ -225,7 +230,7 @@
         dark = toLab(was)[0] < 0.62;
         if (!kept && up.dark && !dark && !PICTURES.has(tag)) {
           const words = firstText(el);
-          if (words && contrast(over(words.rgb, words.alpha, was), was) < 3) {
+          if (words && !vivid(toLab(was)) && contrast(over(words.rgb, words.alpha, was), was) < 3) {
             // Light text on light: the mail's dark styles missed this box.
             ({ was, now, dark } = up);
             set.push(['background-color', 'transparent']);

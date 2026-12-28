@@ -31,6 +31,17 @@ impl Thread {
         }
     }
 
+    /// `from_row` without the messages set aside where it is listed (in Trash, or Spam),
+    /// unless the reader shows them.
+    pub fn from_shown(row: &Row) -> Self {
+        if row.showing_aside || row.aside.is_empty() {
+            return Self::from_row(row);
+        }
+        let mut row = row.clone();
+        row.aside = Default::default();
+        Self::from_row(&row)
+    }
+
     /// One message of a fetched thread alone (by its `Header::key`), for writing help on
     /// that message. Empty when it isn't there.
     pub fn of_message(row: &Row, key: &str) -> Self {

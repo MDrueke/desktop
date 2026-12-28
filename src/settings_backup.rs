@@ -3,11 +3,12 @@
 //! file to import; the desktop app adds what only it keeps under `app` (`AppPart`), and
 //! checks those itself.
 //!
-//! Every setting someone can change in Settings goes in the file. Left out on purpose:
-//! what assistants may do (a file must never grant access to mail), Apple Contacts (each
-//! Mac's own permission), Gatekeeper (it holds mail back from the moment it is turned on, and
-//! is kept with each account's mail, as blocked senders are), and state that is no setting
-//! (where windows sit, what was seen).
+//! Every setting someone can change in Settings goes in the file, the colour rules too (they
+//! hold addresses and subject words, which the line under the buttons says). Left out on
+//! purpose: what assistants may do (a file must never grant access to mail), Apple Contacts
+//! (each Mac's own permission), Gatekeeper (it holds mail back from the moment it is turned
+//! on, and is kept with each account's mail, as blocked senders are), and state that is no
+//! setting (where windows sit, what was seen).
 
 use super::*;
 use crate::store::Store;
@@ -34,6 +35,7 @@ const TRAY: &str = "tray";
 const SAVING: &str = "saving";
 const AI: &str = "ai";
 const NOTES: &str = "notes";
+const COLOR_RULES: &str = "color_rules";
 const DISPLAY: &str = "display";
 
 /// The stores the accounts' filters are kept in (`Nimbra::filter_stores`).
@@ -106,6 +108,7 @@ impl Nimbra {
             saving: Some(self.save_to.clone()),
             ai: Some(crate::ai::settings::load().for_backup()),
             notes: crate::notes::read(|notes| notes.for_backup(note_accounts(&self.settings))),
+            color_rules: crate::color_rules_kept::read(Clone::clone),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::current(),
                 interface_size: Some(crate::ui::interface_size(self.settings.interface_zoom)),
@@ -200,6 +203,9 @@ impl Nimbra {
         }
         if let Some(notes) = part.notes {
             crate::notes::restore(notes.by_ids(note_accounts(&self.settings)));
+        }
+        if let Some(rules) = part.color_rules {
+            crate::color_rules_kept::restore(rules);
         }
         if let Some(display) = part.display {
             // The engine keeps interface sizes to its own steps (175% at most): the app's
@@ -600,6 +606,8 @@ struct AppPart {
     /// Notes on conversations, by account address (`Notes::for_backup`), added to those here
     /// (`notes::restore`).
     notes: Option<crate::notes::Notes>,
+    /// Colour rules, written whole; importing replaces those here (`color_rules_kept::restore`).
+    color_rules: Option<crate::color_rules::ColorRules>,
     /// Settings › Appearance: the system's text size followed, the contrast, and the
     /// interface size as picked (`display_prefs.rs`).
     display: Option<DisplayPart>,
@@ -635,6 +643,7 @@ fn app_values(
         (SAVING, json(&part.saving)?),
         (AI, json(&part.ai)?),
         (NOTES, json(&part.notes)?),
+        (COLOR_RULES, json(&part.color_rules)?),
         (DISPLAY, json(&part.display)?),
     ];
     Ok(parts
@@ -670,6 +679,7 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
         saving: read(app, SAVING),
         ai: read(app, AI),
         notes: read(app, NOTES),
+        color_rules: read(app, COLOR_RULES),
         display: read(app, DISPLAY),
     }
 }
@@ -692,13 +702,12 @@ fn account_to_open<'a>(
     settings.default_account()
 }
 
-/// How many Spaces a file brings: none unless it has two or more (`Backup::apply` keeps
-/// this computer's then), and no more than the engine reads.
+/// How many Spaces a file brings: no more than the engine reads (with none,
+/// `Backup::apply` keeps this computer's).
 fn spaces_in(backup: &Backup) -> usize {
     let ids: std::collections::HashSet<&str> =
         backup.spaces.iter().map(|s| s.id.as_str()).collect();
-    let n = ids.len().min(50);
-    if n >= 2 { n } else { 0 }
+    ids.len().min(50)
 }
 
 /// What the dialog says a file named `name` would replace, by its `plan`, and the `spaces`
@@ -1015,7 +1024,7 @@ mod tests {
         };
         assert_eq!(
             replace_detail(&plan(&[], &[], &[]), "b.json", 0),
-            "Your preferences, shortcuts, quick actions and swipe actions become the ones in “b.json”."
+            "Your preferences, color rules, shortcuts, quick actions and swipe actions become the ones in “b.json”."
         );
         assert_eq!(
             replace_detail(
@@ -1028,8 +1037,8 @@ mod tests {
                 0
             ),
             format!(
-                "Your preferences, shortcuts, quick actions and swipe actions become the ones in “b.json”, and so do \
-                 the signatures, addresses and label colours of a@x.example and b@x.example. \
+                "Your preferences, color rules, shortcuts, quick actions and swipe actions become the ones in “b.json”, and so do \
+                 the signatures, addresses and label colors of a@x.example and b@x.example. \
                  m@x.example is not on this {device}: add it, then import again to bring back its \
                  signatures. It also adds c@x.example, signed out: sign in once it is done."
             )
@@ -1065,8 +1074,8 @@ mod tests {
     #[test]
     fn the_dialog_says_the_files_spaces_replace_these_only_when_it_has_some() {
         assert_eq!(spaces_in(&with_spaces(&[])), 0);
-        // One Space is none: this computer's stay, as the engine leaves them.
-        assert_eq!(spaces_in(&with_spaces(&["a"])), 0);
+        // One Space is enough: it replaces this computer's, as the engine does.
+        assert_eq!(spaces_in(&with_spaces(&["a"])), 1);
         assert_eq!(spaces_in(&with_spaces(&["a", "b", "c"])), 3);
         assert_eq!(spaces_in(&with_spaces(&["a", "b", "a"])), 2);
         let none = replace_detail(&plan(&[], &[], &[]), "b.json", 0);
@@ -1142,6 +1151,14 @@ mod tests {
                 notes.set("ana@example.com", "t1", "Call back Friday", "", 1);
                 notes
             }),
+            color_rules: Some(crate::color_rules::ColorRules {
+                rules: vec![crate::color_rules::Rule {
+                    id: "r1".into(),
+                    on: true,
+                    tint: crate::color_rules::Tint::Blue,
+                    when: crate::color_rules::When::Search("from:ana@example.com".into()),
+                }],
+            }),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::DisplayPrefs {
                     follow_text_size: false,
@@ -1150,6 +1167,75 @@ mod tests {
                 interface_size: Some(200),
             }),
         }
+    }
+
+    #[test]
+    fn color_rules_go_out_and_come_back_whole() {
+        let rules = crate::color_rules::ColorRules {
+            rules: ["from:dana@example.com", "invoice receipt"]
+                .map(|search| crate::color_rules::Rule {
+                    id: format!("id-{search}"),
+                    on: search.starts_with("from"),
+                    tint: crate::color_rules::Tint::Teal,
+                    when: crate::color_rules::When::Search(search.into()),
+                })
+                .into(),
+        };
+        let part = AppPart {
+            color_rules: Some(rules.clone()),
+            ..Default::default()
+        };
+        let app = app_values(&part).unwrap();
+        assert_eq!(app[COLOR_RULES]["rules"].as_array().map(Vec::len), Some(2));
+        let back = app_part(&app).color_rules.expect("the rules");
+        assert_eq!(back, rules);
+        // Every part set, as a computer someone set up would have it.
+        assert_eq!(app_part(&app_values(&every_part()).unwrap()), every_part());
+    }
+
+    #[test]
+    fn a_backup_with_no_or_damaged_color_rules_leaves_those_here() {
+        let mut app = app_values(&every_part()).unwrap();
+        assert!(app_part(&app).color_rules.is_some());
+        // Absent: an older file, or another app's.
+        app.remove(COLOR_RULES);
+        assert_eq!(app_part(&app).color_rules, None);
+        // Damaged, which does not stop the other parts coming back.
+        for damaged in [
+            serde_json::json!("nonsense"),
+            serde_json::json!(["a", "b"]),
+            serde_json::json!({"rules": "all of them"}),
+        ] {
+            app.insert(COLOR_RULES.into(), damaged);
+            let part = app_part(&app);
+            assert_eq!(part.color_rules, None);
+            assert_eq!(part.shortcuts, Some(mark_done_on_d()));
+            assert_eq!(part.notes, every_part().notes);
+        }
+        // Nor do rules of which this version reads none; an empty list is no rules.
+        let mauve =
+            serde_json::json!({"id": "x", "on": true, "tint": "mauve", "when": {"search": "a"}});
+        app.insert(
+            COLOR_RULES.into(),
+            serde_json::json!({"version": 2, "rules": [mauve]}),
+        );
+        assert_eq!(app_part(&app).color_rules, None);
+        app.insert(
+            COLOR_RULES.into(),
+            serde_json::json!({"version": 1, "rules": []}),
+        );
+        assert_eq!(app_part(&app).color_rules, Some(Default::default()));
+        // One rule that does not read is skipped alone.
+        app.insert(
+            COLOR_RULES.into(),
+            serde_json::json!({"rules": [
+                {"id": "x", "on": true, "tint": "mauve", "when": {"search": "a"}},
+                {"id": "y", "on": true, "tint": "red", "when": {"search": "b"}},
+            ]}),
+        );
+        let rules = app_part(&app).color_rules.expect("the rules that read");
+        assert_eq!(rules.rules.len(), 1);
+        assert_eq!(rules.rules[0].id, "y");
     }
 
     #[test]

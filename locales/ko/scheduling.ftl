@@ -27,7 +27,7 @@ scheduling-rescheduled = { $when }(으)로 예약을 변경했습니다.
 scheduling-opened-draft = 이 메시지는 { $when }에 보내도록 예약되어 있습니다. 편집해도 예약 시간은 유지되며, 보내기를 누르면 지금 보냅니다.
 
 # A scheduled message's row and toolbar. { $when } is a day and time, like "Mon 9:00 AM".
-scheduling-sends = { $when }에 보냄
+scheduling-sends = { $when }에 보낼 예정
 # Who it goes to, on its row: { $names } is a list of names.
 scheduling-to = 받는 사람: { $names }
 scheduling-to-nobody = 받는 사람: (수신자 없음)

@@ -8,7 +8,7 @@ spaces-new = 新建空间
 spaces-home = 主页
 spaces-home-a11y = 主页，所有账户
 spaces-hide-switcher = 隐藏空间切换器
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = 个人
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = 空间 { $n }
@@ -137,7 +137,7 @@ settings-spaces-intro-short = 每个空间都有自己的收件箱、搜索和�
 settings-spaces-switcher = 显示空间切换器
 settings-spaces-switcher-detail = 即使还没有创建空间，也会显示在边栏底部。
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = 有两个或更多空间时始终显示。关闭后，没有空间时会隐藏。
+settings-spaces-switcher-detail-on = 有一个或更多空间时始终显示。关闭后，没有空间时会隐藏。
 settings-spaces-count =
     { $n ->
         [0] 没有账户

@@ -182,6 +182,25 @@ pub fn day(date: NaiveDate, pattern: Pattern) -> String {
         .unwrap_or_default()
 }
 
+/// Now, in milliseconds.
+pub fn now_ms() -> i64 {
+    // The user flows are played on a day of their own (`flow_tests`).
+    #[cfg(test)]
+    if let Some(now) = crate::app::flow_tests::now() {
+        return now;
+    }
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+/// The same, as the user's clock has it.
+pub fn now_local() -> DateTime<Local> {
+    DateTime::from_timestamp_millis(now_ms())
+        .unwrap_or_default()
+        .with_timezone(&Local)
+}
+
 /// A time of day, today.
 pub fn clock(hour: u32, minute: u32, pattern: Pattern) -> String {
     NaiveTime::from_hms_opt(hour, minute, 0)
@@ -318,11 +337,7 @@ impl Age {
 /// When a message of a thread came, as the reader shows it: "9:41 PM" today, "Fri, Nov 21,
 /// 9:41 PM" this year, "Fri, Nov 21, 2025 at 9:41 PM" before; empty when unknown.
 pub fn sent(timestamp_ms: i64, now: DateTime<Local>) -> String {
-    let Some(when) = Local
-        .timestamp_millis_opt(timestamp_ms)
-        .single()
-        .filter(|_| timestamp_ms > 0)
-    else {
+    let Some(when) = known(timestamp_ms) else {
         return String::new();
     };
     match Age::of(when, now, week_start()) {
@@ -332,11 +347,26 @@ pub fn sent(timestamp_ms: i64, now: DateTime<Local>) -> String {
     }
 }
 
+/// `sent` where there is little room for it: as the list's rows say it (`Age::label`).
+pub fn sent_briefly(timestamp_ms: i64, now: DateTime<Local>) -> String {
+    known(timestamp_ms).map_or_else(String::new, |when| {
+        Age::of(when, now, week_start()).label(when)
+    })
+}
+
+/// A message's time, if it is known.
+fn known(timestamp_ms: i64) -> Option<DateTime<Local>> {
+    Local
+        .timestamp_millis_opt(timestamp_ms)
+        .single()
+        .filter(|_| timestamp_ms > 0)
+}
+
 #[cfg(target_os = "macos")]
 mod mac {
-    use std::cell::RefCell;
     use std::collections::HashMap;
     use std::ffi::{CStr, CString};
+    use std::sync::{LazyLock, Mutex, PoisonError};
     use std::time::{Duration, Instant};
 
     use objc2::runtime::AnyObject;
@@ -349,52 +379,44 @@ mod mac {
     struct Kept {
         formatter: *mut AnyObject,
         made: Instant,
-        /// The language it spells in: Nimbra's, made again when that changes.
-        language: crate::i18n::Language,
     }
 
     impl Drop for Kept {
         fn drop(&mut self) {
-            // SAFETY: a formatter this thread made with `new`, released once.
+            // SAFETY: a formatter made with `new`, released once.
             unsafe {
                 let _: () = msg_send![self.formatter, release];
             }
         }
     }
 
-    thread_local! {
-        /// One formatter per template on each thread (they are costly to make).
-        static FORMATTERS: RefCell<HashMap<&'static str, Kept>> = RefCell::new(HashMap::new());
-    }
+    // SAFETY: a formatter can be used from any thread, one at a time (`FORMATTERS`' lock).
+    unsafe impl Send for Kept {}
+
+    /// One formatter per template and language (they are costly to make).
+    static FORMATTERS: LazyLock<Mutex<HashMap<(&'static str, crate::i18n::Language), Kept>>> =
+        LazyLock::new(Mutex::default);
 
     pub fn format(timestamp_ms: i64, template: &'static str) -> String {
-        FORMATTERS.with(|formatters| {
-            let mut formatters = formatters.borrow_mut();
-            let language = crate::i18n::language();
-            if formatters
-                .get(template)
-                .is_none_or(|kept| kept.made.elapsed() > KEPT || kept.language != language)
-            {
-                // SAFETY: Foundation's NSDateFormatter, made and used on this thread only.
-                let Some(formatter) = (unsafe { make(template, language) }) else {
-                    return String::new();
-                };
-                formatters.insert(
-                    template,
-                    Kept {
-                        formatter,
-                        made: Instant::now(),
-                        language,
-                    },
-                );
-            }
-            let Some(kept) = formatters.get(template) else {
+        let mut formatters = FORMATTERS.lock().unwrap_or_else(PoisonError::into_inner);
+        let key = (template, crate::i18n::language());
+        if formatters
+            .get(&key)
+            .is_none_or(|kept| kept.made.elapsed() > KEPT)
+        {
+            // SAFETY: Foundation's NSDateFormatter, not used elsewhere yet.
+            let Some(formatter) = (unsafe { make(template, key.1) }) else {
                 return String::new();
             };
-            // SAFETY: a live formatter of this thread; what Foundation hands back is
-            // autoreleased into the pool drained here.
-            unsafe { text(kept.formatter, timestamp_ms) }
-        })
+            let made = Instant::now();
+            formatters.insert(key, Kept { formatter, made });
+        }
+        let Some(kept) = formatters.get(&key) else {
+            return String::new();
+        };
+        // SAFETY: a live formatter, held by the lock; what Foundation hands back is
+        // autoreleased into the pool drained here.
+        unsafe { text(kept.formatter, timestamp_ms) }
     }
 
     /// The first day of the week in the user's region (NSCalendar counts Sunday as 1).

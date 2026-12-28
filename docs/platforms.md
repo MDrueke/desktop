@@ -451,6 +451,19 @@ with the system's `/usr/bin/bwrap` and `/usr/bin/xdg-dbus-proxy`: the packages d
 installs `/etc/apparmor.d/nimbra` (unconfined, `userns`, as Ubuntu's own profile for
 Epiphany).
 
+A package for a system that keeps these programs elsewhere, such as NixOS, builds both WebKit
+and Nimbra for it. Nimbra's side is three variables, read only when it is built:
+
+| Variable | What | Must match, in the package's WebKit |
+| --- | --- | --- |
+| `NIMBRA_BWRAP` | bubblewrap's absolute path | CMake's `BWRAP_EXECUTABLE` |
+| `NIMBRA_DBUS_PROXY` | xdg-dbus-proxy's absolute path | CMake's `DBUS_PROXY_EXECUTABLE` |
+| `NIMBRA_SANDBOX_FOLDERS` | more folders its sandbox shows, separated by colons (`/nix/store`) | a patch to `BubblewrapLauncher.cpp` that binds them, read-only |
+
+They only tell Nimbra's check what that WebKit does. Setting them does not change WebKit or
+open its sandbox: with the prebuilt WebKit, which has the `/usr/bin` paths and does not show
+`/nix/store`, the check could pass and the first email would then end the app.
+
 To build Nimbra against it:
 
 ```sh

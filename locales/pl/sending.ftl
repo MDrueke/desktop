@@ -15,6 +15,9 @@ sending-choose-sent = Wybierz folder Wysłane
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Załączniki wciąż są przenoszone do wybranego konta. Spróbuj ponownie za chwilę.
 sending-empty = Najpierw napisz temat lub wiadomość.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = „{ $address }” nie jest prawidłowym adresem e-mail.
+sending-no-recipient = Dodaj co najmniej jednego odbiorcę.
 sending-too-large = Załączniki mogą mieć łącznie 25 MB.
 sending-sample-mode = Tryb przykładowy: wiadomość nie została nigdzie wysłana.
 sending-not-connected = To konto nie jest połączone. Spróbuj ponownie za chwilę.
@@ -61,6 +64,8 @@ sending-forwarded-gone = Wiadomość „{ $subject }” nie została wysłana: p
 sending-why-in-drafts = { $why } Jest w wersjach roboczych.
 sending-why-kept = { $why } Jest zachowana na tym { -device }.
 sending-why-lost = { $why } Nie udało się jej nigdzie zapisać, więc zamknięcie aplikacji oznacza jej utratę.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } To, co było właśnie pisane, znajdzie się w wersjach roboczych po zalogowaniu.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -72,7 +77,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Wiadomość
 sending-quoted-subject = Wiadomość „{ $subject }”
-sending-quit-writing = { $what } była w trakcie pisania, gdy Nimbra została zamknięta.
+sending-quit-writing = { $what } nie została dokończona.
 sending-quit-unscheduled = { $what } nie została zaplanowana przed zamknięciem Nimbry.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Jest zapisana lokalnie i trafi do wersji roboczych, gdy serwer odpowie.

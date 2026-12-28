@@ -151,6 +151,43 @@ list-row-invite-a11y = 邀请
 list-row-attachments-a11y = 附件
 list-row-note-a11y = 备注：{ $note }
 list-loading-a11y = 正在载入邮件
-list-loading-more-a11y = 正在载入更多会话
+list-loading-more-a11y = 正在载入更多对话
 
 list-duplicate-also-in = 同时位于 { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = 所有文件
+files-kind-image = 图片
+files-kind-pdf = PDF
+files-kind-document = 文稿
+files-kind-sheet = 电子表格
+files-kind-slides = 演示文稿
+files-kind-video = 视频
+files-kind-audio = 音频
+files-kind-archive = ZIP 文件
+files-kind-invite = 日历邀请
+files-kind-code = 代码
+files-kind-other = 其他文件
+files-anyone = 任何人
+files-you = 我
+files-find = 查找文件
+files-kinds-a11y = 文件类型
+files-senders-a11y = 发件人
+files-since = { $date } 以来的文件
+files-everything = 所有文件
+files-kept = 各账户保留邮件中的文件
+files-keep-more = 保留更早的邮件
+files-downloading = 较早的邮件仍在下载。
+files-empty = 还没有文件
+files-empty-line = 你发送和收到的文件。
+files-empty-match = 没有匹配的文件
+files-show-all = 显示所有文件
+files-save-all = 全部存储
+files-clear = 清除
+files-picked = { $n ->
+   *[other] 已选择 { $n } 个文件
+}
+files-saved = { $n ->
+   *[other] 已将 { $n } 个文件存储到“{ $folder }”。
+}

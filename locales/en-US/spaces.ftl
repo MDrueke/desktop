@@ -8,7 +8,7 @@ spaces-new = New Space
 spaces-home = Home
 spaces-home-a11y = Home, all accounts
 spaces-hide-switcher = Hide the Space switcher
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Personal
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Space { $n }
@@ -136,7 +136,7 @@ settings-spaces-point-switch = Switch in a moment
 # { $first } and { $last } are the keys of the first and the ninth Space (⌃1 and ⌃9 on a Mac).
 settings-spaces-point-switch-detail = At the bottom of the sidebar, with { $first } to { $last }, or a two-finger swipe.
 settings-spaces-point-mute = Quiet when muted
-settings-spaces-point-mute-detail = A muted Space sends no notifications and shows no badge, only a grey dot.
+settings-spaces-point-mute-detail = A muted Space sends no notifications and shows no badge, only a gray dot.
 # Beside New Space.
 settings-spaces-new-note = Pick its accounts when you make it. The rest stay as they are.
 # With Spaces: beside the switcher at the top of the page. { $first } and { $last } as above.
@@ -144,7 +144,7 @@ settings-spaces-intro-short = Each Space has its own inbox, search and From menu
 settings-spaces-switcher = Show the Space switcher
 settings-spaces-switcher-detail = Shown at the bottom of the sidebar, even before you make a Space.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = With two or more Spaces it always shows. Off, it hides while there are none.
+settings-spaces-switcher-detail-on = With a Space or more it always shows. Off, it hides while there are none.
 settings-spaces-count =
     { $n ->
         [0] No accounts

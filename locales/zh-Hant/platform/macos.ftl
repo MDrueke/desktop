@@ -2,7 +2,8 @@
 # (and messages): only the running system's is loaded.
 
 # The computer, after "this" or "your": "this Mac".
--device = Mac
+# With a space on each side, as Latin words have among Chinese ones: every use is between two.
+-device = {" "}Mac{" "}
 # The system's name.
 -os = macOS
 # Where passwords and sign-ins are kept, with its article: "in the Keychain".

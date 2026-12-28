@@ -161,6 +161,31 @@ fn a_screen_readers_show_menu_on_a_row_opens_its_menu() {
 }
 
 #[test]
+fn a_folders_menu_mutes_its_notifications_and_unmutes_them() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = Fake::new("me@example.com");
+    let (_one, nimbra, cx) = with_folders(&mut app, &fake, &["Bank", "Clients"]);
+    let View::Label(index) = label(&nimbra, cx, "Clients") else {
+        unreachable!()
+    };
+    let menu = Menu::Label(index);
+    let muted = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            let id = &n.labels[index].id;
+            n.settings.is_label_muted(&n.account_id, id)
+        })
+    };
+    for (action, after) in [(SideAction::Mute, true), (SideAction::Unmute, false)] {
+        nimbra.update(cx, |n, cx| {
+            assert!(n.side_actions(menu).contains(&action));
+            n.menu_labels = vec![n.labels[index].clone()];
+            n.run_side_action(menu, action, cx);
+        });
+        assert_eq!(muted(cx), after);
+    }
+}
+
+#[test]
 fn shift_f10_on_a_folder_opens_its_menu_with_move_up_and_down() {
     let mut app = gpui::TestAppContext::single();
     let fake = Fake::new("me@example.com");
@@ -182,6 +207,7 @@ fn shift_f10_on_a_folder_opens_its_menu_with_move_up_and_down() {
             t!("actions-menu-new-folder-inside"),
             t!("actions-menu-move-up"),
             t!("actions-menu-move-down"),
+            t!("actions-menu-mute-notifications"),
             t!("actions-menu-delete-folder"),
         ]
     );
@@ -280,6 +306,30 @@ fn an_accounts_ring_is_its_bars_colour_and_shows_only_with_account_colors_on() {
         assert!(automatic.is_some() && automatic != n.account_ring(&ids[1]));
         n.set_account_color(&ids[0], Some("#a479e2"), cx);
         assert_eq!(n.account_ring(&ids[0]), crate::theme::hex_color("#a479e2"));
+    });
+}
+
+#[test]
+fn settings_shows_an_accounts_chosen_colour_even_with_account_colors_off() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@example.com", "t1"),
+        server_with("work@example.com", "t2"),
+    ];
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &servers);
+    nimbra.update(cx, |n, cx| {
+        let ids: Vec<String> = n.settings.accounts.iter().map(|a| a.id.clone()).collect();
+        n.set_account_color(&ids[0], Some("#a479e2"), cx);
+        n.look.account_colors = false;
+        let purple = crate::theme::hex_color("#a479e2");
+        assert_eq!(n.account_settings_ring(&ids[0]), purple);
+        assert_eq!(n.account_settings_ring(&ids[1]), None);
+        n.look.account_colors = true;
+        assert_eq!(n.account_settings_ring(&ids[0]), purple);
+        assert_eq!(n.account_settings_ring(&ids[1]), n.account_ring(&ids[1]));
+        n.set_account_color(&ids[0], None, cx);
+        n.look.account_colors = false;
+        assert_eq!(n.account_settings_ring(&ids[0]), None);
     });
 }
 

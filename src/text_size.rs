@@ -279,7 +279,6 @@ fn slider_in<V: 'static>(
 /// The Aa button's popover.
 pub(super) struct TextSizePopup {
     owner: gpui::WeakEntity<Nimbra>,
-    dark: bool,
     slider: SliderState,
     focus: gpui::FocusHandle,
     was_active: bool,
@@ -340,7 +339,7 @@ impl Render for TextSizePopup {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Every window draws at the interface zoom.
         crate::ui::apply_zoom(window);
-        let t = Theme::of(self.dark);
+        let t = Theme::of(crate::theme::shown_dark());
         let size = self.size(cx);
         let slider = slider_in(
             &t,
@@ -484,7 +483,7 @@ impl Nimbra {
         );
         let owner = cx.weak_entity();
         let owner_entity = cx.entity();
-        let (dark, size) = (self.dark, self.settings.reader_text);
+        let size = self.settings.reader_text;
         let display_id = crate::popup::display_of(window, cx);
         let opened = crate::popup::open(cx, bounds, display_id, true, true, |window, cx| {
             cx.new(|cx| {
@@ -498,7 +497,6 @@ impl Nimbra {
                 window.focus(&focus, cx);
                 TextSizePopup {
                     owner,
-                    dark,
                     slider: SliderState::default(),
                     focus,
                     was_active: false,

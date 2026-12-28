@@ -15,7 +15,7 @@ compose-bcc = Скрытая
 compose-subject = Тема
 compose-body-placeholder = Напишите письмо…
 # The button that shows the Cc and Bcc fields.
-compose-cc-bcc = Копия
+compose-cc-bcc = Копия и скрытая
 compose-add-cc-bcc = Добавить копию и скрытую копию
 compose-hide-cc-bcc = Скрыть копию и скрытую копию
 compose-moving-attachments = Перенос вложений…
@@ -57,6 +57,8 @@ compose-status-saved = Сохранено в черновиках
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Сохранено локально
 compose-status-sample = Деморежим: ничего не отправляется.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Войдите снова, чтобы отправить.
 compose-status-drop = Перетащите файлы сюда, чтобы вложить их.
 compose-discard-draft = Удалить черновик
 compose-send-later = Отправить позже
@@ -239,3 +241,6 @@ compose-templates-too-large = Слишком большой для шаблон�
 compose-templates-full = Шаблонов может быть не больше { $n }. Удалите один в разделе «Настройки › Написание».
 compose-templates-no-room = Для шаблонов больше нет места. Удалите один в разделе «Настройки › Написание».
 compose-templates-taken = Шаблон с таким названием уже есть.
+scam-reply-note = Это письмо отправлено от { $name } <{ $address }>, но ответы уходят на { $reply }, адрес, на который вы никогда не писали.
+scam-reply-warned = Письмо, на которое вы отвечаете, может быть мошенническим. Ваш ответ уйдёт не на { $address }, а на { $reply }, адрес, на который вы никогда не писали.
+scam-reply-instead = Ответить на { $address }

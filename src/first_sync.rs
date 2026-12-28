@@ -252,6 +252,11 @@ impl Nimbra {
     /// What is left of `account`'s cooldown, while it runs.
     pub(super) fn cooling_left(&self, account: &str) -> Option<Duration> {
         let (_, until) = self.cooldowns.get(account)?;
+        // The user flows' pictures count nothing down.
+        #[cfg(test)]
+        if flow_tests::playing() {
+            return Some(Duration::from_secs(30));
+        }
         Some(until.saturating_duration_since(std::time::Instant::now())).filter(|d| !d.is_zero())
     }
 

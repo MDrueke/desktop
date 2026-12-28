@@ -68,6 +68,8 @@ system-notification-trash = 삭제
 system-notification-mark-read-failed = 메시지를 읽음으로 표시할 수 없습니다.
 system-notification-archive-failed = 메시지를 보관할 수 없습니다.
 system-notification-trash-failed = 메시지를 삭제할 수 없습니다.
+system-notification-code-copied = 인증 코드 복사됨
+system-notification-code-failed = 코드를 복사할 수 없습니다.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =

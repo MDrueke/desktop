@@ -86,7 +86,6 @@ pub(super) struct ShortcutsSheet {
     from_tab: usize,
     switched: Option<std::time::Instant>,
     switches: usize,
-    dark: bool,
     focus: gpui::FocusHandle,
 }
 
@@ -294,7 +293,7 @@ impl Render for ShortcutsSheet {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Every window draws at the interface zoom.
         crate::ui::apply_zoom(window);
-        let t = Theme::of(self.dark);
+        let t = Theme::of(crate::theme::shown_dark());
         // A quick action deleted meanwhile may take the last tab with it.
         let tabs = sheet_tabs();
         self.tab = self.tab.min(tabs.len() - 1);
@@ -393,7 +392,6 @@ impl Nimbra {
             return;
         }
         let owner = cx.weak_entity();
-        let dark = self.dark;
         let tallest = sheet_tabs().iter().map(table_height).fold(0., f32::max);
         // Opened once this update is over, as Settings is.
         cx.defer(move |cx| {
@@ -436,7 +434,6 @@ impl Nimbra {
                             from_tab: 0,
                             switched: None,
                             switches: 0,
-                            dark,
                             focus,
                         }
                     })
@@ -480,7 +477,6 @@ mod tests {
                 from_tab: 0,
                 switched: None,
                 switches: 0,
-                dark: false,
                 focus,
             }
         })

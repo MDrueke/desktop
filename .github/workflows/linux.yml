@@ -25,10 +25,9 @@ name: Linux
 # maintainer's approval; the build jobs never see them. See docs/releasing.md.
 # See docs/platforms.md.
 #
-# A pull request gets the quick check only: format and lint on x86_64 (Linux-only code that
-# the macOS check cannot see). Main adds the tests. Both run on GitHub's own runner, free for
-# a public repository. The rest, aarch64, the packages, the AppImages and their checks on
-# other distributions, runs on Blacksmith on release tags and by hand only.
+# A pull request and main get the same: format, lint and the tests on x86_64, on GitHub's own
+# runner, free for a public repository. The rest, aarch64, the packages, the AppImages and
+# their checks on other distributions, runs on Blacksmith on release tags and by hand only.
 on:
   push:
     branches: [main]
@@ -137,9 +136,9 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ env.NIMBRA_WPE_DIR }}/lib
       # The tests need no display. A test binary that crashes leaves a core dump in /tmp/cores,
-      # which the next step reads. Main only: a pull request is formatted and linted, quickly.
+      # which the next step reads. On pull requests too, so that a test that fails is seen
+      # before it is on main.
       - name: Test
-        if: github.event_name != 'pull_request'
         run: |
           sudo mkdir -p /tmp/cores && sudo chmod 1777 /tmp/cores
           echo '/tmp/cores/core.%p' | sudo tee /proc/sys/kernel/core_pattern >/dev/null

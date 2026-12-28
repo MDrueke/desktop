@@ -28,7 +28,7 @@ sidebar-tree-a11y = Postafiókok
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = BEÉRKEZETT KATEGÓRIÁK
+sidebar-section-split = A BEJÖVŐ KATEGÓRIÁI
 sidebar-section-accounts = FIÓKOK
 sidebar-section-mailbox = POSTAFIÓK
 sidebar-section-labels = CÍMKÉK
@@ -80,7 +80,7 @@ sidebar-update-install-detail = A frissítés telepítése
 sidebar-just-updated = Frissítve: Nimbra { $version }
 sidebar-read-changelog = A változásnapló elolvasása
 sidebar-open-release-notes = A kiadási megjegyzések megnyitása
-sidebar-dismiss = Elvetés
+sidebar-dismiss = Bezárás
 
 ## The Settings row at the bottom
 

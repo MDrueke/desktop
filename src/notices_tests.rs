@@ -94,6 +94,85 @@ fn a_failure_stays_until_it_is_put_away_and_esc_puts_it_away() {
     assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
 }
 
+/// The failures shown under the notice, the oldest first.
+fn standing(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<String> {
+    nimbra.read_with(cx, |n, _| {
+        n.standing
+            .iter()
+            .map(|(text, _)| text.to_string())
+            .collect()
+    })
+}
+
+#[test]
+fn a_failure_stays_whatever_is_said_after_it() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    let (first, second) = ("“Lunch” may already be sent.", "Couldn't empty Trash.");
+    say(&nimbra, cx, first, true);
+    say(&nimbra, cx, "Back online.", false);
+    redraw(cx);
+    assert_eq!(standing(&nimbra, cx), [first]);
+    let tree = A11yTree::of(cx);
+    tree.expect("Status", "Back online.");
+    // Shown still, but not said a second time.
+    assert_ne!(tree.expect("Alert", first).live(), Some("Assertive"));
+    // The newer one goes after its time, not the failure.
+    wait(cx, Duration::from_secs(120));
+    redraw(cx);
+    assert!(!showing(&nimbra, cx));
+    assert_eq!(standing(&nimbra, cx), [first]);
+    // Nor does another failure take its place; Esc puts the newest away first.
+    say(&nimbra, cx, second, true);
+    redraw(cx);
+    assert_eq!(standing(&nimbra, cx), [first]);
+    cx.simulate_keystrokes("escape");
+    redraw(cx);
+    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert_eq!(standing(&nimbra, cx), [first]);
+    cx.simulate_keystrokes("escape");
+    redraw(cx);
+    assert!(standing(&nimbra, cx).is_empty());
+    assert!(nimbra.read_with(cx, |n, _| n.failures.is_empty()));
+}
+
+#[test]
+fn why_a_mailbox_did_not_load_goes_once_one_does_and_other_failures_stay() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    say(&nimbra, cx, "Not sent.", true);
+    nimbra.update(cx, |n, cx| {
+        n.say_load_failure("The server said no.");
+        cx.notify();
+    });
+    redraw(cx);
+    assert!(showing(&nimbra, cx));
+    nimbra.update(cx, |n, cx| {
+        n.mailbox_loaded();
+        cx.notify();
+    });
+    redraw(cx);
+    assert!(!showing(&nimbra, cx));
+    assert_eq!(standing(&nimbra, cx), ["Not sent."]);
+}
+
+#[test]
+fn a_notice_waits_while_the_account_sheet_is_open_over_its_buttons() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    say(&nimbra, cx, "Couldn't empty Trash.", true);
+    nimbra.update(cx, |n, cx| n.open_account_sheet(None, cx));
+    redraw(cx);
+    assert!(nimbra.read_with(cx, |n, _| n.account_sheet_over_main()));
+    assert!(!showing(&nimbra, cx), "not over the sheet");
+    nimbra.update(cx, |n, cx| {
+        n.account_sheet = None;
+        cx.notify();
+    });
+    redraw(cx);
+    assert!(showing(&nimbra, cx), "it was not lost");
+}
+
 #[test]
 fn a_later_notice_with_a_failures_words_is_no_failure() {
     let mut app = gpui::TestAppContext::single();

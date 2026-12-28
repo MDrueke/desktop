@@ -228,6 +228,14 @@ fn placement(frame: Bounds, seen: Option<Bounds>, hole: Option<Bounds>, scale: f
     (at, Shown::Part(part, hole))
 }
 
+/// Whether the view window is put at `at`, having last been put at `last`. Hidden, it is
+/// not moved until something of it shows again, but it is still sized: its page is
+/// measured and pictured at the window's size, which is 200 by 200 as it is made.
+fn moves(last: Option<At>, at: At, shown: Shown) -> bool {
+    let sized = last.is_some_and(|last| (last.2, last.3) == (at.2, at.3));
+    last != Some(at) && (shown != Shown::Nothing || !sized)
+}
+
 pub struct HtmlView {
     view: WebView,
     /// Documents handed over that have not started loading (see `navigation`).
@@ -514,8 +522,7 @@ impl HtmlView {
         let scale = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) } as f32 / 96.;
         let scale = if scale > 0. { scale } else { 1. };
         let (at, shown) = placement(frame, seen, hole, scale);
-        // Hidden where it is: it is not moved until something of it shows again.
-        let moves = shown != Shown::Nothing && self.at.get() != Some(at);
+        let moves = moves(self.at.get(), at, shown);
         if self.region.replace(Some(shown)) != Some(shown) {
             // Not redrawn for itself when the window moves too: the move redraws it all.
             // SAFETY: the live window wry made.
@@ -1070,6 +1077,18 @@ mod tests {
         }
         // Huge ones are held to what a message can carry.
         assert_eq!(wheel_units("wheel -1e12 0", 1., 3), Some(i16::MAX));
+    }
+
+    #[test]
+    fn a_hidden_view_is_sized_but_not_moved() {
+        let at = (0, 900, 800, 600);
+        // Never put anywhere, or at another size: put there, though nothing of it shows.
+        assert!(moves(None, at, Shown::Nothing));
+        assert!(moves(Some((0, 0, 250, 250)), at, Shown::Nothing));
+        // The same size elsewhere: left until it shows.
+        assert!(!moves(Some((0, 700, 800, 600)), at, Shown::Nothing));
+        assert!(moves(Some((0, 700, 800, 600)), at, Shown::All));
+        assert!(!moves(Some(at), at, Shown::All));
     }
 
     #[test]

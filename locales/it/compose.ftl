@@ -57,6 +57,8 @@ compose-status-saved = Salvato in Bozze
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Salvato in locale
 compose-status-sample = Modalità di esempio: non viene inviato nulla.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Accedi di nuovo per inviare.
 compose-status-drop = Trascina qui i file per allegarli.
 compose-discard-draft = Elimina bozza
 compose-send-later = Invia più tardi
@@ -227,3 +229,6 @@ compose-templates-too-large = Troppo grande per un modello. Togli un’immagine 
 compose-templates-full = Puoi avere al massimo { $n } modelli. Eliminane uno in Impostazioni › Scrittura.
 compose-templates-no-room = Non c’è più spazio per i modelli. Eliminane uno in Impostazioni › Scrittura.
 compose-templates-taken = Un altro modello ha già questo nome.
+scam-reply-note = Questo messaggio è stato inviato da { $name } <{ $address }>, ma le risposte vanno a { $reply }, un indirizzo a cui non hai mai scritto.
+scam-reply-warned = L’email a cui rispondi potrebbe essere una truffa. La tua risposta andrebbe a { $reply }, un indirizzo a cui non hai mai scritto, non a { $address }.
+scam-reply-instead = Rispondi invece a { $address }

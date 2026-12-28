@@ -15,6 +15,9 @@ sending-choose-sent = Gönderilenler klasörünü seç
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Ekler hâlâ seçtiğiniz hesaba taşınıyor. Birazdan yeniden deneyin.
 sending-empty = Önce bir konu veya ileti yazın.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = “{ $address }” geçerli bir e-posta adresi değil.
+sending-no-recipient = En az bir alıcı ekleyin.
 sending-too-large = Eklerin toplamı en fazla 25 MB olabilir.
 sending-sample-mode = Örnek mod: ileti hiçbir yere gönderilmedi.
 sending-not-connected = Bu hesap bağlı değil. Birazdan yeniden deneyin.
@@ -57,6 +60,8 @@ sending-forwarded-gone = “{ $subject }” gönderilmedi: iletilen ileti artık
 sending-why-in-drafts = { $why } Taslaklarda duruyor.
 sending-why-kept = { $why } Bu { -device } üzerinde tutuluyor.
 sending-why-lost = { $why } Hiçbir yere kaydedilemedi; uygulamadan çıkarsanız kaybolur.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Yazmakta olduğunuz ileti, oturum açtığınızda taslaklarda olacak.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -68,7 +73,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Bir ileti
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = { $what }, Nimbra kapandığında yazılıyordu.
+sending-quit-writing = { $what } yarım kaldı.
 sending-quit-unscheduled = { $what }, Nimbra kapanmadan önce planlanmadı.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } Yerel olarak kaydedildi; sunucu yanıt verince Taslaklar'a gider.

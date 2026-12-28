@@ -8,7 +8,7 @@ spaces-new = Spațiu nou
 spaces-home = Acasă
 spaces-home-a11y = Acasă, toate conturile
 spaces-hide-switcher = Ascunde comutatorul de spații
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Personal
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Spațiul { $n }
@@ -143,7 +143,7 @@ settings-spaces-intro-short = Fiecare spațiu are propria căsuță de intrare, 
 settings-spaces-switcher = Afișați comutatorul de spații
 settings-spaces-switcher-detail = Apare în partea de jos a barei laterale, chiar înainte să creați un spațiu.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Cu două sau mai multe spații apare mereu. Dezactivat, se ascunde cât timp nu există niciunul.
+settings-spaces-switcher-detail-on = Cu unul sau mai multe spații apare mereu. Dezactivat, se ascunde cât timp nu există niciunul.
 settings-spaces-count =
     { $n ->
         [0] Niciun cont

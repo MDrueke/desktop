@@ -161,3 +161,42 @@ list-loading-a11y = Cargando correo
 list-loading-more-a11y = Cargando más conversaciones
 
 list-duplicate-also-in = También en { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Todos los archivos
+files-kind-image = Imágenes
+files-kind-pdf = PDF
+files-kind-document = Documentos
+files-kind-sheet = Hojas de cálculo
+files-kind-slides = Presentaciones
+files-kind-video = Vídeos
+files-kind-audio = Audio
+files-kind-archive = Archivos ZIP
+files-kind-invite = Invitaciones
+files-kind-code = Código
+files-kind-other = Otros archivos
+files-anyone = Cualquiera
+files-you = Yo
+files-find = Buscar un archivo
+files-kinds-a11y = Tipo de archivo
+files-senders-a11y = Enviado por
+files-since = Archivos desde { $date }
+files-everything = Todos los archivos
+files-kept = Archivos del correo guardado de cada cuenta
+files-keep-more = Guardar correo más antiguo
+files-downloading = El correo más antiguo aún se está descargando.
+files-empty = Aún no hay archivos
+files-empty-line = Archivos que has enviado y recibido.
+files-empty-match = Ningún archivo coincide
+files-show-all = Mostrar todos los archivos
+files-save-all = Guardar todos
+files-clear = Borrar
+files-picked = { $n ->
+    [one] 1 archivo elegido
+   *[other] { $n } archivos elegidos
+}
+files-saved = { $n ->
+    [one] Se guardó 1 archivo en { $folder }.
+   *[other] Se guardaron { $n } archivos en { $folder }.
+}

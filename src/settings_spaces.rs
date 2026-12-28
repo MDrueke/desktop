@@ -169,16 +169,19 @@ pub(super) fn part_height(space: &str, what: &str) -> Option<f32> {
 /// as tall as its row with the line above it), and its "Drag accounts here." while it has
 /// none. One part of the card, one height: in an empty card the line turns into the slot
 /// (it fades as the slot shows and the place grows to the row's height) and back, and a
-/// card whose last account leaves turns into the line the same way.
+/// card whose last account leaves turns into the line the same way. `shown` is how much of
+/// the slot and of the line shows; as the card's last row (`last`) the slot follows its
+/// rounded corners.
 fn place(
     t: &Theme,
     space: &str,
     i: usize,
     height: f32,
-    slot: f32,
-    empty: f32,
+    shown: (f32, f32),
     open: bool,
+    last: bool,
 ) -> AnyElement {
+    let (slot, empty) = shown;
     let key = crate::glide::key_of(space);
     let at = open.then(|| {
         let space = space.to_string();
@@ -199,6 +202,7 @@ fn place(
             div()
                 .absolute()
                 .inset_0()
+                .when(last, |d| d.rounded_b(dp(13.)))
                 .bg(t.selected)
                 .opacity(slot)
                 .debug_selector(|| "space-drop-slot".into()),
@@ -327,7 +331,7 @@ impl SettingsWindow {
         // The content's width: a card row's room with its padding and border.
         let width = self.room + 2. * 16. + 2. * 1.;
         let layout = super::settings_spaces_intro::IntroLayout::at(width);
-        let with_spaces = spaces.len() >= 2;
+        let with_spaces = !spaces.is_empty();
         let mut out = Vec::new();
         if with_spaces {
             out.push(self.spaces_intro_row(t, cx));
@@ -488,7 +492,7 @@ impl SettingsWindow {
         out
     }
 
-    /// A Space's card: its header (grip, chip, name and how many accounts, Edit and ×),
+    /// A Space's card: its header (grip, chip, name and how many accounts, Edit and Delete),
     /// then its accounts, or where to drag them. Dragged (anywhere but an account), it
     /// lifts whole and the cards between slide aside, as Settings › Accounts' rows do; an
     /// account dragged onto another card opens its place there and closes it here.
@@ -586,7 +590,7 @@ impl SettingsWindow {
         let delete = {
             let id = space.id.clone();
             let stop = ("space-delete", i);
-            crate::ui::icon_button(t, "x")
+            crate::ui::icon_button(t, "trash")
                 .id(stop)
                 .stop(self.stops.get(stop, cx), t)
                 .role(gpui::Role::Button)
@@ -604,6 +608,8 @@ impl SettingsWindow {
                 .tooltip(tip(t.dark, t!("spaces-menu-delete"), ""))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.confirm_space_delete = Some(id.clone());
+                    this.dialog_return = Some(this.stops.handle(("space-delete", i), cx));
+                    this.pending_focus = Some(this.dialog_focus.clone());
                     cx.notify();
                 }))
         };
@@ -725,8 +731,9 @@ impl SettingsWindow {
                 .unwrap_or(accounts.len())
                 .min(accounts.len())
         });
+        let last = place_at == accounts.len();
         let mut place_row = (place_h > 0.01 || incoming.is_some())
-            .then(|| place(t, &sid, i, place_h, slot, line, incoming.is_some()));
+            .then(|| place(t, &sid, i, place_h, (slot, line), incoming.is_some(), last));
         for (k, account) in accounts.iter().enumerate() {
             if k == place_at {
                 rows.extend(place_row.take());
@@ -940,7 +947,7 @@ impl SettingsWindow {
         open.then(|| self.owner.update(cx, |n, cx| n.space_sheet_view(t, cx)))
     }
 
-    /// The dialog asking whether to delete a Space (its card's ×).
+    /// The dialog asking whether to delete a Space (its card's bin).
     pub(super) fn space_delete_dialog(
         &self,
         t: &Theme,
@@ -949,116 +956,19 @@ impl SettingsWindow {
         let id = self.confirm_space_delete.as_ref()?;
         let n = self.owner.read(cx);
         let name = n.settings.spaces.iter().find(|s| &s.id == id)?.name.clone();
-        let first = n
-            .settings
-            .spaces
-            .iter()
-            .find(|s| &s.id != id)
-            .map(|s| s.name.clone())
-            .unwrap_or_default();
-        let danger = div()
-            .id("confirm-delete-space")
-            .a11y_button(t!("spaces-delete-confirm"))
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(dp(14.))
-            .py(dp(6.))
-            .rounded(dp(9.))
-            .bg(t.rose)
-            .text_color(gpui::white())
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .child(t!("spaces-delete-confirm"))
-            .on_click(cx.listener(|this, _, _, cx| this.confirm_delete_space(cx)));
-        Some(
-            div()
-                .id("delete-space-scrim")
-                // It has the keyboard while it is up: the dialog a screen reader hears.
-                .role(Role::AlertDialog)
-                .aria_label(t!("spaces-delete-title", name = name.clone()))
-                .aria_description(t!("spaces-delete-detail", first = first.clone()))
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.cancel_delete_space(cx)))
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    match event.keystroke.key.as_str() {
-                        "enter" if this.dialog_buttons[0].is_focused(window) => {
-                            this.cancel_delete_space(cx)
-                        }
-                        "enter" => this.confirm_delete_space(cx),
-                        _ => {}
-                    }
-                }))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.cancel_delete_space(cx)),
-                )
-                .child(
-                    div()
-                        .id("delete-space")
-                        .w(dp(400.))
-                        .max_w(gpui::relative(0.9))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(t!("spaces-delete-title", name = name)),
-                        )
-                        .child(
-                            div()
-                                .text_color(t.text2)
-                                .child(t!("spaces-delete-detail", first = first)),
-                        )
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [
-                                    (button(
-                                        t,
-                                        ButtonKind::Secondary,
-                                        &t!("settings-cancel"),
-                                        None,
-                                    )
-                                    .id("cancel-delete-space")
-                                    .a11y_button(t!("settings-cancel"))
-                                    .map(|b| self.dialog_button(b, 0, t))
-                                    .press_soft()
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.cancel_delete_space(cx)),
-                                    ))
-                                    .into_any_element(),
-                                    (self.dialog_button(danger, 1, t)).into_any_element(),
-                                ],
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        let first = n.space_heir(id);
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "delete-space",
+                title: t!("spaces-delete-title", name = name),
+                detail: Some(t!("spaces-delete-detail", first = first)),
+                confirm: t!("spaces-delete-confirm"),
+                on_cancel: Self::cancel_delete_space,
+                on_confirm: Self::confirm_delete_space,
+            },
+            cx,
+        ))
     }
 
     fn cancel_delete_space(&mut self, cx: &mut Context<Self>) {

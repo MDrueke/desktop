@@ -137,6 +137,10 @@ pub fn can_open_at_login() -> bool {
 pub fn opens_at_login() -> bool {
     use objc2::msg_send;
     use objc2::runtime::{AnyClass, AnyObject};
+    // Tests never read the Mac's own login items.
+    if cfg!(test) {
+        return false;
+    }
     let Some(class) = AnyClass::get(c"SMAppService") else {
         return false;
     };

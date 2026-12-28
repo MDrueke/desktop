@@ -342,7 +342,7 @@ impl Nimbra {
             version: env!("CARGO_PKG_VERSION").into(),
             system: crate::usage::system_name().into(),
             system_version: crate::usage::system_version(),
-            made_at: chrono::Local::now(),
+            made_at: composer::now_local(),
             // Which mailbox, never a label's name (only its place in the list).
             mailbox: format!("{:?}", self.mailbox.base()),
             every: self.mailbox.is_every(),

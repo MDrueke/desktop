@@ -37,6 +37,7 @@ app-view-snoozed = Snoozat
 app-view-reminders = Påminnelser
 app-view-screener = Gatekeeper
 app-view-scheduled = Schemalagt
+app-view-files = Filer
 app-view-drafts = Utkast
 app-view-sent = Skickat
 app-view-done = Klart
@@ -48,6 +49,7 @@ app-view-trash = Papperskorg
 app-view-search = Sök
 # A label whose name is not known yet.
 app-view-label = Etikett
+app-view-blocked = Blockerat
 
 ## Search fields.
 
@@ -79,7 +81,7 @@ app-delete-forever-body = De raderas från servern för gott. Det går inte att 
 app-delete-forever = Radera för alltid
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = Tillåt { $name }?
-app-allow-assistant-body = { $name } vill använda Nimbras assistentverktyg. Den når bara de konton du slår på i Inställningar › Assistenter MCP, och Nimbra frågar dig innan något skickas. E-post som den läser går till assistentens leverantör.
+app-allow-assistant-body = { $name } vill använda Nimbras assistentverktyg. Den når bara de konton du slår på i Inställningar › MCP-assistenter, och Nimbra frågar dig innan något skickas. E-post som den läser går till assistentens leverantör.
 app-allow-assistant = Tillåt
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Skicka åt { $name }?
@@ -126,6 +128,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Radera ”{ $name }”?
 app-delete-folder-body = Det är en mapp på kontots server: den raderas tillsammans med e-posten i den.
 app-delete-label-body = Etiketten tas bort från Gmail. E-posten som hade den ligger kvar där den är.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Etiketten tas bort från din e-postserver. E-post som bara ligger under den flyttas till Klart; resten ligger kvar där den är.
 app-delete-proton-label-body = Etiketten tas bort från Proton Mail. E-posten som hade den ligger kvar där den är.
 app-delete-proton-folder-body = Mappen tas bort från Proton Mail. E-posten i den ligger kvar i ”All post”.
 # A tag of an IMAP account (a keyword on its messages).
@@ -222,7 +226,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Sparad till och med { $date }
+app-kept-through = Sparad från och med { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Räknar e-post: { $count } konversation hittills
@@ -260,13 +264,14 @@ app-loading-slow = E-postservern tar tid på sig att svara: en stor brevlåda ka
 app-loading-rate-limited = E-posttjänsten bad Nimbra att sakta ner en stund. Appen fortsätter försöka själv; du behöver inte göra något.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Synkronisering pausad för { $account }: e-posttjänstens gräns är nådd
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = E-posttjänstens gräns är nådd: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Försöker igen om { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Försöker igen…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Synkronisering pausad
 app-cooldown-body = { $account } har nått sin e-posttjänsts gräns. Nimbra försöker igen själv om { $time }.
 

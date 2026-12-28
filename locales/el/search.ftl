@@ -21,11 +21,15 @@ search-tip-note = Με σημείωση
 search-tip-unread = Μόνο μη αναγνωσμένα
 search-tip-after = Από μια ημερομηνία: 2026, 2026-03-15, Μάρτιος 2026
 search-tip-combine = Εξαίρεση λέξης ή εύρεση ενός από τα δύο
+search-tip-combine-words = -λέξη  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = Όλα τα αποτελέσματα για «{ $query }»
 # Tooltip on a person found.
 search-person-tip = Όλα τα μηνύματα που έχετε ανταλλάξει μαζί του
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = Κανένα αποτέλεσμα για «{ $query }»
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

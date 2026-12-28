@@ -6,7 +6,7 @@
 //! Heights come from the page (`HtmlView::measure`) once it has loaded, and again when its
 //! width or zoom changes; they arrive as `Event`s the window's owner hands to `handle`.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -182,13 +182,16 @@ pub enum Event {
 }
 
 /// The link under the pointer in an email, for the window to show where it goes, and
-/// where it shows. It is drawn by the app, over a hole in the email (`hole`).
+/// where it shows. It is drawn by the app, over a hole in the email (`peek_hole`), and on
+/// Windows in a window over the email (`link_window`).
 #[derive(Default)]
 pub struct Peek {
     /// The view it is in, and where it goes.
     link: Option<(u64, String)>,
     /// Where it was last drawn (window pixels), set as it is drawn.
     pub drawn: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
+    /// The window over the emails that shows it, on Windows.
+    pub window: Rc<RefCell<crate::link_window::LinkWindow>>,
     /// The app heard the pointer move under an email: on the Mac it hears every move,
     /// over the emails too (`pointer_moved`).
     over_email: Rc<Cell<bool>>,
@@ -892,8 +895,10 @@ impl MailViews {
                 self.clear();
             }
         }
-        // Nothing else of the app's over the emails: a hole where the link shows.
-        let cover = cover.or_else(|| self.peek_hole());
+        // Nothing else of the app's over the emails: a hole where the link shows, unless a
+        // window over them shows it.
+        let over = self.peek.window.borrow().takes(window);
+        let cover = cover.or_else(|| self.peek_hole().filter(|_| !over));
         // Left now: hidden, and kept if among the last `KEEP_LEFT` left; older ones go.
         // Of those left together, an open message goes in last (the latest message before
         // other open ones; the latest when none was open), so it is the one kept.
@@ -1214,6 +1219,14 @@ impl MailViews {
             .values()
             .any(|slot| slot.id == *id && slot.open.get());
         (self.shown && open).then_some(link.as_str())
+    }
+
+    /// With no link to show, the window that showed one shows nothing (`link_window`): each
+    /// frame, as what draws the address may not be drawn any more.
+    pub fn settle_link(&self, window: &gpui::Window, cx: &mut gpui::App) {
+        if self.link().is_none() {
+            crate::link_window::show(&self.peek.window, None, window, cx);
+        }
     }
 
     /// Where the link shows, as a hole in the emails (design points).

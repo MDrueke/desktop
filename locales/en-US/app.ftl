@@ -40,6 +40,7 @@ app-view-reminders = Reminders
 # does not know waits there for an answer.
 app-view-screener = Gatekeeper
 app-view-scheduled = Scheduled
+app-view-files = Files
 app-view-drafts = Drafts
 app-view-sent = Sent
 app-view-done = Done
@@ -52,6 +53,8 @@ app-view-trash = Trash
 app-view-search = Search
 # A label whose name is not known yet.
 app-view-label = Label
+# The label Nimbra keeps the blocked senders' mail under. On the server it stays "Blocked".
+app-view-blocked = Blocked
 
 ## Search fields.
 
@@ -133,6 +136,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Delete “{ $name }”?
 app-delete-folder-body = It is a folder on this account's server: it is deleted with the mail in it.
 app-delete-label-body = The label is removed from Gmail. The mail it was on stays where it is.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = The label is removed from your mail server. Mail that is only in it moves to Done; the rest stays where it is.
 # A label of Proton Mail, through Proton Mail Bridge (not one of its folders).
 app-delete-proton-label-body = The label is removed from Proton Mail. The mail it was on stays where it is.
 # A folder of Proton Mail, through Proton Mail Bridge: its mail stays in Proton's All Mail.
@@ -231,7 +236,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Kept through { $date }
+app-kept-through = Kept since { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Counting mail: { $count } conversation so far
@@ -275,13 +280,14 @@ app-loading-slow = The mail server is taking a while to answer: a large mailbox 
 app-loading-rate-limited = The mail service asked Nimbra to slow down for a moment. It keeps trying by itself; nothing is needed from you.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Sync paused for { $account }: mail service limit reached
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Mail service limit reached: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Retrying in { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Retrying…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Sync paused
 app-cooldown-body = { $account } reached its mail service's limit. Nimbra retries by itself in { $time }.
 

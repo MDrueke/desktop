@@ -30,6 +30,12 @@ impl UndoQuick {
         let waits = |over: &Over| over.clone().now_or_never().is_none();
         self.over.values().any(waits)
     }
+
+    /// Whether the conversation left the list for the open label alone (`Changed`).
+    pub(super) fn unlabelled(&self, key: &ThreadKey) -> bool {
+        let is = |was: &Changed| was.unlabelled && was.id == key.0 && was.account == key.1;
+        self.rows.iter().any(is)
+    }
 }
 
 /// Every quick action that can still be taken back, the oldest first.
@@ -67,6 +73,9 @@ struct Changed {
     inbox: bool,
     /// It left its inbox, listed still or not.
     archived: bool,
+    /// It left the list as the open label came off it, so Undo has no Archive to take back
+    /// with its row: what is above says all there is.
+    unlabelled: bool,
     /// It was snoozed: over again, or as it was snoozed before.
     remind: bool,
     snoozed: Option<Snooze>,
@@ -83,6 +92,8 @@ struct Relabelling {
     leaves: bool,
     /// The folder of a quick action: refused, its other steps are taken back.
     folder: bool,
+    /// Some of the conversation had the folder already, so it keeps it when this is refused.
+    partly: bool,
 }
 
 /// A batch of them on its way (`Nimbra::prepare_relabels`).
@@ -495,6 +506,7 @@ impl Nimbra {
                 removed: Vec::new(),
                 inbox: plan.archive && !from_inbox,
                 archived: plan.archive,
+                unlabelled: false,
                 remind: plan.remind,
                 snoozed: self.snooze_of(&mail).filter(|_| plan.remind),
                 mail,
@@ -532,7 +544,10 @@ impl Nimbra {
                 .and_then(|folder| self.folder_it_leaves(row, folder));
             let tagged = self.mails[row].labels.clone();
             if let Some(folder) = &plan.folder {
-                let into = self.relabel_row(row, std::slice::from_ref(folder), &[], cx);
+                let into = match before.contains(folder) {
+                    true => self.rest_into(row, folder),
+                    false => self.relabel_row(row, std::slice::from_ref(folder), &[], cx),
+                };
                 moving.extend(into.map(|into| Relabelling {
                     leaves: plan.archive,
                     folder: true,
@@ -556,16 +571,25 @@ impl Nimbra {
                 .filter(|l| !now.contains(l))
                 .cloned()
                 .collect();
-            if leaves {
+            // Out of the open label as well: off the list too, wherever else it goes.
+            changed.unlabelled = !leaves
+                && self
+                    .open_label(&changed.account)
+                    .is_some_and(|open| changed.removed.iter().any(|l| l == open));
+            if leaves || changed.unlabelled {
                 leaving.push(row);
-                if let (Some(folder), Some(key)) = (&plan.folder, self.undo_key(row)) {
-                    // One that had the label already keeps it when undone.
-                    if !before.contains(folder) {
-                        self.moved.insert(key.clone(), folder.clone());
-                    }
-                    if let Some(left) = left {
-                        self.left_folder.insert(key, left);
-                    }
+            }
+            if leaves && let (Some(folder), Some(key)) = (&plan.folder, self.undo_key(row)) {
+                // One that had the label already keeps it when undone.
+                // What an earlier move put there is not this one's.
+                self.moved_part.remove(&key);
+                if before.contains(folder) {
+                    self.moved.remove(&key);
+                } else {
+                    self.moved.insert(key.clone(), folder.clone());
+                }
+                if let Some(left) = left {
+                    self.left_folder.insert(key, left);
                 }
             }
         }
@@ -592,9 +616,13 @@ impl Nimbra {
                 }
             }
         }
-        for (row, plan) in &plans {
+        for ((row, plan), changed) in plans.iter().zip(&changed) {
             let row = *row;
-            if leaving.contains(&row) {
+            if changed.unlabelled {
+                self.done[row] = true;
+                self.history.push(row);
+            }
+            if leaving.contains(&row) && !changed.unlabelled {
                 if plan.archive {
                     self.recount(row, mail::Change::Archive);
                 }
@@ -708,6 +736,9 @@ impl Nimbra {
         if leaving.is_empty() {
             return;
         }
+        // From a row's menu on that row alone: nothing else opens (`aside`). Asked
+        // before the picked ones that leave too (a reminder's whole conversation) are dropped.
+        let aside = self.aside().is_some();
         self.picked.retain(|row| !leaving.contains(row));
         if self.picked.len() < 2 {
             self.picked.clear();
@@ -726,11 +757,14 @@ impl Nimbra {
             .copied()
             .or_else(|| self.visible().first().copied())
             .unwrap_or(0);
-        self.after_removed(cx);
+        match aside {
+            true => self.load_selected(cx),
+            false => self.after_removed(cx),
+        }
     }
 
     /// The snooze `mail` has now.
-    fn snooze_of(&self, mail: &Mail) -> Option<Snooze> {
+    pub(super) fn snooze_of(&self, mail: &Mail) -> Option<Snooze> {
         let account = self.account_of(mail);
         let thread = mail::thread_of_row(mail.id.as_deref()?);
         let away = self
@@ -793,7 +827,8 @@ impl Nimbra {
 
     /// Puts labels on the conversation in `row` and takes others off, here only: what is
     /// left to send. Those it has (or has not) already are left alone, so this also undoes
-    /// itself with the two the other way round.
+    /// itself with the two the other way round. One that left the list with the open label
+    /// is listed again with it.
     fn relabel_row(
         &mut self,
         row: usize,
@@ -801,6 +836,20 @@ impl Nimbra {
         remove: &[String],
         cx: &mut Context<Self>,
     ) -> Option<Relabelling> {
+        let open = self.open_label(self.account_of(self.mails.get(row)?));
+        if open.is_some_and(|open| add.iter().any(|l| l == open)) {
+            self.list_again(row, cx);
+            // Taken off the list again, that is not the action's to undo.
+            let key = self.undo_key(row)?;
+            let quicks = kept(
+                &mut self.quick_going,
+                &mut self.quick_behind,
+                &mut self.undo_quick,
+            );
+            for quick in quicks {
+                quick.left.retain(|left| *left != key);
+            }
+        }
         let mail = self.mails.get(row)?;
         let on = |label: &String| mail.labels.contains(label);
         let add: Vec<String> = add.iter().filter(|l| !on(l)).cloned().collect();
@@ -837,6 +886,24 @@ impl Nimbra {
             remove,
             leaves: false,
             folder: false,
+            partly: false,
+        })
+    }
+
+    /// The conversation in `row` into a folder it shows already. A conversation has the
+    /// labels of all its messages, so those still in the inbox (a reply to one filed before)
+    /// may not be in it: without this they would leave the inbox for nowhere, so for Archive.
+    fn rest_into(&self, row: usize, folder: &str) -> Option<Relabelling> {
+        let mail = self.mails.get(row)?;
+        Some(Relabelling {
+            client: self.client_at(row)?,
+            account: self.account_of(mail).to_string(),
+            id: mail.id.clone()?,
+            add: vec![folder.to_string()],
+            remove: Vec::new(),
+            leaves: false,
+            folder: true,
+            partly: true,
         })
     }
 
@@ -859,6 +926,7 @@ impl Nimbra {
                     && first.remove == change.remove
                     && first.leaves == change.leaves
                     && first.folder == change.folder
+                    && first.partly == change.partly
                     && batch.waits == waits
                     && batch.ids.len() < BATCH
             });
@@ -991,7 +1059,9 @@ impl Nimbra {
     fn relabel_back(&mut self, id: &str, change: &Relabelling, cx: &mut Context<Self>) {
         let key = (id.to_string(), change.account.clone());
         let row = self.row_of(id, &change.account);
-        if let Some(row) = row {
+        if let Some(row) = row
+            && !change.partly
+        {
             self.relabel_row(row, &change.remove, &change.add, cx);
         }
         let moved = |label: &String| change.add.contains(label);
@@ -1005,10 +1075,15 @@ impl Nimbra {
             if !self.mails[row].labels.contains(&from) {
                 self.mails[row].labels.push(from);
             }
-            self.done[row] = false;
-            if let Some(position) = self.history.iter().rposition(|i| *i == row) {
-                self.forget_cleared(position, cx);
-            }
+            self.list_again(row, cx);
+        }
+    }
+
+    /// The row back in the list, with nothing left of it for Undo to bring back.
+    fn list_again(&mut self, row: usize, cx: &mut Context<Self>) {
+        self.done[row] = false;
+        if let Some(position) = self.history.iter().rposition(|i| *i == row) {
+            self.forget_cleared(position, cx);
         }
     }
 
@@ -1211,6 +1286,12 @@ impl Nimbra {
         Some(self.quick_behind.remove(at))
     }
 
+    /// Whether a quick action took the conversation off the list, and can bring it back.
+    pub(super) fn quick_took(&self, key: &ThreadKey) -> bool {
+        let quicks = self.undo_quick.iter().chain(&self.quick_behind);
+        quicks.into_iter().any(|quick| quick.left.contains(key))
+    }
+
     /// Whether Undo has rows of `quick` to bring back to the list: not when it took none, nor
     /// once the server refused them all and they are back already.
     pub(super) fn quick_took_rows(&self, quick: &UndoQuick) -> bool {
@@ -1239,7 +1320,12 @@ impl Nimbra {
                 // It left the list, and `back` had no row for it (listed anew meanwhile):
                 // back by its id, with all that its row would have brought back.
                 let key: ThreadKey = (was.id.clone(), was.account.clone());
-                if quick.left.contains(&key) && this.removed_by.remove(&key).is_some() {
+                // Not one that left with the open label alone: what else is kept of it is an
+                // earlier move's, which is not this one's to undo.
+                if !was.unlabelled
+                    && quick.left.contains(&key)
+                    && this.removed_by.remove(&key).is_some()
+                {
                     was.inbox = was.archived;
                     was.added.extend(this.moved.remove(&key));
                     was.removed.extend(this.left_folder.remove(&key));
@@ -1247,13 +1333,16 @@ impl Nimbra {
                 }
                 match this.row_of(&was.id, &was.account) {
                     Some(row) => {
-                        relabelled.extend(this.relabel_row(row, &was.removed, &was.added, cx));
+                        // The labels last, as they went first: they count what is in the inbox.
                         if was.inbox {
                             this.done[row] = false;
                             if !this.mails[row].labels.iter().any(|l| l == "INBOX") {
                                 this.recount(row, mail::Change::Unarchive);
                                 this.mails[row].labels.push("INBOX".into());
                             }
+                        }
+                        relabelled.extend(this.relabel_row(row, &was.removed, &was.added, cx));
+                        if was.inbox {
                             this.sync(row, mail::Change::Unarchive, false, cx);
                         }
                     }
@@ -1274,6 +1363,7 @@ impl Nimbra {
                                 remove: was.added,
                                 leaves: false,
                                 folder: false,
+                                partly: false,
                             });
                         }
                     }

@@ -57,6 +57,8 @@ compose-status-saved = Tallennettu luonnoksiin
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Tallennettu paikallisesti
 compose-status-sample = Esittelytila: mitään ei lähetetä.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Kirjaudu uudelleen lähettääksesi.
 compose-status-drop = Pudota tiedostot tähän liittääksesi ne.
 compose-discard-draft = Hylkää luonnos
 compose-send-later = Lähetä myöhemmin
@@ -227,3 +229,6 @@ compose-templates-too-large = Liian suuri mallipohjaksi. Poista kuva ja yritä u
 compose-templates-full = Mallipohjia voi olla enintään { $n }. Poista jokin kohdassa Asetukset › Kirjoittaminen.
 compose-templates-no-room = Mallipohjille ei ole enää tilaa. Poista jokin kohdassa Asetukset › Kirjoittaminen.
 compose-templates-taken = Toisella mallipohjalla on jo tämä nimi.
+scam-reply-note = Tämän viestin lähetti { $name } <{ $address }>, mutta vastaukset menevät osoitteeseen { $reply }, johon et ole koskaan kirjoittanut.
+scam-reply-warned = Sähköposti, johon vastaat, voi olla huijaus. Vastauksesi menisi osoitteeseen { $reply }, johon et ole koskaan kirjoittanut, ei osoitteeseen { $address }.
+scam-reply-instead = Vastaa sen sijaan osoitteeseen { $address }

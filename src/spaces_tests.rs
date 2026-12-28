@@ -4,7 +4,7 @@
 //! deleting one.
 
 use super::app_tests::{
-    OneApp, launched_after, left_on_all_inboxes, open_the_top, rows, server_with, wait,
+    OneApp, downloaded, launched_after, left_on_all_inboxes, open_the_top, rows, server_with, wait,
 };
 use super::*;
 use nimbra_core::testing::Fake;
@@ -234,13 +234,18 @@ fn the_numbered_rows_are_the_space_shown_s() {
 }
 
 #[test]
-fn deleting_down_to_one_space_shows_every_account_again() {
+fn deleting_down_to_one_space_keeps_it_with_every_account() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, ids, nimbra, cx, work, _) = launched_in_spaces(&mut app);
-    nimbra.update(cx, |n, cx| n.delete_space(&work, cx));
+    let (_one, ids, nimbra, cx, work, home) = launched_in_spaces(&mut app);
+    nimbra.update(cx, |n, cx| {
+        assert_eq!(n.space_heir(&work), "Home");
+        n.delete_space(&work, cx)
+    });
     cx.run_until_parked();
     nimbra.read_with(cx, |n, _| {
-        assert!(!n.spaces_shown());
+        assert!(n.spaces_shown());
+        assert_eq!(n.settings.spaces.len(), 1);
+        assert_eq!(n.settings.active_space_id(), home);
         assert_eq!(n.settings.space_accounts().count(), 3);
         assert_eq!(n.account_id, ids[0]);
     });
@@ -318,9 +323,12 @@ fn a_space_key_another_binding_has_stays_that_binding_s() {
 #[test]
 fn without_spaces_the_space_keys_are_not_bound() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _, nimbra, cx, work, _) = launched_in_spaces(&mut app);
+    let (_one, _, nimbra, cx, work, home) = launched_in_spaces(&mut app);
     assert!(spaces::space_keys_on());
-    nimbra.update(cx, |n, cx| n.delete_space(&work, cx));
+    nimbra.update(cx, |n, cx| {
+        n.delete_space(&work, cx);
+        n.delete_space(&home, cx);
+    });
     cx.run_until_parked();
     assert!(!spaces::space_keys_on());
     assert_eq!(spaces::space_key_label(0).to_string(), "");
@@ -860,8 +868,11 @@ fn the_keyboard_reaches_the_switcher_and_switches_with_return() {
 #[test]
 fn without_spaces_the_keyboard_has_no_switcher_stop() {
     let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx, work, _) = launched_in_spaces(&mut app);
-    nimbra.update(cx, |n, cx| n.delete_space(&work, cx));
+    let (_one, _ids, nimbra, cx, work, home) = launched_in_spaces(&mut app);
+    nimbra.update(cx, |n, cx| {
+        n.delete_space(&work, cx);
+        n.delete_space(&home, cx);
+    });
     cx.run_until_parked();
     nimbra.read_with(cx, |n, _| {
         assert!(!n.sidebar_now().rows().contains(&SidebarRow::Spaces));
@@ -1168,11 +1179,13 @@ fn reading_a_spaces_unread_anywhere_puts_its_dot_out() {
     checked(&nimbra, cx);
     assert_eq!(unread_of(&nimbra, cx, &home), 1);
     // Read on another device.
+    downloaded(&nimbra, cx);
     servers[2].add(Fake::thread("h1", &["INBOX"], 1_000));
     servers[2].changes.lock().unwrap().threads = vec!["h1".to_string()];
     checked(&nimbra, cx);
     assert_eq!(unread_of(&nimbra, cx, &home), 0);
     // Unread again, then read in the Space itself.
+    downloaded(&nimbra, cx);
     servers[2].add(Fake::thread("h1", &["INBOX", "UNREAD"], 1_000));
     servers[2].changes.lock().unwrap().threads = vec!["h1".to_string()];
     checked(&nimbra, cx);
@@ -2619,6 +2632,8 @@ fn plus_with_no_spaces_makes_the_first_space_and_the_new_one_and_the_switcher_ta
             t!("spaces-first-name").to_string()
         );
         assert_eq!(n.settings.space_of(&ids[1]), n.settings.spaces[0].id);
+        // It is the Home that was there: the same icon.
+        assert_eq!(n.settings.spaces[0].icon.as_deref(), Some("house"));
         let made = &n.settings.spaces[1];
         assert_eq!(made.name, "Work");
         assert_eq!(n.settings.active_space_id(), made.id);
@@ -2627,12 +2642,48 @@ fn plus_with_no_spaces_makes_the_first_space_and_the_new_one_and_the_switcher_ta
     assert!(spaces::space_keys_on());
     assert!(cx.debug_bounds("space-home").is_none());
     assert!(cx.debug_bounds("space-new").is_some());
-    // Deleting down to one: back to Home and +.
-    let first = nimbra.read_with(cx, |n, _| n.settings.spaces[1].id.clone());
+    // Deleting the first keeps the one made, with every account.
+    let (first, made) = nimbra.read_with(cx, |n, _| {
+        let spaces = &n.settings.spaces;
+        (spaces[0].id.clone(), spaces[1].id.clone())
+    });
     nimbra.update(cx, |n, cx| n.delete_space(&first, cx));
+    frames(cx, 2);
+    nimbra.read_with(cx, |n, _| {
+        assert_eq!(n.settings.spaces.len(), 1);
+        assert_eq!(n.settings.active_space_id(), made);
+        assert_eq!(n.settings.space_accounts().count(), ids.len());
+        assert!(n.spaces_shown() && !n.home_band_shown());
+    });
+    // Deleting the last: back to Home and +.
+    nimbra.update(cx, |n, cx| n.delete_space(&made, cx));
     frames(cx, 2);
     assert!(cx.debug_bounds("space-home").is_some());
     assert!(!spaces::space_keys_on());
+}
+
+#[test]
+fn a_first_space_with_every_account_is_the_only_one_made() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_without_spaces(&mut app);
+    nimbra.update(cx, |n, cx| n.open_space_sheet(None, cx));
+    frames(cx, 2);
+    cx.simulate_input("Work");
+    nimbra.update(cx, |n, cx| {
+        if let Some(sheet) = &mut n.space_sheet {
+            sheet.accounts = ids.clone();
+        }
+        n.submit_space_sheet(cx);
+    });
+    frames(cx, 2);
+    nimbra.read_with(cx, |n, _| {
+        let names: Vec<&str> = n.settings.spaces.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["Work"]);
+        assert_eq!(n.settings.space_accounts().count(), ids.len());
+        assert!(n.spaces_shown());
+        assert_eq!(n.space_heir(&n.settings.spaces[0].id), t!("spaces-home"));
+    });
+    assert!(spaces::space_keys_on());
 }
 
 #[test]

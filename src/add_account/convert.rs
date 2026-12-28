@@ -77,7 +77,9 @@ fn replace_imap(
     if settings.muted_accounts.remove(old) {
         settings.muted_accounts.insert(id.to_owned());
     }
+    // Its folders have other ids now.
     settings.forget_label_colors(old);
+    settings.muted_labels.remove(old);
     settings.sidebar_order.remove(&format!("labels:{old}"));
     true
 }

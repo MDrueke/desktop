@@ -87,7 +87,7 @@ list-empty-title = Nimic în { $mailbox }
 list-empty-snoozed-line = Apăsați H pe o conversație pentru a o lăsa deoparte până mai târziu.
 new-senders-show-all = Afișează tot ({ $n })
 list-empty-screener-title = Nu așteaptă nimeni
-list-empty-screener-line = Mesajele de la persoane pe care nu le cunoști așteaptă aici răspunsul tău.
+list-empty-screener-line = Mesajele de la persoane pe care nu le cunoașteți așteaptă aici răspunsul dvs.
 list-empty-scheduled-line = Mesajele pe care le trimiteți mai târziu așteaptă aici până pleacă.
 list-empty-reminders-line = Apăsați H și alegeți „Amintește-mi dacă nu răspunde” pentru a afla când nu răspunde nimeni.
 list-empty-line = Conversațiile vor apărea aici.
@@ -168,3 +168,44 @@ list-loading-a11y = Se încarcă mesajele
 list-loading-more-a11y = Se încarcă mai multe conversații
 
 list-duplicate-also-in = Și în { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Toate fișierele
+files-kind-image = Imagini
+files-kind-pdf = PDF-uri
+files-kind-document = Documente
+files-kind-sheet = Foi de calcul
+files-kind-slides = Prezentări
+files-kind-video = Videoclipuri
+files-kind-audio = Audio
+files-kind-archive = Fișiere ZIP
+files-kind-invite = Invitații
+files-kind-code = Cod
+files-kind-other = Alte fișiere
+files-anyone = Oricine
+files-you = Eu
+files-find = Găsește un fișier
+files-kinds-a11y = Tip de fișier
+files-senders-a11y = Trimis de
+files-since = Fișiere din { $date }
+files-everything = Toate fișierele
+files-kept = Fișiere din e-mailurile păstrate ale fiecărui cont
+files-keep-more = Păstrează e-mailurile mai vechi
+files-downloading = Mesajele mai vechi încă se descarcă.
+files-empty = Încă nu sunt fișiere
+files-empty-line = Fișierele pe care le-ați trimis și primit.
+files-empty-match = Niciun fișier potrivit
+files-show-all = Arată toate fișierele
+files-save-all = Salvează tot
+files-clear = Golește
+files-picked = { $n ->
+    [one] 1 fișier ales
+    [few] { $n } fișiere alese
+   *[other] { $n } de fișiere alese
+}
+files-saved = { $n ->
+    [one] 1 fișier salvat în { $folder }.
+    [few] { $n } fișiere salvate în { $folder }.
+   *[other] { $n } de fișiere salvate în { $folder }.
+}

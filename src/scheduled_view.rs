@@ -253,11 +253,11 @@ impl Nimbra {
             cx.notify();
             return;
         }
-        let notice = self.notice.clone();
+        let said = self.said_now();
         let rows = self.scheduled_rows();
         self.install(rows, cx);
         // Listing clears what was said; what was just done here is still worth saying.
-        self.notice = notice;
+        self.say_again(said);
     }
 
     /// The drafts behind what is waiting, fetched once each (for the rows' recipients and
@@ -652,7 +652,7 @@ impl Nimbra {
         let Some((account, draft_id)) = self.rescheduling.take() else {
             return;
         };
-        if at <= chrono::Utc::now().timestamp_millis() {
+        if at <= super::composer::now_ms() {
             return;
         }
         let Some(w) = self
@@ -679,39 +679,65 @@ impl Nimbra {
         &self,
         bar: Div,
         t: &Theme,
-        narrow: bool,
+        pane: f32,
         cx: &mut Context<Self>,
     ) -> Div {
-        use super::reading::{action_button, toolbar_rule};
+        use super::reading::{action_button, button_width, rule, toolbar_rule, worded_action};
         let waiting = self.open_waiting();
         let sending = waiting.as_ref().is_some_and(|w| self.is_going(w));
         let when = waiting
             .as_ref()
             .map(|w| t!("scheduling-sends", when = long_date(w.item.at_ms)))
             .unwrap_or_default();
+        let send = if sending {
+            t!("scheduling-sending")
+        } else {
+            t!("scheduling-send-now")
+        };
+        // What the pane has room for past the list button, Send now, the spaces, the line and
+        // the gaps: the actions as words and the whole date, the date as its row says it, no
+        // date (its row has it), then the actions as icons.
+        let room = pane
+            - 2. * (LIST_RIGHT - 7.)
+            - crate::csd::reserve()
+            - 30.
+            - 2. * 6.
+            - button_width(&send, cx)
+            - rule(7., 9.)
+            - 8. * 2.;
+        let words = worded_action(&t!("scheduling-change-time"), cx)
+            + worded_action(&t!("scheduling-cancel"), cx);
+        let brief: SharedString = waiting
+            .as_ref()
+            .map(|w| crate::scheduled_box::sends(w.item.at_ms).into())
+            .unwrap_or_default();
+        let date = |text: &str| mono_width(text, cx) + 7.;
+        let (narrow, shown) = [
+            (false, Some(when.clone())),
+            (false, Some(brief.clone())),
+            (false, None),
+            (true, Some(brief)),
+        ]
+        .into_iter()
+        .find(|(narrow, shown)| {
+            let actions = if *narrow { 2. * 30. } else { words };
+            actions + shown.as_ref().map_or(0., |shown| date(shown)) <= room
+        })
+        .unwrap_or((true, None));
         let anchor = self.snooze_anchor.clone();
         let send_key = crate::shortcuts::label("send-scheduled-now");
         let time_key = crate::shortcuts::label("snooze");
         let cancel_key = crate::shortcuts::label("trash");
         bar.child(div().w(dp(6.)))
             .child(
-                button(
-                    t,
-                    ButtonKind::Primary,
-                    &if sending {
-                        t!("scheduling-sending")
-                    } else {
-                        t!("scheduling-send-now")
-                    },
-                    None,
-                )
-                .id("send-scheduled-now")
-                .press_soft()
-                .when(sending, |b| b.opacity(0.6))
-                .role(gpui::Role::Button)
-                .aria_disabled(sending)
-                .labelled_tip(t.dark, t!("scheduling-send-it-now"), send_key)
-                .on_click(cx.listener(|this, _, _, cx| this.send_scheduled_now(cx))),
+                button(t, ButtonKind::Primary, &send, None)
+                    .id("send-scheduled-now")
+                    .press_soft()
+                    .when(sending, |b| b.opacity(0.6))
+                    .role(gpui::Role::Button)
+                    .aria_disabled(sending)
+                    .labelled_tip(t.dark, t!("scheduling-send-it-now"), send_key)
+                    .on_click(cx.listener(|this, _, _, cx| this.send_scheduled_now(cx))),
             )
             .child(div().w(dp(6.)))
             .child(toolbar_rule(t, 7., if narrow { 7. } else { 9. }))
@@ -749,23 +775,35 @@ impl Nimbra {
                     .on_click(cx.listener(|this, _, _, cx| this.cancel_schedule(cx))),
             )
             .child(div().flex_1())
-            .when(!narrow, |d| {
-                d.child(
-                    div()
-                        .id("scheduled-when")
-                        .role(gpui::Role::Label)
-                        .aria_label(when.clone())
-                        .flex_none()
-                        .pr(dp(7.))
-                        .child(mono(when, t.text3)),
-                )
-            })
+            .children(shown.map(|shown| {
+                div()
+                    .id("scheduled-when")
+                    .role(gpui::Role::Label)
+                    .aria_label(when)
+                    .flex_none()
+                    .pr(dp(7.))
+                    .child(mono(shown, t.text3))
+            }))
+    }
+
+    /// When the scheduled message `m` goes out, as its row says it ("Sends Mon 9:00 AM"), or
+    /// the time alone where `room` has none for all of it: who it goes to comes first. Any
+    /// other row's time as it is.
+    pub(super) fn scheduled_time(&self, m: &Mail, room: f32, cx: &App) -> SharedString {
+        let waits = m.id.as_deref().is_some_and(scheduled_row);
+        if !waits || mono_width(&m.time, cx) <= room {
+            return m.time.clone();
+        }
+        crate::scheduled_box::when(m.timestamp_ms).into()
     }
 
     /// What a notice's button does: the Send later notice's View, a failed send's Sign in
     /// again, or Choose Sent folder for an account with none.
     pub(super) fn notice_acted(&mut self, action: NoticeAction, cx: &mut Context<Self>) {
-        self.notice = None;
+        // The notice's own, or a failure's under it.
+        if let Some(text) = self.said_with(&action) {
+            self.put_away(&text);
+        }
         match action {
             NoticeAction::ViewScheduled => {
                 if self.waiting_count() > 0 {

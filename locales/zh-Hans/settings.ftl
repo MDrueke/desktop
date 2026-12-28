@@ -12,7 +12,7 @@ settings-tab-reading = 阅读
 settings-tab-composing = 撰写
 settings-tab-notifications = 通知
 settings-tab-privacy = 隐私与安全性
-settings-tab-assistants = 助手 MCP
+settings-tab-assistants = MCP 助手
 settings-tab-filters = 过滤器
 settings-tab-shortcuts = 快捷键
 settings-tab-about = 关于
@@ -235,14 +235,14 @@ settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = 自定义
 settings-theme-json = JSON 主题
-settings-theme-json-detail = 拷贝这些颜色来分享，或粘贴别人分享的主题
+settings-theme-json-detail = 拷贝这些颜色来分享，或粘贴别人分享的主题。
 settings-theme-json-copied = 已拷贝。粘贴到任意位置即可分享。
 settings-theme-json-pasted = 粘贴的主题现已成为你的自定义颜色
 settings-theme-json-pasted-name = “{ $name }”现已成为你的自定义颜色
 settings-theme-json-none = 剪贴板中没有主题。请先拷贝它的 JSON，再粘贴到这里。
 settings-theme-json-bad-color = { $field } 是“{ $value }”，不是 #6e5cf6 这样的颜色
 settings-community-themes = 社区主题
-settings-community-themes-detail = 在浏览器中打开的主题库：在那里拷贝主题，再粘贴到这里
+settings-community-themes-detail = 在浏览器中打开的主题库：在那里拷贝主题，再粘贴到这里。
 settings-community-themes-open = 浏览
 settings-custom-start = 起始配色
 settings-custom-start-detail = 复制某套配色的浅色和深色，再从那里修改
@@ -377,7 +377,7 @@ settings-mark-read-after =
     }
 settings-mark-read-manually = 手动
 settings-space-next-unread = 空格键打开下一封未读
-settings-space-next-unread-detail = 到达邮件末尾时，按空格键会转到下一个未读会话。
+settings-space-next-unread-detail = 到达邮件末尾时，按空格键会转到下一个未读对话。
 settings-attachments = 附件显示位置
 settings-attachments-below = 邮件下方
 settings-attachments-above = 邮件上方
@@ -422,7 +422,7 @@ settings-addresses-account-gmail = 此账户可以用来发送邮件的地址，
 settings-addresses-account-jmap = 此账户可以用来发送邮件的地址，按其服务器中的列表显示，以及你添加的地址。
 settings-addresses-account-other = 此账户用来发送邮件的其他地址。回复会从原邮件的收件地址发出。
 settings-addresses-name = 你的名字
-settings-addresses-name-detail = 从此地址发出的邮件会带上它，例如“John Smith <john@smith.com>”。留空则只发送地址。
+settings-addresses-name-detail = 从此地址发出的邮件会带上它，例如“张三 <zhangsan@example.com>”。留空则只发送地址。
 settings-always-bcc = 始终密送
 settings-always-bcc-detail = 此账户发出的每封邮件（包括回复和转发）都会密送给这些地址。用逗号分隔。可在单封邮件的密送栏中移除。
 # { $address } is where replies go.
@@ -569,7 +569,7 @@ settings-notification-send-test = 发送测试
 settings-notification-testing = 正在等待系统…
 settings-notification-failed = 无法发送通知。请检查系统设置。
 settings-guide-ask = 允许新邮件通知
-settings-guide-ask-detail = 你的 { -device } 会询问是否允许 Nimbra 向你发送通知。
+settings-guide-ask-detail = 你的{ -device }会询问是否允许 Nimbra 向你发送通知。
 settings-guide-allow = 请求权限
 settings-guide-prompt = 正在等待权限
 settings-guide-prompt-detail = 在 { -os } 的通知请求中选择“允许”。
@@ -577,7 +577,7 @@ settings-guide-checking = 正在检查通知设置…
 settings-guide-bundle = 打开 Nimbra.app 以设置通知。
 settings-guide-unavailable = 无法访问通知设置
 settings-guide-manual = 打开“系统设置 › 通知 › Nimbra”，然后返回这里。
-settings-guide-blocked = 此 { -device } 上的 Nimbra 通知已关闭
+settings-guide-blocked = 此{ -device }上的 Nimbra 通知已关闭
 settings-guide-still-blocked = 系统设置中的通知仍处于关闭状态
 settings-guide-still-quiet = 系统设置中的横幅仍处于关闭状态
 settings-guide-allow-detail = 在“系统设置 › 通知 › Nimbra”中打开“允许通知”。返回这里进行测试。
@@ -598,6 +598,13 @@ settings-notify-about = 通知范围
 settings-notify-inbox = 收件箱
 settings-notify-all-folders = 所有文件夹
 settings-notify-all-folders-detail = 也包括你自己的文件夹和标签。但从不包括垃圾邮件、废纸篓或已发送。
+settings-notify-except = 例外
+settings-notify-except-detail = 其中的邮件永远不会通知你。
+settings-notify-except-detail-inbox = 其中的邮件永远不会通知你，即使在收件箱中。
+settings-notify-except-add = 添加
+settings-notify-unmute = 取消静音 { $name }
+settings-notify-muted = 已静音
+settings-notify-except-idle = { $name } 仅在“所有文件夹”时有效：归入此处的邮件本来就不会通知。
 settings-sound = 播放声音
 settings-sound-hear = 试听
 settings-notification-pictures = 显示发件人头像
@@ -799,7 +806,7 @@ settings-account-clear-detail = 可释放约 { $size }。邮件仍保留在服�
 
 settings-assistants-loading = 正在载入…
 settings-assistants-on = 允许助手使用 Nimbra
-settings-assistants-on-detail = Claude、Cursor 以及其他支持 MCP 的 App 可以访问你在下方允许的账户。在你为账户选择权限级别之前，不会共享任何内容。
+settings-assistants-on-detail = Claude、Cursor 以及其他支持 MCP 的 App 可以访问你允许的账户。在你为账户选择权限级别之前，不会共享任何内容。
 settings-assistants-accounts = 账户
 settings-assistants-live = 正在使用 Nimbra
 settings-assistants-off = 关闭
@@ -882,6 +889,8 @@ settings-assistants-fact-injection-title = 邮件可能包含指令
 settings-assistants-fact-injection = 电子邮件可能会试图向助手下达指令。只为每个账户授予所需的权限级别。
 settings-sidebar = 边栏
 settings-sidebar-inbox-stays = 只有一个账户时，这是通往收件箱的路，所以会保留。
+settings-sidebar-titles = 始终显示分区标题
+settings-sidebar-titles-detail = 滚动出视野的标题会停留在边栏的顶部或底部。点按标题即可前往对应的分区。
 settings-sidebar-hidden-row = 显示已隐藏邮箱的行
 settings-sidebar-hidden-row-detail = 在分区末尾显示“4 个已隐藏”，以便暂时显示它们。关闭后，可在这里重新打开。
 settings-smime = S/MIME
@@ -1005,10 +1014,10 @@ settings-filter-words-placeholder = 字词或搜索词，如 快递 OR 已发货
 settings-filter-none = 无
 settings-filter-count =
     { $count ->
-        [0] 没有符合的现有会话
-       *[other] { $count } 个现有会话符合
+        [0] 没有符合的现有对话
+       *[other] { $count } 个现有对话符合
     }
-settings-filter-count-many = 超过 { $count } 个现有会话符合
+settings-filter-count-many = 超过 { $count } 个现有对话符合
 settings-filter-archive = 跳过收件箱
 settings-filter-read = 标记为已读
 settings-filter-star = 加星标
@@ -1020,7 +1029,7 @@ settings-filter-trash = 移到废纸篓
 settings-filter-also = 应用到现有邮件
 settings-filter-also-count =
     { $count ->
-       *[other] 应用到 { $count } 个现有会话
+       *[other] 应用到 { $count } 个现有对话
     }
 settings-filter-create = 创建过滤器
 settings-filter-save = 保存
@@ -1032,7 +1041,7 @@ settings-filter-cannot-use = 过滤器无法使用此搜索。请去掉只有 Gm
 settings-filter-not-saved = 无法保存过滤器。请重试。
 settings-filter-applied =
     { $count ->
-       *[other] 已应用到 { $count } 个会话。
+       *[other] 已应用到 { $count } 个对话。
     }
 settings-filter-not-applied = 无法应用到现有邮件。请检查网络连接，然后编辑过滤器重试。
 settings-filter-does-archive = 跳过收件箱

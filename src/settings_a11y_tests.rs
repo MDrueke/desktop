@@ -477,7 +477,16 @@ fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
     show(settings, &mut scx, Tab::Shortcuts);
     let tree = A11yTree::of(&mut scx);
     tree.expect("Button", &t!("quick-new"));
-    tree.expect("Button", &t!("quick-delete"));
+    let delete = tree.expect("Button", &t!("quick-delete"));
+    press(&mut scx, &delete);
+    redraw(&mut scx);
+    A11yTree::of(&mut scx).expect(
+        "AlertDialog",
+        &t!("quick-delete-question", name = "File it"),
+    );
+    scx.simulate_keystrokes("escape");
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
     let edit = tree.expect("Button", &t!("quick-edit"));
     press(&mut scx, &edit);
     redraw(&mut scx);
@@ -497,4 +506,72 @@ fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
         .read_with(&scx, |s, _| s.quick.as_ref().map(|d| d.action.read))
         .unwrap();
     assert_eq!(read, Some(Some(false)));
+}
+
+#[test]
+fn what_is_muted_is_a_named_group_whose_buttons_say_what_they_unmute() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let news = r#"{"id":"Label_news","name":"News"}"#;
+    nimbra.update(cx, |n, _| {
+        n.settings.notifications = true;
+        n.settings.notify_about = nimbra_core::settings::NotifyAbout::Inbox;
+        n.labels.push(serde_json::from_str(news).expect("a label"));
+        let account = n.account_id.clone();
+        n.settings.mute_label(&account, "Label_news", true);
+    });
+    let folder = nimbra.read_with(cx, |n, _| n.has_folders(&n.account_id));
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Notifications);
+
+    let tree = A11yTree::of(&mut scx);
+    let group = tree.expect("Group", &t!("settings-notify-except"));
+    assert!(group.description().is_some());
+    let inside = tree.descendants(&group);
+    let unmute = tree.expect("Button", &t!("settings-notify-unmute", name = "News"));
+    assert!(inside.iter().any(|n| n.key == unmute.key));
+    assert!(!unmute.disabled());
+    // A folder changes nothing with Notify about: Inbox, and its button says why.
+    let idle = t!("settings-notify-except-idle", name = "News");
+    assert_eq!(unmute.description(), folder.then_some(&*idle));
+    let [x0, y0, x1, y1] = unmute.bounds().expect("drawn");
+    let least = 24. * f64::from(scx.update(|window, _| window.scale_factor()));
+    assert!(x1 - x0 >= least && y1 - y0 >= least, "{x0} {y0} {x1} {y1}");
+    let add = tree.expect("Button", &t!("settings-notify-except-add"));
+    assert!(inside.iter().any(|n| n.key == add.key));
+
+    // With notifications off, both say they do nothing.
+    nimbra.update(&mut scx, |n, cx| {
+        n.settings.notifications = false;
+        cx.notify();
+    });
+    settings.update(&mut scx, |_, _, cx| cx.notify()).unwrap();
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    for name in [
+        t!("settings-notify-unmute", name = "News"),
+        t!("settings-notify-except-add"),
+    ] {
+        assert!(tree.expect("Button", &name).disabled(), "{name}");
+    }
+
+    // The last one unmuted, the group goes and the keys stay on the page.
+    nimbra.update(&mut scx, |n, cx| {
+        n.settings.notifications = true;
+        cx.notify();
+    });
+    settings.update(&mut scx, |_, _, cx| cx.notify()).unwrap();
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    let unmute = tree.expect("Button", &t!("settings-notify-unmute", name = "News"));
+    press(&mut scx, &unmute);
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert!(
+        tree.find("Group", &t!("settings-notify-except")).is_none(),
+        "{}",
+        tree.dump()
+    );
+    let focused = tree.focused().expect("a focused node");
+    assert_ne!(focused.key, tree.root().key, "{}", tree.dump());
 }

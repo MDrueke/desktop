@@ -57,6 +57,8 @@ compose-status-saved = Збережено в «Чернетках»
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Збережено локально
 compose-status-sample = Демо-режим: нічого не надсилається.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Увійдіть знову, щоб надіслати.
 compose-status-drop = Перетягніть файли сюди, щоб вкласти їх.
 compose-discard-draft = Відхилити чернетку
 compose-send-later = Надіслати пізніше
@@ -239,3 +241,6 @@ compose-templates-too-large = Завеликий для шаблону. Приб
 compose-templates-full = Шаблонів може бути не більше { $n }. Видаліть один у розділі «Параметри › Написання».
 compose-templates-no-room = Для шаблонів більше немає місця. Видаліть один у розділі «Параметри › Написання».
 compose-templates-taken = Шаблон із такою назвою вже є.
+scam-reply-note = Цей лист надіслано від { $name } <{ $address }>, але відповіді надходять на { $reply }, адресу, на яку ви ніколи не писали.
+scam-reply-warned = Лист, на який ви відповідаєте, може бути шахрайським. Ваша відповідь надійде не на { $address }, а на { $reply }, адресу, на яку ви ніколи не писали.
+scam-reply-instead = Відповісти на { $address }

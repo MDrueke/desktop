@@ -16,6 +16,15 @@ pub(super) struct AccountFilters {
     pub list: Vec<Filter>,
 }
 
+/// The filter a dialog asks about before deleting it, as its row says it.
+#[derive(Clone)]
+pub(super) struct Deleting {
+    account: String,
+    id: String,
+    title: String,
+    detail: String,
+}
+
 /// The filter being made or edited.
 pub(super) struct Edit {
     account: String,
@@ -40,7 +49,9 @@ pub(super) struct Edit {
 }
 
 pub(super) struct FiltersPane {
-    list: Option<Vec<AccountFilters>>,
+    /// The filter asking to be deleted, in a dialog.
+    pub(super) deleting: Option<Deleting>,
+    pub(super) list: Option<Vec<AccountFilters>>,
     reading: bool,
     edit: Option<Edit>,
     from: Entity<TextInput>,
@@ -83,6 +94,7 @@ impl FiltersPane {
             ));
         }
         FiltersPane {
+            deleting: None,
             list: None,
             reading: false,
             edit: None,
@@ -104,6 +116,7 @@ impl FiltersPane {
     /// Leaves the filter's page; whether one was open.
     pub(super) fn leave(&mut self) -> bool {
         self.note = None;
+        self.deleting = None;
         self.edit.take().is_some()
     }
 
@@ -546,6 +559,43 @@ impl SettingsWindow {
         .detach();
     }
 
+    /// The dialog asking whether to delete a filter: what it matches, then what it does.
+    pub(super) fn filter_delete_dialog(
+        &self,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let Deleting { title, detail, .. } = self.filters.deleting.clone()?;
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "delete-filter-ask",
+                title: t!("quick-delete-question", name = title),
+                detail: Some(detail.into()),
+                confirm: t!("settings-filter-delete"),
+                on_cancel: Self::cancel_delete_filter,
+                on_confirm: Self::confirm_delete_filter,
+            },
+            cx,
+        ))
+    }
+
+    fn cancel_delete_filter(&mut self, cx: &mut Context<Self>) {
+        self.filters.deleting = None;
+        self.dialog_closed();
+        cx.notify();
+    }
+
+    fn confirm_delete_filter(&mut self, cx: &mut Context<Self>) {
+        if let Some(gone) = self.filters.deleting.take() {
+            self.delete_filter(gone.account, gone.id, cx);
+        }
+        // Its row is gone, with the button that asked.
+        self.dialog_return = Some(self.stops.handle("new-filter", cx));
+        self.dialog_closed();
+        cx.notify();
+    }
+
     fn delete_filter(&mut self, account: String, id: String, cx: &mut Context<Self>) {
         let n = self.owner.read(cx);
         let Some(store) = n.store_of(&account) else {
@@ -661,8 +711,14 @@ impl SettingsWindow {
                         does
                     };
                     let editing = (account.clone(), filter.clone());
-                    let deleting = (account.clone(), filter.id.clone());
                     let title = matches_line(&filter);
+                    let deleting = Deleting {
+                        account: account.clone(),
+                        id: filter.id.clone(),
+                        title: title.clone(),
+                        detail: detail.clone(),
+                    };
+                    let stop = ("delete-filter", i);
                     row(
                         t,
                         &title,
@@ -703,15 +759,17 @@ impl SettingsWindow {
                                     &t!("settings-filter-delete"),
                                     None,
                                 )
-                                .id(("delete-filter", i))
+                                .id(stop)
                                 .a11y_button(t!("settings-filter-delete"))
                                 .aria_description(title.clone())
-                                .stop(self.stops.get(("delete-filter", i), cx), t)
+                                .stop(self.stops.get(stop, cx), t)
                                 .press_soft()
                                 .on_click(cx.listener(
                                     move |this, _, _, cx| {
-                                        let (account, id) = deleting.clone();
-                                        this.delete_filter(account, id, cx);
+                                        this.filters.deleting = Some(deleting.clone());
+                                        this.dialog_return = Some(this.stops.handle(stop, cx));
+                                        this.pending_focus = Some(this.dialog_focus.clone());
+                                        cx.notify();
                                     },
                                 )),
                             ),
@@ -857,9 +915,14 @@ impl SettingsWindow {
             t,
             &t!("settings-filter-attachment"),
             "",
-            self.edit_switch(t, "filter-attachment", attachment, cx, |e| {
-                e.attachment = !e.attachment
-            }),
+            self.edit_switch(
+                t,
+                "filter-attachment",
+                t!("settings-filter-attachment"),
+                attachment,
+                cx,
+                |e| e.attachment = !e.attachment,
+            ),
         ));
         out.push(group(t, Some(&t!("settings-filter-matches")), rows));
         let counted = match count {
@@ -890,22 +953,41 @@ impl SettingsWindow {
                 t,
                 &t!("settings-filter-archive"),
                 "",
-                self.edit_switch(t, "filter-archive", archive && !trash, cx, |e| {
-                    e.archive = !e.archive
-                }),
+                self.edit_switch(
+                    t,
+                    "filter-archive",
+                    t!("settings-filter-archive"),
+                    archive && !trash,
+                    cx,
+                    |e| e.archive = !e.archive,
+                ),
             ));
         }
         rows.push(row(
             t,
             &t!("settings-filter-read"),
             "",
-            self.edit_switch(t, "filter-read", read, cx, |e| e.read = !e.read),
+            self.edit_switch(
+                t,
+                "filter-read",
+                t!("settings-filter-read"),
+                read,
+                cx,
+                |e| e.read = !e.read,
+            ),
         ));
         rows.push(row(
             t,
             &t!("settings-filter-star"),
             "",
-            self.edit_switch(t, "filter-star", star, cx, |e| e.star = !e.star),
+            self.edit_switch(
+                t,
+                "filter-star",
+                t!("settings-filter-star"),
+                star,
+                cx,
+                |e| e.star = !e.star,
+            ),
         ));
         let place_label = if folders {
             t!("settings-filter-move")
@@ -929,6 +1011,7 @@ impl SettingsWindow {
                 },
                 above: pick.above.iter().filter_map(|a| at(*a)).collect(),
                 parent: pick.parent,
+                heading: false,
             });
         }
         // One picker per label picked, and one more to add another (a folder: one only),
@@ -996,7 +1079,14 @@ impl SettingsWindow {
             t,
             &t!("settings-filter-trash"),
             "",
-            self.edit_switch(t, "filter-trash", trash, cx, |e| e.trash = !e.trash),
+            self.edit_switch(
+                t,
+                "filter-trash",
+                t!("settings-filter-trash"),
+                trash,
+                cx,
+                |e| e.trash = !e.trash,
+            ),
         ));
         out.push(group(t, Some(&t!("settings-filter-do")), rows));
 
@@ -1014,7 +1104,9 @@ impl SettingsWindow {
                 t,
                 &also_label,
                 "",
-                self.edit_switch(t, "filter-also", also, cx, |e| e.also = !e.also),
+                self.edit_switch(t, "filter-also", also_label.clone(), also, cx, |e| {
+                    e.also = !e.also
+                }),
             )],
         ));
         let save_label = if new {
@@ -1047,16 +1139,19 @@ impl SettingsWindow {
         out
     }
 
-    /// A switch on the filter's page, flipping part of what is being edited.
+    /// A switch on the filter's page, named as its row for a screen reader, flipping part of
+    /// what is being edited.
     fn edit_switch(
         &self,
         t: &Theme,
         id: &'static str,
+        name: SharedString,
         on: bool,
         cx: &mut Context<Self>,
         flip: fn(&mut Edit),
     ) -> Stateful<Div> {
         switch(t, id, on)
+            .aria_label(name)
             .stop(self.stops.get(id, cx).tab_stop(true).round(10.5), t)
             .on_click(cx.listener(move |this, _, _, cx| {
                 if let Some(edit) = &mut this.filters.edit {
@@ -1154,7 +1249,10 @@ fn refusal(error: &str, long: bool) -> SharedString {
 /// What a filter does, in a line ("Skip the inbox, mark as read, label Deliveries"), and
 /// whether its label or folder is gone.
 pub(in crate::app) fn does_line(filter: &Filter, labels: &[mail::Label]) -> (String, bool) {
-    let name = |id: &str| labels.iter().find(|l| l.id == id).map(|l| l.name.clone());
+    let name = |id: &str| {
+        let label = labels.iter().find(|l| l.id == id)?;
+        Some(crate::keyboard::label_said(&label.name).into_owned())
+    };
     let mut parts: Vec<String> = Vec::new();
     let mut gone = false;
     if filter.trash {
@@ -1183,12 +1281,7 @@ pub(in crate::app) fn does_line(filter: &Filter, labels: &[mail::Label]) -> (Str
     }
     let line = parts.join(", ");
     // Its first word starts the line.
-    let mut chars = line.chars();
-    let line = chars
-        .next()
-        .map(|c| c.to_uppercase().chain(chars).collect())
-        .unwrap_or_default();
-    (line, gone)
+    (crate::i18n::capitalized(&line), gone)
 }
 
 #[cfg(test)]

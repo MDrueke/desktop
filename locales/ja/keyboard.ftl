@@ -64,3 +64,15 @@ keyboard-then = の次に
 # An action with no key set.
 keyboard-no-key = キーなし
 keyboard-right-click = 右クリック
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Shift
+keyboard-key-enter = Enter
+keyboard-key-backspace = Backspace
+keyboard-key-delete = Del
+keyboard-key-insert = Ins
+keyboard-key-home = Home
+keyboard-key-end = End
+keyboard-key-page-up = PgUp
+keyboard-key-page-down = PgDn
+keyboard-key-space = スペース
+keyboard-key-escape = Esc

@@ -10,6 +10,7 @@
 //! the prompt or the answer.
 
 pub mod actions;
+pub mod ask;
 pub mod cheapest;
 pub mod context;
 pub mod http;

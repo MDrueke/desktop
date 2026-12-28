@@ -33,7 +33,7 @@ quick-not-listed =
 # Drafts, or mail in Spam or Trash, that a search found.
 quick-put-away = 下書き、迷惑メール、またはゴミ箱にあります
 # Reminders are kept with the mail on this computer.
-quick-no-reminders = この{ -device }に保存されたメールを開けないため、受信トレイに戻せません
+quick-no-reminders = この{ -device }に保存されたメールを開けないため、受信ボックスに戻せません
 # Several account names.
 quick-two = { $one }と{ $two }
 quick-more = { $one }、{ $two }、ほか{ $n }件
@@ -64,7 +64,7 @@ quick-step-remove-tags = ラベルを外す
 # Snoozing it: a choice of the snooze menu's times; the first is none.
 quick-step-remind = リマインド
 quick-no-reminder = リマインドなし
-quick-remind-detail = 受信トレイから外れ、その時刻に戻ってきます。
+quick-remind-detail = 受信ボックスから外れ、その時刻に戻ってきます。
 # A step in the line under its name; { $when } is one of the snooze menu's times.
 quick-sum-snooze = スヌーズ：{ $when }
 # Where the conversation goes, after the other steps.

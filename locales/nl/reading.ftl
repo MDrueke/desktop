@@ -179,6 +179,7 @@ reading-images-failed = Deze e-mail is niet door de controle van de afzender gek
 reading-image-alt = Afbeelding: { $alt }
 reading-no-content = Geen inhoud
 reading-load-failed = Dit bericht kon niet worden geladen.
+reading-message-gone = Dit bericht staat niet meer op de server.
 reading-show-failed = Dit bericht kon niet worden getoond.
 reading-try-again = Probeer opnieuw
 # The AI summary over a thread, and how many messages it sums up.
@@ -298,3 +299,54 @@ screener-no-tip = Blokkeren: e-mail gaat voortaan naar Geblokkeerd
 screener-let-in = { $name } kan je nu schrijven
 screener-offline = Je bent offline. Een afzender blokkeren vraagt om een verbinding.
 screener-not-saved = Deze instelling kon niet worden gewijzigd.
+scam-careful = Wees voorzichtig met deze e-mail.
+scam-title = Dit bericht is mogelijk oplichting
+scam-title-company = Dit is misschien niet van { $company }
+scam-look-alike = Het bericht kwam van { $domain }, dat op { $like } lijkt maar een andere site is.
+scam-name-in-domain = Het bericht kwam van { $domain }, dat de naam van { $like } gebruikt maar een andere site is.
+scam-other-ending = Het bericht kwam van { $domain }, niet van { $like }.
+scam-claims-company = De naam van de afzender is ‘{ $name }’, maar het bericht kwam van { $domain }.
+scam-personal-mailbox = De naam van de afzender is ‘{ $name }’, maar het bericht kwam van een persoonlijke mailbox, { $address }.
+scam-unreadable-sender = De naam van de afzender is ‘{ $name }’, maar het adres is niet te lezen.
+scam-hosted-page = Een link gaat naar { $opens }, een dienst waar iedereen een pagina kan maken.
+scam-link-mismatch = Een link toont { $shown } maar opent { $opens }.
+scam-link-look-alike = Een link toont { $shown } maar opent { $opens }, dat alleen op dezelfde site lijkt.
+scam-opens-look-alike = Een link opent { $opens }, gemaakt om op { $like } te lijken.
+scam-number-link = Een link opent een kaal nummeradres, { $opens }.
+scam-known-name = { $name } schrijft meestal vanaf { $usual }, niet vanaf { $address }.
+scam-failed-checks = Het bericht zegt van { $domain } te komen, maar doorstond de controles niet die dat zouden bewijzen.
+scam-address-in-name = De naam van de afzender toont een e-mailadres dat niet van de afzender is: { $name }.
+scam-risky-file = Het bestand { $name } kan je computer beschadigen.
+scam-replies-elsewhere = Antwoorden gaan naar een ander adres, { $address }.
+scam-first-from-domain = Je krijgt meestal geen e-mail van { $domain }.
+scam-nameless = Het bericht kwam van { $domain }, maar de links gaan naar { $opens } en de tekst noemt geen van beide.
+scam-hidden-text = Het bericht verbergt veel tekst, een truc om langs spamfilters te komen.
+scam-impossible-address = Het adres van de afzender, { $address }, kan niet echt zijn.
+scam-odd-letters = In ‘{ $text }’ zitten onzichtbare of sterk lijkende letters verborgen.
+scam-your-name = De naam van de afzender is { $name }, die van jou, maar het bericht kwam ergens anders vandaan.
+scam-mailbox-notice = Het bericht gaat over je mailbox, maar niets laat zien dat je e-mailprovider het heeft gestuurd.
+scam-greets-by-address = Het bericht spreekt je aan met je e-mailadres, niet met je naam.
+scam-only-picture = Het bericht is alleen een afbeelding en niets bewijst wie het heeft gestuurd.
+scam-to-spam = Naar Spam verplaatsen
+scam-trust = Deze afzender vertrouwen
+scam-link-title = Deze link gaat ergens anders heen
+scam-link-detail = In de tekst staat { $shown }, maar de link opent { $opens }.
+scam-link-stay = Niet openen
+scam-link-open = Toch openen
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Geschiedenis met { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Alles tonen
+reading-person-none = Geen andere gesprekken
+reading-person-about = Over de afzender
+reading-person-count =
+    { $n ->
+        [one] { $n } ander gesprek
+       *[other] { $n } andere gesprekken
+    }
+reading-person-count-over = Meer dan { $n } andere gesprekken
+reading-person-show-in = Altijd tonen in
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

@@ -4,8 +4,9 @@
 //!   its time stands still while the pointer is over it: once the pointer leaves, it has
 //!   what was left of it again, and a few seconds at least (`AFTER_HOVER`).
 //! - One that reports a failure (`Nimbra::say_failure`) or offers a button that does something
-//!   (`NoticeAction`) stays until it is put away: Dismiss, its button, Esc, or a newer
-//!   notice in its place.
+//!   (`NoticeAction`) stays until it is put away: Dismiss, its button or Esc. A newer
+//!   notice takes the place of one with a button, never of a failure: that one stays, with
+//!   the newer over it (`Nimbra::standing_failures`).
 //! - The Undo pill after a thread action stands still under the pointer too (Z still
 //!   undoes once it has gone). A message's Undo send pill never waits: its bar counts down
 //!   to the sending, which Settings › Composing sets.
@@ -98,13 +99,93 @@ pub(crate) enum Slot {
     Undo,
 }
 
+/// A failure said, kept until it is put away (`Nimbra::put_away`), whatever is said after it.
+#[derive(Clone, Debug)]
+pub(crate) struct Failure {
+    pub(crate) text: SharedString,
+    /// Its button, if it has one.
+    action: Option<NoticeAction>,
+    /// Why the mailbox did not load: it goes by itself once it does (`say_load_failure`).
+    passing: bool,
+}
+
+/// How many failures show under a newer notice at once: the others show as these are put
+/// away.
+const STANDING: usize = 3;
+
 impl Nimbra {
     /// Says `text` as a failure: it stays until it is put away, and a screen reader is told
     /// it at once (an `Alert`).
     pub(crate) fn say_failure(&mut self, text: impl Into<SharedString>) {
         let text = text.into();
-        self.notice_failure = Some(text.clone());
+        self.keep_failure(text.clone(), false);
         self.notice = Some(text);
+    }
+
+    /// `say_failure` for a mailbox that did not load: it goes once one does
+    /// (`mailbox_loaded`), or for the next that does not.
+    pub(crate) fn say_load_failure(&mut self, text: impl Into<SharedString>) {
+        let text = text.into();
+        self.failures.retain(|failure| !failure.passing);
+        self.keep_failure(text.clone(), true);
+        self.notice = Some(text);
+    }
+
+    fn keep_failure(&mut self, text: SharedString, passing: bool) {
+        self.failures.retain(|failure| failure.text != text);
+        let action = self.notice_action.as_ref();
+        let action = action.filter(|(of, _)| *of == text).map(|(_, a)| a.clone());
+        self.failures.push(Failure {
+            text,
+            action,
+            passing,
+        });
+    }
+
+    /// The notice `text` is put away: by the user, or as what it says is over.
+    pub(crate) fn put_away(&mut self, text: &SharedString) {
+        self.failures.retain(|failure| failure.text != *text);
+        if self.notice.as_ref() == Some(text) {
+            self.notice = None;
+        }
+    }
+
+    /// A mailbox loaded: why one did not is over, and so is what else was said, but for
+    /// other failures and what became of the user's mail (`must_show`).
+    pub(crate) fn mailbox_loaded(&mut self) {
+        self.failures.retain(|failure| !failure.passing);
+        let stays =
+            |text: &SharedString| self.is_failure(text) || self.must_show.as_ref() == Some(text);
+        if !self.notice.as_ref().is_some_and(stays) {
+            self.notice = None;
+        }
+    }
+
+    /// What is said now, to say again (`say_again`) after a listing that is not one.
+    pub(crate) fn said_now(&self) -> (Option<SharedString>, Vec<Failure>) {
+        (self.notice.clone(), self.failures.clone())
+    }
+
+    pub(crate) fn say_again(&mut self, said: (Option<SharedString>, Vec<Failure>)) {
+        (self.notice, self.failures) = said;
+    }
+
+    /// The failures to show beside the notice: said before it and not put away since, the
+    /// oldest first. Not one shown over an open message window.
+    pub(crate) fn standing_failures(&self) -> Vec<(SharedString, Option<NoticeAction>)> {
+        let over_window = |text: &SharedString| {
+            self.window_notice
+                .as_ref()
+                .is_some_and(|(over, said)| said == text && self.window_frames.contains_key(over))
+        };
+        let standing: Vec<_> = self
+            .failures
+            .iter()
+            .filter(|f| self.notice.as_ref() != Some(&f.text) && !over_window(&f.text))
+            .map(|f| (f.text.clone(), f.action.clone()))
+            .collect();
+        let more = standing.len().saturating_sub(STANDING);
+        standing.into_iter().skip(more).collect()
     }
 
     /// `say_failure` in the window something was asked in (`say_in`).
@@ -114,14 +195,14 @@ impl Nimbra {
         text: impl Into<SharedString>,
     ) {
         let text = text.into();
-        self.notice_failure = Some(text.clone());
+        self.keep_failure(text.clone(), false);
         self.say_in(shown_in, text);
     }
 
     /// `tell` for a failure: shown once Nimbra is in use again, and kept until put away.
     pub(crate) fn tell_failure(&mut self, text: impl Into<SharedString>) {
         let text = text.into();
-        self.notice_failure = Some(text.clone());
+        self.keep_failure(text.clone(), false);
         self.tell(text);
     }
 
@@ -131,25 +212,50 @@ impl Nimbra {
         let said = SharedString::from(crate::app::error_text(&error));
         self.fail(error, cx);
         if self.notice.as_ref() == Some(&said) && self.is_failure(&said) {
+            self.say_failure(said.clone());
             self.must_show = Some(said);
         }
     }
 
-    /// The button of the notice showing in the main window, with the notice's text, when it
-    /// has one: also the top row of the command palette, the keyboard's way to it.
+    /// The button of the notice showing in the main window, or else of the newest failure
+    /// under it, with the text, when it has one: also the top row of the command palette,
+    /// the keyboard's way to it.
     pub(crate) fn shown_notice_action(&self) -> Option<(SharedString, NoticeAction)> {
-        self.notice_window.as_ref()?;
-        let shown = self.notice_shown.as_ref()?;
-        self.notice_action
+        let notice = self
+            .notice_shown
             .as_ref()
-            .filter(|(text, _)| text == shown)
+            .filter(|_| self.notice_window.is_some())
+            .and_then(|shown| Some((shown.clone(), self.action_of(shown)?)));
+        notice.or_else(|| {
+            let mut standing = self.standing.iter().rev();
+            standing.find_map(|(text, _)| Some((text.clone(), self.action_of(text)?)))
+        })
+    }
+
+    /// The notice shown with this button: the main one, or a failure under it.
+    pub(crate) fn said_with(&self, action: &NoticeAction) -> Option<SharedString> {
+        let standing = self.standing.iter().map(|(text, _)| text);
+        let mut shown = self.notice.iter().chain(standing);
+        shown
+            .find(|text| self.action_of(text).as_ref() == Some(action))
             .cloned()
+    }
+
+    /// The button of the notice with this text, if it has one.
+    fn action_of(&self, text: &SharedString) -> Option<NoticeAction> {
+        let failures = self.failures.iter().filter(|failure| failure.text == *text);
+        self.notice_action
+            .iter()
+            .filter(|(of, _)| of == text)
+            .map(|(_, action)| action.clone())
+            .chain(failures.filter_map(|failure| failure.action.clone()))
+            .next()
     }
 
     /// What a screen reader is told of the notice `text`: it, and for one with a button,
     /// that the button is in the command palette too (`shown_notice_action`).
     pub(crate) fn notice_spoken(&self, text: &SharedString) -> SharedString {
-        let Some((_, action)) = self.notice_action.as_ref().filter(|(said, _)| said == text) else {
+        let Some(action) = self.action_of(text) else {
             return text.clone();
         };
         let key = crate::shortcuts::shown(&crate::shortcuts::label("command-palette"));
@@ -163,31 +269,7 @@ impl Nimbra {
 
     /// The notice with this text reports a failure (`say_failure`).
     pub(crate) fn is_failure(&self, text: &SharedString) -> bool {
-        self.notice_failure.as_ref() == Some(text)
-    }
-
-    /// Forgets the failure once no notice has its words any more, waiting or shown, in the
-    /// main window or over a message window: it was put away, or another took its place.
-    /// A later notice with the same words is an ordinary one then, said politely and gone
-    /// by itself. Called wherever a shown notice changes.
-    pub(crate) fn forget_gone_failure(&mut self) {
-        let Some(failure) = self.notice_failure.as_ref() else {
-            return;
-        };
-        let held = [
-            self.notice.as_ref(),
-            self.notice_shown.as_ref(),
-            self.must_show.as_ref(),
-        ]
-        .into_iter()
-        .chain([
-            self.window_notice.as_ref().map(|(_, text)| text),
-            self.window_notice_shown.as_ref().map(|(_, text)| text),
-        ])
-        .any(|text| text == Some(failure));
-        if !held {
-            self.notice_failure = None;
-        }
+        self.failures.iter().any(|failure| failure.text == *text)
     }
 
     fn clock(&mut self, slot: Slot) -> &mut NoticeClock {
@@ -287,10 +369,15 @@ impl Nimbra {
     /// that stays (a failure, or a button to act on). One that goes by itself leaves Esc to
     /// what it does otherwise (closing the open thread, say). False when none is put away.
     pub(crate) fn dismiss_notice(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.notice_window.is_none() || self.notice.is_none() || !self.notice_clock.kept() {
+        let kept = self
+            .notice
+            .clone()
+            .filter(|_| self.notice_window.is_some() && self.notice_clock.kept());
+        // The newest first: the notice, then the failures under it.
+        let Some(text) = kept.or_else(|| Some(self.standing.last()?.0.clone())) else {
             return false;
-        }
-        self.notice = None;
+        };
+        self.put_away(&text);
         cx.notify();
         true
     }

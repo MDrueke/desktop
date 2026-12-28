@@ -10,6 +10,7 @@
 //! IMAP. A new account starts at the cards (Google, Microsoft, another address); the
 //! forms are behind them.
 
+use super::settings_keys::Stops;
 use super::*;
 use crate::discover::Found;
 use crate::imap_mail::Credential;
@@ -19,6 +20,8 @@ use crate::settings::{AccountRef, Settings};
 use crate::ui::{error_callout, warning_callout};
 use gpui::{Role, Toggled};
 use nimbra_core::accounts::Kind;
+use std::cell::Cell;
+use std::rc::Rc;
 
 #[path = "add_account/convert.rs"]
 mod convert;
@@ -147,6 +150,11 @@ pub(super) struct AccountSheet {
     /// Waiting for Microsoft's sign-in in the browser (with `busy`).
     microsoft: bool,
     error: Option<Problem>,
+    /// Set as the form is sent: a problem found then scrolls into view in Settings, once.
+    show_problem: Rc<Cell<bool>>,
+    /// Over the main window, the scroll of the form where the window is too short for it,
+    /// and what brings a field the keyboard moves to into view (Settings has its own).
+    stops: Stops,
     /// The button that opens the page for making an app password: a Tab stop.
     how: FocusHandle,
     /// The Gmail callout's "Step by step" link to the help page: a Tab stop after `how`.
@@ -448,6 +456,8 @@ impl Nimbra {
             slid: [(None, 0); 2],
             microsoft: false,
             error: None,
+            show_problem: Rc::default(),
+            stops: Stops::new(),
             how: cx.focus_handle().tab_stop(true),
             steps: cx.focus_handle().tab_stop(true),
             other_way: cx.focus_handle().tab_stop(true),
@@ -613,6 +623,7 @@ impl Nimbra {
         if sheet.busy {
             return;
         }
+        sheet.show_problem.set(true);
         let email = sheet.email.read(cx).text().trim().to_string();
         let password = sheet.password.read(cx).text();
         if !mail::is_address(&email) {
@@ -1364,8 +1375,9 @@ impl Nimbra {
                 .aria_level(1)
                 .aria_label(title.clone())
         };
-        let body = if sheet.choosing {
-            div()
+        let pad = if sheet.choosing { 28. } else { 22. };
+        let (top, body, bottom) = if sheet.choosing {
+            let cards = div()
                 .flex()
                 .flex_col()
                 .gap(dp(24.))
@@ -1405,20 +1417,36 @@ impl Nimbra {
                                 .role(Role::Paragraph)
                                 .aria_label(t!("accounts-private")),
                         ),
-                )
+                );
+            (None, cards, None)
         } else {
-            div()
+            let form = div()
                 .flex()
                 .flex_col()
                 .gap(dp(14.))
-                .child(heading(20.))
                 // Signing in again to a JMAP account still says where a new token is made.
                 .when(!asking_again || sheet.jmap, |d| {
-                    d.child(self.account_form_lede(t, cx))
+                    let buttons = sheet.gmail || (sheet.jmap && sheet.fastmail);
+                    d.child(div().relative().child(self.account_form_lede(t, cx)).when(
+                        buttons,
+                        |d| {
+                            d.child(sheet.stops.reveal_with(&sheet.how))
+                                .child(sheet.stops.reveal_with(&sheet.steps))
+                        },
+                    ))
                 })
-                .child(self.account_fields(t, cx))
+                .child(self.account_fields(t, &sheet.stops, cx));
+            let bottom = div()
+                .debug_selector(|| "account-sheet-foot".into())
+                .flex()
+                .flex_col()
+                .gap(dp(14.))
+                .children(self.account_problem(t, cx))
+                .children(self.account_status(t))
+                .children(self.account_buttons(t, &sheet.stops, cx))
                 .children(self.google_sign_in_link(t, cx))
-                .children(self.sign_in_switch_link(t, cx))
+                .children(self.sign_in_switch_link(t, cx));
+            (Some(heading(20.)), form, Some(bottom))
         };
         div()
             .id("account-scrim")
@@ -1447,7 +1475,15 @@ impl Nimbra {
                         .frame
                         .map_or(480., |f| crate::ui::from_screen(f.size.width) - 24.)
                         .clamp(0., 480.)))
-                    .p(dp(if sheet.choosing { 28. } else { 22. }))
+                    // As tall as the window allows: the title, what went wrong and the
+                    // buttons stay, and what is between them scrolls.
+                    .when_some(self.frame, |d, f| {
+                        d.max_h(dp(crate::ui::from_screen(f.size.height) - 24.))
+                    })
+                    .flex()
+                    .flex_col()
+                    .gap(dp(14.))
+                    .py(dp(pad))
                     .rounded(dp(20.))
                     .bg(t.raised)
                     .border_1()
@@ -1459,7 +1495,21 @@ impl Nimbra {
                         -10.,
                     )])
                     .own_press()
-                    .child(body)
+                    .children(top.map(|top| div().flex_none().px(dp(pad)).child(top)))
+                    .child(
+                        div()
+                            .id("account-sheet-scroll")
+                            // Room for the focus rings, which the scroll would cut off.
+                            .my(dp(-4.))
+                            .py(dp(4.))
+                            .px(dp(pad))
+                            .min_h(dp(0.))
+                            .overflow_y_scroll()
+                            .track_scroll(&sheet.stops.scroll)
+                            .child(body),
+                    )
+                    .child(crate::scrollbars::bar(t, &sheet.stops.scroll))
+                    .children(bottom.map(|bottom| div().flex_none().px(dp(pad)).child(bottom)))
                     .when(sheet.choosing, |d| {
                         d.child(
                             icon_button(t, "x")
@@ -1484,6 +1534,7 @@ impl Nimbra {
     pub(super) fn account_settings_page(
         &self,
         t: &Theme,
+        stops: &Stops,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let Some(sheet) = &self.account_sheet else {
@@ -1520,7 +1571,16 @@ impl Nimbra {
                 .border_1()
                 .border_color(t.border)
                 .child(self.account_form_lede(t, cx))
-                .child(self.account_fields(t, cx))
+                // Over the fields and brought into view: under them, it could be past the
+                // window's end, with nothing to say that signing in failed.
+                .children(self.account_problem(t, cx).map(|problem| {
+                    problem
+                        .relative()
+                        .child(stops.reveal_when(&sheet.show_problem))
+                }))
+                .child(self.account_fields(t, stops, cx))
+                .children(self.account_status(t))
+                .children(self.account_buttons(t, stops, cx))
                 .children(self.google_sign_in_link(t, cx))
                 .children(self.sign_in_switch_link(t, cx))
                 .into_any_element(),
@@ -1557,9 +1617,9 @@ impl Nimbra {
         }
     }
 
-    /// Email, password, the servers when they are shown, what is happening, and the
-    /// buttons: the same wherever the form is.
-    fn account_fields(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
+    /// Email, password, and the servers when they are shown: the same wherever the form is.
+    /// `stops` scroll the one the keyboard moves to into view.
+    fn account_fields(&self, t: &Theme, stops: &Stops, cx: &mut Context<Self>) -> Div {
         let Some(sheet) = &self.account_sheet else {
             return div();
         };
@@ -1588,7 +1648,8 @@ impl Nimbra {
         // Every box in the form is this tall: fields and the security switch line up.
         const BOX_H: f32 = 40.;
         const SWITCH_W: f32 = 176.;
-        let field = |label: &str, input: &Entity<TextInput>| {
+        let field = |label: &str, input: &Entity<TextInput>, cx: &App| {
+            let focus = input.read(cx).focus_handle(cx);
             div()
                 .flex()
                 .flex_col()
@@ -1605,7 +1666,9 @@ impl Nimbra {
                         .border_1()
                         .border_color(t.border)
                         .text_size(dp(14.))
-                        .child(div().w_full().child(input.clone())),
+                        .relative()
+                        .child(div().w_full().child(input.clone()))
+                        .child(stops.reveal_for(&focus, 10., t)),
                 )
         };
         // How the connection is secured: the list's All / Unread switch, with its sliding
@@ -1717,7 +1780,7 @@ impl Nimbra {
                 .child(pill)
                 .child(option(0, Security::Tls, "SSL/TLS", cx))
                 .child(option(1, Security::StartTls, "STARTTLS", cx))
-                .child(super::settings_keys::ring(focus, 10., t));
+                .child(stops.reveal_for(focus, 10., t));
             div()
                 .key_context("AccountSecurity")
                 .on_action(cx.listener(move |this, _: &SecurityTls, _, cx| {
@@ -1755,7 +1818,8 @@ impl Nimbra {
         let server_row = |label: &str,
                           host: &Entity<TextInput>,
                           port: &Entity<TextInput>,
-                          secured: AnyElement| {
+                          secured: AnyElement,
+                          cx: &App| {
             // One line when the sheet is wide enough; on a narrow one the host keeps the
             // whole width and its port and security go under it, rather than squeezing it.
             // Side by side the host takes the room (it grows a thousand times faster); on a
@@ -1769,19 +1833,18 @@ impl Nimbra {
                         .flex_1()
                         .flex_grow(1000.)
                         .min_w(dp(SERVER_HOST_MIN_W))
-                        .child(field(label, host)),
+                        .child(field(label, host, cx)),
                 )
                 .child(
                     div()
                         .flex()
                         .flex_grow(1.)
                         .gap(dp(8.))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(dp(76.))
-                                .child(field(&t!("accounts-port"), port)),
-                        )
+                        .child(div().flex_1().min_w(dp(76.)).child(field(
+                            &t!("accounts-port"),
+                            port,
+                            cx,
+                        )))
                         .child(div().w(dp(SWITCH_W)).flex_none().child(secured)),
                 )
         };
@@ -1790,25 +1853,26 @@ impl Nimbra {
             .flex_col()
             .gap(dp(14.))
             .when(sheet.conversion.is_none(), |d| {
-                d.child(field(&t!("accounts-email"), &sheet.email))
+                d.child(field(&t!("accounts-email"), &sheet.email, cx))
             })
-            .child(field(&password_label, &sheet.password))
+            .child(field(&password_label, &sheet.password, cx))
             .when(sheet.manual, |d| {
                 d.when(!asking_again && !sheet.gmail, |d| {
-                    d.child(self.protocol_switch(t, cx))
+                    d.child(self.protocol_switch(t, stops, cx))
                 })
                 .when(sheet.jmap, |d| {
-                    d.child(field(&t!("accounts-jmap-server"), &sheet.jmap_url))
-                        .child(field(&t!("accounts-user-name"), &sheet.username))
+                    d.child(field(&t!("accounts-jmap-server"), &sheet.jmap_url, cx))
+                        .child(field(&t!("accounts-user-name"), &sheet.username, cx))
                 })
                 .when(!sheet.jmap, |d| {
-                    d.child(field(&t!("accounts-user-name"), &sheet.username))
+                    d.child(field(&t!("accounts-user-name"), &sheet.username, cx))
                         .child(server_row(
                             &t!("accounts-incoming"),
                             &sheet.imap_host,
                             &sheet.imap_port,
                             security("imap-security", sheet.imap_security, true, cx)
                                 .into_any_element(),
+                            cx,
                         ))
                         .child(server_row(
                             &t!("accounts-outgoing"),
@@ -1816,8 +1880,9 @@ impl Nimbra {
                             &sheet.smtp_port,
                             security("smtp-security", sheet.smtp_security, false, cx)
                                 .into_any_element(),
+                            cx,
                         ))
-                        .child(self.smtp_login_switch(t, cx))
+                        .child(self.smtp_login_switch(t, stops, cx))
                         .when(sheet.smtp_login, |d| {
                             d.child(
                                 div()
@@ -1826,181 +1891,200 @@ impl Nimbra {
                                     .child(div().flex_1().min_w(dp(0.)).child(field(
                                         &t!("accounts-user-name"),
                                         &sheet.smtp_username,
+                                        cx,
                                     )))
                                     .child(div().flex_1().min_w(dp(0.)).child(field(
                                         &t!("accounts-password"),
                                         &sheet.smtp_password,
+                                        cx,
                                     ))),
                             )
                         })
                 })
             })
-            .children(match &sheet.error {
-                None if sheet.conversion.is_some() => None,
-                // Said as soon as it shows: an alert, its words as its name.
-                Some(error) => div()
-                    .id("account-error")
-                    .role(Role::Alert)
-                    .aria_live(gpui::Live::Assertive)
-                    .aria_label(error.text.clone())
-                    .child(match &error.fix {
-                        // A choice, not a failure: amber, with its button.
-                        Some(fix) => warning_callout(
-                            t,
-                            &error.text,
-                            Some(fix_button(t, fix.label(), &sheet.how, cx)),
-                        ),
-                        None => error_callout(
-                            t,
-                            &error.text,
-                            error
-                                .app_password
-                                // The Gmail form has its callout under its title already.
-                                .filter(|_| !sheet.gmail)
-                                .map(|provider| {
-                                    let (label, url) = app_password_action(provider);
-                                    link_button(
-                                        t,
-                                        "account-app-password",
-                                        label,
-                                        url,
-                                        &sheet.how,
-                                        cx,
-                                    )
-                                }),
-                        ),
-                    })
-                    .into_any_element()
-                    .into(),
-                None => {
-                    let status = match () {
-                        _ if sheet.microsoft => t!("accounts-finish-microsoft"),
-                        _ if sheet.busy && sheet.jmap && sheet.fastmail => {
-                            t!("accounts-checking-token")
-                        }
-                        _ if sheet.busy && sheet.jmap => t!("accounts-checking-jmap-password"),
-                        _ if sheet.busy => t!("accounts-checking-password"),
-                        _ if sheet.jmap && sheet.fastmail => t!("accounts-kept-token"),
-                        _ if sheet.jmap => t!("accounts-kept-jmap"),
-                        _ => t!("accounts-kept-password"),
-                    };
-                    meta(status.clone(), t.text3)
-                        // What is happening, said as it changes.
-                        .id("account-status")
-                        .role(Role::Status)
-                        .aria_live(gpui::Live::Polite)
-                        .aria_label(status)
-                        // One line whichever shows, so the form does not move as it changes.
-                        .truncate()
-                        .into_any_element()
-                        .into()
-                }
+    }
+
+    /// Why the form was refused, with the button that helps where there is one.
+    fn account_problem(&self, t: &Theme, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
+        let sheet = self.account_sheet.as_ref()?;
+        let error = sheet.error.as_ref()?;
+        Some(
+            // Said as soon as it shows: an alert, its words as its name.
+            div()
+                .id("account-error")
+                .debug_selector(|| "account-error".into())
+                .role(Role::Alert)
+                .aria_live(gpui::Live::Assertive)
+                .aria_label(error.text.clone())
+                .child(match &error.fix {
+                    // A choice, not a failure: amber, with its button.
+                    Some(fix) => warning_callout(
+                        t,
+                        &error.text,
+                        Some(fix_button(t, fix.label(), &sheet.how, cx)),
+                    ),
+                    None => error_callout(
+                        t,
+                        &error.text,
+                        error
+                            .app_password
+                            // The Gmail form has its callout under its title already.
+                            .filter(|_| !sheet.gmail)
+                            .map(|provider| {
+                                let (label, url) = app_password_action(provider);
+                                link_button(t, "account-app-password", label, url, &sheet.how, cx)
+                            }),
+                    ),
+                }),
+        )
+    }
+
+    /// What is happening, or where the password is kept. None beside a problem, nor before
+    /// a conversion.
+    fn account_status(&self, t: &Theme) -> Option<AnyElement> {
+        let sheet = self.account_sheet.as_ref()?;
+        if sheet.error.is_some() || sheet.conversion.is_some() {
+            return None;
+        }
+        let kept = match () {
+            _ if sheet.jmap && sheet.fastmail => t!("accounts-kept-token"),
+            _ if sheet.jmap => t!("accounts-kept-jmap"),
+            _ => t!("accounts-kept-password"),
+        };
+        let doing = match () {
+            _ if sheet.microsoft => Some(t!("accounts-finish-microsoft")),
+            _ if sheet.busy && sheet.jmap && sheet.fastmail => Some(t!("accounts-checking-token")),
+            _ if sheet.busy && sheet.jmap => Some(t!("accounts-checking-jmap-password")),
+            _ if sheet.busy => Some(t!("accounts-checking-password")),
+            _ => None,
+        };
+        let status = doing.clone().unwrap_or_else(|| kept.clone());
+        Some(
+            div()
+                // What is happening, said as it changes.
+                .id("account-status")
+                .role(Role::Status)
+                .aria_live(gpui::Live::Polite)
+                .aria_label(status)
+                .relative()
+                // As many lines as the usual words take, whichever show, so the form does
+                // not move as they change.
+                .child(meta(kept, t.text3).when(doing.is_some(), |d| d.invisible()))
+                .children(
+                    doing.map(|doing| meta(doing, t.text3).absolute().top_0().left_0().w_full()),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// Back or Cancel, Help and Add.
+    fn account_buttons(
+        &self,
+        t: &Theme,
+        stops: &Stops,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let sheet = self.account_sheet.as_ref()?;
+        let asking_again = sheet.for_account.is_some();
+        // In Settings, its own buttons' stops, with their rings.
+        let stop = |button: Stateful<Div>, at: usize| {
+            let focus = sheet.in_settings.then(|| &sheet.buttons[at]);
+            button.when_some(focus, |d, focus| {
+                d.track_focus(focus)
+                    .relative()
+                    .child(stops.reveal_for(focus, 9., t))
             })
-            .child({
-                // In Settings, its own buttons' stops, with their rings.
-                let stop = |button: Stateful<Div>, at: usize| {
-                    let focus = sheet.in_settings.then(|| &sheet.buttons[at]);
-                    button.when_some(focus, |d, focus| {
-                        d.track_focus(focus)
-                            .relative()
-                            .child(super::settings_keys::ring(focus, 9., t))
-                    })
-                };
-                // Back (or Cancel) on the left, framed; Help and Add on the right.
-                crate::ui::dialog_buttons(
-                    // In Settings, the page's back link goes back instead.
-                    (asking_again || !sheet.in_settings).then(|| {
-                        if asking_again {
-                            stop(
-                                button(t, ButtonKind::Secondary, &t!("app-cancel"), None)
-                                    .id("account-cancel")
-                                    .a11y_button(t!("app-cancel"))
-                                    .press_soft()
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.close_account_sheet(cx)),
-                                    ),
-                                0,
-                            )
-                        } else {
-                            button(t, ButtonKind::Secondary, &t!("accounts-back"), None)
-                                .id("account-back")
-                                .a11y_button(t!("accounts-back"))
+        };
+        // Back (or Cancel) on the left, framed; Help and Add on the right.
+        Some(
+            crate::ui::dialog_buttons(
+                // In Settings, the page's back link goes back instead.
+                (asking_again || !sheet.in_settings).then(|| {
+                    if asking_again {
+                        stop(
+                            button(t, ButtonKind::Secondary, &t!("app-cancel"), None)
+                                .id("account-cancel")
+                                .a11y_button(t!("app-cancel"))
                                 .press_soft()
                                 .on_click(
-                                    cx.listener(|this, _, _, cx| this.back_to_account_choices(cx)),
-                                )
-                        }
+                                    cx.listener(|this, _, _, cx| this.close_account_sheet(cx)),
+                                ),
+                            0,
+                        )
+                    } else {
+                        button(t, ButtonKind::Secondary, &t!("accounts-back"), None)
+                            .id("account-back")
+                            .a11y_button(t!("accounts-back"))
+                            .press_soft()
+                            .on_click(
+                                cx.listener(|this, _, _, cx| this.back_to_account_choices(cx)),
+                            )
+                    }
+                    .into_any_element()
+                }),
+                [
+                    // Next to Add, help with app passwords: on the section for the
+                    // address's provider, when it is one the page covers.
+                    (!sheet.microsoft && sheet.conversion.is_none()).then(|| {
+                        let url =
+                            help_for(&sheet.email.read(cx).text(), sheet.jmap && sheet.fastmail);
+                        stop(
+                            button(t, ButtonKind::Ghost, &t!("accounts-help"), None)
+                                .id("account-help")
+                                .a11y_button(t!("accounts-help"))
+                                .press_soft()
+                                .on_click(move |_, _, cx| cx.open_url(&url)),
+                            1,
+                        )
                         .into_any_element()
                     }),
-                    [
-                        // Next to Add, help with app passwords: on the section for the
-                        // address's provider, when it is one the page covers.
-                        (!sheet.microsoft && sheet.conversion.is_none()).then(|| {
-                            let url = help_for(
-                                &sheet.email.read(cx).text(),
-                                sheet.jmap && sheet.fastmail,
-                            );
-                            stop(
-                                button(t, ButtonKind::Ghost, &t!("accounts-help"), None)
-                                    .id("account-help")
-                                    .a11y_button(t!("accounts-help"))
-                                    .press_soft()
-                                    .on_click(move |_, _, cx| cx.open_url(&url)),
-                                1,
-                            )
-                            .into_any_element()
-                        }),
-                        Some(
-                            stop(
-                                if sheet.busy {
-                                    // Dimmed, with no hover or press, until the check is done.
-                                    button(
-                                        t,
-                                        ButtonKind::Primary,
-                                        &t!("accounts-checking"),
-                                        Some("↵"),
-                                    )
+                    Some(
+                        stop(
+                            if sheet.busy {
+                                // Dimmed, with no hover or press, until the check is done.
+                                button(t, ButtonKind::Primary, &t!("accounts-checking"), Some("↵"))
                                     .id("account-continue")
                                     .a11y_button(t!("accounts-checking"))
                                     .aria_disabled(true)
                                     .aria_keyshortcuts(crate::shortcuts::shown("↵"))
                                     .opacity(0.5)
                                     .cursor_default()
+                            } else {
+                                let label = if sheet.conversion.is_some() {
+                                    t!("accounts-convert-jmap")
+                                } else if asking_again {
+                                    t!("app-status-sign-in")
                                 } else {
-                                    let label = if sheet.conversion.is_some() {
-                                        t!("accounts-convert-jmap")
-                                    } else if asking_again {
-                                        t!("app-status-sign-in")
-                                    } else {
-                                        t!("accounts-add")
-                                    };
-                                    crate::ui::glow(
-                                        button(t, ButtonKind::Primary, &label, Some("↵"))
-                                            .id("account-continue")
-                                            .a11y_button(label.clone())
-                                            .aria_keyshortcuts(crate::shortcuts::shown("↵"))
-                                            .press_soft()
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.account_sheet_continue(cx)
-                                            })),
-                                        "account-continue",
-                                        true,
-                                    )
-                                },
-                                2,
-                            )
-                            .into_any_element(),
-                        ),
-                    ]
-                    .into_iter()
-                    .flatten(),
-                )
-            })
+                                    t!("accounts-add")
+                                };
+                                crate::ui::glow(
+                                    button(t, ButtonKind::Primary, &label, Some("↵"))
+                                        .id("account-continue")
+                                        .a11y_button(label.clone())
+                                        .aria_keyshortcuts(crate::shortcuts::shown("↵"))
+                                        .press_soft()
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.account_sheet_continue(cx)
+                                        })),
+                                    "account-continue",
+                                    true,
+                                )
+                            },
+                            2,
+                        )
+                        .into_any_element(),
+                    ),
+                ]
+                .into_iter()
+                .flatten(),
+            )
+            .into_any_element(),
+        )
     }
 
     /// "Protocol" (IMAP / JMAP) in manual server setup: a segmented switch with a sliding
     /// highlight, ← / → picking an option and Space / Return toggling.
-    fn protocol_switch(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+    fn protocol_switch(&self, t: &Theme, stops: &Stops, cx: &mut Context<Self>) -> AnyElement {
         let Some(sheet) = &self.account_sheet else {
             return div().into_any_element();
         };
@@ -2088,7 +2172,7 @@ impl Nimbra {
             .child(pill)
             .child(option(0, false, "IMAP", cx))
             .child(option(1, true, "JMAP", cx))
-            .child(super::settings_keys::ring(focus, 10., t));
+            .child(stops.reveal_for(focus, 10., t));
         div()
             .key_context("AccountProtocol")
             .on_action(cx.listener(|this, _: &ProtocolImap, _, cx| this.set_protocol(false, cx)))
@@ -2207,7 +2291,7 @@ impl Nimbra {
 
     /// "Use a different login for the outgoing server (SMTP)": a stop flipped with Space or
     /// Return, or a click (`keyed`).
-    fn smtp_login_switch(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+    fn smtp_login_switch(&self, t: &Theme, stops: &Stops, cx: &mut Context<Self>) -> AnyElement {
         let Some(sheet) = &self.account_sheet else {
             return div().into_any_element();
         };
@@ -2244,7 +2328,7 @@ impl Nimbra {
                     .aria_label(t!("accounts-smtp-own-login"))
                     .flex_none()
                     .relative()
-                    .child(super::settings_keys::ring(focus, 10.5, t)),
+                    .child(stops.reveal_for(focus, 10.5, t)),
             );
         keyed(row, focus, |this, cx| this.flip_smtp_login(cx), cx).into_any_element()
     }
@@ -2348,6 +2432,18 @@ fn find_and_check(
     typed: Option<Servers>,
     jmap_allowed: bool,
 ) -> Checked {
+    #[cfg(test)]
+    if let Some(taken) = super::app_tests::password_taken(email, typed_password) {
+        let servers = typed.unwrap_or_else(|| super::app_tests::imap_servers(email));
+        return if taken {
+            Checked::Works(servers, typed_password.into(), None)
+        } else {
+            let refused = mail::SignedOut {
+                account: String::new(),
+            };
+            failed(email, servers, &refused.into(), "incoming")
+        };
+    }
     // An address with JMAP goes on over it: Fastmail's with an API token when no password
     // is typed (one typed goes on over IMAP: a Fastmail app password, say), any other with
     // the password. Never for servers typed in, nor once "Use IMAP instead" was chosen
@@ -2747,6 +2843,10 @@ fn icloud_wants_its_address(
 /// shared mailboxes, kept in its settings, beside its own again. Nothing is asked of the
 /// server.
 fn signed_in(account: &AccountRef, credential: Credential) -> Option<Arc<mail::Client>> {
+    #[cfg(test)]
+    if let Some(client) = super::app_tests::sign_in_of(&account.email) {
+        return Some(client);
+    }
     nimbra_core::accounts::imap_connection(account, Some(credential))
 }
 
@@ -3392,6 +3492,7 @@ impl Nimbra {
         if sheet.in_settings {
             sheet.focus = Some(focus);
         } else {
+            sheet.stops.reveal();
             self.pending_focus = Some(focus);
         }
     }
@@ -4116,6 +4217,7 @@ impl AccountSheet {
         if self.in_settings {
             self.focus = Some(focus);
         } else {
+            self.stops.reveal();
             *pending_focus = Some(focus);
         }
     }
@@ -4143,6 +4245,7 @@ impl AccountSheet {
         if self.in_settings {
             self.focus = Some(focus);
         } else {
+            self.stops.reveal();
             *pending_focus = Some(focus);
         }
     }
@@ -5052,6 +5155,48 @@ mod window_tests {
         assert!(manual, "the servers open to be put right");
         assert_eq!((imap.as_str(), smtp.as_str()), ("127.0.0.1", "127.0.0.1"));
         assert_eq!(accounts(&nimbra, cx), ids.len());
+    }
+
+    #[test]
+    fn a_long_form_scrolls_between_its_title_and_buttons_in_a_small_window() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) =
+            launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+        let attempt = typed(&nimbra, cx, "me@home.example");
+        // As long as the wordiest language's.
+        let why = "The server refused this password. ".repeat(6);
+        answer(&nimbra, cx, attempt, refusal(&why, true, None));
+        // The message slides open first.
+        cx.executor().advance_clock(Duration::from_millis(300));
+        for (width, height) in [(1280., 800.), crate::ui::MIN_WINDOW] {
+            cx.simulate_resize(gpui::size(
+                crate::ui::to_screen(width),
+                crate::ui::to_screen(height),
+            ));
+            for _ in 0..3 {
+                cx.update(|window, _| window.refresh());
+                cx.run_until_parked();
+            }
+            let size = cx.update(|window, _| window.viewport_size());
+            let window = gpui::Bounds::new(gpui::Point::default(), size);
+            let sheet = cx.debug_bounds("account-sheet").expect("the sheet");
+            let foot = cx.debug_bounds("account-sheet-foot").expect("its buttons");
+            let error = cx.debug_bounds("account-error").expect("why");
+            assert!(error.size.height > gpui::px(40.), "{error:?} is open");
+            assert!(sheet.is_contained_within(&window), "{sheet:?} {window:?}");
+            assert!(foot.is_contained_within(&sheet), "{foot:?} {sheet:?}");
+            assert!(error.is_contained_within(&sheet), "{error:?} {sheet:?}");
+        }
+        // It scrolls there, and Tab brings the last field into view.
+        nimbra.update(cx, |n, cx| n.flip_smtp_login(cx));
+        cx.run_until_parked();
+        cx.simulate_keystrokes("tab");
+        cx.run_until_parked();
+        nimbra.read_with(cx, |n, _| {
+            let scroll = &n.account_sheet.as_ref().expect("the sheet").stops.scroll;
+            assert!(scroll.max_offset().y > gpui::px(0.));
+            assert!(scroll.offset().y < gpui::px(0.), "{:?}", scroll.offset());
+        });
     }
 
     #[test]

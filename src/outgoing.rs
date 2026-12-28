@@ -203,9 +203,15 @@ impl Nimbra {
         self.queue.iter().filter(move |job| job.account == account)
     }
 
-    /// Takes the waiting messages that a catch-up got through, or could not send, out of
-    /// the queue.
-    fn drop_through(&mut self) {
+    /// Takes the waiting messages that `account`'s catch-up got through, or could not send
+    /// (`result`), out of the queue, and out of their conversations: one that went gives way
+    /// to its own copy there.
+    fn drop_through(
+        &mut self,
+        account: &str,
+        result: &anyhow::Result<CaughtUp>,
+        cx: &mut Context<Self>,
+    ) {
         let left =
             |job: &Arc<Job>| matches!(job.stage(), Stage::Held | Stage::Out | Stage::Writing);
         let through: Vec<_> = self
@@ -217,6 +223,34 @@ impl Nimbra {
         self.queue.retain(left);
         self.sends
             .retain(|job| !through.iter().any(|t| Arc::ptr_eq(t, job)));
+        // Which of them went is known by what did not. When that does not add up, none is
+        // taken for sent: each shows again once its own copy is read, and never twice.
+        let done = result.as_ref().ok();
+        let went = |job: &Job| {
+            job.account == account
+                && done.is_some_and(|done| {
+                    let kept = done.kept.iter();
+                    !kept.map(|(of, ..)| of).any(|of| *of == job.subject())
+                })
+        };
+        let sent = through.iter().filter(|job| went(job)).count();
+        let known = done.is_some_and(|done| done.sent == sent);
+        for job in through {
+            let Some(serial) = job.composer else {
+                continue;
+            };
+            if known && went(&job) {
+                self.late_save_went(serial, cx);
+                self.on_its_way_taken(serial, cx);
+                let mut shown = self.on_its_way.iter();
+                if let Some(w) = shown.find(|w| w.serial == serial) {
+                    let thread = w.thread.clone();
+                    self.reload_sent_in(&job.account, &thread, cx);
+                }
+            } else {
+                self.drop_on_its_way(serial, cx);
+            }
+        }
     }
 
     /// The conversations of `account` whose changes the server never took (`CaughtUp::
@@ -365,6 +399,7 @@ impl Nimbra {
             return;
         };
         let (kept, shown) = (job.kept(), job.account == self.account_id);
+        self.wait_on_its_way(serial, cx);
         if kept {
             self.notice = Some(t!("sending-offline-queued"));
         } else {
@@ -449,12 +484,12 @@ impl Nimbra {
             let left = this.drop_caught_up(account, Some(&store), made, true, cx);
             this.drafts_went(drafts, cx);
             this.drafts_answered(&saving, cx);
-            this.drop_through();
+            this.drop_through(account, &result, cx);
             this.recheck_not_made(account, client, &result, cx);
             if let Ok(CaughtUp { sent, kept, .. }) = &result
                 && let Some(said) = busy_over_notice(*sent, 0, kept)
             {
-                this.tell(said);
+                this.tell_caught_up(said, kept);
             }
             cx.notify();
             (left, queued)
@@ -632,7 +667,7 @@ impl Nimbra {
                     this.drop_caught_up(&account, store.as_ref(), changed, false, cx);
                     this.drafts_went(drafts, cx);
                     this.drafts_answered(&saving, cx);
-                    this.drop_through();
+                    this.drop_through(&account, &result, cx);
                     this.recheck_not_made(&account, &client, &result, cx);
                     if this.retry_gen != attempt {
                         return true;
@@ -653,10 +688,10 @@ impl Nimbra {
                                     }
                                     let said = back_online_notice(sent, set_aside, &kept);
                                     let said = this.copy_noted(&account, said, copy);
-                                    this.tell(said);
+                                    this.tell_caught_up(said, &kept);
                                 } else if let Some(said) = busy_over_notice(sent, set_aside, &kept) {
                                     let said = this.copy_noted(&account, said, copy);
-                                    this.tell(said);
+                                    this.tell_caught_up(said, &kept);
                                 }
                                 this.refresh(cx);
                                 cx.notify();
@@ -713,9 +748,97 @@ impl Nimbra {
             self.retry_waiting(cx);
             return;
         }
+        if composer.saving {
+            let late = LateSave {
+                job: job.clone(),
+                went: false,
+                saved: None,
+            };
+            self.late_saves.insert(serial, late);
+        }
         composer.sending = true;
         self.parked.push((Parked::InFlight, composer));
         self.send_job(job, cx);
+    }
+
+    /// The save of the draft of a message sent without waiting for it ended: what it saved
+    /// goes if the message went, and is the draft to use up if that still waits to go.
+    pub(super) fn late_save_ended(
+        &mut self,
+        serial: u64,
+        result: &anyhow::Result<mail::SavedDraft>,
+        account: &str,
+        client: &Arc<mail::Client>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(mut late) = self.late_saves.remove(&serial) else {
+            return;
+        };
+        let Ok(saved) = result else {
+            return;
+        };
+        // From another account than it was sent from, it is of no use to the message.
+        if late.went || account != late.job.account {
+            self.drop_late_draft(saved.id.clone(), account, client.clone(), cx);
+            return;
+        }
+        match late.job.stage() {
+            // Over, but not known to have gone: a draft too many, never one too few.
+            Stage::Over => {}
+            // On its way without it: known once that is answered (`send_ended`).
+            Stage::Out => {
+                late.saved = Some((saved.id.clone(), account.to_string(), client.clone()));
+                self.late_saves.insert(serial, late);
+            }
+            _ => late.job.set_draft(Some(saved.id.clone())),
+        }
+    }
+
+    /// The message of composer `serial` went: the draft a late save made of it goes, now or
+    /// once that save ends (`late_save_ended`).
+    fn late_save_went(&mut self, serial: u64, cx: &mut Context<Self>) {
+        let Some(late) = self.late_saves.get_mut(&serial) else {
+            return;
+        };
+        late.went = true;
+        if let Some((id, account, client)) = late.saved.take() {
+            self.late_saves.remove(&serial);
+            self.drop_late_draft(id, &account, client, cx);
+        }
+    }
+
+    /// Deletes a draft saved of a message that had gone by then (`late_save_ended`).
+    fn drop_late_draft(
+        &mut self,
+        id: String,
+        account: &str,
+        client: Arc<mail::Client>,
+        cx: &mut Context<Self>,
+    ) {
+        let account = account.to_string();
+        let working = self.writes.begin();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    let _working = working;
+                    client.delete_draft(&id)
+                })
+                .await;
+            if let Err(error) = result
+                && !mail::is_gone(&error)
+            {
+                eprintln!("nimbra: a sent message's draft was left in Drafts");
+            }
+            this.update(cx, |this, cx| {
+                this.tally.touch(&account);
+                this.recount_drafts_soon(&account, cx);
+                this.drafts_changed(&account, cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn send_job(&self, job: Arc<Job>, cx: &mut Context<Self>) {
@@ -924,6 +1047,16 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         let serial = job.composer;
+        // A save of its draft that ended while it was on its way (`late_save_ended`).
+        if let Some(serial) = serial {
+            if result.is_ok() {
+                self.late_save_went(serial, cx);
+            } else if (self.late_saves.get(&serial)).is_some_and(|late| late.saved.is_some())
+                && let Some((id, ..)) = self.late_saves.remove(&serial).and_then(|l| l.saved)
+            {
+                job.set_draft(Some(id));
+            }
+        }
         let shown = job.account == self.account_id;
         let subject = short(&job.subject(), 40);
         let parked = self
@@ -984,8 +1117,14 @@ impl Nimbra {
                 // Its sending pill says "Sent" (since the server took it, or now, if it's
                 // still there). A notice says it otherwise, or when its copy is not in Sent
                 // yet (an IMAP account files it later).
-                let pill = serial.is_some_and(|serial| said || self.show_sent(serial, cx));
-                if !pill || copy_note(Some(copy)).is_some() {
+                let noted = copy_note(Some(copy)).is_some();
+                if noted && serial.is_some() && self.undo_sending == serial {
+                    // The notice says it, and more: not both.
+                    self.close_undo(cx);
+                }
+                let pill =
+                    serial.is_some_and(|serial| said || (!noted && self.show_sent(serial, cx)));
+                if !pill || noted {
                     let sent = match serial {
                         Some(_) => t!("sending-sent"),
                         None => t!("sending-sent-waiting", subject = subject),
@@ -1033,12 +1172,18 @@ impl Nimbra {
         let sign_in = error
             .is::<crate::smtp::TurnedOff>()
             .then(|| NoticeAction::SignInToSend(job.account.clone()));
-        // Not on its way after all. One left waiting goes with the outbox's catch-up, which
-        // says nothing of it here: it shows once its own copy is read, as before.
+        let becomes = not_sent(signed_out, waits, unsure, shown, room);
         if let Some(serial) = serial {
-            self.drop_on_its_way(serial, cx);
+            if becomes == NotSent::Queued {
+                // Still in its conversation, which would look unanswered without it, until
+                // the outbox's catch-up is through with it (`drop_through`).
+                self.wait_on_its_way(serial, cx);
+            } else {
+                // Not on its way after all.
+                self.drop_on_its_way(serial, cx);
+            }
         }
-        match (not_sent(signed_out, waits, unsure, shown, room), parked) {
+        match (becomes, parked) {
             (NotSent::SignedOut, _) => self.fail(error, cx),
             (NotSent::Queued, parked) => {
                 let said = parked.is_some_and(|at| self.parked.remove(at).1.said_waiting);
@@ -1089,6 +1234,8 @@ impl Nimbra {
                     t!("sending-not-sent-error", error = error_text(&error))
                 });
                 let serial = composer.serial;
+                // A save of its draft still running is its composer's again.
+                self.late_saves.remove(&serial);
                 self.unpark(serial, cx);
                 if let Some(action) = sign_in {
                     let text: SharedString = error_text(&error).into();
@@ -1154,6 +1301,15 @@ impl Nimbra {
         let text = text.into();
         self.must_show = Some(text.clone());
         self.notice = Some(text);
+    }
+
+    /// `tell` for what a catch-up did: a failure when a message of it did not go (`kept`).
+    fn tell_caught_up(&mut self, said: impl Into<SharedString>, kept: &[(String, bool, bool)]) {
+        if kept.is_empty() {
+            self.tell(said);
+        } else {
+            self.tell_failure(said);
+        }
     }
 
     /// A message not sent as the forwarded message is gone from the server
@@ -1400,7 +1556,8 @@ impl Nimbra {
     /// What is being written from `account`, whose sign-in has just expired, written down
     /// as at quit (`leaving`): its composers go with the account's mail, and signing in
     /// again puts what they had in its Drafts (`PickUp::Writing`) rather than losing it.
-    pub(super) fn keep_writing_of(&self, account: &str, cx: &mut Context<Self>) {
+    /// The composers written down, by their serials.
+    pub(super) fn keep_writing_of(&self, account: &str, cx: &mut Context<Self>) -> Vec<u64> {
         let shown = self.account_id.clone();
         let of = |c: &&Composer| c.account.as_deref().unwrap_or(&shown) == account;
         let closing = self
@@ -1437,6 +1594,7 @@ impl Nimbra {
                 .map(|job| (job, composer.local_job.clone()))
             })
             .collect();
+        let kept = jobs.iter().filter_map(|(job, _)| job.composer).collect();
         for (job, old) in jobs {
             cx.background_executor()
                 .spawn(async move {
@@ -1448,6 +1606,7 @@ impl Nimbra {
                 })
                 .detach();
         }
+        kept
     }
 
     /// Everything that quitting has to finish or write down.
@@ -1627,7 +1786,7 @@ impl Nimbra {
     pub(super) fn send_later_choices() -> Vec<(String, String, i64)> {
         use crate::scheduled::Later;
         use crate::when::{DAY_MONTH, TIME, WEEKDAY_TIME, local};
-        crate::scheduled::later_times(chrono::Local::now())
+        crate::scheduled::later_times(super::composer::now_local())
             .into_iter()
             .map(|(kind, when)| {
                 let (label, hint) = match kind {
@@ -1648,8 +1807,10 @@ impl Nimbra {
 
     /// Send later: saves the draft, then sends it from this Mac at `at`.
     pub(super) fn schedule_send(&mut self, at: i64, cx: &mut Context<Self>) {
-        let demo = self.connection.is_none();
+        let demo = self.is_demo();
         let from = self.compose_from().unwrap_or(self.account_id.clone());
+        let no_client = self.client_for(Some(&from)).is_none();
+        let not_connected = no_client.then(|| self.not_connected(&from));
         let nowhere_to_keep = self.store_of(&from).is_none();
         let remind = self.settings.attachment_reminder;
         let Some(composer) = &mut self.compose else {
@@ -1657,6 +1818,11 @@ impl Nimbra {
         };
         if demo {
             composer.error = Some(t!("scheduling-sample-mode"));
+            cx.notify();
+            return;
+        }
+        if let Some(why) = not_connected {
+            composer.error = Some(why);
             cx.notify();
             return;
         }
@@ -1672,7 +1838,8 @@ impl Nimbra {
         }
         let outgoing = composer.outgoing(cx);
         if let Err(error) = outgoing.recipients() {
-            composer.error = Some(error.to_string().into());
+            let why = recipients_problem(&outgoing);
+            composer.error = Some(why.unwrap_or_else(|| error.to_string().into()));
             cx.notify();
             return;
         }
@@ -1729,11 +1896,13 @@ impl Nimbra {
         if added {
             let when = chrono::TimeZone::timestamp_millis_opt(&chrono::Local, at)
                 .single()
-                .map(|when| crate::when::soon(when, chrono::Local::now()))
+                .map(|when| crate::when::soon(when, super::composer::now_local()))
                 .unwrap_or_else(|| long_date(at));
             let text: SharedString = scheduled_notice(&when).into();
-            // With View, which opens Scheduled.
-            self.notice_action = Some((text.clone(), NoticeAction::ViewScheduled));
+            // With View, which opens Scheduled, unless that is what is shown.
+            if !self.in_scheduled() {
+                self.notice_action = Some((text.clone(), NoticeAction::ViewScheduled));
+            }
             self.notice = Some(text);
         } else {
             self.tell_failure(t!("scheduling-not-scheduled", subject = subject));
@@ -1792,6 +1961,7 @@ impl Nimbra {
                     .update(cx, |this, cx| {
                         this.send_due(cx);
                         this.wake_due(cx);
+                        this.watch_subscriptions(cx);
                     })
                     .is_err()
                 {
@@ -1814,7 +1984,7 @@ impl Nimbra {
     /// Sends the scheduled messages that are due: the account shown's and every other
     /// account's, each from its own store, whichever account is on screen.
     fn send_due(&mut self, cx: &mut Context<Self>) {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = super::composer::now_ms();
         let mut due = Vec::new();
         if let (Some(store), Some(_)) = (&self.store, &self.connection) {
             for item in due_now(&self.scheduled, now) {
@@ -1919,6 +2089,7 @@ impl Nimbra {
         let from = self.compose.as_ref().and_then(|c| c.account.clone());
         let client = self.client_for(from.as_deref());
         let account = from.unwrap_or_else(|| self.account_id.clone());
+        let why_not = self.not_connected(&account);
         let store = self.store.clone().filter(|_| account == self.account_id);
         let remind = self.settings.attachment_reminder;
         let Some(composer) = &mut self.compose else {
@@ -1935,7 +2106,9 @@ impl Nimbra {
         let outgoing = composer.outgoing(cx);
         if let Err(not_ready) = crate::outbox::ready(&outgoing) {
             composer.error = Some(match not_ready {
-                crate::outbox::NotReady::Recipients(error) => error.into(),
+                crate::outbox::NotReady::Recipients(error) => {
+                    recipients_problem(&outgoing).unwrap_or_else(|| error.into())
+                }
                 crate::outbox::NotReady::Empty => t!("sending-empty"),
                 crate::outbox::NotReady::TooLarge => t!("sending-too-large"),
             });
@@ -1966,7 +2139,7 @@ impl Nimbra {
             return;
         }
         let Some(client) = client else {
-            composer.error = Some(t!("sending-not-connected"));
+            composer.error = Some(why_not);
             cx.notify();
             return;
         };
@@ -2037,6 +2210,16 @@ pub(super) struct ItsReply {
     pub(super) kept: Vec<mail::Attachment>,
 }
 
+/// The save of a draft still running when its message was sent (`Nimbra::late_saves`).
+pub(super) struct LateSave {
+    job: Arc<Job>,
+    /// The message is known to have gone.
+    went: bool,
+    /// What was saved, its account and that one's connection, once the save ended with the
+    /// message still on its way.
+    saved: Option<(String, String, Arc<mail::Client>)>,
+}
+
 /// A reply sent in its conversation, shown there from Send, while Undo can take it back
 /// and on its way, until the copy the server keeps is listed there: as Gmail shows it,
 /// instead of only once that copy is read.
@@ -2066,9 +2249,18 @@ pub(super) struct OnItsWay {
 /// (Delete, View source, an assistant).
 const ON_ITS_WAY: &str = "on-its-way:";
 
+/// After its serial there, while it waits to go out: offline, or the server is busy.
+const WAITING: &str = ":waiting";
+
 /// The composer whose draft or sent message `header` stands in for, if it does.
 pub(super) fn stand_in_for(header: &crate::data::Header) -> Option<u64> {
-    header.message_id.strip_prefix(ON_ITS_WAY)?.parse().ok()
+    let serial = header.message_id.strip_prefix(ON_ITS_WAY)?;
+    serial.strip_suffix(WAITING).unwrap_or(serial).parse().ok()
+}
+
+/// Whether `header` is a reply's that waits to go out (`wait_on_its_way`).
+pub(super) fn waits_to_go(header: &Header) -> bool {
+    on_its_way(header) && header.message_id.ends_with(WAITING)
 }
 
 /// How long a reply sent stays shown when its own copy is never listed in its
@@ -2140,6 +2332,10 @@ pub(super) fn as_message(e: Earlier) -> mail::Message {
         blocks: e.blocks,
         html: e.html.as_deref().map(str::to_string),
         authenticity: h.authenticity,
+        signers: h.signers.clone(),
+        enforced: h.enforced,
+        proof: h.proof,
+        on_list: h.on_list,
         own_copy: h.own_copy,
         unread: e.expanded,
         bin: h.bin,
@@ -2229,11 +2425,15 @@ impl Nimbra {
             .filter(|p| !p.is_empty())
             .map(String::from)
             .collect();
+        // The signature's own pictures as they are sent, not by the address they are kept under.
+        let html = out
+            .html
+            .map(|html| nimbra_core::signature_pictures::embed(&html).into_owned());
         let message = Earlier {
             sender: from.label().to_string(),
             snippet: paragraphs.join(" ").chars().take(200).collect(),
             // As its email shows it (links and all), drawn while that loads (`message_text`).
-            blocks: match out.html.as_deref() {
+            blocks: match html.as_deref() {
                 Some(html) => crate::rich::from_html(
                     &crate::quoted::split(html).map_or_else(|| html.to_string(), |(own, _)| own),
                 ),
@@ -2251,7 +2451,7 @@ impl Nimbra {
                 draft,
                 ..Default::default()
             },
-            html: out.html.map(Into::into),
+            html: html.map(Into::into),
         };
         // As it is listed here, or kept for a return (sent from Drafts).
         let shown = self.account_id.clone();
@@ -2373,6 +2573,20 @@ impl Nimbra {
         };
         let gone = self.on_its_way.remove(at);
         self.refill_on_its_way(&gone.account, &gone.thread, cx);
+    }
+
+    /// The reply `serial` waits to go out: shown so in its conversation until it does.
+    fn wait_on_its_way(&mut self, serial: u64, cx: &mut Context<Self>) {
+        let Some(w) = self
+            .on_its_way
+            .iter_mut()
+            .find(|w| w.serial == serial && !w.draft)
+        else {
+            return;
+        };
+        w.message.header.message_id = format!("{ON_ITS_WAY}{serial}{WAITING}");
+        let (account, thread) = (w.account.clone(), w.thread.clone());
+        self.refill_on_its_way(&account, &thread, cx);
     }
 
     /// Lays out the conversation `thread` again with the replies on their way to it,
@@ -2517,6 +2731,8 @@ impl Nimbra {
         if std::mem::replace(&mut w.sent, true) {
             return Some(thread);
         }
+        // It waits no more.
+        w.message.header.message_id = format!("{ON_ITS_WAY}{serial}");
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(ON_ITS_WAY_FOR).await;
             this.update(cx, |this, cx| this.drop_on_its_way(serial, cx))
@@ -2624,6 +2840,30 @@ fn busy_over_notice(
     } else {
         None
     }
+}
+
+/// What is wrong with who `outgoing` goes to, in the app's language: what the engine refuses
+/// (`Outgoing::recipients`) and says in English.
+fn recipients_problem(outgoing: &mail::Outgoing) -> Option<SharedString> {
+    let addresses: Vec<String> = [&outgoing.to, &outgoing.cc, &outgoing.bcc]
+        .into_iter()
+        .flat_map(|list| list.split([',', ';']))
+        .filter(|part| !part.trim().is_empty())
+        .map(mail::address_of)
+        .collect();
+    if addresses.is_empty() {
+        return Some(t!("sending-no-recipient"));
+    }
+    let wrong = addresses
+        .iter()
+        .find(|address| !mail::is_address(address))?;
+    // Only what an address is made of: nothing in it that could draw as something else.
+    let shown: String = wrong
+        .chars()
+        .filter(|c| c.is_alphanumeric() || " _-.@+".contains(*c))
+        .take(80)
+        .collect();
+    Some(t!("sending-wrong-address", address = shown))
 }
 
 /// What becomes of a message the server did not take (`send_ended`).
@@ -3042,6 +3282,31 @@ mod tests {
         );
         assert_eq!(back_online_notice(0, 2, &[]), set_aside_notice(2));
         assert_eq!(back_online_notice(0, 0, &[]), t!("sending-back-online"));
+    }
+
+    #[test]
+    fn what_is_wrong_with_the_recipients_is_said_by_the_app() {
+        let to = |to: &str, bcc: &str| mail::Outgoing {
+            to: to.into(),
+            bcc: bcc.into(),
+            ..Default::default()
+        };
+        // Whatever the engine refuses, and nothing else.
+        for (out, said) in [
+            (to("", " , ;"), Some(t!("sending-no-recipient"))),
+            (
+                to("Mira <mira@example.com>; ana", ""),
+                Some(t!("sending-wrong-address", address = "ana")),
+            ),
+            (
+                to("mira@example.com", "x\u{202e}y"),
+                Some(t!("sending-wrong-address", address = "xy")),
+            ),
+            (to("Mira <mira@example.com>", "ana@example.com"), None),
+        ] {
+            assert_eq!(out.recipients().is_err(), said.is_some());
+            assert_eq!(recipients_problem(&out), said);
+        }
     }
 
     #[test]

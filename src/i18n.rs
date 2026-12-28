@@ -39,7 +39,7 @@ macro_rules! t {
 }
 
 /// The languages Nimbra speaks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(usize)]
 pub enum Language {
     English,
@@ -305,8 +305,27 @@ pub fn set(language: Language) {
 
 /// `text` in capitals, for the headings drawn in them: as `to_uppercase`, except that Greek
 /// drops its accents in capitals ("Σήμερα" is "ΣΗΜΕΡΑ", never "ΣΉΜΕΡΑ"), as Greek
-/// typography and every Greek interface do.
+/// typography and every Greek interface do, and that in Turkish i is İ, not the I that is
+/// ı's capital ("İLETİ").
 pub fn upper(text: &str) -> String {
+    upper_in(language(), text)
+}
+
+/// `text` in capitals as `language` writes them (`upper`): English's for a person's name,
+/// which keeps its own letters in Turkish.
+pub fn upper_in(language: Language, text: &str) -> String {
+    // The names a Turkish text has that aren't Turkish words: "GMAIL’DEN", not "GMAİL’DEN".
+    const NAMES: [&str; 4] = ["Nimbra", "Gmail", "Microsoft", "iCloud"];
+    let text = if language == Language::Turkish {
+        text.split_inclusive(' ')
+            .map(|word| match NAMES.iter().find(|n| word.starts_with(**n)) {
+                Some(name) => format!("{name}{}", word[name.len()..].replace('i', "İ")),
+                None => word.replace('i', "İ"),
+            })
+            .collect()
+    } else {
+        text.to_string()
+    };
     let mut out = String::with_capacity(text.len());
     for c in text.to_uppercase().chars() {
         match c {
@@ -331,12 +350,38 @@ pub fn upper(text: &str) -> String {
     out.replace("Ι\u{308}", "Ϊ").replace("Υ\u{308}", "Ϋ")
 }
 
+/// `text` with its first letter a capital, as the start of a sentence.
+pub fn capitalized(text: &str) -> String {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .map(|first| upper(first.encode_utf8(&mut [0; 4])) + chars.as_str())
+        .unwrap_or_default()
+}
+
 /// A count with its thousands grouped the way the language shown writes them: 4120 is
 /// "4,120" in English, "4.120" in German, "4 120" in French. Spanish, European
 /// Portuguese and Polish leave a four-digit number whole, as their style guides (and CLDR)
 /// do.
 pub fn number(n: u64) -> String {
     number_in(language(), n)
+}
+
+/// A number to one decimal, with the mark the language shown writes: "353.9", "353,9".
+pub fn tenths(n: f64) -> String {
+    tenths_in(language(), n)
+}
+
+fn tenths_in(language: Language, n: f64) -> String {
+    let shown = format!("{n:.1}");
+    match language {
+        Language::English
+        | Language::Japanese
+        | Language::Korean
+        | Language::ChineseSimplified
+        | Language::ChineseTraditional => shown,
+        _ => shown.replace('.', ","),
+    }
 }
 
 fn number_in(language: Language, n: u64) -> String {
@@ -476,6 +521,92 @@ pub fn os() -> &'static str {
 
 /// The message `key` in the language shown (`t!`), else in English, else the key.
 pub fn lookup(key: &str, args: Option<&FluentArgs>) -> SharedString {
+    let text = looked_up(key, args);
+    #[cfg(test)]
+    said::note(&text, key, args);
+    text
+}
+
+/// What each text shown was made of, for the user flows (`flow_tests`): what the app keeps
+/// as it was first said (a notice) can then be said in the other languages it is drawn in.
+#[cfg(test)]
+pub mod said {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+
+    /// What each text was made of: several messages may read the same.
+    type Said = HashMap<String, Vec<(String, Vec<(String, FluentValue<'static>)>)>>;
+    thread_local! {
+        static SAID: RefCell<Option<Said>> = const { RefCell::new(None) };
+        static IN: std::cell::Cell<Option<Language>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// Notes what is said in `language` on this thread from now on.
+    pub fn listen(language: Language) {
+        IN.set(Some(language));
+        SAID.with_borrow_mut(|said| *said = Some(Said::new()));
+    }
+
+    pub(super) fn note(text: &str, key: &str, args: Option<&FluentArgs>) {
+        if IN.get() != Some(language()) {
+            return;
+        }
+        SAID.with_borrow_mut(|said| {
+            let Some(said) = said else { return };
+            if !said.contains_key(text) {
+                said.insert(text.into(), Vec::new());
+            }
+            let Some(made) = said.get_mut(text) else {
+                return;
+            };
+            if made.iter().all(|(known, _)| known != key) {
+                let args = args.into_iter().flat_map(|args| args.iter());
+                let args = args.map(|(name, value)| (name.to_string(), value.clone().into_owned()));
+                made.push((key.into(), args.collect()));
+            }
+        });
+    }
+
+    /// `text`, said in the language noted (`listen`), in the one shown now.
+    pub fn again(text: &str) -> SharedString {
+        again_of(text, "")
+    }
+
+    /// The same, where several messages read as `text`: the one whose key starts so.
+    pub fn again_of(text: &str, start: &str) -> SharedString {
+        let made = SAID.with_borrow(|said| {
+            let made = said.as_ref()?.get(text)?;
+            let meant = made.iter().find(|(key, _)| key.starts_with(start));
+            meant.or(made.first()).cloned()
+        });
+        let Some((key, args)) = made else {
+            // Two sentences put one after the other.
+            let is_said = |text: &str| {
+                SAID.with_borrow(|said| said.as_ref().is_some_and(|said| said.contains_key(text)))
+            };
+            let two = text
+                .match_indices(". ")
+                .map(|(at, _)| (&text[..at + 1], &text[at + 2..]))
+                .find(|(one, other)| is_said(one) && is_said(other));
+            return match two {
+                Some((one, other)) => format!("{} {}", again(one), again(other)).into(),
+                None => text.to_string().into(),
+            };
+        };
+        let mut given = FluentArgs::new();
+        for (name, value) in args {
+            let value = match value {
+                FluentValue::String(words) => FluentValue::from(again(&words).to_string()),
+                other => other,
+            };
+            given.set(name, value);
+        }
+        looked_up(&key, Some(&given))
+    }
+}
+
+fn looked_up(key: &str, args: Option<&FluentArgs>) -> SharedString {
     let mut given = FluentArgs::new();
     given.set("os", FluentValue::from(os()));
     for (name, value) in args.into_iter().flat_map(|args| args.iter()) {

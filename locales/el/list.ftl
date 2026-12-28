@@ -158,6 +158,45 @@ list-row-invite-a11y = Πρόσκληση
 list-row-attachments-a11y = Συνημμένα
 list-row-note-a11y = Σημείωση: { $note }
 list-loading-a11y = Φόρτωση αλληλογραφίας
-list-loading-more-a11y = Φόρτωση περισσότερων συνομιλιών
+list-loading-more-a11y = Φόρτωση περισσότερων συζητήσεων
 
 list-duplicate-also-in = Επίσης σε { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Όλα τα αρχεία
+files-kind-image = Εικόνες
+files-kind-pdf = PDF
+files-kind-document = Έγγραφα
+files-kind-sheet = Υπολογιστικά φύλλα
+files-kind-slides = Παρουσιάσεις
+files-kind-video = Βίντεο
+files-kind-audio = Ήχος
+files-kind-archive = Αρχεία ZIP
+files-kind-invite = Προσκλήσεις
+files-kind-code = Κώδικας
+files-kind-other = Άλλα αρχεία
+files-anyone = Οποιοσδήποτε
+files-you = Εγώ
+files-find = Εύρεση αρχείου
+files-kinds-a11y = Τύπος αρχείου
+files-senders-a11y = Αποστολέας
+files-since = Αρχεία από { $date }
+files-everything = Όλα τα αρχεία
+files-kept = Αρχεία από τα φυλαγμένα μηνύματα κάθε λογαριασμού
+files-keep-more = Διατήρηση παλαιότερων μηνυμάτων
+files-downloading = Τα παλαιότερα μηνύματα λαμβάνονται ακόμα.
+files-empty = Δεν υπάρχουν αρχεία ακόμα
+files-empty-line = Αρχεία που έχετε στείλει και λάβει.
+files-empty-match = Κανένα αρχείο δεν ταιριάζει
+files-show-all = Εμφάνιση όλων των αρχείων
+files-save-all = Αποθήκευση όλων
+files-clear = Καθαρισμός
+files-picked = { $n ->
+    [one] Επιλέχθηκε 1 αρχείο
+   *[other] Επιλέχθηκαν { $n } αρχεία
+}
+files-saved = { $n ->
+    [one] Αποθηκεύτηκε 1 αρχείο στο { $folder }.
+   *[other] Αποθηκεύτηκαν { $n } αρχεία στο { $folder }.
+}

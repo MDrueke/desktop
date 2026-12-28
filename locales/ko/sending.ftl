@@ -15,6 +15,9 @@ sending-choose-sent = 보낸 편지함 폴더 선택
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = 첨부 파일을 아직 선택한 계정으로 옮기는 중입니다. 잠시 후 다시 시도하십시오.
 sending-empty = 먼저 제목이나 메시지를 작성하십시오.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = “{ $address }”은(는) 올바른 이메일 주소가 아닙니다.
+sending-no-recipient = 받는 사람을 한 명 이상 추가하십시오.
 sending-too-large = 첨부 파일은 총 25MB까지 가능합니다.
 sending-sample-mode = 샘플 모드: 메시지를 아무 곳에도 보내지 않았습니다.
 sending-not-connected = 해당 계정이 연결되어 있지 않습니다. 잠시 후 다시 시도하십시오.
@@ -56,6 +59,8 @@ sending-forwarded-gone = “{ $subject }” 메시지를 보내지 못했습니�
 sending-why-in-drafts = { $why } 임시 보관함에 있습니다.
 sending-why-kept = { $why } 이 { -device }에 보관되어 있습니다.
 sending-why-lost = { $why } 아무 곳에도 저장할 수 없었으므로 종료하면 사라집니다.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } 작성하던 내용은 로그인하면 임시 보관함에 있습니다.
 
 # Cancel on the messages waiting to be sent; { $n } is how many.
 sending-called-back =
@@ -66,7 +71,7 @@ sending-called-back =
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = 메시지
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = { $what }을(를) 작성하던 중에 Nimbra가 종료되었습니다.
+sending-quit-writing = { $what } 작성이 끝나지 않았습니다.
 sending-quit-unscheduled = Nimbra가 종료되기 전에 { $what }을(를) 예약하지 못했습니다.
 # A draft written before quitting could not reach its server yet. { $why } is the sentence before.
 sending-why-saved-locally = { $why } 로컬에 저장되어 있으며 서버가 응답하면 임시 보관함으로 이동합니다.

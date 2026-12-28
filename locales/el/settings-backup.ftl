@@ -3,7 +3,7 @@
 settings-backup = Αντίγραφο ασφαλείας
 settings-backup-title = Αντίγραφο ασφαλείας ρυθμίσεων
 # Shown under the buttons until one is used.
-settings-backup-detail = Προτιμήσεις, λογαριασμοί, υπογραφές, πρότυπα, φίλτρα, διευθύνσεις, σημειώσεις, χρώματα ετικετών, συντομεύσεις, γρήγορες ενέργειες και ενέργειες σάρωσης, σε ένα αρχείο. Οι κωδικοί, οι συνδέσεις και τα μηνύματα δεν περιλαμβάνονται. Το αρχείο δεν είναι κρυπτογραφημένο.
+settings-backup-detail = Προτιμήσεις, λογαριασμοί, υπογραφές, πρότυπα, φίλτρα, διευθύνσεις, σημειώσεις, χρώματα ετικετών, κανόνες χρωμάτων, συντομεύσεις, γρήγορες ενέργειες και ενέργειες σάρωσης, σε ένα αρχείο. Οι κανόνες χρωμάτων περιέχουν τις διευθύνσεις και τις λέξεις θέματος που τους δώσατε. Οι κωδικοί, οι συνδέσεις και τα μηνύματα δεν περιλαμβάνονται. Το αρχείο δεν είναι κρυπτογραφημένο.
 settings-backup-export = Εξαγωγή…
 settings-backup-import = Εισαγωγή…
 # The button of the system's Open dialog.
@@ -51,9 +51,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Αντικατάσταση των ρυθμίσεών σας;
 settings-backup-replace = Αντικατάσταση
 # { $name } is the file's name.
-settings-backup-replace-detail = Οι προτιμήσεις, οι συντομεύσεις, οι γρήγορες ενέργειες και οι ενέργειες σάρωσης γίνονται αυτές του «{ $name }».
+settings-backup-replace-detail = Οι προτιμήσεις, οι κανόνες χρωμάτων, οι συντομεύσεις, οι γρήγορες ενέργειες και οι ενέργειες σάρωσης γίνονται αυτές του «{ $name }».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Οι προτιμήσεις, οι συντομεύσεις, οι γρήγορες ενέργειες και οι ενέργειες σάρωσης γίνονται αυτές του «{ $name }», όπως και οι υπογραφές, οι διευθύνσεις και τα χρώματα ετικετών για: { $accounts }.
+settings-backup-replace-detail-accounts = Οι προτιμήσεις, οι κανόνες χρωμάτων, οι συντομεύσεις, οι γρήγορες ενέργειες και οι ενέργειες σάρωσης γίνονται αυτές του «{ $name }», όπως και οι υπογραφές, οι διευθύνσεις και τα χρώματα ετικετών για: { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -63,7 +63,11 @@ settings-backup-replace-missing =
 # Follows the sentences above. { $accounts } lists the accounts the file adds to this
 # device, signed out ("a, b and c"): passwords and sign-ins are never in the file.
 settings-backup-replace-added = Προσθέτει επίσης τα { $accounts }, αποσυνδεδεμένα: συνδεθείτε μόλις ολοκληρωθεί.
-settings-backup-replace-spaces = Οι { $n } χώροι του αντικαθιστούν τους δικούς σας.
+settings-backup-replace-spaces =
+    { $n ->
+        [one] Ο { $n } χώρος του αντικαθιστά τους δικούς σας.
+       *[other] Οι { $n } χώροι του αντικαθιστούν τους δικούς σας.
+    }
 settings-backup-replace-templates =
     { $n ->
         [one] Προσθέτει { $n } πρότυπο στα δικά σας.

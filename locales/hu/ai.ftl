@@ -21,7 +21,7 @@ ai-source-local = Ezen a { -device }
 
 settings-tab-ai = MI
 settings-ai-on = Írássegéd
-settings-ai-on-detail = Összefoglalók, fordítások és szerkesztések egy Ön által választott modelltől. A Nimbrának nincs saját szervere: a kérések csak oda mennek, ahová lent megadja.
+settings-ai-on-detail = Összefoglalók, fordítások és szerkesztések egy Ön által választott modelltől. A Nimbrának nincs saját szervere: a kérések csak oda mennek, ahová Ön megadja.
 settings-ai-missing-model = Válasszon alább egy modellt. Addig az Írássegéd rejtve marad a leveleiben.
 settings-ai-missing-key = Adja meg alább az API-kulcsát. Addig az Írássegéd rejtve marad a leveleiben.
 settings-ai-missing-program = A program nincs ott telepítve, ahol a Nimbra keresi. Telepítse és jelentkezzen be, vagy válasszon másik szolgáltatót. Addig az Írássegéd rejtve marad a leveleiben.
@@ -30,7 +30,7 @@ settings-ai-provider = Hová mennek a kérések
 settings-ai-provider-label = Szolgáltató
 settings-ai-stays-local = Ezen a { -device } marad: a levelei sehová nem kerülnek el.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = A levelet, amelyről kérdez, elküldi ide: { $provider }, annak feltételei szerint.
+settings-ai-sends-to = A levelet, amelyről kérdez, és azokat a leveleket, amelyeket a Nimbra a kérdései megválaszolásához talál, elküldi ide: { $provider }, annak feltételei szerint.
 settings-ai-voice = Írjon úgy, mint én
 settings-ai-voice-detail-local = Legfeljebb 10 elküldött levelét mutatja meg a modellnek, hogy a szövegei úgy szóljanak, mintha Ön írta volna őket. Ezen a { -device } maradnak.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -95,7 +95,7 @@ settings-ai-try-worked = Működik: „{ $answer }”
 settings-ai-facts = Hogyan működik
 settings-ai-fact-server = A Nimbrának nincs MI-szolgáltatása, és nincs közbeiktatott szervere: közvetlenül az Ön által választott szolgáltatóval beszél, a saját kulcsával vagy bejelentkezésével.
 settings-ai-fact-review = A modell semmit nem küld el, nem helyez át és nem módosít. Minden választ először Ön lát, és Ön dönti el, mit tart meg.
-settings-ai-fact-tools = A modellek csak a szöveget kapják meg, amelyről kérdez: eszközöket, fájlokat és más leveleket nem.
+settings-ai-fact-tools = A modellek csak azt a szöveget kapják meg, amelyről kérdez, vagy azokat a leveleket, amelyeket a Nimbra a kérdése megválaszolásához talál: eszközöket és fájlokat nem.
 
 ## The reader's card
 
@@ -187,3 +187,68 @@ ai-error-cancelled = Leállítva.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = A válasz elérte a korlátot ({ $limit } token), és abbamaradt, mielőtt elkészült volna.
 ai-limit-change = Korlát módosítása
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Kérdezés
+ask-placeholder = Egy keresett levél vagy egy kérdés…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Pontosítson, vagy kérdezzen mást…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = Erről: „{ $subject }”
+# Over questions about every email.
+ask-about-all = Az összes levelében
+ask-new = Új beszélgetés
+ask-send = Kérdezés
+ask-stopped = Leállítva.
+ask-suggest-find = Keresd meg a múlt havi számlákat
+ask-suggest-week = Mi fontos érkezett ezen a héten?
+ask-suggest-todo = Mit kell tennem?
+ask-suggest-reply = Készíts választervezetet
+ask-needs-model = Válassza ki a válaszoló modellt itt: Beállítások › MI.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = A kérdéseit elküldjük ide: { $provider }, a szolgáltató feltételei szerint. Ha a válaszhoz leveleket kell elolvasni, azokat is elküldjük oda. Ezt csak egyszer kérdezzük meg.
+ask-replying = A válasz meg van nyitva. A javasolt szöveg abba kerül: olvassa el, mielőtt elküldi.
+ask-reply-busy = Előbb fejezze be vagy zárja be az éppen írt üzenetet.
+# The model's answer could not be used.
+ask-unclear = A modell nem értette. Próbálja újra, vagy fogalmazza meg másképp.
+ask-looking = Keresés…
+ask-found = { $n ->
+    [one] { $count } levél található. A listában van.
+   *[other] { $count } levél található. A listában vannak.
+}
+ask-found-about = Körülbelül { $count } levél található. A listában vannak.
+ask-found-none = Nem található levél.
+ask-wider-dates = Keresés bármely dátummal
+ask-wider-words = Keresés a szavak nélkül
+ask-read = { $count ->
+    [0] Az MI egyetlen levelet sem olvasott el
+    [one] Az MI { $count } levelet olvasott el
+   *[other] Az MI { $count } levelet olvasott el
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Az MI által elolvasott levelek: { $count }, találat: { $found }
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Az MI által elolvasott levelek: { $count }, találat: több mint { $found }
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Még { $count } elolvasása
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Válasz neki: { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] Egy talált levél titkosított, ezért nem küldtük el ide: { $provider }. A válasz hiányos lehet.
+   *[other] { $count } talált levél titkosított, ezért nem küldtük el őket ide: { $provider }. A válasz hiányos lehet.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Keresés: { $what }
+ask-step-read = „{ $subject }” olvasása
+ask-with-word = „{ $word }”
+ask-with-from = feladó: { $who }
+ask-with-to = címzett: { $who }
+ask-with-person = résztvevő: { $who }
+ask-with-subject = tárgy: „{ $word }”
+ask-with-attachment = melléklettel
+ask-with-since = ettől: { $day }
+ask-with-before = ez előtt: { $day }
+ask-with-not = nem { $what }
+ask-with-or = vagy

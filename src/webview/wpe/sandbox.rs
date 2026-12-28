@@ -1,7 +1,8 @@
 //! Whether WebKit's sandbox can run here, asked once before WPE WebKit starts.
 //!
 //! WPE WebKit's 2.0 API always runs its web and network processes in bubblewrap, with the
-//! system's `/usr/bin/bwrap` and `/usr/bin/xdg-dbus-proxy`, and when it can't start them
+//! system's `/usr/bin/bwrap` and `/usr/bin/xdg-dbus-proxy` (a package can build both WebKit
+//! and Nimbra with other paths, see `PROGRAMS`), and when it can't start them
 //! it aborts the app. So the app tries first: both programs there, a bubblewrap
 //! that can make its namespaces (Ubuntu 24.04 and newer allow them only to programs with an
 //! AppArmor profile that says so: the .deb installs one), and an xdg-dbus-proxy that starts
@@ -18,8 +19,40 @@ use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
-/// The programs WebKit runs its sandbox with, at the paths it was built with.
-const PROGRAMS: [&str; 2] = ["/usr/bin/bwrap", "/usr/bin/xdg-dbus-proxy"];
+/// The programs WebKit runs its sandbox with, at the paths it was built with (its CMake
+/// `BWRAP_EXECUTABLE` and `DBUS_PROXY_EXECUTABLE`). A package whose WebKit has them elsewhere
+/// says where when it builds Nimbra. Never read while Nimbra runs: whoever sets its
+/// environment must not choose what untrusted mail is sandboxed with.
+const PROGRAMS: [&str; 2] = [
+    program(option_env!("NIMBRA_BWRAP"), "/usr/bin/bwrap"),
+    program(option_env!("NIMBRA_DBUS_PROXY"), "/usr/bin/xdg-dbus-proxy"),
+];
+
+/// More folders this build's WebKit was patched to show in its sandbox, separated by colons
+/// (`/nix/store`). They only tell the check what WebKit does: they open nothing in its sandbox.
+const MORE_FOLDERS: Option<&str> = option_env!("NIMBRA_SANDBOX_FOLDERS");
+
+/// The path a build was given for a program, else its usual one. A relative path, which would
+/// be looked up on `PATH`, fails the build.
+const fn program(built: Option<&'static str>, usual: &'static str) -> &'static str {
+    match built {
+        Some(path) if !path.is_empty() => {
+            assert!(
+                path.as_bytes()[0] == b'/',
+                "NIMBRA_BWRAP and NIMBRA_DBUS_PROXY must be absolute paths"
+            );
+            path
+        }
+        _ => usual,
+    }
+}
+
+/// The absolute paths in a list separated by colons.
+fn folders(list: Option<&str>) -> impl Iterator<Item = &str> {
+    list.unwrap_or_default()
+        .split(':')
+        .filter(|folder| folder.starts_with('/'))
+}
 
 /// The folders of WebKit's sandbox that a program's loader and libraries can come from, as in
 /// its `BubblewrapLauncher.cpp` (2.54.5). `LD_LIBRARY_PATH`'s are added to them.
@@ -97,7 +130,7 @@ fn try_proxy() -> Result<(), String> {
     let mut bwrap = Command::new(PROGRAMS[0]);
     bwrap.args(["--unshare-all", "--die-with-parent"]);
     bwrap.args(["--dev", "/dev", "--proc", "/proc"]);
-    for folder in FOLDERS {
+    for folder in FOLDERS.into_iter().chain(folders(MORE_FOLDERS)) {
         bwrap.args(["--ro-bind-try", folder, folder]);
     }
     if let Some(paths) = std::env::var_os("LD_LIBRARY_PATH") {
@@ -197,22 +230,40 @@ mod tests {
     }
 
     #[test]
+    fn a_build_can_say_where_the_programs_are() {
+        let usual = "/usr/bin/bwrap";
+        assert_eq!(program(None, usual), usual);
+        assert_eq!(program(Some(""), usual), usual);
+        let nix = "/nix/store/abc-bubblewrap/bin/bwrap";
+        assert_eq!(program(Some(nix), usual), nix);
+    }
+
+    #[test]
+    #[should_panic(expected = "absolute")]
+    fn a_program_is_never_looked_up_on_path() {
+        program(Some("bwrap"), "/usr/bin/bwrap");
+    }
+
+    #[test]
+    fn a_build_can_name_more_folders() {
+        assert_eq!(folders(None).count(), 0);
+        assert_eq!(folders(Some("")).count(), 0);
+        let named: Vec<_> = folders(Some("/nix/store::relative:/opt/lib")).collect();
+        assert_eq!(named, ["/nix/store", "/opt/lib"]);
+    }
+
+    #[test]
     fn a_missing_program_says_which_without_running_bubblewrap() {
         let ran = std::cell::Cell::new(false);
         let run = || {
             ran.set(true);
             Ok(())
         };
-        let decided = decide(
-            false,
-            |path| path != "/usr/bin/xdg-dbus-proxy",
-            run,
-            || Ok(()),
-        );
-        assert_eq!(decided, Err("/usr/bin/xdg-dbus-proxy is missing".into()));
+        let decided = decide(false, |path| path != PROGRAMS[1], run, || Ok(()));
+        assert_eq!(decided, Err(format!("{} is missing", PROGRAMS[1])));
         assert_eq!(
             decide(false, |_| false, || Ok(()), || Ok(())),
-            Err("/usr/bin/bwrap is missing".into())
+            Err(format!("{} is missing", PROGRAMS[0]))
         );
         assert!(!ran.get());
     }

@@ -57,6 +57,8 @@ compose-status-saved = 已儲存至草稿
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = 已儲存在本機
 compose-status-sample = 範例模式：不會寄出任何郵件。
+# The account it would be sent from is signed out.
+compose-status-signed-out = 請重新登入後再寄出。
 compose-status-drop = 將檔案拖放到此處以附加。
 compose-discard-draft = 捨棄草稿
 compose-send-later = 稍後寄出
@@ -221,3 +223,6 @@ compose-templates-too-large = 內容太大，無法儲存為範本。請刪除�
 compose-templates-full = 最多可有 { $n } 個範本。請在「設定 › 撰寫」中刪除一個。
 compose-templates-no-room = 範本已沒有可用空間。請在「設定 › 撰寫」中刪除一個。
 compose-templates-taken = 已有同名的範本。
+scam-reply-note = 此郵件由 { $name } <{ $address }> 寄出，但回覆會傳送到 { $reply }，你從未寫信到這個地址。
+scam-reply-warned = 你正在回覆的郵件可能是詐騙。你的回覆不會傳送到 { $address }，而會傳送到 { $reply }，你從未寫信到這個地址。
+scam-reply-instead = 改為回覆 { $address }

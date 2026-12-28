@@ -29,7 +29,7 @@ ai-source-local = { $os ->
 
 settings-tab-ai = AI
 settings-ai-on = Pomoc s psaním
-settings-ai-on-detail = Shrnutí, překlady a úpravy od modelu, který si vybereš. Nimbra nemá žádný vlastní server: požadavky jdou jen tam, kam určíš níže.
+settings-ai-on-detail = Shrnutí, překlady a úpravy od modelu, který si vybereš. Nimbra nemá žádný vlastní server: požadavky jdou jen tam, kam určíš.
 settings-ai-missing-model = Níže vyberte model. Do té doby zůstane Pomoc s psaním v poště skrytá.
 settings-ai-missing-key = Níže přidejte svůj klíč API. Do té doby zůstane Pomoc s psaním v poště skrytá.
 settings-ai-missing-program = Program není nainstalován tam, kde ho Nimbra hledá. Nainstalujte ho a přihlaste se, nebo vyberte jiného poskytovatele. Do té doby zůstane Pomoc s psaním v poště skrytá.
@@ -42,7 +42,7 @@ settings-ai-stays-local = Zůstává { $os ->
        *[linux] na tomto počítači
     }: tvoje pošta se nikam neposílá.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Poštu, na kterou se ptáš, posílá do: { $provider }, podle jeho podmínek.
+settings-ai-sends-to = Poštu, na kterou se ptáš, a e-maily, které Nimbra najde k zodpovězení tvých otázek, posílá do: { $provider }, podle jeho podmínek.
 settings-ai-voice = Psát jako já
 settings-ai-voice-detail-local = Ukáže modelu až 10 tvých odeslaných e-mailů, aby jeho texty zněly jako od tebe. Zůstávají v tomto počítači.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -115,7 +115,7 @@ settings-ai-try-worked = Funguje to: „{ $answer }“
 settings-ai-facts = Jak to funguje
 settings-ai-fact-server = Nimbra nemá žádnou službu AI ani server mezi tebou a poskytovatelem: mluví přímo s tím, kterého si vybereš, s tvým vlastním klíčem nebo přihlášením.
 settings-ai-fact-review = Model nic neodešle, nepřesune ani nezmění. Každou odpověď vidíš nejdřív ty a vybíráš, co si necháš.
-settings-ai-fact-tools = Modely dostanou text, na který se ptáš, a nic jiného: žádné nástroje, soubory ani další poštu.
+settings-ai-fact-tools = Modely dostanou text, na který se ptáš, nebo e-maily, které Nimbra najde k zodpovězení tvé otázky, a nic jiného: žádné nástroje ani soubory.
 
 ## The reader's card
 
@@ -212,3 +212,71 @@ ai-error-cancelled = Zastaveno.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = Odpověď dosáhla limitu { $limit } tokenů a skončila dřív, než byla hotová.
 ai-limit-change = Změnit limit
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Zeptat se
+ask-placeholder = E-mail k nalezení, otázka…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Upřesni to, nebo se zeptej na něco jiného…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = K „{ $subject }“
+# Over questions about every email.
+ask-about-all = V celé tvé poště
+ask-new = Nová konverzace
+ask-send = Zeptat se
+ask-stopped = Zastaveno.
+ask-suggest-find = Najdi faktury z minulého měsíce
+ask-suggest-week = Co důležitého přišlo tento týden?
+ask-suggest-todo = Co mám udělat?
+ask-suggest-reply = Připrav odpověď
+ask-needs-model = Vyber v Nastavení › AI model, který odpovídá.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Tvoje otázky se budou posílat do { $provider } podle podmínek této služby. Když je k odpovědi potřeba přečíst e-maily, pošlou se tam také. Zeptáme se jen jednou.
+ask-replying = Odpověď je otevřená. Navržený text se píše do ní: než ji odešleš, přečti si ho.
+ask-reply-busy = Nejdřív dokonči nebo zavři zprávu, kterou píšeš.
+# The model's answer could not be used.
+ask-unclear = Model tomu neporozuměl. Zkus to znovu, nebo to řekni jinak.
+ask-looking = Hledám…
+ask-found = { $n ->
+    [one] Nalezen { $count } e-mail. Je v seznamu.
+    [few] Nalezeny { $count } e-maily. Jsou v seznamu.
+   *[other] Nalezeno { $count } e-mailů. Jsou v seznamu.
+}
+ask-found-about = Nalezeno asi { $count } e-mailů. Jsou v seznamu.
+ask-found-none = Žádný e-mail nenalezen.
+ask-wider-dates = Hledat bez ohledu na datum
+ask-wider-words = Hledat bez těch slov
+ask-read = { $count ->
+    [0] AI nečetla žádný e-mail
+    [one] AI přečetla { $count } e-mail
+    [few] AI přečetla { $count } e-maily
+   *[other] AI přečetla { $count } e-mailů
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Přečteno AI: { $count } z { $found } nalezených e-mailů
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Přečteno AI: { $count } z více než { $found } nalezených e-mailů
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Přečíst ještě { $count }
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Odpovědět: { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] { $count } nalezený e-mail je šifrovaný, takže nebyl odeslán do { $provider }. Odpověď může být neúplná.
+    [few] { $count } nalezené e-maily jsou šifrované, takže nebyly odeslány do { $provider }. Odpověď může být neúplná.
+   *[other] { $count } nalezených e-mailů je šifrovaných, takže nebyly odeslány do { $provider }. Odpověď může být neúplná.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Hledání: { $what }
+ask-step-read = Čtu „{ $subject }“
+ask-with-word = „{ $word }“
+ask-with-from = od { $who }
+ask-with-to = pro { $who }
+ask-with-person = s { $who }
+ask-with-subject = předmět „{ $word }“
+ask-with-attachment = s přílohou
+ask-with-since = od { $day }
+ask-with-before = před { $day }
+ask-with-not = ne { $what }
+ask-with-or = nebo

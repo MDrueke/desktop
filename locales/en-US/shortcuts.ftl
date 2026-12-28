@@ -1,6 +1,6 @@
 # Settings › Shortcuts: its sections.
 shortcuts-section-reading = Reading
-shortcuts-section-organising = Organising
+shortcuts-section-organising = Organizing
 shortcuts-section-writing = Writing
 shortcuts-section-app = App
 
@@ -11,8 +11,10 @@ shortcuts-action-prev = Previous conversation
 shortcuts-action-full-view = Full view
 shortcuts-action-toggle-original = Original formatting or reader
 shortcuts-action-ai-summarize = Summarize with AI
+shortcuts-action-ai-ask = Ask about your mail
 shortcuts-action-ai-translate = Translate message
 shortcuts-action-ai-translate-to = Translate message to…
+shortcuts-action-subscriptions = Show your subscriptions
 shortcuts-action-ai-compose = Writing help
 shortcuts-action-back = Go back
 shortcuts-action-forward = Go forward
@@ -39,6 +41,7 @@ shortcuts-action-label = Add a label
 shortcuts-action-note = Add or edit a note
 shortcuts-action-trash = Move to trash
 shortcuts-action-report-spam = Report spam
+shortcuts-action-person = Show history with the sender
 shortcuts-action-find-from = Find mail from the sender
 shortcuts-action-find-with = Find all mail with the sender
 shortcuts-action-find-subject = Find mail with the same subject
@@ -83,7 +86,7 @@ shortcuts-action-settings = Settings
 shortcuts-action-print = Print conversation
 shortcuts-action-print-message = Print this message
 shortcuts-action-close-window = Close window
-shortcuts-action-minimise = Minimise
+shortcuts-action-minimise = Minimize
 shortcuts-action-hide-app = Hide Nimbra
 
 # What a key that cannot be changed does, in the prompt when a new shortcut takes it:
@@ -104,7 +107,7 @@ shortcuts-fixed-text-default = Default text size
 shortcuts-fixed-quit = Quit
 shortcuts-fixed-hide-app = Hide Nimbra
 shortcuts-fixed-hide-others = Hide others
-shortcuts-fixed-minimize = Minimise
+shortcuts-fixed-minimize = Minimize
 shortcuts-fixed-open-settings = Settings
 shortcuts-fixed-report-problem = Report a problem
 shortcuts-fixed-diagnostics = Diagnostics

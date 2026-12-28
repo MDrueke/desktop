@@ -21,11 +21,15 @@ search-tip-note = 메모 있음
 search-tip-unread = 읽지 않은 메일만
 search-tip-after = 특정 날짜 이후: 2026, 2026-03-15, 2026년 3월
 search-tip-combine = 단어 제외 또는 둘 중 하나 찾기
+search-tip-combine-words = -단어  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = “{ $query }”에 대한 모든 결과
 # Tooltip on a person found.
 search-person-tip = 이 사람과 주고받은 모든 메일
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = “{ $query }”에 대한 결과 없음
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

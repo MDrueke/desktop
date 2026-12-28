@@ -3,7 +3,7 @@
 settings-backup = Záloha
 settings-backup-title = Zálohovat nastavení
 # Shown under the buttons until one is used.
-settings-backup-detail = Předvolby, účty, podpisy, šablony, filtry, adresy, poznámky, barvy štítků, zkratky, rychlé akce a akce přejetí v jednom souboru. Hesla, přihlášení a pošta se nezálohují. Soubor není šifrovaný.
+settings-backup-detail = Předvolby, účty, podpisy, šablony, filtry, adresy, poznámky, barvy štítků, pravidla barev, zkratky, rychlé akce a akce přejetí v jednom souboru. Pravidla barev obsahují zadané adresy a slova z předmětu. Hesla, přihlášení a pošta se nezálohují. Soubor není šifrovaný.
 settings-backup-export = Exportovat…
 settings-backup-import = Importovat…
 # The button of the system's Open dialog.
@@ -55,9 +55,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Nahradit tvá nastavení?
 settings-backup-replace = Nahradit
 # { $name } is the file's name.
-settings-backup-replace-detail = Tvé předvolby, zkratky, rychlé akce a akce přejetí budou nahrazeny těmi ze souboru „{ $name }“.
+settings-backup-replace-detail = Tvé předvolby, pravidla barev, zkratky, rychlé akce a akce přejetí budou nahrazeny těmi ze souboru „{ $name }“.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Tvé předvolby, zkratky, rychlé akce a akce přejetí budou nahrazeny těmi ze souboru „{ $name }“, stejně jako podpisy, adresy a barvy štítků účtů { $accounts }.
+settings-backup-replace-detail-accounts = Tvé předvolby, pravidla barev, zkratky, rychlé akce a akce přejetí budou nahrazeny těmi ze souboru „{ $name }“, stejně jako podpisy, adresy a barvy štítků účtů { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
@@ -87,8 +87,9 @@ settings-backup-replace-missing =
 settings-backup-replace-added = Přidá také { $accounts }, bez přihlášení: po importu se přihlas.
 settings-backup-replace-spaces =
     { $n ->
-        [few] Jeho { $n } prostory nahradí ty vaše.
-       *[other] Jeho { $n } prostorů nahradí ty vaše.
+        [one] Jeho { $n } prostor nahradí ty tvé.
+        [few] Jeho { $n } prostory nahradí ty tvé.
+       *[other] Jeho { $n } prostorů nahradí ty tvé.
     }
 settings-backup-replace-templates =
     { $n ->

@@ -37,6 +37,7 @@ app-view-snoozed = Відкладені
 app-view-reminders = Нагадування
 app-view-screener = Gatekeeper
 app-view-scheduled = Заплановані
+app-view-files = Файли
 app-view-drafts = Чернетки
 app-view-sent = Надіслані
 app-view-done = Готові
@@ -48,6 +49,7 @@ app-view-trash = Кошик
 app-view-search = Пошук
 # A label whose name is not known yet.
 app-view-label = Мітка
+app-view-blocked = Заблоковані
 
 ## Search fields.
 
@@ -128,6 +130,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Видалити «{ $name }»?
 app-delete-folder-body = Це папка на сервері цього облікового запису: її буде видалено разом із поштою в ній.
 app-delete-label-body = Мітку буде вилучено з Gmail. Листи з нею залишаться там, де є.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Мітку буде вилучено з вашого поштового сервера. Листи, які є лише в ній, перемістяться в «Готові», решта залишиться там, де є.
 app-delete-proton-label-body = Мітку буде вилучено з Proton Mail. Листи з нею залишаться там, де є.
 app-delete-proton-folder-body = Папку буде вилучено з Proton Mail. Листи в ній залишаться в «Усій пошті».
 # A tag of an IMAP account (a keyword on its messages).
@@ -272,13 +276,14 @@ app-loading-slow = Поштовий сервер довго відповідає
 app-loading-rate-limited = Поштова служба попросила Nimbra на мить пригальмувати. Вона сама продовжує спроби; від вас нічого не потрібно.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Синхронізацію { $account } призупинено: досягнуто ліміту поштової служби
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Досягнуто ліміту поштової служби: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Повтор через { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Повторна спроба…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Синхронізацію призупинено
 app-cooldown-body = { $account } досяг ліміту своєї поштової служби. Nimbra сама повторить спробу через { $time }.
 

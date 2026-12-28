@@ -57,6 +57,8 @@ compose-status-saved = Gemt i Kladder
 # The draft could not reach its server (offline, or no answer): kept on this computer for now.
 compose-status-saved-locally = Gemt lokalt
 compose-status-sample = Eksempeltilstand: intet sendes.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Log ind igen for at sende.
 compose-status-drop = Slip filer her for at vedhæfte dem.
 compose-discard-draft = Kassér kladde
 compose-send-later = Send senere
@@ -227,3 +229,6 @@ compose-templates-too-large = For stor til en skabelon. Fjern et billede, og pr�
 compose-templates-full = Du kan højst have { $n } skabeloner. Slet en i Indstillinger › Skrivning.
 compose-templates-no-room = Der er ikke plads til flere skabeloner. Slet en i Indstillinger › Skrivning.
 compose-templates-taken = En anden skabelon har allerede dette navn.
+scam-reply-note = Denne besked blev sendt fra { $name } <{ $address }>, men svar går til { $reply }, en adresse, du aldrig har skrevet til.
+scam-reply-warned = Den e-mail, du svarer på, kan være svindel. Dit svar ville gå til { $reply }, en adresse, du aldrig har skrevet til, ikke til { $address }.
+scam-reply-instead = Svar til { $address } i stedet
