@@ -7,7 +7,7 @@
 //! on a background image stay as sent, and so does a light box (a button, a card) on a dark
 //! background the mail painted itself: it was designed for the dark. Unless its text is
 //! light as well: then the mail's dark styles missed the box, and it takes the dark around
-//! it.
+//! it. A box in a strong colour was not missed: white on a bright button is how it was designed.
 //!
 //! One rule more than the script's: a picture with see-through parts on a backdrop this
 //! turned dark (a dark logo on what was white) keeps the backdrop it was sent on, once it is
@@ -98,11 +98,17 @@ fn css(rgb: Rgb, alpha: f32) -> String {
     format!("rgba({r},{g},{b},{alpha})")
 }
 
+/// A strong colour (a brand's button or header), not white, a grey or a pale tint.
+fn vivid([_, a, b]: [f32; 3]) -> bool {
+    a.hypot(b) > 0.12
+}
+
 /// A light background made dark, around `surface`; one dark already, or a brand colour,
 /// stays.
 fn dark_background(rgb: Rgb, surface: [f32; 3]) -> Rgb {
-    let [l, a, b] = to_lab(rgb);
-    if l < DARK || a.hypot(b) > 0.12 {
+    let lab = to_lab(rgb);
+    let [l, a, b] = lab;
+    if l < DARK || vivid(lab) {
         return rgb;
     }
     from_lab([
@@ -364,7 +370,9 @@ fn plan(doc: &BaseDocument, surface: Rgb, asks_dark: bool) -> Option<(Vec<Change
             dark = to_lab(was)[0] < DARK;
             if !kept && up.dark && !dark && !is_picture(tag) {
                 let words = first_text(doc, id);
-                if words.is_some_and(|(rgb, alpha)| contrast(over(rgb, alpha, was), was) < 3.) {
+                if !vivid(to_lab(was))
+                    && words.is_some_and(|(rgb, alpha)| contrast(over(rgb, alpha, was), was) < 3.)
+                {
                     // Light text on light: the mail's dark styles missed this box.
                     (was, now, dark) = (up.was, up.now, up.dark);
                     set.push(("background-color", "transparent".into()));
@@ -664,6 +672,24 @@ mod tests {
             colour_of(&doc, "card"),
             ([17., 17., 17.], [255., 255., 255.])
         );
+    }
+
+    #[test]
+    fn a_bright_button_stays_in_an_email_with_its_own_dark_design() {
+        let (_, doc) = darkened(
+            "<body style=\"background:#111;color:#eee\">\
+             <a id=\"go\" style=\"display:block;background:#ff8800;color:#fff\">Go</a>\
+             <div id=\"missed\" style=\"background:#f4f4f4;color:#fff\">Missed</div></body>",
+        );
+        assert_eq!(
+            colour_of(&doc, "go"),
+            ([255., 255., 255.], [255., 136., 0.])
+        );
+        // A pale box with light text is still one the mail's dark styles missed.
+        let node = doc
+            .get_node(doc.get_element_by_id("missed").unwrap())
+            .unwrap();
+        assert_eq!(background(&node.primary_styles().unwrap()).1, 0.);
     }
 
     #[test]
