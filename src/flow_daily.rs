@@ -98,7 +98,7 @@ pub(super) fn copies(f: &mut Flow) {
     f.types("ana@example.com");
     f.keys("tab");
     f.types("The keys");
-    f.keys("tab");
+    f.keys("enter");
     f.types("They are under the mat.");
     f.keys("secondary-enter");
     f.waits(Duration::from_secs(30));

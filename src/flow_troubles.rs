@@ -5,13 +5,14 @@
 
 use super::*;
 
-/// Writes a message to `to`, ready to be sent.
+/// Writes a message to `to`, ready to be sent. Enter leaves the subject for the text, past any
+/// formatting toolbar.
 pub(super) fn written(f: &mut Flow, to: &str) {
     f.keys("c");
     f.types(to);
     f.keys("tab");
     f.types("The keys");
-    f.keys("tab");
+    f.keys("enter");
     f.types("They are under the mat.");
 }
 
