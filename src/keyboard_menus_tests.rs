@@ -566,6 +566,15 @@ fn tab_stops_on_the_toolbar_the_files_and_the_footer() {
             Stop::Footer
         ]
     );
+    // With Nimbra's own editor, Subject goes straight to the text, and the toolbar is still
+    // a stop.
+    let native = Places {
+        toolbar_after: true,
+        ..places
+    };
+    assert_eq!(Stop::Subject.step(native, true, 1), Stop::Body);
+    assert_eq!(Stop::Body.step(native, true, 1), Stop::Toolbar);
+    assert_eq!(Stop::Files.step(native, true, -1), Stop::Toolbar);
     // Shift-Tab from To: the footer, round the end.
     assert_eq!(Stop::To.step(places, true, -1), Stop::Footer);
     // Return and the arrows go field to field, past the rows of buttons.

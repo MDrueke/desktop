@@ -775,14 +775,14 @@ fn signed_in_the_inbox_lists_the_accounts_mail() {
     assert_eq!(ids, ["t1", "t2"]);
 }
 
-/// A new message, written as a user does: `c`, the address, Tab to the subject, Enter to
-/// reach the body past any formatting toolbar.
+/// A new message, written as a user does: `c`, the address, Tab to
+/// the subject, Tab to the text.
 pub(super) fn write_new(cx: &mut gpui::VisualTestContext, to: &str, subject: &str, text: &str) {
     cx.simulate_keystrokes("c");
     cx.simulate_input(to);
     cx.simulate_keystrokes("tab");
     cx.simulate_input(subject);
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("tab");
     cx.simulate_input(text);
     cx.run_until_parked();
 }
@@ -5446,7 +5446,7 @@ fn write_with_bcc_open(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext
     nimbra.update(cx, |n, cx| n.focus_field(Field::Subject, None, cx));
     cx.run_until_parked();
     cx.simulate_input("Lunch");
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("tab");
     cx.simulate_input("See you at noon");
     cx.run_until_parked();
 }

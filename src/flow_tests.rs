@@ -1998,7 +1998,7 @@ fn write(f: &mut Flow) {
     f.types("mira@example.com");
     f.keys("tab");
     f.types("The keys");
-    f.keys("enter");
+    f.keys("tab");
     f.types("They are under the mat.");
     f.goes_offline();
     f.presses(&["alt-t", "secondary-enter"]);

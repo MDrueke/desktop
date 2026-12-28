@@ -1244,6 +1244,9 @@ pub(super) struct Places {
     /// The formatting toolbar shows (a rich message), and files are attached: with the
     /// footer, rows of buttons Tab stops on (`Bar`).
     pub(super) toolbar: bool,
+    /// The toolbar comes after the message, not before it: with Nimbra's own editor, Tab in
+    /// Subject goes straight to the text.
+    pub(super) toolbar_after: bool,
     pub(super) files: bool,
     pub(super) footer: bool,
 }
@@ -1259,8 +1262,15 @@ impl Stop {
             (Stop::Cc, places.cc),
             (Stop::Bcc, places.cc),
             (Stop::Subject, true),
-            (Stop::Toolbar, buttons && places.toolbar),
+            (
+                Stop::Toolbar,
+                buttons && places.toolbar && !places.toolbar_after,
+            ),
             (Stop::Body, true),
+            (
+                Stop::Toolbar,
+                buttons && places.toolbar && places.toolbar_after,
+            ),
             (Stop::Files, buttons && places.files),
             (Stop::Footer, buttons && places.footer),
         ]
@@ -5870,6 +5880,11 @@ impl Nimbra {
             cc: composer.show_cc,
             answer: composer.answered.is_some(),
             toolbar: composer.rich && composer.bars.has(Bar::Toolbar),
+            // Nimbra's own editor is on Linux only.
+            #[cfg(target_os = "linux")]
+            toolbar_after: self.editor.as_ref().is_some_and(|e| e.is_native()),
+            #[cfg(not(target_os = "linux"))]
+            toolbar_after: false,
             files: composer.bars.has(Bar::Files),
             footer: composer.bars.has(Bar::Footer),
         };
