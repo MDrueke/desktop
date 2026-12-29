@@ -738,7 +738,9 @@ impl EmailDoc {
         if at.button == 2 {
             if at.kind == Pointer::Down {
                 let link = link_at(doc, x, y);
-                tell(Event::Menu(self.id, link, doc.has_text_selection()));
+                let image = image_at(doc, x, y);
+                let selected = doc.has_text_selection();
+                tell(Event::Menu(self.id, link, image, selected));
             }
             return;
         }
@@ -1465,6 +1467,17 @@ fn link_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
     }
 }
 
+/// The address of the picture (`<img>`) at (`x`, `y`) in CSS pixels, as the email gives it,
+/// once it is there to see: one held back or broken has none.
+fn image_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
+    let node = doc.get_node(doc.hit(x, y)?.node_id)?;
+    if !node.data.is_element_with_tag_name(&local_name!("img")) {
+        return None;
+    }
+    node.element_data()?.raster_image_data()?;
+    Some(node.attr(local_name!("src"))?.trim().to_string())
+}
+
 /// The link of an image map (`<img usemap>`) at (`x`, `y`) in CSS pixels: that of the first
 /// `<area>` there. Blitz draws the picture and knows nothing of its map.
 fn map_link_at(doc: &BaseDocument, x: f32, y: f32) -> Option<String> {
@@ -1832,6 +1845,35 @@ mod tests {
         );
         assert_eq!(link_at(blitz, 10., 60.), None);
         assert_eq!(link_at(blitz, 10., 200.), None);
+    }
+
+    #[test]
+    fn a_picture_is_found_under_the_pointer_once_it_shows() {
+        use base64::Engine as _;
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(3, 2, image::Rgb([9, 80, 200])))
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        let src = format!(
+            "data:image/png;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(png)
+        );
+        let look = "style=\"display:block;width:100px;height:50px\"";
+        let doc = shown(
+            31,
+            &format!(
+                "<body style=\"margin:0\"><a href=\"https://example.com/a\"><img src=\"{src}\" \
+                 {look}></a><img src=\"https://example.com/held.png\" {look}><p>Words</p></body>"
+            ),
+        );
+        let blitz = doc.doc.as_ref().unwrap();
+        // In a link too: the menu has both.
+        assert_eq!(image_at(blitz, 10., 10.), Some(src));
+        assert!(link_at(blitz, 10., 10.).is_some());
+        // Held back (the mail's images are not loaded), beside a picture, and on text.
+        assert_eq!(image_at(blitz, 10., 60.), None);
+        assert_eq!(image_at(blitz, 300., 10.), None);
+        assert_eq!(image_at(blitz, 10., 125.), None);
     }
 
     fn press(kind: Pointer, x: f32, y: f32) -> PointerAt {

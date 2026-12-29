@@ -255,8 +255,9 @@ enum Event {
     Cursor(u64, cursor_icon::CursorIcon),
     /// A clicked link to open (already checked: `leaves_app`).
     Open(u64, String),
-    /// A right-click: the link under it, and whether something is selected.
-    Menu(u64, Option<String>, bool),
+    /// A right-click: the link and the picture under it (their addresses), and whether
+    /// something is selected.
+    Menu(u64, Option<String>, Option<String>, bool),
     /// Text to copy, and the same as HTML.
     Copied(String, String),
     /// A sideways scroll none of the email's own boxes took (points): the whole email's.
@@ -351,9 +352,9 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
                     super::follow_link(&link, account, view.window);
                 }
             }
-            Event::Menu(id, link, selected) => {
+            Event::Menu(id, link, image, selected) => {
                 if let Some(view) = shared(id) {
-                    super::menu::open_menu(view.menu(link, selected), cx);
+                    super::menu::open_menu(view.menu(link, image, selected), cx);
                 }
             }
             Event::Copied(text, html) => {
