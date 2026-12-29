@@ -58,6 +58,9 @@ actions-menu-nowhere = 아직 이동할 곳이 없습니다.
 actions-menu-copy = 복사
 actions-menu-open-link = 링크 열기
 actions-menu-copy-link = 링크 복사
+actions-menu-save-image = 이미지를 다른 이름으로 저장…
+actions-menu-copy-image = 이미지 복사
+actions-menu-open-image = 이미지 열기
 actions-menu-copy-nimbra-link = Nimbra 링크 복사
 actions-link-copied = 링크를 복사했습니다
 actions-address-copied = 주소를 복사했습니다
@@ -92,6 +95,7 @@ actions-menu-reset-order =
     { $section ->
         [split] 받은 편지함 카테고리 순서 재설정
         [labels] 라벨 순서 재설정
+        [folders] 폴더 순서 재설정
        *[other] 편지함 순서 재설정
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -107,6 +111,7 @@ actions-menu-original = 원본 보기
 actions-menu-forward-attachment = 첨부 파일로 전달
 actions-menu-print-conversation = 대화 프린트
 actions-menu-print = 프린트
+actions-menu-save-all-attachments = 첨부 파일 모두 저장
 actions-menu-avatar-color = 아바타 색상
 actions-menu-always-show-in = 항상 표시할 위치…
 actions-menu-category-automatic = 자동
@@ -239,6 +244,7 @@ actions-menu-conversation-a11y = 대화 동작
 actions-menu-mailbox-a11y = 메일함 동작
 actions-menu-account-a11y = 계정 동작
 actions-menu-label-a11y = 라벨 동작
+actions-menu-image-a11y = 이미지 동작
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 이전 달
 actions-snooze-next-month-a11y = 다음 달

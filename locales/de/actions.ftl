@@ -59,6 +59,9 @@ actions-menu-nowhere = Noch kein Ziel zum Verschieben.
 actions-menu-copy = Kopieren
 actions-menu-open-link = Link öffnen
 actions-menu-copy-link = Link kopieren
+actions-menu-save-image = Bild speichern unter…
+actions-menu-copy-image = Bild kopieren
+actions-menu-open-image = Bild öffnen
 actions-menu-copy-nimbra-link = Nimbra-Link kopieren
 actions-link-copied = Link kopiert
 actions-address-copied = Adresse kopiert
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Reihenfolge der Posteingangskategorien zurücksetzen
         [labels] Reihenfolge der Labels zurücksetzen
+        [folders] Reihenfolge der Ordner zurücksetzen
        *[other] Reihenfolge der Postfächer zurücksetzen
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -108,6 +112,7 @@ actions-menu-original = Originalansicht
 actions-menu-forward-attachment = Als Anhang weiterleiten
 actions-menu-print-conversation = Konversation drucken
 actions-menu-print = Drucken
+actions-menu-save-all-attachments = Alle Anhänge speichern
 actions-menu-avatar-color = Avatarfarbe
 actions-menu-always-show-in = Immer anzeigen in…
 actions-menu-category-automatic = Automatisch
@@ -243,6 +248,7 @@ actions-menu-conversation-a11y = Aktionen für die Konversation
 actions-menu-mailbox-a11y = Aktionen für Postfach
 actions-menu-account-a11y = Aktionen für Konto
 actions-menu-label-a11y = Aktionen für Label
+actions-menu-image-a11y = Aktionen für das Bild
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Vorheriger Monat
 actions-snooze-next-month-a11y = Nächster Monat

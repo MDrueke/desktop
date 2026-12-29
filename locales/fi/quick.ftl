@@ -104,3 +104,9 @@ quick-sum-move = Siirrä kansioon { $folder }
 quick-sheet-more = Lisää: Asetukset › Pikanäppäimet
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Muokkaa pikatoimintoja…
+
+quick-step-copy = Kopioi myös kansioon
+quick-copy-detail = Toinen kopio, menipä keskustelu itse minne tahansa.
+quick-no-copy = Ei kopiota
+quick-sum-copy = Kopioi kansioon { $folder }
+quick-one-folder = tilillä { $accounts } viesti voi olla vain yhdessä kansiossa, joten kopio siirtäisi sen

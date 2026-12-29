@@ -459,6 +459,52 @@ fn diagnostics_clear_log_asks_in_an_alert_dialog() {
     );
 }
 
+/// Signing out of an account with mail still to send: the question is an alert dialog whose
+/// description also says what would be lost; Cancel leaves the account.
+#[test]
+fn signing_out_says_in_its_alert_dialog_what_would_be_lost() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    let unsent = crate::app::unsent::Unsent {
+        messages: 2,
+        ..Default::default()
+    };
+    settings
+        .update(&mut scx, |s, _, cx| {
+            s.confirm_remove = Some(("w1".into(), "me@work.example".into()));
+            s.unsent = unsent;
+            cx.notify();
+        })
+        .unwrap();
+    redraw(&mut scx);
+    let title = t!("settings-sign-out-title", email = "me@work.example");
+    let tree = A11yTree::of(&mut scx);
+    let dialog = tree.expect("AlertDialog", &title);
+    let said = format!(
+        "{} {}",
+        t!("settings-sign-out-detail"),
+        t!("settings-sign-out-unsent", n = 2)
+    );
+    assert_eq!(dialog.description(), Some(said.as_str()));
+    let buttons: Vec<_> = tree
+        .descendants(&dialog)
+        .into_iter()
+        .filter(|n| n.role() == "Button")
+        .filter_map(|n| n.label().map(str::to_string))
+        .collect();
+    assert_eq!(
+        buttons,
+        [
+            t!("settings-cancel").to_string(),
+            t!("settings-sign-out").to_string()
+        ]
+    );
+    press(&mut scx, &tree.expect("Button", &t!("settings-cancel")));
+    redraw(&mut scx);
+    assert!(A11yTree::of(&mut scx).find("AlertDialog", &title).is_none());
+}
+
 #[test]
 fn a_quick_action_is_read_and_changed_with_a_screen_reader() {
     use crate::quick_actions::{QuickAction, Then, set_current};

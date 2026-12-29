@@ -35,7 +35,7 @@ pub(super) enum Keyed {
     /// A row of the list, by its index in the loaded threads.
     Row(usize),
     /// A row of the sidebar.
-    Sidebar(View),
+    Sidebar(Listed),
     /// An account's row in the sidebar, by its key (`glide::key_of` its id).
     Account(u64),
     /// A Space in the switcher, by its place.
@@ -174,9 +174,13 @@ pub(super) fn on_keys(d: Stateful<Div>, cx: &mut Context<Nimbra>) -> Stateful<Di
 }
 
 impl Nimbra {
-    /// The menu a right-click on the sidebar's row of `view` opens: a label's (not one the
-    /// server keeps, nor a shared mailbox's own Inbox or Sent), or a mailbox's.
-    pub(super) fn sidebar_menu(&self, view: View) -> Option<Menu> {
+    /// The menu a right-click on the sidebar's `row` opens: a label's (not one the server
+    /// keeps, nor a shared mailbox's own Inbox or Sent), a mailbox's, or the Subscriptions
+    /// page's.
+    pub(super) fn sidebar_menu(&self, row: impl Into<Listed>) -> Option<Menu> {
+        let Listed::Mailbox(view) = row.into() else {
+            return Some(Menu::Subscriptions);
+        };
         match view.base() {
             View::Label(index) => {
                 let own = !view.is_every();
@@ -196,16 +200,16 @@ impl Nimbra {
         }
     }
 
-    /// Opens the menu of the sidebar's row of `view` at `at` (window pixels): a right-click
+    /// Opens the menu of the sidebar's `row` at `at` (window pixels): a right-click
     /// there, or a key on it. False where it has none.
     pub(super) fn open_sidebar_menu(
         &mut self,
-        view: View,
+        row: Listed,
         at: gpui::Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let Some(menu) = self.sidebar_menu(view) else {
+        let Some(menu) = self.sidebar_menu(row) else {
             return false;
         };
         self.menu_at = design(at);
@@ -232,9 +236,12 @@ impl Nimbra {
         }
         match self.pane {
             Pane::Sidebar => match self.keyed_sidebar_row() {
-                Some(SidebarRow::Mailbox(view)) => self.open_sidebar_menu_by_keys(view, window, cx),
                 Some(SidebarRow::Account(id)) => self.open_account_menu_by_keys(id, window, cx),
-                _ => {}
+                _ => {
+                    if let Some(row) = self.keyed_listed() {
+                        self.open_sidebar_menu_by_keys(row, window, cx);
+                    }
+                }
             },
             // The list is under the Subscriptions page.
             Pane::List if self.subscriptions.is_open() => {}
@@ -262,12 +269,12 @@ impl Nimbra {
     /// A sidebar row's menu, from a key or a screen reader, at the row.
     pub(super) fn open_sidebar_menu_by_keys(
         &mut self,
-        view: View,
+        row: Listed,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let at = menu_place(Keyed::Sidebar(view), window);
-        if self.open_sidebar_menu(view, at, window, cx) {
+        let at = menu_place(Keyed::Sidebar(row), window);
+        if self.open_sidebar_menu(row, at, window, cx) {
             self.light_first_item(cx);
         }
     }
@@ -343,17 +350,19 @@ impl Nimbra {
             .cloned()
     }
 
-    /// The mailbox or label the sidebar's keys are on.
-    fn keyed_sidebar_view(&self) -> Option<View> {
-        match self.keyed_sidebar_row() {
-            Some(SidebarRow::Mailbox(view)) => Some(view),
+    /// The mailbox, label or Subscriptions row the sidebar's keys are on.
+    fn keyed_listed(&self) -> Option<Listed> {
+        match self.keyed_sidebar_row()? {
+            SidebarRow::Mailbox(view) => Some(view.into()),
+            SidebarRow::Subscriptions => Some(Listed::Subscriptions),
             _ => None,
         }
     }
 
     /// The list's Unread filter on, or off again; on only with something unread, as its tab.
     pub(super) fn toggle_unread_only(&mut self, cx: &mut Context<Self>) {
-        if self.subscriptions.is_open() {
+        // Drafts has no such tab.
+        if self.subscriptions.is_open() || self.in_drafts() {
             return;
         }
         if self.unread_only {
@@ -364,64 +373,69 @@ impl Nimbra {
     }
 
     /// The section of a mailbox's row in the sidebar ("split" or "mailbox").
-    fn mailbox_section(&self, view: View) -> &'static str {
-        if self.sidebar_now().section("split").contains(&view) {
+    fn row_section(&self, row: Listed) -> &'static str {
+        if self.sidebar_now().listed("split").contains(&row) {
             "split"
         } else {
             "mailbox"
         }
     }
 
-    /// The row `by` places from `view`'s among those it can trade places with: a mailbox's
+    /// The row `by` places from `row` among those it can trade places with: a mailbox's
     /// section, or the labels beside a label (under the same one). None at an end.
-    pub(super) fn sidebar_neighbour(&self, view: View, by: isize) -> Option<View> {
-        let beside = match view.base() {
-            View::Label(_) => self.labels_beside(view),
-            _ => self.sidebar_now().section(self.mailbox_section(view)),
+    pub(super) fn sidebar_neighbour(&self, row: impl Into<Listed>, by: isize) -> Option<Listed> {
+        let row = row.into();
+        let beside = match row.view().filter(|v| matches!(v.base(), View::Label(_))) {
+            Some(label) => (self.labels_beside(label).into_iter())
+                .map(Listed::Mailbox)
+                .collect(),
+            None => self.sidebar_now().listed(self.row_section(row)),
         };
-        let at = beside.iter().position(|v| *v == view)? as isize + by;
+        let at = beside.iter().position(|r| *r == row)? as isize + by;
         usize::try_from(at)
             .ok()
             .and_then(|at| beside.get(at).copied())
     }
 
-    /// Moves the sidebar's row of `view` a place up (`by` -1) or down (1), as dropping it
-    /// there does. False at an end.
+    /// Moves the sidebar's `row` a place up (`by` -1) or down (1), as dropping it there
+    /// does. False at an end.
     pub(super) fn move_sidebar_row(
         &mut self,
-        view: View,
+        row: impl Into<Listed>,
         by: isize,
         cx: &mut Context<Self>,
     ) -> bool {
-        let Some(onto) = self.sidebar_neighbour(view, by) else {
+        let row = row.into();
+        let Some(onto) = self.sidebar_neighbour(row, by) else {
             return false;
         };
-        match view.base() {
-            View::Label(_) => self.place_label(view, onto, by > 0, cx),
-            _ => {
-                let section = self.mailbox_section(view);
-                self.move_in_sidebar(section, view, onto, cx);
+        match (row, onto) {
+            (Listed::Mailbox(label), Listed::Mailbox(onto))
+                if matches!(label.base(), View::Label(_)) =>
+            {
+                self.place_label(label, onto, by > 0, cx)
             }
+            _ => self.move_in_sidebar(self.row_section(row), row, onto, cx),
         }
         true
     }
 
     /// ⌥↑ or ⌥↓ in the sidebar: its row moves, and the keys with it.
     fn move_keyed_row(&mut self, by: isize, cx: &mut Context<Self>) -> bool {
-        let Some(view) = self.keyed_sidebar_view() else {
+        let Some(row) = self.keyed_listed() else {
             return false;
         };
-        if !self.move_sidebar_row(view, by, cx) {
+        if !self.move_sidebar_row(row, by, cx) {
             // At the end: the key is still the sidebar's.
             return true;
         }
-        self.keys_on_sidebar_row(view);
+        self.keys_on_sidebar_row(row);
         true
     }
 
     /// The label above `view` among those beside it, if `view` can go inside it.
     pub(super) fn nest_target(&self, view: View) -> Option<View> {
-        let above = self.sidebar_neighbour(view, -1)?;
+        let above = self.sidebar_neighbour(view, -1)?.view()?;
         self.can_nest(view, Some(above)).then_some(above)
     }
 
@@ -441,7 +455,7 @@ impl Nimbra {
             self.move_keyed_space(at, if inside { 1 } else { -1 }, cx);
             return true;
         }
-        let Some(view) = self.keyed_sidebar_view() else {
+        let Some(view) = self.keyed_listed().and_then(Listed::view) else {
             return false;
         };
         if !matches!(view.base(), View::Label(_)) {
@@ -476,9 +490,9 @@ impl Nimbra {
     }
 
     /// The sidebar's keys on the row of `view`, where it is now.
-    fn keys_on_sidebar_row(&mut self, view: View) {
-        let rows = self.sidebar_now().rows();
-        if let Some(at) = rows.iter().position(|r| *r == SidebarRow::Mailbox(view)) {
+    fn keys_on_sidebar_row(&mut self, row: Listed) {
+        let (rows, row) = (self.sidebar_now().rows(), row.row());
+        if let Some(at) = rows.iter().position(|r| *r == row) {
             self.sidebar_cursor = at;
             self.reveal_cursor.set(true);
         }
@@ -512,15 +526,23 @@ impl Nimbra {
         }
     }
 
+    /// The row a sidebar menu is for.
+    fn side_row(menu: Menu) -> Option<Listed> {
+        match menu {
+            Menu::Subscriptions => Some(Listed::Subscriptions),
+            _ => Self::side_view(menu).map(Listed::Mailbox),
+        }
+    }
+
     /// The items of a label's or mailbox's menu, in order: what is harmless first, deleting
     /// or emptying last.
     pub(super) fn side_actions(&self, menu: Menu) -> Vec<SideAction> {
-        let Some(view) = Self::side_view(menu) else {
+        let Some(row) = Self::side_row(menu) else {
             return Vec::new();
         };
         let moves = [(SideAction::MoveUp, -1), (SideAction::MoveDown, 1)]
             .into_iter()
-            .filter(|(_, by)| self.sidebar_neighbour(view, *by).is_some())
+            .filter(|(_, by)| self.sidebar_neighbour(row, *by).is_some())
             .map(|(action, _)| action);
         let mut actions = Vec::new();
         match menu {
@@ -531,19 +553,21 @@ impl Nimbra {
                     actions.push(SideAction::NewInside);
                 }
                 actions.extend(moves);
+                actions.push(SideAction::ResetOrder);
                 actions.push(self.mute_action(menu));
                 actions.push(SideAction::Delete);
             }
             Menu::EveryLabel(_) => {
                 actions.push(SideAction::Edit);
                 actions.extend(moves);
+                actions.push(SideAction::ResetOrder);
                 actions.push(self.mute_action(menu));
                 actions.push(SideAction::Delete);
             }
-            Menu::Mailbox(view) => {
+            Menu::Mailbox(_) | Menu::Subscriptions => {
                 let bar = self.sidebar_now();
-                if bar.can_hide(view) {
-                    actions.push(if bar.is_hidden(view) {
+                if bar.can_hide(row) {
+                    actions.push(if bar.is_hidden(row) {
                         SideAction::Show
                     } else {
                         SideAction::Hide
@@ -551,7 +575,7 @@ impl Nimbra {
                 }
                 actions.extend(moves);
                 actions.push(SideAction::ResetOrder);
-                if mail::Bin::of_view(view).is_some() && !self.is_demo() {
+                if row.view().and_then(mail::Bin::of_view).is_some() && !self.is_demo() {
                     actions.push(SideAction::EmptyBin);
                 }
             }
@@ -648,6 +672,14 @@ impl Nimbra {
             SideAction::Delete => ("trash", t!("actions-menu-delete-label"), t.rose),
             SideAction::Hide => ("eye", t!("actions-menu-hide-from-sidebar"), t.text2),
             SideAction::Show => ("eye", t!("actions-menu-show-in-sidebar"), t.text2),
+            SideAction::ResetOrder if matches!(menu, Menu::Label(_) | Menu::EveryLabel(_)) => {
+                let section = if folders { "folders" } else { "labels" };
+                (
+                    "reload",
+                    t!("actions-menu-reset-order", section = section),
+                    t.text2,
+                )
+            }
             SideAction::ResetOrder => {
                 let section = Self::side_view(menu).map_or("mailbox", |v| self.reset_section(v));
                 (
@@ -690,6 +722,7 @@ impl Nimbra {
                         let by = if action == SideAction::MoveUp { -1 } else { 1 };
                         self.move_sidebar_row(View::Label(now), by, cx);
                     }
+                    SideAction::ResetOrder => self.reset_sidebar_section("labels", cx),
                     SideAction::Mute | SideAction::Unmute => {
                         let ids = [(self.account_id.clone(), label.id.clone())];
                         self.mute_label(&ids, action == SideAction::Mute, cx);
@@ -708,6 +741,7 @@ impl Nimbra {
                     let by = if action == SideAction::MoveUp { -1 } else { 1 };
                     self.move_sidebar_row(View::every(View::Label(index)), by, cx);
                 }
+                SideAction::ResetOrder => self.reset_sidebar_section("labels", cx),
                 SideAction::Mute | SideAction::Unmute => {
                     let ids = self.menu_label_ids(menu);
                     self.mute_label(&ids, action == SideAction::Mute, cx);
@@ -719,22 +753,27 @@ impl Nimbra {
                 }
                 _ => {}
             },
-            Menu::Mailbox(view) => match action {
-                SideAction::Hide => self.set_hidden(view, true, cx),
-                SideAction::Show => self.set_hidden(view, false, cx),
-                SideAction::MoveUp => {
-                    self.move_sidebar_row(view, -1, cx);
+            Menu::Mailbox(_) | Menu::Subscriptions => {
+                let Some(row) = Self::side_row(menu) else {
+                    return;
+                };
+                match (action, row.view()) {
+                    (SideAction::Hide, _) => self.set_hidden(row, true, cx),
+                    (SideAction::Show, _) => self.set_hidden(row, false, cx),
+                    (SideAction::MoveUp, _) => {
+                        self.move_sidebar_row(row, -1, cx);
+                    }
+                    (SideAction::MoveDown, _) => {
+                        self.move_sidebar_row(row, 1, cx);
+                    }
+                    (SideAction::ResetOrder, view) => {
+                        let section = view.map_or("mailbox", |v| self.reset_section(v));
+                        self.reset_sidebar_section(section, cx);
+                    }
+                    (SideAction::EmptyBin, Some(view)) => self.ask_empty_bin(view, cx),
+                    _ => {}
                 }
-                SideAction::MoveDown => {
-                    self.move_sidebar_row(view, 1, cx);
-                }
-                SideAction::ResetOrder => {
-                    let section = self.reset_section(view);
-                    self.reset_sidebar_section(section, cx);
-                }
-                SideAction::EmptyBin => self.ask_empty_bin(view, cx),
-                _ => {}
-            },
+            }
             _ => {}
         }
     }

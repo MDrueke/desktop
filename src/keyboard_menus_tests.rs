@@ -207,6 +207,7 @@ fn shift_f10_on_a_folder_opens_its_menu_with_move_up_and_down() {
             t!("actions-menu-new-folder-inside"),
             t!("actions-menu-move-up"),
             t!("actions-menu-move-down"),
+            t!("actions-menu-reset-order", section = "folders"),
             t!("actions-menu-mute-notifications"),
             t!("actions-menu-delete-folder"),
         ]
@@ -222,6 +223,15 @@ fn shift_f10_on_a_folder_opens_its_menu_with_move_up_and_down() {
     let actions = nimbra.read_with(cx, |n, _| n.side_actions(Menu::Label(index)));
     assert!(!actions.contains(&SideAction::MoveDown));
     assert!(actions.contains(&SideAction::MoveUp));
+    // Reset order puts the folders back by name, and forgets the order moved.
+    nimbra.update(cx, |n, cx| {
+        n.menu_labels = n.labels.get(index).cloned().into_iter().collect();
+        n.run_side_action(Menu::Label(index), SideAction::ResetOrder, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(order(&nimbra, cx), ["Bank", "Clients", "Tech"]);
+    let saved = nimbra.read_with(cx, |n, _| n.settings.sidebar_order.clone());
+    assert!(!saved.keys().any(|key| key.starts_with("labels:")));
 }
 
 #[test]

@@ -79,6 +79,9 @@ reading-save-ask = 저장…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = { $folder }에 저장됨
 reading-save-to = { $folder }에 저장
+reading-save-all = 모두 저장
+reading-save-all-to = { $folder }에 모두 저장
+reading-drag-not-ready = { $name }을(를) 아직 다운로드하는 중입니다. 잠시 후 다시 끌어 놓으세요.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = 파일
 reading-attachments-need-account = 첨부 파일을 사용하려면 연결된 계정이 필요합니다.
@@ -86,6 +89,7 @@ reading-preview-failed = 파일을 미리 볼 수 없습니다: { $error }
 reading-save-failed = 첨부 파일을 저장할 수 없습니다: { $error }
 reading-ask-save-failed = 저장 위치를 물어볼 수 없습니다: { $error }
 reading-download-failed = 첨부 파일을 가져올 수 없습니다: { $error }
+reading-image-failed = 이미지를 가져올 수 없습니다: { $error }
 reading-open-not-what-it-says = 이 첨부 파일은 이름과 실제 내용이 달라 열지 않았습니다.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } 폴더가 없어 다운로드 폴더에 저장했습니다.

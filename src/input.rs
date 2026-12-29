@@ -981,6 +981,30 @@ impl TextInput {
         }
     }
 
+    /// A right-click: the field takes the keyboard, the caret goes where it was unless it
+    /// was in the selection, and its menu opens there (`field_menu`).
+    fn on_right_click(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.stop_propagation();
+        window.focus(&self.focus_handle, cx);
+        let at = self.index_for_mouse_position(event.position);
+        let selected = !self.selected_range.is_empty();
+        if !(selected && self.selected_range.contains(&at)) {
+            self.move_to(at, cx);
+        }
+        let copies = !self.selected_range.is_empty() && !self.secret;
+        let pastes = cx
+            .read_from_clipboard()
+            .and_then(|item| item.text())
+            .is_some();
+        let enabled = [copies, copies, pastes, !self.content.is_empty()];
+        crate::app::field_menu::open(window, event.position, enabled, cx);
+    }
+
     fn on_mouse_up(&mut self, _: &MouseUpEvent, _window: &mut Window, cx: &mut Context<Self>) {
         if !std::mem::take(&mut self.is_selecting) {
             return;
@@ -1942,6 +1966,7 @@ impl Render for TextInput {
             .on_action(cx.listener(Self::cut))
             .on_action(cx.listener(Self::copy))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
+            .on_mouse_down(MouseButton::Right, cx.listener(Self::on_right_click))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_action(cx.listener(Self::enter))

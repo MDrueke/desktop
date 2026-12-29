@@ -6,7 +6,6 @@ subscriptions-title = 購読
 subscriptions-manage = 購読を管理
 subscriptions-reading = メールを確認しています…
 subscriptions-none = このコンピュータに保存されたメールにニュースレターはありません。
-subscriptions-counted-since = { $date }以降、このコンピュータのNimbraで開いたメールを数えます。開かずに既読にしたメールは数えません。
 
 ## The page's parts
 
@@ -15,29 +14,32 @@ subscriptions-waiting = 進行中
 subscriptions-left = 登録解除済み
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $n }件中{ $left }件
-subscriptions-still = 登録中
 subscriptions-left-before = 以前に登録解除済み
-subscriptions-senders = 送信者{ $n }件
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = 一度も開いていない
+subscriptions-part-others = その他
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = 表示中のメールボックス
 
 ## The senders, to tick
 
-subscriptions-pick = 登録解除する送信者を選んでください。
 subscriptions-picked = { $n }件を選択中
 subscriptions-pick-none = すべての選択を解除
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = ここで開いていない{ $n }件を選択
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = メール{ $n }通 · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = 一度も開いていません
-subscriptions-some = { $n }通中{ $opened }通
-subscriptions-not-counted = 未集計
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n } 通
+subscriptions-opened = { $n } 通中 { $opened } 通を開封
+subscriptions-marked-read = { $n } 通中 { $read } 通が既読
 subscriptions-keep = 残す
 subscriptions-kept = 残しました
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = 送信者{ $n }件を選択中
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes = { $n } 個のメールボックス
 subscriptions-ask = { $n }件の送信者の登録を解除しますか？
 subscriptions-ask-now = { $n }件はすぐに依頼を送信します。
 # Those that only take it on their website or by email.

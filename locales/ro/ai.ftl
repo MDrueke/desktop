@@ -116,7 +116,6 @@ ai-review-go = Generează
 
 ai-compose-tip = Ajutor la scriere
 ai-menu-write = Scrie…
-ai-menu-reply = Răspunde…
 ai-menu-tone = Schimbă tonul…
 ai-menu-ask = Cere…
 ai-menu-back = Înapoi
@@ -133,12 +132,7 @@ ai-tone-more-direct = Mai direct
 ai-tone-more-confident = Mai sigur pe sine
 ai-card-title = Ajutor la scriere
 ai-ask-write = Ce ar trebui să spună?
-ai-ask-reply = Ce ar trebui să spună răspunsul? (opțional)
 ai-ask-ask = Ce ar trebui schimbat?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Acceptă
-ai-chip-decline = Refuză politicos
-ai-chip-more-time = Cere mai mult timp
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ce ați scris, împreună cu conversația la care răspundeți, va fi trimis către { $provider }, conform condițiilor sale. Veți fi întrebat o singură dată.
 # The same, with Settings › AI › Write like me on.
@@ -149,6 +143,26 @@ ai-review-insert = Inserează
 ai-review-apply-tip = Pune în mesaj
 ai-review-stop = Oprește
 ai-review-discard = Renunță
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = O corectură
+ai-fix-working = Se corectează…
+ai-fix-previous = Corectura anterioară
+ai-fix-next = Corectura următoare
+ai-fix-original = Original
+ai-fix-reject = Respinge
+ai-fix-accept = Acceptă
+ai-fix-accepted = Corecturi acceptate
+ai-fix-rejected = Textul dvs. a fost restabilit
+ai-fix-none = Nu s-au găsit greșeli
+ai-fix-put-back = Restabilește
+ai-fix-correct = Corectează
+ai-fix-count = { $count ->
+    [one] { $count } corectură
+    [few] { $count } corecturi
+    *[other] { $count } de corecturi
+}
 
 ## What went wrong (`AiError`)
 

@@ -6,6 +6,7 @@ errors-signed-out = Hyrja juaj ka skaduar
 errors-rate-limited = Gmail është i zënë tani (shumë kërkesa). Provoni përsëri pas një minute.
 errors-busy = Serveri i postës është i zënë. Provoni përsëri pas pak.
 errors-other-mailbox = Posta nuk mund të zhvendoset ende mes një kutie postare të përbashkët dhe një kutie tjetër.
+errors-all-mail-hidden = Gmail nuk mund të nxjerrë postë nga një kuti postare ndërsa All Mail është i fshehur nga IMAP. Te cilësimet e Gmail, te Etiketat, aktivizo Shfaq në IMAP për All Mail.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.
 errors-shared-mailbox-unavailable = Microsoft nuk ju la të hapni { $address }. Kontrolloni që keni Qasje të Plotë në të dhe që IMAP është i aktivizuar për të (administratori juaj mund t’i kontrollojë të dyja). Një leje e re mund të dojë deri në një orë që të funksionojë.
@@ -18,6 +19,7 @@ errors-shared-mailbox-not-microsoft = Vetëm një llogari Microsoft mund të hap
 errors-shared-mailbox-too-many = Një llogari mund të hapë deri në { $most } kuti postare të përbashkëta.
 errors-shared-mailbox-no-id = Nimbra nuk arriti ta shtonte. Provoni përsëri.
 errors-may-have-arrived = Përgjigjja e Gmail nuk mbërriti. Kontrolloni lidhjen.
+errors-too-large = Kjo bisedë është shumë e madhe për t’u hapur në Nimbra.
 errors-draft-gone = Ajo skicë nuk është më në Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

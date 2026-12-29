@@ -47,6 +47,9 @@ pub struct QuickAction {
     pub add_tags: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remove_tags: Vec<String>,
+    /// Also put into the folder (or Gmail label) of this name, wherever it goes itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_to: Option<String>,
     /// Snoozed, or reminded of when nobody replies: out of the inbox, and back then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remind: Option<Remind>,
@@ -143,6 +146,7 @@ impl QuickAction {
             || self.star.is_some()
             || !self.add_tags.is_empty()
             || !self.remove_tags.is_empty()
+            || self.copy_to.is_some()
             || self.remind.is_some()
             || self.then != Then::Stay
     }
@@ -166,6 +170,9 @@ impl QuickAction {
         if !self.remove_tags.is_empty() {
             steps.push(t!("quick-sum-remove", tags = tags(&self.remove_tags)));
         }
+        if let Some(folder) = &self.copy_to {
+            steps.push(t!("quick-sum-copy", folder = folder.as_str()));
+        }
         steps.extend(self.remind.map(|remind| match remind.no_reply() {
             true => remind.label(),
             false => t!("quick-sum-snooze", when = remind.label()),
@@ -181,7 +188,7 @@ impl QuickAction {
     /// It goes by a folder or tag of the account.
     pub fn names_places(&self) -> bool {
         let moves = matches!(self.then, Then::Move(_));
-        moves || !self.add_tags.is_empty() || !self.remove_tags.is_empty()
+        moves || self.copy_to.is_some() || !self.add_tags.is_empty() || !self.remove_tags.is_empty()
     }
 
     /// As it is kept: names trimmed, no empty or repeated tag, none both added and removed.
@@ -213,6 +220,12 @@ impl QuickAction {
                 self.then = Then::Stay;
             }
         }
+        // Where it moves to, it is already.
+        self.copy_to = self
+            .copy_to
+            .map(|folder| folder.trim().to_string())
+            .filter(|folder| !folder.is_empty() && folder.len() <= LONGEST_PLACE)
+            .filter(|folder| self.then != Then::Move(folder.clone()));
         (!self.id.is_empty() && !self.name.is_empty()).then_some(self)
     }
 }
@@ -444,6 +457,8 @@ pub struct Plan {
     /// Tags put on and taken off, by id.
     pub add: Vec<String>,
     pub remove: Vec<String>,
+    /// The folder a copy goes to, by id.
+    pub copy: Option<String>,
     /// It is snoozed, or its snooze is set anew.
     pub remind: bool,
     /// The folder it goes to, by id.
@@ -471,6 +486,8 @@ pub enum Left {
     PutAway,
     /// There is nowhere to keep a snooze: it would never come back.
     NoReminders,
+    /// Its server keeps each email in one folder: a copy would move it.
+    OneFolder,
 }
 
 /// What `action` would do to a conversation whose account has `places`. A folder or tag the
@@ -482,17 +499,20 @@ pub fn plan(action: &QuickAction, places: &Places, now: Now) -> Result<Plan, Lef
             .map(|name| Places::id(&places.tags, name).ok_or_else(|| Left::NoTag(name.clone())))
             .collect()
     };
+    let place = |name: &String| {
+        Places::id(&places.folders, name).ok_or_else(|| Left::NoFolder(name.clone()))
+    };
     let folder = match &action.then {
-        Then::Move(name) => {
-            Some(Places::id(&places.folders, name).ok_or_else(|| Left::NoFolder(name.clone()))?)
-        }
+        Then::Move(name) => Some(place(name)?),
         _ => None,
     };
+    let copy = action.copy_to.as_ref().map(place).transpose()?;
     let (mut add, mut remove) = (tags(&action.add_tags)?, tags(&action.remove_tags)?);
     let on = |id: &String| now.labels.contains(id);
     add.retain(|id| !on(id));
     // On Gmail a tag is a label as a folder is: the one it moves to stays on.
-    remove.retain(|id| on(id) && folder.as_ref() != Some(id));
+    let into = [&folder, &copy];
+    remove.retain(|id| on(id) && !into.iter().any(|place| place.as_ref() == Some(id)));
     Ok(Plan {
         unread: action
             .read
@@ -501,6 +521,7 @@ pub fn plan(action: &QuickAction, places: &Places, now: Now) -> Result<Plan, Lef
         starred: action.star.filter(|star| *star != now.starred),
         add,
         remove,
+        copy: copy.filter(|id| folder.as_ref() != Some(id) && !on(id)),
         remind: action.remind.is_some(),
         archive: match &action.then {
             _ if action.remind.is_some() => now.in_inbox,
@@ -533,6 +554,7 @@ mod tests {
             star: Some(true),
             add_tags: vec!["Todo".into(), "Work".into()],
             remove_tags: vec!["Later".into()],
+            copy_to: Some("Clients/Acme".into()),
             remind: Some(Remind::NextWeek),
             then: Then::Move("GitHub".into()),
             ..action("GitHub")
@@ -637,6 +659,7 @@ mod tests {
                 starred: Some(true),
                 add: vec!["todo".into(), "work".into()],
                 remove: vec!["later".into()],
+                copy: Some("clients/acme".into()),
                 remind: true,
                 folder: Some("github".into()),
                 archive: true,
@@ -646,7 +669,7 @@ mod tests {
 
     #[test]
     fn what_is_so_already_is_left_alone() {
-        let labels = ["todo".to_string(), "work".into(), "github".into()];
+        let labels = ["todo", "work", "github", "clients/acme"].map(String::from);
         let now = Now {
             unread: false,
             starred: true,
@@ -711,6 +734,35 @@ mod tests {
         assert_eq!(
             plan(&whole(), &untagged, now(&[])),
             Err(Left::NoTag("Todo".into()))
+        );
+    }
+
+    #[test]
+    fn a_copy_goes_to_another_folder_than_the_mail() {
+        let twice = QuickAction {
+            copy_to: Some(" GitHub ".into()),
+            then: Then::Move("GitHub".into()),
+            ..action("Twice")
+        };
+        let kept = tidy(vec![twice.clone()]);
+        assert_eq!(kept[0].copy_to, None);
+        let copy = QuickAction {
+            then: Then::Archive,
+            ..twice
+        };
+        assert_eq!(
+            tidy(vec![copy])[0].copy_to.as_deref(),
+            Some("GitHub"),
+            "the name is trimmed"
+        );
+        let gone = QuickAction {
+            copy_to: Some("Gone".into()),
+            ..action("Gone")
+        };
+        assert!(gone.has_steps() && gone.names_places());
+        assert_eq!(
+            plan(&gone, &places(), now(&[])),
+            Err(Left::NoFolder("Gone".into()))
         );
     }
 

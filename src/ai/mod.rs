@@ -11,6 +11,7 @@
 
 pub mod actions;
 pub mod ask;
+pub mod changes;
 pub mod cheapest;
 pub mod context;
 pub mod http;
@@ -143,6 +144,7 @@ fn log(settings: &Settings, action: &Action, started: Instant, outcome: Result<E
     let what = match action {
         Action::Write { .. } => "write",
         Action::Reply { .. } => "reply",
+        Action::Revise { .. } => "revise",
         Action::Improve => "improve",
         Action::FixGrammar => "fix-grammar",
         Action::Shorten => "shorten",
@@ -385,6 +387,49 @@ mod live {
                 assert!(!answer.contains(phrase), "{name}: {phrase}");
             }
         }
+    }
+
+    /// What only the user knows is left blank, and the directions are about this email.
+    #[test]
+    #[ignore = "needs a signed-in Claude Code"]
+    fn a_reply_leaves_blanks_and_offers_directions() {
+        let reply = |from: &str, text: &str| {
+            let job = Job {
+                thread: Some(Thread {
+                    subject: "Rue des Martyrs".into(),
+                    messages: vec![Message {
+                        from: from.into(),
+                        date_ms: 1_765_000_000_000,
+                        text: text.into(),
+                    }],
+                }),
+                me: "Théo Marchand".into(),
+                budget: 10_000,
+                offers: true,
+                ..Default::default()
+            };
+            let action = Action::Reply {
+                intent: String::new(),
+            };
+            let got = answer(action, job, claude()).unwrap();
+            println!("=== {from}\n{got}\n");
+            let (reply, options) = prompt::directions(&got, true);
+            assert_eq!(options.len(), 3, "{got}");
+            reply.to_string()
+        };
+        let asked = reply(
+            "Camille Laurent",
+            "Bonjour Théo, mon client voudrait revoir l'appartement rue des Martyrs avant de faire une offre. Jeudi à 14 h, c'est possible pour vous ? Il demande aussi si la cave est comprise dans le prix.",
+        );
+        assert!(!prompt::blanks(&asked).is_empty());
+        reply(
+            "Paul Petit",
+            "Bonjour, voici le compromis signé en pièce jointe. Bonne journée, Paul",
+        );
+        reply(
+            "Ana Reed",
+            "Hi Theo, could you send me the floor plan and tell me your best price by Friday?",
+        );
     }
 
     #[test]

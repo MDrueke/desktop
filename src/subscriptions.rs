@@ -1,12 +1,14 @@
-//! Subscriptions: the newsletters and offers the Space's accounts get, one line a sender,
-//! with how many were opened. They come from the index of the kept mail
-//! (`MailStore::subscriptions`): nothing is asked of a server to show them.
+//! Subscriptions: the newsletters and offers the account shown gets, or each of the Space's
+//! from All inboxes, one line a sender: those never opened, then the others. They come from
+//! the index of the kept mail (`MailStore::subscriptions`): nothing is asked of a server to
+//! show them. The menu at the top right picks the mailbox the page is about.
 //!
 //! The user ticks senders, and the bar at the bottom leaves them together. Each line then
 //! says what came of it: Nimbra asks the lists that take it in one click, and what it could
 //! not do is left to finish by hand, with the sender's page or an email to send.
 //!
-//! It opens from a button over the Newsletters category, or from the command bar. The page
+//! It opens from its row in the sidebar, whether or not the inbox has categories, from a
+//! button over the Newsletters category, or from the command bar. The page
 //! is drawn over the mailbox shown, which stays as it was, and Esc goes back to it. What the
 //! user decided about a sender names who writes to them, so it is kept in an encrypted
 //! store. It is no setting, and is not in the settings' backup.
@@ -42,8 +44,25 @@ const UNOPENED: usize = 3;
 /// How many lists are asked at once: each holds a thread until it answers.
 const ASKED_AT_ONCE: usize = 6;
 
-const ROW_H: f32 = 56.;
-const BAR_W: f32 = 92.;
+const ROW_H: f32 = 42.;
+/// A sender's picture.
+const FACE: f32 = 26.;
+/// The least room for what is at the end of a line, so the mailboxes before it line up.
+const END_W: f32 = 150.;
+/// The same where a sender to finish by hand has two buttons.
+const ENDS_W: f32 = 236.;
+/// A part's heading, with the room over and under it.
+const HEAD_H: f32 = 51.;
+/// How wide the page's lines are at most.
+const WIDEST: f32 = 740.;
+/// The room the window's controls take while the sidebar is away (`window_controls`).
+const CONTROLS_W: f32 = if cfg!(target_os = "macos") {
+    176.
+} else {
+    108.
+};
+/// How many mailboxes the menu lists before it has a search.
+const SEARCHED_PAST: usize = 8;
 /// The question's way out, which takes the keys as it is asked.
 const CANCEL: &str = "subscriptions-cancel";
 /// How far a row's wash goes past its words.
@@ -131,20 +150,34 @@ impl Line {
         }
     }
 
-    /// None of its messages was opened, for sure.
-    fn never_opened(&self) -> bool {
-        self.sender.opened == 0 && self.sender.counted == self.sender.emails
-    }
-
     /// None of the last few was opened: what is offered to leave together. Not a sender of
     /// one or two emails, which may have just begun.
     fn unopened(&self) -> bool {
         self.sender.opened == 0 && self.sender.counted >= UNOPENED
     }
 
-    /// How much of it is opened, `None` when none of it was counted.
+    /// How much of it is opened, `None` while nothing of it was.
     fn rate(&self) -> Option<f32> {
-        (self.sender.counted > 0).then(|| self.sender.opened as f32 / self.sender.counted as f32)
+        (self.sender.opened > 0).then(|| self.sender.opened as f32 / self.sender.counted as f32)
+    }
+
+    /// What is known of its emails: how many were opened, or else how many were already read
+    /// when Nimbra began to count (opened or only marked read, it can't tell), which is why
+    /// it is not among those never opened.
+    fn known(&self) -> SharedString {
+        let (n, opened) = (self.sender.emails, self.sender.opened);
+        let read = n.saturating_sub(self.sender.counted);
+        if opened > 0 {
+            t!(
+                "subscriptions-opened",
+                opened = opened,
+                n = self.sender.counted
+            )
+        } else if read > 0 && !self.unopened() {
+            t!("subscriptions-marked-read", read = read, n = n)
+        } else {
+            t!("subscriptions-emails", n = n)
+        }
     }
 
     /// Left at `at_ms`, and writes all the same.
@@ -170,7 +203,6 @@ fn sorted(mut lines: Vec<Line>, choices: &HashMap<String, Choice>) -> Vec<Line> 
         let stand = |l: &Line| l.stand(choices.get(&l.key()));
         let rate = |l: &Line| l.rate().unwrap_or(2.);
         (stand(a).cmp(&stand(b)))
-            .then_with(|| b.never_opened().cmp(&a.never_opened()))
             .then_with(|| rate(a).total_cmp(&rate(b)))
             .then_with(|| b.sender.emails.cmp(&a.sender.emails))
             .then_with(|| a.sender.address.cmp(&b.sender.address))
@@ -182,7 +214,6 @@ fn sorted(mut lines: Vec<Line>, choices: &HashMap<String, Choice>) -> Vec<Line> 
 #[derive(Default)]
 struct Found {
     lines: Vec<Line>,
-    since: Option<i64>,
 }
 
 /// An account the page is about: its kept mail, and its connection, which knows its senders.
@@ -203,7 +234,7 @@ fn read(
 ) -> Option<Found> {
     let mut found = Found::default();
     for (account, db, client) in sources {
-        let each = || -> anyhow::Result<Option<(Vec<Subscription>, Option<i64>)>> {
+        let each = || -> anyhow::Result<Option<Vec<Subscription>>> {
             while !db.lists_settled()? {
                 if !settle {
                     return Ok(None);
@@ -231,16 +262,14 @@ fn read(
             }
             listed.retain(|s| known.get(&(s.thread.clone(), s.message.clone())) == Some(&false));
             of_all().insert(account.clone(), (senders, known));
-            Ok(Some((listed, db.opens_since()?)))
+            Ok(Some(listed))
         };
         match each() {
-            Ok(Some((senders, since))) => {
+            Ok(Some(senders)) => {
                 found.lines.extend(senders.into_iter().map(|sender| Line {
                     account: account.clone(),
                     sender,
                 }));
-                // The latest: true of every account.
-                found.since = found.since.max(since);
             }
             Ok(None) => return None,
             Err(error) => eprintln!("nimbra: could not list the subscriptions: {error:#}"),
@@ -260,9 +289,8 @@ struct Sent {
 /// What the page is made of, from top to bottom.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Item {
-    Head(Part),
-    /// How many are ticked, and the button that ticks those never opened.
-    Pick,
+    /// A part's heading, with how many lines it has: folded, they are not listed.
+    Head(Part, usize),
     /// A line, by its place in `Subscriptions::lines`, and whether it is the first and the
     /// last of its part.
     Row(Part, usize, bool, bool),
@@ -276,9 +304,31 @@ enum Part {
     Waiting,
     /// Left with the last ones sent.
     Left,
-    Still,
+    /// None of the last few emails was opened: offered to be left together.
+    Never,
+    /// Every other sender still subscribed to.
+    Others,
     /// Left before.
     Before,
+}
+
+impl Part {
+    /// Its senders have a box to tick.
+    fn picks(self) -> bool {
+        matches!(self, Part::Never | Part::Others)
+    }
+
+    /// What its folding is kept under (`Settings::collapsed`). None for what just came of a
+    /// request, which always shows.
+    fn fold_key(self) -> Option<&'static str> {
+        match self {
+            Part::ByHand => Some("subscriptions-by-hand"),
+            Part::Never => Some("subscriptions-never"),
+            Part::Others => Some("subscriptions-others"),
+            Part::Before => Some("subscriptions-before"),
+            Part::Waiting | Part::Left => None,
+        }
+    }
 }
 
 /// The square of a box to tick.
@@ -328,8 +378,16 @@ fn small(button: Div) -> Div {
 
 pub(super) struct Subscriptions {
     open: bool,
+    /// Opened from the button over Newsletters: a way back there shows. From the sidebar it is
+    /// a page like the others.
+    from_list: bool,
+    /// The one account the page shows, or every one that was read (All inboxes).
+    only: Option<String>,
+    /// What the menu of mailboxes lists, item by item (`None`: every one).
+    mailboxes: Vec<Option<String>>,
+    /// Those of all the Space's accounts: a list asked from one still answers, and its emails
+    /// are archived, once another is shown.
     lines: Vec<Line>,
-    since: Option<i64>,
     choices: HashMap<String, Choice>,
     /// The choices kept were read: before, none is written over them.
     choices_read: bool,
@@ -337,6 +395,8 @@ pub(super) struct Subscriptions {
     /// When the mail was last read, and whether it is being.
     read_at: Option<Instant>,
     reading: bool,
+    /// The accounts whose mail was last read.
+    read_of: Vec<String>,
     /// Bumped with each read: an answer for an older one is dropped.
     serial: u64,
     /// The sender the keys are on (`Line::key`).
@@ -365,17 +425,106 @@ pub(super) struct Subscriptions {
     pub(super) stops: reader_keys::Scope,
 }
 
+/// The page while the mail is first read: a part's heading and senders in ink where they
+/// will be, as the mail list's skeleton draws them, with its faint wave (unless motion is
+/// reduced). Read out once as the mail being looked through; its shapes are not.
+fn page_skeleton(t: &Theme, named: bool, narrow: bool) -> AnyElement {
+    use super::skeleton::{ink, inks, wave};
+    /// Each sender's name and address, as shares of the room for both, uneven as they are.
+    const SENDERS: [(f32, f32); 8] = [
+        (0.20, 0.30),
+        (0.27, 0.36),
+        (0.15, 0.27),
+        (0.33, 0.31),
+        (0.22, 0.40),
+        (0.18, 0.25),
+        (0.30, 0.34),
+        (0.24, 0.28),
+    ];
+    let (strong, soft) = inks(t);
+    let still = crate::integration::display_options().reduce_motion;
+    let waved = |at: usize, line: Div| {
+        if still {
+            line.into_any_element()
+        } else {
+            wave(300 + at, at as f32 / 20., line)
+        }
+    };
+    let head = div()
+        .flex_none()
+        .h(dp(HEAD_H))
+        .pt(dp(14.))
+        .pb(dp(4.))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .h(dp(HEAD_H - 18.))
+                .border_b_1()
+                .border_color(t.border)
+                .child(ink(dp(96.), 8., 20., strong)),
+        );
+    let senders = SENDERS.iter().enumerate().map(|(at, (name, address))| {
+        let line = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(dp(12.))
+            .h(dp(ROW_H))
+            .child(div().flex_none().size(dp(FACE)).rounded_full().bg(soft))
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w(dp(0.))
+                    .items_center()
+                    .gap(dp(9.))
+                    .child(ink(relative(*name), 8., 20., strong))
+                    .when(!narrow, |d| d.child(ink(relative(*address), 6., 18., soft))),
+            )
+            .when(named && !narrow, |d| {
+                d.child(
+                    div()
+                        .flex_none()
+                        .w(dp(110.))
+                        .child(ink(dp(64.), 6., 18., soft)),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .justify_end()
+                    .when(!narrow, |d| d.min_w(dp(END_W)))
+                    .child(ink(dp(58.), 6., 18., soft)),
+            );
+        waved(at + 1, line)
+    });
+    div()
+        .id("subscriptions-loading")
+        .debug_selector(|| "subscriptions-loading".into())
+        .role(Role::Status)
+        .aria_label(t!("subscriptions-reading"))
+        .aria_live(gpui::Live::Polite)
+        .child(waved(0, head))
+        .children(senders)
+        .into_any_element()
+}
+
 impl Subscriptions {
     pub(super) fn new() -> Self {
         Self {
             open: false,
+            from_list: false,
+            only: None,
+            mailboxes: Vec::new(),
             lines: Vec::new(),
-            since: None,
             choices: HashMap::new(),
             choices_read: false,
             store: None,
             read_at: None,
             reading: false,
+            read_of: Vec::new(),
             serial: 0,
             cursor: None,
             picked: HashSet::new(),
@@ -399,6 +548,15 @@ impl Subscriptions {
         self.open
     }
 
+    /// The page is about its account.
+    fn shows(&self, line: &Line) -> bool {
+        (self.only.as_ref()).is_none_or(|only| *only == line.account)
+    }
+
+    fn shown(&self) -> impl Iterator<Item = &Line> {
+        self.lines.iter().filter(|l| self.shows(l))
+    }
+
     fn stand(&self, line: &Line) -> Stand {
         line.stand(self.choices.get(&line.key()))
     }
@@ -418,7 +576,8 @@ impl Subscriptions {
         matches!(self.stand(line), Stand::ToDecide | Stand::Kept) && !self.is_waiting(&line.key())
     }
 
-    /// The lines ticked, those that no longer can be left out.
+    /// The lines ticked, those that no longer can be left out. Also those of a mailbox the
+    /// page is not on: the bar says where they are.
     fn picks(&self) -> Vec<&Line> {
         (self.lines.iter())
             .filter(|l| self.picked.contains(&l.key()) && self.can_pick(l))
@@ -427,7 +586,7 @@ impl Subscriptions {
 
     /// None of their last few emails was opened, and nothing is decided about them.
     fn unopened(&self) -> Vec<&Line> {
-        (self.lines.iter())
+        self.shown()
             .filter(|l| l.unopened() && self.stand(l) == Stand::ToDecide && self.can_pick(l))
             .collect()
     }
@@ -441,31 +600,46 @@ impl Subscriptions {
             Stand::ByHand => Part::ByHand,
             Stand::Left if self.last.contains(&key) => Part::Left,
             Stand::Left => Part::Before,
-            Stand::ToDecide | Stand::Kept => Part::Still,
+            Stand::ToDecide if line.unopened() => Part::Never,
+            Stand::ToDecide | Stand::Kept => Part::Others,
         }
     }
 
-    /// The page, from top to bottom.
-    fn items(&self) -> Vec<Item> {
-        let parts: Vec<Part> = self.lines.iter().map(|l| self.part(l)).collect();
+    /// How many senders still write to `account`, or to every one.
+    fn subscribed(&self, account: Option<&str>) -> usize {
+        (self.lines.iter())
+            .filter(|l| account.is_none_or(|a| a == l.account) && self.part(l).picks())
+            .count()
+    }
+
+    /// The page, from top to bottom, without the lines of the parts folded (`collapsed`).
+    fn items(&self, collapsed: &[String]) -> Vec<Item> {
+        let parts: Vec<Option<Part>> = (self.lines.iter())
+            .map(|l| self.shows(l).then(|| self.part(l)))
+            .collect();
         let mut items = Vec::new();
         for part in [
             Part::ByHand,
             Part::Waiting,
             Part::Left,
-            Part::Still,
+            Part::Never,
+            Part::Others,
             Part::Before,
         ] {
-            let rows: Vec<usize> = (0..parts.len()).filter(|i| parts[*i] == part).collect();
+            let rows: Vec<usize> = (0..parts.len())
+                .filter(|i| parts[*i] == Some(part))
+                .collect();
             let Some(last) = rows.len().checked_sub(1) else {
                 continue;
             };
             // Alone, the senders need no heading.
-            if part != Part::Still || !items.is_empty() {
-                items.push(Item::Head(part));
+            let headed = part != Part::Others || !items.is_empty();
+            if headed {
+                items.push(Item::Head(part, rows.len()));
             }
-            if part == Part::Still {
-                items.push(Item::Pick);
+            let key = part.fold_key().filter(|_| headed);
+            if key.is_some_and(|key| collapsed.iter().any(|k| k == key)) {
+                continue;
             }
             items.extend(
                 (rows.iter().enumerate()).map(|(n, i)| Item::Row(part, *i, n == 0, n == last)),
@@ -495,7 +669,7 @@ impl Nimbra {
         self.subscriptions.open
     }
 
-    /// The accounts the page is about: those on in the Space shown, with their stores.
+    /// The accounts read for the page: those on in the Space shown, with their stores.
     fn subscription_sources(&self) -> Vec<Source> {
         self.settings
             .space_accounts()
@@ -506,19 +680,144 @@ impl Nimbra {
             .collect()
     }
 
-    /// The button over Newsletters (`manage_subscriptions`) and the command bar.
+    /// Its row in the sidebar, the button over Newsletters (`manage_subscriptions`) and the
+    /// command bar.
     pub(super) fn show_subscriptions(&mut self, cx: &mut Context<Self>) {
-        if self.in_empty_space() || (self.compose.is_some() && self.compose_docked()) {
-            // The reply being written is beside the conversation it answers.
+        if self.in_empty_space() {
             return;
         }
+        if self.compose.is_some() && self.compose_docked() {
+            // The reply being written is beside the conversation it answers.
+            self.notice = Some(t!("app-diagnostics-composing"));
+            return cx.notify();
+        }
         self.leave_sidebar(cx);
+        // The sample's senders name their account, and are always shown together.
+        let only = (!self.mailbox.is_every() && !self.is_demo()).then(|| self.account_id.clone());
+        if self.subscriptions.only != only {
+            // Ticked in another account, they would be out of sight.
+            self.subscriptions.picked.clear();
+            self.subscriptions.scroll.set_offset(gpui::Point::default());
+            self.subscriptions.only = only;
+        }
+        if !self.subscriptions.open {
+            // Those that answered were seen, or said once the page was closed: they go under
+            // the senders left before, out of the way.
+            let mut last = std::mem::take(&mut self.subscriptions.last);
+            last.retain(|key| self.subscriptions.is_waiting(key));
+            self.subscriptions.last = last;
+        }
         self.subscriptions.open = true;
+        self.subscriptions.from_list = false;
         self.subscriptions.cursor = None;
         self.reader_idle = true;
         self.show_list(true, cx);
         self.pending_focus = Some(self.focus.clone());
         self.load_subscriptions(true, cx);
+        cx.notify();
+    }
+
+    /// The mailboxes the page can be about, with the name each goes by.
+    fn subscription_mailboxes(&self) -> Vec<(String, String)> {
+        if self.is_demo() {
+            // The sample's senders name theirs.
+            let mut names: Vec<_> = (self.subscriptions.lines.iter())
+                .map(|l| l.account.clone())
+                .collect();
+            names.sort();
+            names.dedup();
+            return names.into_iter().map(|n| (n.clone(), n)).collect();
+        }
+        self.settings
+            .space_accounts()
+            .map(|a| (a.id.clone(), a.shown_name().to_string()))
+            .collect()
+    }
+
+    /// The colour a mailbox is told apart by on the page: its ring's in the sidebar.
+    fn mailbox_ring(&self, t: &Theme, id: &str) -> Option<Hsla> {
+        if self.is_demo() {
+            return Some(if id == "Work" { t.amber } else { t.violet });
+        }
+        self.account_ring(id)
+    }
+
+    /// The menu of mailboxes: all of them, then each with how many senders write to it, those
+    /// with none last.
+    pub(super) fn subscription_mailbox_items(
+        &mut self,
+        t: &Theme,
+    ) -> (Vec<super::files_view::FileMenuItem>, Vec<SharedString>) {
+        let page = &self.subscriptions;
+        let mut listed: Vec<_> = (self.subscription_mailboxes().into_iter())
+            .map(|(id, name)| (page.subscribed(Some(&id)), Some(id), name))
+            .collect();
+        listed.sort_by_key(|(n, ..)| *n == 0);
+        let all = t!("sidebar-all-inboxes").to_string();
+        listed.insert(0, (page.subscribed(None), None, all));
+        let items = (listed.iter())
+            .map(|(_, id, name)| {
+                let name = SharedString::from(name.clone());
+                if *id == page.only {
+                    return ("done", name, t.text);
+                }
+                match id {
+                    None => ("inbox", name, t.text2),
+                    Some(id) => ("ring", name, self.mailbox_ring(t, id).unwrap_or(t.text3)),
+                }
+            })
+            .collect();
+        let counts = (listed.iter())
+            .map(|(n, ..)| n.to_string().into())
+            .collect();
+        self.subscriptions.mailboxes = listed.into_iter().map(|(_, id, _)| id).collect();
+        (items, counts)
+    }
+
+    /// The same as a flat list to search, once there are many.
+    pub(super) fn subscription_mailbox_tree(&self) -> Option<Vec<labels::PickLabel>> {
+        let listed = &self.subscriptions.mailboxes;
+        if listed.len() <= SEARCHED_PAST + 1 {
+            return None;
+        }
+        let accounts = self.subscription_mailboxes();
+        let tree = listed.iter().enumerate().map(|(item, id)| {
+            let name = match id {
+                None => t!("sidebar-all-inboxes").to_string(),
+                Some(id) => (accounts.iter())
+                    .find(|(a, _)| a == id)
+                    .map(|(_, name)| name.clone())
+                    .unwrap_or_default(),
+            };
+            let email = (self.settings.accounts.iter())
+                .find(|a| Some(&a.id) == id.as_ref())
+                .map(|a| a.email.clone())
+                .unwrap_or_default();
+            labels::PickLabel {
+                item,
+                depth: 0,
+                own: name.clone(),
+                whole: name,
+                above: Vec::new(),
+                parent: false,
+                inbox: false,
+                note: String::new(),
+                also: email,
+            }
+        });
+        Some(tree.collect())
+    }
+
+    /// An item of the menu of mailboxes picked. What is ticked stays so.
+    pub(super) fn pick_subscription_mailbox(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(only) = self.subscriptions.mailboxes.get(index).cloned() else {
+            return;
+        };
+        let page = &mut self.subscriptions;
+        page.only = only;
+        page.cursor = None;
+        page.asking = false;
+        page.scroll.set_offset(gpui::Point::default());
         cx.notify();
     }
 
@@ -573,7 +872,10 @@ impl Nimbra {
                         .text_color(t.text)
                         .child(icon("news", 16., t.text2))
                         .child(div().min_w(dp(0.)).truncate().child(words))
-                        .on_click(cx.listener(|this, _, _, cx| this.show_subscriptions(cx))),
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.show_subscriptions(cx);
+                            this.subscriptions.from_list = true;
+                        })),
                 )
                 .into_any_element(),
         )
@@ -638,6 +940,11 @@ impl Nimbra {
         if !self.subscriptions_are_theirs(&sources) {
             self.subscriptions.lines.clear();
         }
+        let accounts: Vec<String> = sources.iter().map(|(id, ..)| id.clone()).collect();
+        if self.subscriptions.read_of != accounts {
+            // Nothing is known of them yet: the page says so, not that there is no one.
+            self.subscriptions.read_at = None;
+        }
         self.subscriptions.serial += 1;
         self.subscriptions.reading = true;
         let serial = self.subscriptions.serial;
@@ -673,9 +980,9 @@ impl Nimbra {
                 }
                 this.subscriptions.reading = false;
                 this.subscriptions.read_at = Some(Instant::now());
+                this.subscriptions.read_of = accounts;
                 if let Some(found) = found {
                     this.subscriptions.lines = found.lines;
-                    this.subscriptions.since = found.since;
                 }
                 this.subscriptions.sort();
                 cx.notify();
@@ -704,6 +1011,9 @@ impl Nimbra {
         let theirs = format!("{account}\n");
         let page = &mut self.subscriptions;
         page.lines.retain(|l| l.account != account);
+        if page.only.as_deref() == Some(account) {
+            page.only = None;
+        }
         page.choices.retain(|key, _| !key.starts_with(&theirs));
         page.picked.retain(|key| !key.starts_with(&theirs));
         page.last.retain(|key| !key.starts_with(&theirs));
@@ -1127,11 +1437,17 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// Ticks every sender never opened, or none of them once they all are.
     fn pick_unopened(&mut self, cx: &mut Context<Self>) {
         let keys: Vec<_> = (self.subscriptions.unopened().into_iter())
             .map(Line::key)
             .collect();
-        self.subscriptions.picked.extend(keys);
+        let picked = &mut self.subscriptions.picked;
+        if keys.iter().all(|key| picked.contains(key)) {
+            picked.retain(|key| !keys.contains(key));
+        } else {
+            picked.extend(keys);
+        }
         self.subscriptions.asking = false;
         cx.notify();
     }
@@ -1219,12 +1535,13 @@ impl Nimbra {
             return false;
         }
         let page = &self.subscriptions;
-        let rows: Vec<(usize, String)> = (page.items().into_iter().enumerate())
-            .filter_map(|(at, item)| match item {
-                Item::Row(_, i, ..) => Some((at, page.lines[i].key())),
-                _ => None,
-            })
-            .collect();
+        let rows: Vec<(usize, String)> =
+            (page.items(&self.settings.collapsed).into_iter().enumerate())
+                .filter_map(|(at, item)| match item {
+                    Item::Row(_, i, ..) => Some((at, page.lines[i].key())),
+                    _ => None,
+                })
+                .collect();
         if rows.is_empty() {
             return true;
         }
@@ -1316,11 +1633,15 @@ impl Nimbra {
         let width = self.frame.map_or(1200., |f| from_screen(f.size.width))
             - self.sidebar_width(0.)
             - self.ask_room();
-        let narrow = width < 680.;
-        let side = if narrow { 24. } else { 48. };
-        let within = |d: Div| d.w_full().max_w(dp(860. + 2. * side)).px(dp(side));
+        let narrow = width < 480.;
+        let side = if width < 680. { 20. } else { 28. };
+        // In the middle of a wide window, the bars over and under it too.
+        let within = |d: Div| (d.w_full().max_w(dp(WIDEST + 2. * side)).mx_auto()).px(dp(side));
         let picked: HashSet<String> = page.picks().into_iter().map(Line::key).collect();
-        let items = page.items();
+        let items = page.items(&self.settings.collapsed);
+        // Whose mailbox, on each line, while there are several.
+        let several = self.subscription_mailboxes().len() > 1;
+        let named = several && page.only.is_none();
         let on = |item: Option<&Item>| match item {
             Some(Item::Row(_, i, ..)) => picked.contains(&page.lines[*i].key()),
             _ => false,
@@ -1329,19 +1650,18 @@ impl Nimbra {
         let mut shown: Vec<AnyElement> = Vec::new();
         for (at, item) in items.iter().enumerate() {
             if !drawn(at) {
-                shown.push(div().flex_none().h(dp(ROW_H + 1.)).into_any_element());
+                shown.push(div().flex_none().h(dp(ROW_H)).into_any_element());
                 continue;
             }
             let element = match *item {
-                Item::Head(part) => self.part_heading(t, part, &items),
-                Item::Pick => self.pick_heading(t, picked.len(), cx),
-                Item::Row(Part::ByHand, i, first, last) => {
-                    self.hand_row(t, &page.lines[i], (first, last), narrow, cx)
+                Item::Head(part, n) => self.part_heading(t, part, n, &items, cx),
+                Item::Row(Part::ByHand, i, ..) => {
+                    self.hand_row(t, &page.lines[i], (named, narrow), cx)
                 }
-                Item::Row(part, i, first, _) => {
+                Item::Row(part, i, ..) => {
                     let above = at.checked_sub(1).and_then(|at| items.get(at));
                     let near = (on(above), on(Some(item)), on(items.get(at + 1)));
-                    self.sender_row(t, &page.lines[i], part, first, near, narrow, cx)
+                    self.sender_row(t, &page.lines[i], part, near, (named, narrow), cx)
                 }
                 Item::Watch => meta(t!("subscriptions-watch"), t.text3)
                     .pt(dp(10.))
@@ -1349,7 +1669,9 @@ impl Nimbra {
             };
             shown.push(within(div()).flex_none().child(element).into_any_element());
         }
-        let none = shown.is_empty();
+        // Read again with no one found, it goes on saying so.
+        let loading = shown.is_empty() && page.read_at.is_none();
+        let none = shown.is_empty() && !loading;
         div()
             .id("subscriptions")
             .role(Role::Main)
@@ -1365,31 +1687,13 @@ impl Nimbra {
                     .flex_none()
                     .flex()
                     .items_center()
-                    .gap(dp(8.))
                     .h(dp(crate::ui::top_bar()))
-                    // Its glyph over the first letter of what is under it.
-                    .pl(dp(side - 7.))
+                    .border_b_1()
+                    .border_color(t.border)
                     .on_mouse_down(MouseButton::Left, drag_or_zoom)
-                    .child(
-                        icon_button(t, "back")
-                            .id("subscriptions-back")
-                            .debug_selector(|| "subscriptions-back".into())
-                            .reader_stop(self.bar_stop("subscriptions-back", cx), 8., t.violet)
-                            .press(t)
-                            .role(Role::Button)
-                            .labelled_tip(t.dark, t!("reading-back-to-list"), "esc")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.close_subscriptions(cx);
-                            })),
-                    )
-                    .child(
-                        div()
-                            .id("subscriptions-title")
-                            .role(Role::Heading)
-                            .aria_level(1)
-                            .aria_label(t!("subscriptions-title"))
-                            .child(title_text(&t!("subscriptions-title"), 22., t.text)),
-                    ),
+                    // Beside the window's controls while the sidebar is away.
+                    .when(self.sidebar_width(0.) < 1., |d| d.pl(dp(CONTROLS_W)))
+                    .child(within(div()).child(self.subscriptions_top(t, several, cx))),
             )
             .child(
                 div()
@@ -1400,31 +1704,27 @@ impl Nimbra {
                     .min_h(dp(0.))
                     .overflow_y_scroll()
                     .track_scroll(&page.scroll)
+                    .pt(dp(6.))
                     .children(shown)
+                    .when(loading, |d| {
+                        d.child(within(div()).child(page_skeleton(t, named, narrow)))
+                    })
                     .when(none, |d| {
-                        let words = if page.reading || page.read_at.is_none() {
-                            t!("subscriptions-reading")
-                        } else {
-                            t!("subscriptions-none")
-                        };
+                        let words = t!("subscriptions-none");
                         d.child(
                             within(div()).child(
                                 div()
                                     .id("subscriptions-none")
                                     .role(Role::Status)
                                     .aria_label(words.clone())
-                                    .pt(dp(4.))
+                                    .aria_live(gpui::Live::Polite)
+                                    .pt(dp(16.))
                                     .text_color(t.text2)
                                     .child(words),
                             ),
                         )
                     })
-                    .child(within(div()).flex_none().pt(dp(14.)).pb(dp(32.)).children(
-                        page.since.filter(|_| !none).map(|since| {
-                            let day = crate::when::millis(since, crate::when::DAY_MONTH_YEAR);
-                            meta(t!("subscriptions-counted-since", date = day), t.text3)
-                        }),
-                    )),
+                    .child(div().flex_none().h(dp(28.))),
             )
             .children(self.subscriptions_bar(t, cx).map(|bar| {
                 div()
@@ -1434,6 +1734,95 @@ impl Nimbra {
                     .bg(t.raised)
                     .child(within(div()).child(bar))
             }))
+            .into_any_element()
+    }
+
+    /// The page's top line: back, its name with how many senders write, and the mailbox it is
+    /// about. Back, where there is one, is over the senders' pictures, and the name over theirs.
+    fn subscriptions_top(&self, t: &Theme, several: bool, cx: &mut Context<Self>) -> Div {
+        let page = &self.subscriptions;
+        let n = page.subscribed(page.only.as_deref());
+        let title = t!("subscriptions-title");
+        div()
+            .flex()
+            .items_center()
+            .gap(dp(8.))
+            .when(page.from_list, |d| {
+                d.child(
+                    icon_button(t, "back")
+                        .id("subscriptions-back")
+                        .debug_selector(|| "subscriptions-back".into())
+                        .reader_stop(self.bar_stop("subscriptions-back", cx), 8., t.violet)
+                        .press(t)
+                        .role(Role::Button)
+                        .labelled_tip(t.dark, t!("reading-back-to-list"), "esc")
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.close_subscriptions(cx);
+                        })),
+                )
+            })
+            .child(
+                div()
+                    .id("subscriptions-title")
+                    .role(Role::Heading)
+                    .aria_level(1)
+                    .aria_label(title.clone())
+                    .flex()
+                    .flex_1()
+                    .min_w(dp(0.))
+                    .items_baseline()
+                    .gap(dp(7.))
+                    .child(title_text(&title, 15., t.text))
+                    .when(n > 0, |d| {
+                        d.child(div().text_color(t.text3).child(n.to_string()))
+                    }),
+            )
+            .when(several, |d| d.child(self.mailbox_filter(t, cx)))
+    }
+
+    /// The mailbox the page is about: a click lists them all.
+    fn mailbox_filter(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        const ID: &str = "subscriptions-mailbox";
+        let (mark, name) = match &self.subscriptions.only {
+            None => (Some(icon("inbox", 16., t.text2)), t!("sidebar-all-inboxes")),
+            Some(id) => (
+                self.mailbox_ring(t, id).map(|c| icon("ring", 16., c)),
+                (self.subscription_mailboxes().into_iter())
+                    .find(|(a, _)| a == id)
+                    .map(|(_, name)| name.into())
+                    .unwrap_or_default(),
+            ),
+        };
+        let hover = t.hover;
+        div()
+            .id(ID)
+            .debug_selector(|| ID.into())
+            .reader_stop(self.bar_stop(ID, cx), 8., t.violet)
+            .a11y_button(name.clone())
+            .aria_description(t!("subscriptions-mailbox-a11y"))
+            .flex()
+            .flex_none()
+            .max_w(dp(230.))
+            .items_center()
+            .gap(dp(7.))
+            .h(dp(30.))
+            .px(dp(8.))
+            .mr(dp(-8.))
+            .rounded(dp(8.))
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(t.text2)
+            .children(mark)
+            .child(div().min_w(dp(0.)).truncate().child(name))
+            .child(icon("down", 13., t.text3))
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.toggle_menu(Menu::SubscriptionMailbox, window, cx)
+            }))
+            .child(menus::anchor_for(
+                &self.menu_anchors,
+                Menu::SubscriptionMailbox,
+            ))
             .into_any_element()
     }
 
@@ -1452,9 +1841,9 @@ impl Nimbra {
                 let plain = matches!(item, Item::Row(part, ..) if *part != Part::ByHand);
                 let top = end;
                 end += if matches!(item, Item::Row(..)) {
-                    ROW_H + 1.
+                    ROW_H
                 } else {
-                    45.
+                    HEAD_H
                 };
                 (top, plain)
             })
@@ -1475,111 +1864,178 @@ impl Nimbra {
         }
     }
 
-    fn part_heading(&self, t: &Theme, part: Part, items: &[Item]) -> AnyElement {
+    /// A part's name and how many lines it has: a click folds it. Never opened can be ticked
+    /// whole from there, folded or not.
+    fn part_heading(
+        &self,
+        t: &Theme,
+        part: Part,
+        n: usize,
+        items: &[Item],
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let page = &self.subscriptions;
-        let n = (items.iter())
-            .filter(|i| matches!(i, Item::Row(p, ..) if *p == part))
-            .count();
-        let (words, count) = match part {
-            Part::ByHand => (
-                t!("subscriptions-by-hand"),
-                Some(t!("subscriptions-senders", n = n)),
-            ),
-            Part::Waiting => (t!("subscriptions-waiting"), None),
+        let mut count = SharedString::from(n.to_string());
+        let words = match part {
+            Part::ByHand => t!("subscriptions-by-hand"),
+            Part::Waiting => t!("subscriptions-waiting"),
             Part::Left => {
                 // Those of them listed: one can be gone since.
-                let sent = (page.lines.iter())
+                let sent = page
+                    .shown()
                     .filter(|l| page.last.contains(&l.key()))
                     .count();
-                (
-                    t!("subscriptions-left"),
-                    Some(t!("subscriptions-left-count", left = n, n = sent)),
-                )
+                count = t!("subscriptions-left-count", left = n, n = sent);
+                t!("subscriptions-left")
             }
-            Part::Still => (t!("subscriptions-still"), None),
-            Part::Before => (t!("subscriptions-left-before"), None),
+            Part::Never => t!("subscriptions-part-never"),
+            // Others than those never opened, where there are some.
+            Part::Others if (items.iter()).any(|i| matches!(i, Item::Head(Part::Never, _))) => {
+                t!("subscriptions-part-others")
+            }
+            Part::Others => t!("subscriptions-title"),
+            Part::Before => t!("subscriptions-left-before"),
+        };
+        let folds = part.fold_key();
+        let open = folds.is_none_or(|key| !self.settings.collapsed.iter().any(|k| k == key));
+        // Ticked out of sight.
+        let hidden = if open {
+            0
+        } else {
+            (page.picks().into_iter())
+                .filter(|l| page.shows(l) && page.part(l) == part)
+                .count()
+        };
+        let hidden = (hidden > 0).then(|| t!("subscriptions-picked", n = hidden));
+        let id = SharedString::from(format!("subscriptions-part {part:?}"));
+        let bright = t.text;
+        let name = div()
+            .flex()
+            .flex_1()
+            .min_w(dp(0.))
+            .items_center()
+            .gap(dp(7.))
+            .h(dp(30.))
+            .text_color(t.text2)
+            .child(
+                div()
+                    .min_w(dp(0.))
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(words.clone()),
+            )
+            .child(div().flex_none().text_color(t.text3).child(count.clone()));
+        let name = match folds {
+            None => name.into_any_element(),
+            Some(key) => {
+                let said = [
+                    words.as_ref(),
+                    count.as_ref(),
+                    hidden.as_deref().unwrap_or(""),
+                ];
+                let selector = key;
+                name.id(key)
+                    .debug_selector(move || selector.into())
+                    .reader_stop(self.key_stop(key, cx), 6., t.violet)
+                    .a11y_button(crate::a11y::spoken_join(said))
+                    .aria_expanded(open)
+                    .cursor_pointer()
+                    .hover(move |s| s.text_color(bright))
+                    .child(sidebar::fold_chevron(
+                        icon("down", 13., t.text3),
+                        open,
+                        self.fold_moving(key).map(|n| ("subscriptions-arrow", n)),
+                    ))
+                    .children(hidden.map(|words| {
+                        div()
+                            .flex_none()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(t.violet)
+                            .child(words)
+                    }))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        // The line the keys were on may be folded away.
+                        this.subscriptions.cursor = None;
+                        this.toggle_fold(key, cx);
+                        cx.notify();
+                    }))
+                    .into_any_element()
+            }
         };
         div()
-            .id(SharedString::from(format!("subscriptions-part {part:?}")))
+            .id(id)
             .role(Role::Heading)
             .aria_level(2)
             .aria_label(words.clone())
             .flex()
-            .items_baseline()
+            .items_center()
             .gap(dp(8.))
-            .pt(dp(18.))
-            .pb(dp(6.))
+            .h(dp(HEAD_H))
+            .pt(dp(14.))
+            .pb(dp(4.))
             .child(
                 div()
-                    .text_size(dp(14.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(t.text)
-                    .child(words),
+                    .flex()
+                    .flex_1()
+                    .min_w(dp(0.))
+                    .items_center()
+                    .gap(dp(8.))
+                    .border_b_1()
+                    .border_color(t.border)
+                    .child(name)
+                    .when(part == Part::Never, |d| {
+                        let unopened = page.unopened();
+                        let all = unopened.iter().all(|l| page.picked.contains(&l.key()));
+                        let act = if all {
+                            t!("subscriptions-pick-none")
+                        } else {
+                            t!("list-select-all")
+                        };
+                        const ID: &str = "subscriptions-pick-unopened";
+                        d.child(
+                            small(button(t, ButtonKind::Ghost, &act, None))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(t.text2)
+                                .mr(dp(-10.))
+                                .id(ID)
+                                .debug_selector(|| ID.into())
+                                .reader_stop(self.key_stop(ID, cx), 8., t.violet)
+                                .a11y_button(crate::a11y::spoken_join([
+                                    act.as_ref(),
+                                    words.as_ref(),
+                                ]))
+                                .press_soft()
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.pressed(None, window);
+                                    this.pick_unopened(cx)
+                                })),
+                        )
+                    }),
             )
-            .children(count.map(|count| meta(count, t.text3)))
             .into_any_element()
     }
 
-    /// How many are ticked, and the buttons that tick those never opened, or none.
-    fn pick_heading(&self, t: &Theme, picked: usize, cx: &mut Context<Self>) -> AnyElement {
-        let page = &self.subscriptions;
-        let unopened = page.unopened();
-        let all = unopened.iter().all(|l| page.picked.contains(&l.key()));
-        let words = if picked > 0 {
-            t!("subscriptions-picked", n = picked)
-        } else {
-            t!("subscriptions-pick")
-        };
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(dp(8.))
-            .min_h(dp(42.))
-            .pb(dp(8.))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(dp(160.))
-                    .text_color(t.text2)
-                    .child(words),
-            )
-            .when(picked > 0, |d| {
-                let words = t!("subscriptions-pick-none");
-                d.child(
-                    small(button(t, ButtonKind::Ghost, &words, None))
-                        .id("subscriptions-pick-none")
-                        .reader_stop(self.key_stop("subscriptions-pick-none", cx), 8., t.violet)
-                        .a11y_button(words)
-                        .press_soft()
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.pressed(None, window);
-                            this.subscriptions.picked.clear();
-                            this.subscriptions.asking = false;
-                            cx.notify();
-                        })),
-                )
+    /// Where the senders ticked write to, while there are several mailboxes: the page may be
+    /// on one of them alone.
+    fn picked_where(&self, picks: &[&Line]) -> Option<SharedString> {
+        let mailboxes = self.subscription_mailboxes();
+        if mailboxes.len() < 2 {
+            return None;
+        }
+        let each: Vec<(usize, &str)> = (mailboxes.iter())
+            .map(|(id, name)| {
+                let n = picks.iter().filter(|l| l.account == *id).count();
+                (n, name.as_str())
             })
-            .when(!all, |d| {
-                let words = t!("subscriptions-pick-unopened", n = unopened.len());
-                d.child(
-                    small(button(t, ButtonKind::Secondary, &words, None))
-                        .id("subscriptions-pick-unopened")
-                        .debug_selector(|| "subscriptions-pick-unopened".into())
-                        .reader_stop(
-                            self.key_stop("subscriptions-pick-unopened", cx),
-                            8.,
-                            t.violet,
-                        )
-                        .a11y_button(words)
-                        .press_soft()
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.pressed(None, window);
-                            this.pick_unopened(cx)
-                        })),
-                )
-            })
-            .into_any_element()
+            .filter(|(n, _)| *n > 0)
+            .collect();
+        if each.len() > 3 {
+            return Some(t!("subscriptions-in-mailboxes", n = each.len()));
+        }
+        let each: Vec<_> = (each.into_iter())
+            .map(|(n, name)| t!("subscriptions-in", n = n, account = name).to_string())
+            .collect();
+        Some(each.join(", ").into())
     }
 
     /// The bar at the bottom: what is ticked, the question before they are left, or how many
@@ -1587,6 +2043,7 @@ impl Nimbra {
     fn subscriptions_bar(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         let page = &self.subscriptions;
         let picks = page.picks();
+        let place = self.picked_where(&picks);
         let bar = div()
             .flex()
             .flex_wrap()
@@ -1604,6 +2061,7 @@ impl Nimbra {
                 .id(id)
                 .role(Role::Status)
                 .aria_label(words.clone())
+                .aria_live(gpui::Live::Polite)
                 .flex()
                 .flex_col()
                 .flex_1()
@@ -1619,7 +2077,7 @@ impl Nimbra {
         };
         if picks.is_empty() {
             let waiting = page.waiting();
-            if waiting == 0 {
+            if !page.shown().any(|l| page.is_waiting(&l.key())) || waiting == 0 {
                 return None;
             }
             let answered = page.asked.saturating_sub(waiting);
@@ -1643,35 +2101,51 @@ impl Nimbra {
         if !page.asking {
             let words = t!("subscriptions-picked-senders", n = picks.len());
             return Some(
-                bar.child(says("subscriptions-bar", &words).child(strong(words)))
-                    .child(
-                        act(
-                            "subscriptions-keep",
-                            ButtonKind::Ghost,
-                            t!("subscriptions-keep"),
-                        )
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.pressed(None, window);
-                            this.keep_picked(cx)
-                        })),
+                bar.child(
+                    says("subscriptions-bar", &words)
+                        .child(strong(words))
+                        .children(place.map(|place| meta(place, t.text3))),
+                )
+                .child(
+                    act(
+                        "subscriptions-pick-none",
+                        ButtonKind::Ghost,
+                        t!("app-cancel"),
                     )
-                    .child(
-                        act(
-                            "subscriptions-ask",
-                            ButtonKind::Primary,
-                            t!("reading-unsubscribe"),
-                        )
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            // The keys go on to the question, on what does nothing yet.
-                            if this.subscriptions.stops.has_focus(window) {
-                                let cancel = this.subscriptions.stops.stop(CANCEL, cx);
-                                this.pending_focus = Some(cancel.focus);
-                            }
-                            this.subscriptions.asking = true;
-                            cx.notify();
-                        })),
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.pressed(None, window);
+                        this.subscriptions.picked.clear();
+                        cx.notify();
+                    })),
+                )
+                .child(
+                    act(
+                        "subscriptions-keep",
+                        ButtonKind::Secondary,
+                        t!("subscriptions-keep"),
                     )
-                    .into_any_element(),
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.pressed(None, window);
+                        this.keep_picked(cx)
+                    })),
+                )
+                .child(
+                    act(
+                        "subscriptions-ask",
+                        ButtonKind::Primary,
+                        t!("reading-unsubscribe"),
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        // The keys go on to the question, on what does nothing yet.
+                        if this.subscriptions.stops.has_focus(window) {
+                            let cancel = this.subscriptions.stops.stop(CANCEL, cx);
+                            this.pending_focus = Some(cancel.focus);
+                        }
+                        this.subscriptions.asking = true;
+                        cx.notify();
+                    })),
+                )
+                .into_any_element(),
             );
         }
         let by_hand = (picks.iter())
@@ -1686,6 +2160,7 @@ impl Nimbra {
                 says("subscriptions-bar", &words)
                     .gap(dp(2.))
                     .child(strong(words))
+                    .children(place.map(|place| meta(place, t.text3)))
                     .when(now > 0, |d| {
                         d.child(meta(t!("subscriptions-ask-now", n = now), t.text2))
                     })
@@ -1741,11 +2216,10 @@ impl Nimbra {
             .unwrap_or_default()
     }
 
-    /// A sender's picture, its name and address, and `under`. Anyone can take a name: the
-    /// address tells two senders apart.
-    fn sender_words(&self, t: &Theme, line: &Line, under: SharedString) -> Div {
+    /// A sender's picture, which gives its place to a box to tick (`ticked`) under the
+    /// pointer, and on every line once one is ticked.
+    fn line_face(&self, t: &Theme, line: &Line, ticked: Option<bool>, boxes: bool) -> Div {
         let name = line.name();
-        let address = Some(line.sender.address.clone()).filter(|address| *address != name);
         let face = Mail {
             initials: crate::data::initials(&name).into(),
             tone: crate::data::tone_of(&line.sender.address, &name),
@@ -1757,72 +2231,96 @@ impl Nimbra {
             .into(),
             ..Mail::default()
         };
+        let boxes = boxes && ticked.is_some();
+        let over = || div().absolute().inset_0();
+        div()
+            .relative()
+            .flex_none()
+            .size(dp(FACE))
+            .child(
+                over()
+                    .child(self.sender_avatar(&face, false, FACE))
+                    .map(|d| match ticked {
+                        _ if boxes => d.invisible(),
+                        Some(_) => d.group_hover("subscription", |s| s.invisible()),
+                        None => d,
+                    }),
+            )
+            .children(ticked.map(|on| {
+                over()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(tick(t, on))
+                    .when(!boxes, |d| {
+                        d.invisible().group_hover("subscription", |s| s.visible())
+                    })
+            }))
+    }
+
+    /// A sender's name, then `beside` it, dimmed: its address, or what is left to do.
+    fn sender_words(t: &Theme, name: String, beside: SharedString) -> Div {
         div()
             .flex()
             .flex_1()
             .min_w(dp(0.))
             .items_center()
-            .gap(dp(12.))
-            .child(self.sender_avatar(&face, false, 30.))
+            .gap(dp(9.))
             .child(
                 div()
-                    .flex()
-                    .flex_col()
+                    .flex_none()
+                    .max_w(gpui::relative(0.7))
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(t.text)
+                    .child(name),
+            )
+            .child(
+                meta(beside, t.text3)
+                    .line_height(dp(18.))
                     .flex_1()
                     .min_w(dp(0.))
-                    .child(
-                        div()
-                            .flex()
-                            .items_baseline()
-                            .gap(dp(8.))
-                            .child(
-                                div()
-                                    .min_w(dp(0.))
-                                    .truncate()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(t.text)
-                                    .child(name),
-                            )
-                            .children(
-                                address
-                                    .map(|address| meta(address, t.text3).min_w(dp(0.)).truncate()),
-                            ),
-                    )
-                    .child(meta(under, t.text2).truncate()),
+                    .truncate(),
             )
     }
 
+    /// The mailbox a line is about: its ring, and its name where there is room.
+    fn line_mailbox(&self, t: &Theme, line: &Line, narrow: bool) -> Div {
+        let ring = (self.mailbox_ring(t, &line.account)).map(|color| icon("ring", 13., color));
+        // Without its colour, its name is all there is.
+        let named = !narrow || ring.is_none();
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(dp(6.))
+            .when(!narrow, |d| d.w(dp(110.)))
+            .children(ring)
+            .when(named, |d| {
+                d.child(
+                    meta(self.account_of_line(line), t.text2)
+                        .min_w(dp(0.))
+                        .truncate(),
+                )
+            })
+    }
+
     /// A sender with its box to tick, or what its list answered. `near`: whether the row
-    /// above, this one and the one under are ticked, which joins them.
-    #[allow(clippy::too_many_arguments)]
+    /// above, this one and the one under are ticked, which joins them. `named`: with the
+    /// mailbox it writes to.
     fn sender_row(
         &self,
         t: &Theme,
         line: &Line,
         part: Part,
-        first: bool,
-        (above, on, under_it): (bool, bool, bool),
-        narrow: bool,
+        (above, on, under): (bool, bool, bool),
+        (named, narrow): (bool, bool),
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (key, name) = (line.key(), line.name());
         let kept = self.subscriptions.stand(line) == Stand::Kept;
         let lit = self.subscriptions.cursor.as_ref() == Some(&key);
-        let account = self.account_of_line(line);
-        let emails = t!(
-            "subscriptions-row",
-            n = line.sender.emails,
-            account = account
-        );
-        let opened: SharedString = match line.rate() {
-            None => t!("subscriptions-not-counted"),
-            Some(_) if line.never_opened() => t!("subscriptions-never"),
-            Some(_) => t!(
-                "subscriptions-some",
-                opened = line.sender.opened,
-                n = line.sender.counted
-            ),
-        };
+        let known = line.known();
         let state = match part {
             Part::Waiting => Some((
                 t!("subscriptions-sent"),
@@ -1849,104 +2347,89 @@ impl Nimbra {
             }
             _ => None,
         };
-        let pickable = part == Part::Still;
+        let pickable = part.picks();
         let goes_to = Self::goes_to(self.way_out(&line.sender), &line.sender);
+        let kept = kept.then(|| t!("subscriptions-kept"));
         let said = crate::a11y::spoken_join([
             name.as_str(),
             &line.sender.address,
-            emails.as_ref(),
-            state.as_ref().map_or(opened.as_ref(), |(words, _)| words),
+            &self.account_of_line(line),
+            state.as_ref().map_or(known.as_ref(), |(words, _)| words),
+            kept.as_deref().unwrap_or_default(),
         ]);
-        let rate = line.rate().unwrap_or(0.);
+        // Anyone can take a name: the address tells two senders apart.
+        let address = if line.sender.address == name || narrow {
+            String::new()
+        } else {
+            line.sender.address.clone()
+        };
         let hover = t.hover;
-        let clear = gpui::transparent_black();
-        let joined = on && above;
+        let boxes = lit || !self.subscriptions.picked.is_empty();
         div()
-            // Between two rows, but not beside one that is ticked.
-            .when(!joined, |d| d.border_t_1())
-            .border_color(if first || on || above {
-                clear
+            .id(SharedString::from(format!("subscription {key}")))
+            .group("subscription")
+            .flex()
+            .items_center()
+            .gap(dp(12.))
+            .h(dp(ROW_H))
+            .mx(dp(-ROW_PAD))
+            .px(dp(ROW_PAD - 1.))
+            .border_1()
+            .border_color(if lit {
+                t.focus
             } else {
-                t.border
+                gpui::transparent_black()
             })
-            .child(
-                div()
-                    .id(SharedString::from(format!("subscription {key}")))
+            .when(!(on && above), |d| d.rounded_t(dp(9.)))
+            .when(!(on && under), |d| d.rounded_b(dp(9.)))
+            .when(on, |d| d.bg(t.selected))
+            .aria_label(said)
+            .aria_selected(lit)
+            // As a row of the list: what the keys are on is said as focused.
+            .when(lit && self.list_has_keys(), |d| d.aria_active_descendant())
+            .map(|d| {
+                if !pickable {
+                    return d.role(Role::Group);
+                }
+                let selector = format!("subscription-pick {}", line.sender.address);
+                let key = key.clone();
+                // The whole address is told there, wherever it is cut short.
+                let hint = SharedString::from(format!("{}\n{goes_to}", line.sender.address));
+                d.role(Role::CheckBox)
+                    .debug_selector(move || selector.clone())
+                    .aria_toggled(toggled(on))
+                    .aria_description(goes_to)
+                    .tooltip(tip(t.dark, hint, ""))
+                    .cursor_pointer()
+                    .when(!on, |d| d.hover(move |d| d.bg(hover)))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.subscriptions.cursor = None;
+                        this.pick(&key, cx)
+                    }))
+            })
+            .child(self.line_face(t, line, pickable.then_some(on), boxes))
+            .child(Self::sender_words(t, name, address.into()))
+            .children(kept.map(|words| meta(words, t.text3).flex_none()))
+            .when(named, |d| d.child(self.line_mailbox(t, line, narrow)))
+            .child(match state {
+                Some((words, mark)) => div()
                     .flex()
+                    .flex_none()
                     .items_center()
-                    .gap(dp(12.))
-                    // As tall without its line.
-                    .h(dp(if joined { ROW_H + 1. } else { ROW_H }))
-                    .mx(dp(-ROW_PAD))
-                    .px(dp(ROW_PAD - 1.))
-                    .border_1()
-                    .border_color(if lit { t.focus } else { clear })
-                    .when(!joined, |d| d.rounded_t(dp(10.)))
-                    .when(!(on && under_it), |d| d.rounded_b(dp(10.)))
-                    .when(on, |d| d.bg(t.selected))
-                    .aria_label(said)
-                    .aria_selected(lit)
-                    .map(|d| {
-                        if !pickable {
-                            return d.role(Role::Group);
-                        }
-                        let selector = format!("subscription-pick {}", line.sender.address);
-                        let key = key.clone();
-                        d.role(Role::CheckBox)
-                            .debug_selector(move || selector.clone())
-                            .aria_toggled(toggled(on))
-                            .aria_description(goes_to.clone())
-                            .tooltip(tip(t.dark, goes_to, ""))
-                            .cursor_pointer()
-                            .when(!on, |d| d.hover(move |d| d.bg(hover)))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.subscriptions.cursor = None;
-                                this.pick(&key, cx)
-                            }))
-                            .child(tick(t, on))
-                    })
-                    .child(self.sender_words(t, line, emails))
-                    .when(kept, |d| {
-                        d.child(meta(t!("subscriptions-kept"), t.text3).flex_none())
-                    })
-                    .map(|d| match state {
-                        Some((words, mark)) => d.child(
-                            div()
-                                .flex()
-                                .flex_none()
-                                .items_center()
-                                .gap(dp(6.))
-                                .text_color(t.text2)
-                                .child(mark)
-                                .child(words),
-                        ),
-                        None if narrow => d.child(meta(opened, t.text2).flex_none()),
-                        None => d.child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .flex_none()
-                                // Words longer than the bar go to its left, not out of the row.
-                                .items_end()
-                                .gap(dp(5.))
-                                .child(
-                                    div()
-                                        .w(dp(BAR_W))
-                                        .h(dp(5.))
-                                        .rounded_full()
-                                        .bg(t.selected)
-                                        .child(
-                                            div()
-                                                .h_full()
-                                                .w(dp(BAR_W * rate))
-                                                .rounded_full()
-                                                .bg(if rate >= 0.5 { t.mint } else { t.amber }),
-                                        ),
-                                )
-                                .child(meta(opened, t.text2).min_w(dp(BAR_W)).whitespace_nowrap()),
-                        ),
-                    }),
-            )
+                    .justify_end()
+                    .when(!narrow, |d| d.min_w(dp(END_W)))
+                    .gap(dp(6.))
+                    .text_color(t.text2)
+                    .child(mark)
+                    .child(words),
+                None => div()
+                    .flex_none()
+                    .when(!narrow, |d| d.min_w(dp(END_W)))
+                    .text_right()
+                    .whitespace_nowrap()
+                    .text_color(t.text2)
+                    .child(known),
+            })
             .into_any_element()
     }
 
@@ -1955,8 +2438,7 @@ impl Nimbra {
         &self,
         t: &Theme,
         line: &Line,
-        (first, last): (bool, bool),
-        narrow: bool,
+        (named, narrow): (bool, bool),
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (key, name) = (line.key(), line.name());
@@ -1977,32 +2459,24 @@ impl Nimbra {
         };
         // The same sender can write to two accounts.
         let account = self.account_of_line(line);
-        let alike = |l: &Line| l.sender.address == line.sender.address;
-        let twice = self.subscriptions.lines.iter().filter(|l| alike(l)).count() > 1;
-        let under = if twice {
-            SharedString::from(format!("{under} · {account}"))
-        } else {
-            under
-        };
         let who = crate::a11y::spoken_join([name.as_str(), &line.sender.address, &account]);
-        let act = |id: &'static str, kind, mark: Option<&'static str>, words: SharedString| {
+        let act = |id: &'static str, color: Hsla, words: SharedString| {
             let selector = format!("{id} {}", line.sender.address);
             let id_of = SharedString::from(format!("{id} {key}"));
-            small(button(t, kind, &words, None))
-                // The mark goes before the words `button` put in.
-                .when_some(mark, |b, mark| {
-                    b.flex_row_reverse().child(icon(mark, 14., t.text2))
-                })
+            small(button(t, ButtonKind::Ghost, &words, None))
+                .px(dp(8.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(color)
                 .id(id_of.clone())
                 .debug_selector(move || selector.clone())
                 .reader_stop(self.key_stop(id_of, cx), 8., t.violet)
                 .a11y_button(crate::a11y::spoken_join([words.as_ref(), who.as_ref()]))
                 .press_soft()
         };
-        let open = |kind, mark, words| {
+        let open = |color, words| {
             let key = key.clone();
             let hint = Self::goes_to(way, &line.sender);
-            act("subscription-open", kind, mark, words)
+            act("subscription-open", color, words)
                 .aria_description(hint.clone())
                 .tooltip(tip(t.dark, hint, ""))
                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -2015,58 +2489,50 @@ impl Nimbra {
             (_, true) => t!("subscriptions-reopen-page"),
             _ => t!("subscriptions-open-page"),
         };
+        // As wide on each line, when one of them has a second button.
+        let page = &self.subscriptions;
+        let mut listed = page.shown().filter(|l| page.part(l) == Part::ByHand);
+        let two = listed.any(|l| {
+            (self.by_hand(&l.key()))
+                .is_some_and(|(l, why, opened, _)| opened || Self::can_ask_again(&l, why))
+        });
         let actions = div()
             .flex()
             .flex_none()
             .items_center()
-            .gap(dp(4.))
+            .justify_end()
+            .when(!narrow, |d| d.min_w(dp(if two { ENDS_W } else { END_W })))
             .map(|d| {
                 if opened {
                     let key = key.clone();
-                    d.child(open(ButtonKind::Ghost, None, words)).child(
-                        act(
-                            "subscription-done",
-                            ButtonKind::Secondary,
-                            Some("done"),
-                            t!("subscriptions-done"),
-                        )
-                        .on_click(cx.listener(
-                            move |this, _, window, cx| {
+                    d.child(open(t.text2, words)).child(
+                        act("subscription-done", t.violet, t!("subscriptions-done")).on_click(
+                            cx.listener(move |this, _, window, cx| {
                                 this.pressed(Some(key.clone()), window);
                                 this.done_by_hand(&key, cx)
-                            },
-                        )),
+                            }),
+                        ),
                     )
                 } else {
                     let again = key.clone();
-                    let mark = if way == Way::Email {
-                        "mail"
-                    } else {
-                        "external"
-                    };
                     d.when(Self::can_ask_again(line, why), |d| {
                         d.child(
-                            act(
-                                "subscription-again",
-                                ButtonKind::Ghost,
-                                None,
-                                t!("subscriptions-again"),
-                            )
-                            .on_click(cx.listener(
-                                move |this, _, window, cx| {
+                            act("subscription-again", t.text2, t!("subscriptions-again")).on_click(
+                                cx.listener(move |this, _, window, cx| {
                                     this.pressed(Some(again.clone()), window);
                                     this.ask_again(&again, cx)
-                                },
-                            )),
+                                }),
+                            ),
                         )
                     })
-                    .child(open(ButtonKind::Secondary, Some(mark), words))
+                    .child(open(t.violet, words))
                 }
             })
             .child({
                 let key = key.clone();
                 let id = SharedString::from(format!("subscription-stay {key}"));
                 icon_button(t, "x")
+                    .mr(dp(-7.))
                     .id(id.clone())
                     .reader_stop(self.key_stop(id, cx), 8., t.violet)
                     .press(t)
@@ -2081,44 +2547,45 @@ impl Nimbra {
                         this.choose(key.clone(), Some(Choice::Kept), cx)
                     }))
             });
+        let who_and_why = div()
+            .flex()
+            .flex_1()
+            .min_w(dp(0.))
+            .items_center()
+            .gap(dp(12.))
+            .child(self.line_face(t, line, None, false))
+            .child(Self::sender_words(t, name.clone(), under.clone()))
+            .when(named, |d| d.child(self.line_mailbox(t, line, narrow)));
         div()
             .id(SharedString::from(format!("subscription {key}")))
             .role(Role::Group)
             .aria_label(crate::a11y::spoken_join([who.as_ref(), under.as_ref()]))
             .aria_selected(lit)
+            // As a row of the list: what the keys are on is said as focused.
+            .when(lit && self.list_has_keys(), |d| d.aria_active_descendant())
             .flex()
-            .gap(dp(8.))
+            .mx(dp(-ROW_PAD))
+            .px(dp(ROW_PAD - 1.))
+            .rounded(dp(9.))
+            .border_1()
+            .border_color(if lit {
+                t.focus
+            } else {
+                gpui::transparent_black()
+            })
+            .when(lit, |d| d.bg(t.selected))
             .map(|d| {
                 if narrow {
-                    d.flex_col().py(dp(10.))
+                    // Its buttons go under it.
+                    d.flex_col().items_end().py(dp(6.)).gap(dp(2.))
                 } else {
-                    d.items_center().h(dp(ROW_H))
+                    d.items_center().gap(dp(8.)).h(dp(ROW_H))
                 }
             })
-            .pl(dp(14.))
-            .pr(dp(10.))
-            .border_x_1()
-            .border_b_1()
-            .border_color(t.border_strong)
-            .when(first, |d| d.border_t_1().rounded_t(dp(14.)))
-            .when(last, |d| d.rounded_b(dp(14.)))
-            // Drawn over the card's own edge, so nothing moves.
-            .relative()
-            .when(lit, |d| {
-                d.bg(t.selected).child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .rounded(dp(14.))
-                        .border_1()
-                        .border_color(t.focus),
-                )
-            })
             .child(if narrow {
-                // Its buttons go under it.
-                self.sender_words(t, line, under).flex_none()
+                who_and_why.flex_none().w_full()
             } else {
-                self.sender_words(t, line, under)
+                who_and_why
             })
             .child(actions)
             .into_any_element()
@@ -2128,16 +2595,13 @@ impl Nimbra {
     fn show_sample_senders(&mut self, cx: &mut Context<Self>) {
         if self.subscriptions.lines.is_empty() {
             self.subscriptions.lines = sample();
-            self.subscriptions.since = chrono::NaiveDate::from_ymd_opt(2025, 9, 1)
-                .and_then(|day| day.and_hms_opt(12, 0, 0))
-                .map(|noon| noon.and_utc().timestamp_millis());
         }
         self.subscriptions.read_at = Some(Instant::now());
         self.subscriptions.sort();
         cx.notify();
     }
 
-    /// Screenshots: `NIMBRA_SCREEN=subscriptions`, `-picked`, `-ask` (the question before
+    /// Screenshots: `NIMBRA_SCREEN=subscriptions`, `-loading`, `-one` (one mailbox), `-picked`, `-ask` (the question before
     /// they are left), `-sending`, `-answers` (some to finish by hand) and `-done`.
     pub(super) fn show_sample_subscriptions(&mut self, screen: &str, cx: &mut Context<Self>) {
         let Some(step) = screen.strip_prefix("subscriptions") else {
@@ -2145,6 +2609,15 @@ impl Nimbra {
         };
         self.show_subscriptions(cx);
         if step.is_empty() {
+            return;
+        }
+        if step == "-loading" {
+            self.subscriptions.lines.clear();
+            self.subscriptions.read_at = None;
+            return;
+        }
+        if step == "-one" {
+            self.subscriptions.only = Some("Work".into());
             return;
         }
         self.pick_unopened(cx);

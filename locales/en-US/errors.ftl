@@ -10,6 +10,8 @@ errors-rate-limited = Gmail is busy right now (too many requests). Try again in 
 errors-busy = The mail server is busy. Try again in a moment.
 # A move or label between a shared mailbox and the account's own (or another shared one).
 errors-other-mailbox = Mail can’t be moved between a shared mailbox and another mailbox yet.
+# Gmail over IMAP with All Mail's Show in IMAP turned off: Done (or removing a label) had no copy to change.
+errors-all-mail-hidden = Gmail can’t take mail out of a mailbox while All Mail is hidden from IMAP. In Gmail’s settings, under Labels, turn on Show in IMAP for All Mail.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.
 errors-shared-mailbox-unavailable = Microsoft didn’t let you open { $address }. Check that you have Full Access to it and that IMAP is on for it (your admin can check both). A new permission can take up to an hour to work.
@@ -22,6 +24,7 @@ errors-shared-mailbox-not-microsoft = Only a Microsoft account can open a shared
 errors-shared-mailbox-too-many = An account can open at most { $most } shared mailboxes.
 errors-shared-mailbox-no-id = Nimbra could not add it. Try again.
 errors-may-have-arrived = Gmail’s answer did not arrive. Check your connection.
+errors-too-large = This conversation is too large to open in Nimbra.
 errors-draft-gone = That draft is no longer in Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

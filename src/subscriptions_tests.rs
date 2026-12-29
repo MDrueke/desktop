@@ -53,17 +53,24 @@ fn the_least_opened_come_first_and_the_decided_last() {
     assert_eq!(
         order,
         [
-            "insists", "by-hand", "never", "some", "read", "unknown", "kept", "left"
+            "by-hand", "insists", "some", "read", "unknown", "never", "kept", "left"
         ]
     );
 }
 
 #[test]
-fn never_opened_is_only_said_when_it_is_sure() {
-    assert!(line("a", (3, 3, 0)).never_opened());
-    // Some came before openings were counted.
-    assert!(!line("a", (3, 2, 0)).never_opened());
-    assert_eq!(line("a", (3, 0, 0)).rate(), None);
+fn each_line_says_what_is_known_of_its_emails() {
+    let known = |counts| line("a", counts).known().to_string();
+    // None of the last few was opened: among those never opened, whatever came before.
+    assert!(line("a", (9, 3, 0)).unopened());
+    assert_eq!(known((9, 3, 0)), "9 emails");
+    // Read before openings were counted, or maybe only marked so.
+    assert!(!line("a", (21, 1, 0)).unopened());
+    assert_eq!(known((21, 1, 0)), "20 of 21 marked read");
+    assert_eq!(known((12, 10, 2)), "2 of 10 opened");
+    // Too few to say.
+    assert!(!line("a", (2, 2, 0)).unopened());
+    assert_eq!(known((2, 2, 0)), "2 emails");
 }
 
 #[test]
@@ -450,7 +457,7 @@ fn the_unopened_are_ticked_together_and_each_says_what_came_of_it() {
     assert_eq!(part(&nimbra, cx, "a"), Part::Left);
     assert_eq!(part(&nimbra, cx, "b"), Part::ByHand);
     assert_eq!(part(&nimbra, cx, "opened"), Part::Waiting);
-    assert_eq!(part(&nimbra, cx, "unticked"), Part::Still);
+    assert_eq!(part(&nimbra, cx, "unticked"), Part::Never);
     nimbra.read_with(cx, |n, _| {
         assert!(n.notice.is_none(), "the lines say it");
         assert_eq!((n.subscriptions.asked, n.subscriptions.took), (3, 1));
@@ -750,7 +757,8 @@ fn the_keys_come_back_when_the_page_is_left_from_one_of_its_buttons() {
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = signed_in(&mut app, inbox());
     page(&nimbra, cx, "https://list.example/u");
-    cx.simulate_keystrokes("tab");
+    // A sender ticked: the bar has its buttons.
+    cx.simulate_keystrokes("j x tab");
     cx.run_until_parked();
     nimbra.update_in(cx, |n, window, _| {
         assert!(n.subscriptions.stops.has_focus(window))
@@ -872,4 +880,324 @@ fn the_page_is_used_with_the_keyboard_alone() {
     assert_eq!(state(cx).2, 1);
     answer(&nimbra, cx, link, Ok(()));
     assert_eq!(in_inbox(&fake), ["t3"]);
+}
+
+#[test]
+fn the_page_is_about_the_account_shown_and_about_all_from_all_inboxes() {
+    use super::super::app_tests::{combine_in_all_inboxes, launched_dedup};
+    let now = chrono::Utc::now().timestamp_millis();
+    let fakes = [Fake::new("a@example.com"), Fake::new("b@example.com")];
+    fakes[0].add(Fake::thread("a1", &["INBOX"], now));
+    fakes[1].add(Fake::thread("b1", &["INBOX"], now));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_dedup(&mut app, &fakes);
+    let link = "https://list.example/u";
+    let open = |cx: &mut gpui::VisualTestContext| {
+        nimbra.update(cx, |n, cx| n.show_subscriptions(cx));
+        cx.run_until_parked();
+        // One sender in each account, as the kept mail would give them.
+        nimbra.update(cx, |n, cx| {
+            n.subscriptions.lines = (ids.iter().zip(["a1", "b1"]))
+                .map(|(id, thread)| {
+                    let mut line = line("deals@city.example", (5, 5, 0));
+                    line.account = id.clone();
+                    line.sender.one_click = true;
+                    line.sender.unsubscribe = format!("{link}/{thread}");
+                    line.sender.in_inbox = vec![thread.into()];
+                    line
+                })
+                .collect();
+            cx.notify();
+        });
+        cx.run_until_parked();
+    };
+    let listed = |cx: &mut gpui::VisualTestContext| -> Vec<String> {
+        nimbra.read_with(cx, |n, _| {
+            let page = &n.subscriptions;
+            (page.items(&[]).iter())
+                .filter_map(|item| match item {
+                    Item::Row(_, i, ..) => Some(page.lines[*i].account.clone()),
+                    _ => None,
+                })
+                .collect()
+        })
+    };
+    let switch = |cx: &mut gpui::VisualTestContext, id: &String| {
+        nimbra.update(cx, |n, cx| n.switch_account(id.clone(), cx));
+        cx.run_until_parked();
+    };
+
+    switch(cx, &ids[0]);
+    open(cx);
+    assert_eq!(listed(cx), [ids[0].clone()]);
+    // Only what is seen is ticked and left.
+    click(cx, "subscriptions-pick-unopened");
+    click(cx, "subscriptions-ask");
+    click(cx, "subscriptions-archive");
+    click(cx, "subscriptions-leave");
+    nimbra.read_with(cx, |n, _| assert_eq!(n.subscriptions.waiting(), 1));
+
+    switch(cx, &ids[1]);
+    nimbra.read_with(cx, |n, _| assert!(!n.subscriptions.is_open()));
+    open(cx);
+    assert_eq!(listed(cx), [ids[1].clone()]);
+    // The first account's list answers meanwhile: its emails are archived all the same.
+    answer(&nimbra, cx, &format!("{link}/a1"), Ok(()));
+    let kept = |fake: &Fake, id: &str| fake.labels_of(id).iter().any(|l| l == "INBOX");
+    assert!(!kept(&fakes[0], "a1") && kept(&fakes[1], "b1"));
+    assert_eq!(listed(cx), [ids[1].clone()]);
+
+    nimbra.update(cx, |n, cx| n.close_subscriptions(cx));
+    combine_in_all_inboxes(&nimbra, cx);
+    open(cx);
+    assert_eq!(listed(cx).len(), 2);
+}
+
+#[test]
+fn those_left_are_out_of_the_way_once_the_page_is_opened_again() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    page(&nimbra, cx, "https://list.example/u");
+    let three: &[Sender<'_>] = &[
+        ("a", (5, 5, 0), "one://a.example/u", &[]),
+        ("b", (5, 5, 0), "one://b.example/u", &[]),
+        ("c", (5, 5, 0), "one://c.example/u", &[]),
+    ];
+    senders(&nimbra, cx, three);
+    click(cx, "subscriptions-pick-unopened");
+    click(cx, "subscriptions-ask");
+    click(cx, "subscriptions-leave");
+    answer(&nimbra, cx, "https://a.example/u", Ok(()));
+    answer(&nimbra, cx, "https://b.example/u", refused());
+    assert_eq!(part(&nimbra, cx, "a"), Part::Left);
+    let again = |cx: &mut gpui::VisualTestContext| {
+        nimbra.update(cx, |n, cx| {
+            assert!(n.close_subscriptions(cx));
+            // Not read again: the test's senders are in no kept mail.
+            let lines = n.subscriptions.lines.clone();
+            n.show_subscriptions(cx);
+            n.subscriptions.serial += 1;
+            n.subscriptions.lines = lines;
+        });
+        cx.run_until_parked();
+    };
+    again(cx);
+    assert_eq!(part(&nimbra, cx, "a"), Part::Before);
+    // What is not done stays on top.
+    assert_eq!(part(&nimbra, cx, "b"), Part::ByHand);
+    assert_eq!(part(&nimbra, cx, "c"), Part::Waiting);
+    // Answered while the page shows: said there, until it is opened again.
+    answer(&nimbra, cx, "https://c.example/u", Ok(()));
+    assert_eq!(part(&nimbra, cx, "c"), Part::Left);
+    again(cx);
+    assert_eq!(part(&nimbra, cx, "c"), Part::Before);
+}
+
+#[test]
+fn the_page_has_a_row_in_the_sidebar_without_any_category() {
+    use crate::keyboard::Row as SidebarRow;
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    let rows = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            assert!(n.sidebar_now().split.is_empty(), "no categories");
+            n.sidebar_now().rows()
+        })
+    };
+    let listed = rows(cx);
+    let at = (listed.iter()).position(|r| *r == SidebarRow::Subscriptions);
+    assert_eq!(
+        listed[at.expect("listed") + 1],
+        SidebarRow::Mailbox(View::Files)
+    );
+    click(cx, "sidebar-subscriptions");
+    // A page like the others there: nothing to go back to.
+    assert!(cx.debug_bounds("subscriptions-back").is_none());
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.subscriptions.is_open());
+        assert_eq!(n.sidebar_now().here(), SidebarRow::Subscriptions);
+    });
+    // The mailbox under it, clicked, takes its place.
+    nimbra.update(cx, |n, cx| {
+        n.go_to_row(SidebarRow::Mailbox(View::Inbox), cx)
+    });
+    nimbra.read_with(cx, |n, _| assert!(!n.subscriptions.is_open()));
+    // Hidden, it is there only while the page is open.
+    nimbra.update(cx, |n, _| n.mark_hidden(Listed::Subscriptions, true));
+    assert!(!rows(cx).contains(&SidebarRow::Subscriptions));
+    nimbra.update(cx, |n, cx| n.show_subscriptions(cx));
+    assert!(rows(cx).contains(&SidebarRow::Subscriptions));
+    nimbra.update(cx, |n, cx| {
+        n.close_subscriptions(cx);
+        n.show_hidden_in("mailbox", cx);
+    });
+    assert!(rows(cx).contains(&SidebarRow::Subscriptions));
+}
+
+#[test]
+fn its_row_moves_and_resets_as_a_mailbox_does() {
+    use crate::keyboard::Row as SidebarRow;
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    let above = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            let rows = n.sidebar_now().rows();
+            let at = rows.iter().position(|r| *r == SidebarRow::Subscriptions);
+            rows[at.expect("listed") - 1].clone()
+        })
+    };
+    let first = above(cx);
+    // Dropped on Drafts, it takes its place.
+    nimbra.update(cx, |n, cx| {
+        n.move_in_sidebar("mailbox", Listed::Subscriptions, View::Drafts, cx)
+    });
+    let order = nimbra.read_with(cx, |n, _| n.settings.sidebar_order["mailbox"].clone());
+    let at = |name: &str| order.iter().position(|n| n == name).expect("kept");
+    assert_eq!(at("subscriptions") + 1, at("drafts"));
+    // A mailbox dropped on it, too, and its menu moves it back up.
+    nimbra.update(cx, |n, cx| {
+        n.move_in_sidebar("mailbox", View::Trash, Listed::Subscriptions, cx)
+    });
+    assert_eq!(above(cx), SidebarRow::Mailbox(View::Trash));
+    nimbra.update(cx, |n, cx| {
+        assert!(n.move_sidebar_row(Listed::Subscriptions, -1, cx))
+    });
+    assert_ne!(above(cx), SidebarRow::Mailbox(View::Trash));
+    nimbra.update(cx, |n, cx| n.reset_sidebar_section("mailbox", cx));
+    assert_eq!(above(cx), first);
+}
+
+#[test]
+fn a_screen_reader_hears_the_sender_the_keys_are_on() {
+    use crate::app::a11y_tests::{A11yTree, screen_reader_on};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    page(&nimbra, cx, "https://list.example/u");
+    let both: &[Sender<'_>] = &[
+        ("a", (5, 5, 0), "one://a.example/u", &[]),
+        ("b", (4, 4, 0), "one://b.example/u", &[]),
+    ];
+    senders(&nimbra, cx, both);
+    screen_reader_on(cx);
+    let said = |cx: &mut gpui::VisualTestContext, name: &str| {
+        cx.run_until_parked();
+        let focused = A11yTree::of(cx).focused().expect("a node said as focused");
+        assert_eq!(focused.role(), "CheckBox");
+        let label = focused.label().unwrap_or_default().to_string();
+        assert!(label.starts_with(name), "{label}");
+    };
+    cx.simulate_keystrokes("j");
+    said(cx, "a");
+    cx.simulate_keystrokes("j");
+    said(cx, "b");
+}
+
+#[test]
+fn a_part_folds_and_can_still_be_ticked_whole() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    page(&nimbra, cx, "https://list.example/u");
+    let both: &[Sender<'_>] = &[
+        ("a", (5, 5, 0), "one://a.example/u", &[]),
+        ("b", (4, 4, 0), "one://b.example/u", &[]),
+        ("opened", (5, 5, 2), "one://c.example/u", &[]),
+    ];
+    senders(&nimbra, cx, both);
+    let listed = |cx: &mut gpui::VisualTestContext| -> Vec<String> {
+        nimbra.read_with(cx, |n, _| {
+            let page = &n.subscriptions;
+            (page.items(&n.settings.collapsed).into_iter())
+                .filter_map(|item| match item {
+                    Item::Row(_, i, ..) => Some(page.lines[i].name()),
+                    _ => None,
+                })
+                .collect()
+        })
+    };
+    let picked = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.subscriptions.picks().len())
+    };
+    assert_eq!(listed(cx), ["a", "b", "opened"]);
+    click(cx, "subscriptions-never");
+    assert_eq!(listed(cx), ["opened"]);
+    // The keys go to what is listed.
+    cx.simulate_keystrokes("j x");
+    cx.run_until_parked();
+    assert_eq!(picked(cx), 1);
+    // Ticked out of sight, and unticked by the same button.
+    click(cx, "subscriptions-pick-unopened");
+    assert_eq!(picked(cx), 3);
+    click(cx, "subscriptions-pick-unopened");
+    assert_eq!(picked(cx), 1);
+    // It stays folded once the page is opened again.
+    nimbra.update(cx, |n, cx| {
+        assert!(n.close_subscriptions(cx));
+        let lines = n.subscriptions.lines.clone();
+        n.show_subscriptions(cx);
+        n.subscriptions.serial += 1;
+        n.subscriptions.lines = lines;
+    });
+    cx.run_until_parked();
+    assert_eq!(listed(cx), ["opened"]);
+    click(cx, "subscriptions-never");
+    click(cx, "subscriptions-others");
+    assert_eq!(listed(cx), ["a", "b"]);
+    // Alone, the others have no heading to unfold them from: they show.
+    senders(&nimbra, cx, &both[2..]);
+    assert_eq!(listed(cx), ["opened"]);
+}
+
+#[test]
+fn the_page_goes_from_a_mailbox_to_another_with_what_is_ticked() {
+    use super::super::app_tests::{combine_in_all_inboxes, launched_dedup};
+    let now = chrono::Utc::now().timestamp_millis();
+    let fakes = [Fake::new("a@example.com"), Fake::new("b@example.com")];
+    fakes[0].add(Fake::thread("a1", &["INBOX"], now));
+    fakes[1].add(Fake::thread("b1", &["INBOX"], now));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_dedup(&mut app, &fakes);
+    combine_in_all_inboxes(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.show_subscriptions(cx));
+    cx.run_until_parked();
+    // Two senders for the second account, none for the first.
+    nimbra.update(cx, |n, cx| {
+        n.subscriptions.lines = (["x@city.example", "y@city.example"].iter())
+            .map(|address| {
+                let mut line = line(address, (5, 5, 0));
+                line.account = ids[1].clone();
+                line
+            })
+            .collect();
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("subscriptions-mailbox").is_some());
+    click(cx, "subscription-pick x@city.example");
+    nimbra.update(cx, |n, cx| {
+        let (items, counts) = n.subscription_mailbox_items(&Theme::dark());
+        // Every mailbox, then those with senders before those with none.
+        assert_eq!((items.len(), counts.len()), (3, 3));
+        assert_eq!(counts, ["2", "2", "0"]);
+        assert_eq!(
+            n.subscriptions.mailboxes,
+            [None, Some(ids[1].clone()), Some(ids[0].clone())]
+        );
+        assert!(n.subscription_mailbox_tree().is_none(), "few: no search");
+        n.pick_subscription_mailbox(2, cx);
+    });
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        let page = &n.subscriptions;
+        assert_eq!(page.only.as_ref(), Some(&ids[0]));
+        assert!(page.items(&[]).is_empty());
+        // Still ticked, and the bar says where.
+        let picks = page.picks();
+        assert_eq!(picks.len(), 1);
+        let said = n.picked_where(&picks).expect("two mailboxes");
+        assert!(said.starts_with("1 in "), "{said}");
+    });
+    assert!(cx.debug_bounds("subscriptions-ask").is_some());
+    // Its account gone, the page is about all of them again.
+    nimbra.update(cx, |n, cx| n.forget_subscriptions(&ids[0], cx));
+    nimbra.read_with(cx, |n, _| assert_eq!(n.subscriptions.only, None));
 }

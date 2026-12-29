@@ -79,6 +79,9 @@ reading-save-ask = 存储…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = 已存储到“{ $folder }”
 reading-save-to = 存储到“{ $folder }”
+reading-save-all = 全部保存
+reading-save-all-to = 全部保存到“{ $folder }”
+reading-drag-not-ready = { $name } 仍在下载。请稍后再拖出来。
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = 文件
 reading-attachments-need-account = 附件需要已连接的账户。
@@ -86,6 +89,7 @@ reading-preview-failed = 无法预览文件：{ $error }
 reading-save-failed = 无法存储附件：{ $error }
 reading-ask-save-failed = 无法询问存储位置：{ $error }
 reading-download-failed = 无法获取附件：{ $error }
+reading-image-failed = 无法获取图片：{ $error }
 reading-open-not-what-it-says = 此附件的内容与其名称不符，因此未打开。
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = “{ $folder }”不存在，因此已存储到“下载”。

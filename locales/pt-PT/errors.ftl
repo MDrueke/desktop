@@ -6,6 +6,7 @@ errors-signed-out = A sessão expirou
 errors-rate-limited = O Gmail está ocupado (demasiados pedidos). Tente novamente dentro de um minuto.
 errors-busy = O servidor de correio está ocupado. Tente novamente dentro de momentos.
 errors-other-mailbox = Ainda não é possível mover correio entre uma caixa de correio partilhada e outra caixa de correio.
+errors-all-mail-hidden = O Gmail não consegue tirar correio de uma caixa enquanto Todo o correio estiver oculto no IMAP. Nas definições do Gmail, em Etiquetas, ative Mostrar no IMAP para Todo o correio.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.
 errors-shared-mailbox-unavailable = A Microsoft não o deixou abrir { $address }. Verifique se tem Acesso Total a ela e se o IMAP está ativado para ela (o seu administrador pode verificar ambos). Uma nova permissão pode demorar até uma hora a funcionar.
@@ -18,6 +19,7 @@ errors-shared-mailbox-not-microsoft = Só uma conta Microsoft pode abrir uma cai
 errors-shared-mailbox-too-many = Uma conta pode abrir no máximo { $most } caixas de correio partilhadas.
 errors-shared-mailbox-no-id = O Nimbra não conseguiu adicioná-la. Tente novamente.
 errors-may-have-arrived = A resposta do Gmail não chegou. Verifique a ligação.
+errors-too-large = Esta conversa é demasiado grande para ser aberta no Nimbra.
 errors-draft-gone = Esse rascunho já não está no Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

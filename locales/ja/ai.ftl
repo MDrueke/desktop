@@ -114,7 +114,6 @@ ai-review-go = 実行
 
 ai-compose-tip = 文章作成サポート
 ai-menu-write = 書く…
-ai-menu-reply = 返信…
 ai-menu-tone = トーンを変える…
 ai-menu-ask = 指示する…
 ai-menu-back = 戻る
@@ -131,12 +130,7 @@ ai-tone-more-direct = より率直に
 ai-tone-more-confident = より自信をもって
 ai-card-title = 文章作成サポート
 ai-ask-write = 何を書きますか？
-ai-ask-reply = 返信の内容は？（省略可）
 ai-ask-ask = どう変えますか？
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = 承諾する
-ai-chip-decline = 丁寧に断る
-ai-chip-more-time = 時間をもらう
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 書いた内容と返信先の会話を{ $provider }に送信します。送信先の利用規約が適用されます。確認は今回だけです。
 # The same, with Settings › AI › Write like me on.
@@ -147,6 +141,22 @@ ai-review-insert = 挿入
 ai-review-apply-tip = メッセージに入れる
 ai-review-stop = 停止
 ai-review-discard = 破棄
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = 修正
+ai-fix-working = 修正中…
+ai-fix-previous = 前の修正
+ai-fix-next = 次の修正
+ai-fix-original = 元の文章
+ai-fix-reject = 却下
+ai-fix-accept = 承認
+ai-fix-accepted = 修正を承認しました
+ai-fix-rejected = 元の文章に戻しました
+ai-fix-none = 間違いは見つかりませんでした
+ai-fix-put-back = 元に戻す
+ai-fix-correct = 修正する
+ai-fix-count = { $count }件の修正
 
 ## What went wrong (`AiError`)
 

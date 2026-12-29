@@ -6,7 +6,6 @@ subscriptions-title = Abonelikler
 subscriptions-manage = Abonelikleri yönet
 subscriptions-reading = Postalarınız inceleniyor…
 subscriptions-none = Bu bilgisayarda tutulan postalarda bülten yok.
-subscriptions-counted-since = { $date } tarihinden beri bu bilgisayarda Nimbra’da açtıklarınızı sayar. Açılmadan okundu olarak işaretlenen e-posta sayılmaz.
 
 ## The page's parts
 
@@ -15,29 +14,32 @@ subscriptions-waiting = Sürüyor
 subscriptions-left = Abonelikten çıkıldı
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } / { $n }
-subscriptions-still = Hâlâ abone
 subscriptions-left-before = Daha önce çıkılanlar
-subscriptions-senders = { $n } gönderen
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Hiç açılmayanlar
+subscriptions-part-others = Diğerleri
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Gösterilen posta kutusu
 
 ## The senders, to tick
 
-subscriptions-pick = Bırakmak istediklerinizi işaretleyin.
 subscriptions-picked = { $n } seçildi
 subscriptions-pick-none = Tüm işaretleri kaldır
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = Burada açılmayan { $n } göndereni işaretle
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = { $n } e-posta · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Hiç açılmadı
-subscriptions-some = { $opened } / { $n }
-subscriptions-not-counted = Henüz sayılmadı
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n } e-posta
+subscriptions-opened = { $n } e-postadan { $opened } açıldı
+subscriptions-marked-read = { $n } e-postadan { $read } okundu işaretli
 subscriptions-keep = Tut
 subscriptions-kept = Tutuldu
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = { $n } gönderen seçildi
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes = { $n } posta kutusunda
 subscriptions-ask = { $n } gönderenin aboneliğinden çıkılsın mı?
 subscriptions-ask-now = { $n } istek hemen gönderilir.
 # Those that only take it on their website or by email.

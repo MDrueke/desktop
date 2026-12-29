@@ -204,14 +204,11 @@ impl Nimbra {
         } else if let Some(id) = known
             && self.compose.is_none()
         {
-            if !self.open_sample_thread(id, "more", cx) {
-                self.show_space_of(id, cx);
-                if self.account_id != id {
-                    self.switch_account(id.to_string(), cx);
-                }
+            if self.open_sample_thread(id, "more", cx) {
+                self.select_mailbox_now(View::Inbox, cx);
+            } else {
+                self.open_inbox_of(id, cx);
             }
-            // An account comes back on the mailbox it was left on: this is about its inbox.
-            self.select_mailbox_now(View::Inbox, cx);
         }
         rest.is_empty() || known.is_some()
     }

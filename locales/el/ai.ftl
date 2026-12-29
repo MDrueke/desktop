@@ -129,7 +129,6 @@ ai-review-go = Έναρξη
 
 ai-compose-tip = Βοήθεια γραφής
 ai-menu-write = Σύνταξη…
-ai-menu-reply = Απάντηση…
 ai-menu-tone = Αλλαγή ύφους…
 ai-menu-ask = Αίτημα…
 ai-menu-back = Πίσω
@@ -146,12 +145,7 @@ ai-tone-more-direct = Πιο άμεσο
 ai-tone-more-confident = Πιο σίγουρο
 ai-card-title = Βοήθεια γραφής
 ai-ask-write = Τι πρέπει να λέει;
-ai-ask-reply = Τι πρέπει να λέει η απάντηση; (προαιρετικό)
 ai-ask-ask = Τι πρέπει να αλλάξει;
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Αποδοχή
-ai-chip-decline = Ευγενική άρνηση
-ai-chip-more-time = Αίτημα για περισσότερο χρόνο
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ό,τι γράψατε και η συζήτηση στην οποία απαντάτε θα σταλούν στο { $provider }, με τους όρους του. Θα ερωτηθείτε μόνο μία φορά.
 # The same, with Settings › AI › Write like me on.
@@ -162,6 +156,25 @@ ai-review-insert = Εισαγωγή
 ai-review-apply-tip = Προσθήκη στο μήνυμα
 ai-review-stop = Διακοπή
 ai-review-discard = Απόρριψη
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Μια διόρθωση
+ai-fix-working = Διόρθωση…
+ai-fix-previous = Προηγούμενη διόρθωση
+ai-fix-next = Επόμενη διόρθωση
+ai-fix-original = Αρχικό
+ai-fix-reject = Απόρριψη
+ai-fix-accept = Αποδοχή
+ai-fix-accepted = Οι διορθώσεις έγιναν δεκτές
+ai-fix-rejected = Το κείμενό σας επανήλθε
+ai-fix-none = Δεν βρέθηκαν λάθη
+ai-fix-put-back = Επαναφορά
+ai-fix-correct = Διόρθωση
+ai-fix-count = { $count ->
+    [one] { $count } διόρθωση
+    *[other] { $count } διορθώσεις
+}
 
 ## What went wrong (`AiError`)
 

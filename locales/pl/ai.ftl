@@ -117,7 +117,6 @@ ai-review-go = Dalej
 
 ai-compose-tip = Pomoc w pisaniu
 ai-menu-write = Napisz…
-ai-menu-reply = Odpowiedz…
 ai-menu-tone = Zmień ton…
 ai-menu-ask = Poproś…
 ai-menu-back = Wstecz
@@ -134,12 +133,7 @@ ai-tone-more-direct = Bardziej bezpośrednio
 ai-tone-more-confident = Pewniej
 ai-card-title = Pomoc w pisaniu
 ai-ask-write = Co ma być napisane?
-ai-ask-reply = Co ma zawierać odpowiedź? (opcjonalnie)
 ai-ask-ask = Co zmienić?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Zaakceptuj
-ai-chip-decline = Uprzejmie odmów
-ai-chip-more-time = Poproś o więcej czasu
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Twój tekst i wątek, na który odpowiadasz, zostaną wysłane do: { $provider }, na jego warunkach. Zapytamy o to tylko raz.
 # The same, with Settings › AI › Write like me on.
@@ -150,6 +144,27 @@ ai-review-insert = Wstaw
 ai-review-apply-tip = Wstaw do wiadomości
 ai-review-stop = Zatrzymaj
 ai-review-discard = Odrzuć
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Poprawka
+ai-fix-working = Poprawianie…
+ai-fix-previous = Poprzednia poprawka
+ai-fix-next = Następna poprawka
+ai-fix-original = Oryginał
+ai-fix-reject = Odrzuć
+ai-fix-accept = Zaakceptuj
+ai-fix-accepted = Poprawki zaakceptowane
+ai-fix-rejected = Przywrócono Twój tekst
+ai-fix-none = Nie znaleziono błędów
+ai-fix-put-back = Przywróć
+ai-fix-correct = Popraw
+ai-fix-count = { $count ->
+    [one] { $count } poprawka
+    [few] { $count } poprawki
+    [many] { $count } poprawek
+    *[other] { $count } poprawki
+}
 
 ## What went wrong (`AiError`)
 

@@ -106,3 +106,9 @@ quick-sum-move = Mută în { $folder }
 quick-sheet-more = Mai multe în Setări › Scurtături
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Editează acțiunile rapide…
+
+quick-step-copy = Copiază și în
+quick-copy-detail = O a doua copie, oriunde ajunge conversația.
+quick-no-copy = Fără copie
+quick-sum-copy = Copiază în { $folder }
+quick-one-folder = pe { $accounts } un e-mail poate fi într-un singur dosar, deci o copie l-ar muta

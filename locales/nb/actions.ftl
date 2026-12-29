@@ -59,6 +59,9 @@ actions-menu-nowhere = Ingen steder å flytte dette til ennå.
 actions-menu-copy = Kopier
 actions-menu-open-link = Åpne lenke
 actions-menu-copy-link = Kopier lenke
+actions-menu-save-image = Lagre bilde som…
+actions-menu-copy-image = Kopier bilde
+actions-menu-open-image = Åpne bilde
 actions-menu-copy-nimbra-link = Kopier Nimbra-lenke
 actions-link-copied = Lenken er kopiert
 actions-address-copied = Adressen er kopiert
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Tilbakestill rekkefølgen på innbokskategorier
         [labels] Tilbakestill rekkefølgen på etiketter
+        [folders] Tilbakestill rekkefølgen på mapper
        *[other] Tilbakestill rekkefølgen på postbokser
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -108,6 +112,7 @@ actions-menu-original = Originalvisning
 actions-menu-forward-attachment = Videresend som vedlegg
 actions-menu-print-conversation = Skriv ut samtalen
 actions-menu-print = Skriv ut
+actions-menu-save-all-attachments = Lagre alle vedlegg
 actions-menu-avatar-color = Avatarfarge
 actions-menu-always-show-in = Vis alltid i…
 actions-menu-category-automatic = Automatisk
@@ -243,6 +248,7 @@ actions-menu-conversation-a11y = Handlinger for samtale
 actions-menu-mailbox-a11y = Handlinger for postkasse
 actions-menu-account-a11y = Handlinger for konto
 actions-menu-label-a11y = Handlinger for etikett
+actions-menu-image-a11y = Handlinger for bilde
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Forrige måned
 actions-snooze-next-month-a11y = Neste måned

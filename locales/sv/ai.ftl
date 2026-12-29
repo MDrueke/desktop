@@ -115,7 +115,6 @@ ai-review-go = Kör
 
 ai-compose-tip = Skrivhjälp
 ai-menu-write = Skriv…
-ai-menu-reply = Svara…
 ai-menu-tone = Ändra ton…
 ai-menu-ask = Fråga…
 ai-menu-back = Bakåt
@@ -132,12 +131,7 @@ ai-tone-more-direct = Mer rak
 ai-tone-more-confident = Mer självsäker
 ai-card-title = Skrivhjälp
 ai-ask-write = Vad ska det stå?
-ai-ask-reply = Vad ska svaret säga? (valfritt)
 ai-ask-ask = Vad ska ändras?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Tacka ja
-ai-chip-decline = Tacka nej artigt
-ai-chip-more-time = Be om mer tid
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Det här skickar det du skrivit, och konversationen du svarar på, till { $provider }, enligt deras villkor. Du tillfrågas bara en gång.
 # The same, with Settings › AI › Write like me on.
@@ -148,6 +142,25 @@ ai-review-insert = Infoga
 ai-review-apply-tip = Lägg in det i meddelandet
 ai-review-stop = Stoppa
 ai-review-discard = Släng
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = En rättelse
+ai-fix-working = Rättar…
+ai-fix-previous = Föregående rättelse
+ai-fix-next = Nästa rättelse
+ai-fix-original = Original
+ai-fix-reject = Avvisa
+ai-fix-accept = Godkänn
+ai-fix-accepted = Rättelserna godkändes
+ai-fix-rejected = Din text är tillbaka
+ai-fix-none = Inga fel hittades
+ai-fix-put-back = Återställ
+ai-fix-correct = Rätta
+ai-fix-count = { $count ->
+    [one] { $count } rättelse
+    *[other] { $count } rättelser
+}
 
 ## What went wrong (`AiError`)
 

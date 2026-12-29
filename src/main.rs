@@ -18,7 +18,6 @@ mod autohide;
 mod background_copy;
 mod blur;
 mod checking;
-mod codes;
 mod color_rules;
 mod color_rules_kept;
 mod composer_place;
@@ -67,6 +66,9 @@ mod notify;
 #[cfg(target_os = "linux")]
 mod omarchy;
 mod one_instance;
+// macOS's low limit on open files; what it is raised to is tested on Linux too.
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+mod open_files;
 mod paste_media;
 mod pending;
 mod picker;
@@ -206,6 +208,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "done",
     "circle-check",
     "circle-pause",
+    "ring",
     "loader-circle",
     "badge-check",
     "shield-alert",
@@ -846,6 +849,26 @@ fn main() {
             1
         });
     }
+    // An assistant's question alone, about a made-up message (`scripts/assistant-demo.sh`):
+    // no account is read and nothing is sent.
+    #[cfg(all(target_os = "macos", debug_assertions))]
+    if let Some(message) = std::env::var_os("NIMBRA_SEND_WINDOW") {
+        folders::install();
+        popup::install();
+        gpui_platform::application()
+            .with_assets(Assets)
+            .with_quit_mode(gpui::QuitMode::Explicit)
+            .run(move |cx: &mut App| {
+                cx.text_system()
+                    .add_fonts(bundled_fonts())
+                    .expect("bundled fonts should load");
+                let language = crate::settings::load().language;
+                crate::i18n::set(crate::i18n::resolve(language.as_deref()));
+                crate::scrollbars::init();
+                app::send_window::try_out(&message, cx);
+            });
+        return;
+    }
     // In a VM with a virtio GPU, Mesa's virgl OpenGL driver passes GPUI's surface check but
     // never presents a frame: the window stays empty. Software OpenGL (llvmpipe) draws. A
     // VM's own Vulkan driver (Venus), when there is one, is still taken before OpenGL. One
@@ -883,6 +906,9 @@ fn main() {
     if software_gl {
         eprintln!("nimbra: virtio GPU: software OpenGL (LIBGL_ALWAYS_SOFTWARE=1)");
     }
+    // Room for many accounts' stores and connections.
+    #[cfg(target_os = "macos")]
+    open_files::raise_limit();
     // The engine's folders, before it opens anything.
     folders::install();
     // The programs a portable copy's last update set aside, now that they have ended.

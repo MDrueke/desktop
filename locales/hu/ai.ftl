@@ -129,7 +129,6 @@ ai-review-go = Mehet
 
 ai-compose-tip = Írássegéd
 ai-menu-write = Írás…
-ai-menu-reply = Válasz…
 ai-menu-tone = Hangnem módosítása…
 ai-menu-ask = Kérés…
 ai-menu-back = Vissza
@@ -146,12 +145,7 @@ ai-tone-more-direct = Közvetlenebb
 ai-tone-more-confident = Magabiztosabb
 ai-card-title = Írássegéd
 ai-ask-write = Mit írjon?
-ai-ask-reply = Mi legyen a válaszban? (nem kötelező)
 ai-ask-ask = Min változtasson?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Elfogadás
-ai-chip-decline = Udvarias elutasítás
-ai-chip-more-time = Több idő kérése
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ez elküldi, amit írt, és a beszélgetést, amelyre válaszol, ide: { $provider }, annak feltételei szerint. Csak egyszer kérdezünk rá.
 # The same, with Settings › AI › Write like me on.
@@ -162,6 +156,25 @@ ai-review-insert = Beszúrás
 ai-review-apply-tip = Beillesztés az üzenetbe
 ai-review-stop = Leállítás
 ai-review-discard = Elvetés
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Javítás
+ai-fix-working = Javítás folyamatban…
+ai-fix-previous = Előző javítás
+ai-fix-next = Következő javítás
+ai-fix-original = Eredeti
+ai-fix-reject = Elutasítás
+ai-fix-accept = Elfogadás
+ai-fix-accepted = Javítások elfogadva
+ai-fix-rejected = A szöveg visszaállítva
+ai-fix-none = Nincs hiba
+ai-fix-put-back = Visszaállítás
+ai-fix-correct = Javítás
+ai-fix-count = { $count ->
+    [one] { $count } javítás
+    *[other] { $count } javítás
+}
 
 ## What went wrong (`AiError`)
 

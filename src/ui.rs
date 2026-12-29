@@ -1862,3 +1862,56 @@ mod capitals_tests {
         assert_eq!(capitals_below_middle(0., 0., 0., 0.), 0.);
     }
 }
+
+#[cfg(test)]
+mod overline_tests {
+    use super::*;
+
+    /// A heading, plain or cut short where it has no room, at the left of a wide line.
+    struct Heading(SharedString, bool);
+
+    impl gpui::Render for Heading {
+        fn render(
+            &mut self,
+            _: &mut gpui::Window,
+            _: &mut gpui::Context<Self>,
+        ) -> impl IntoElement {
+            let line = overline(self.0.clone(), gpui::black()).flex_none();
+            div()
+                .flex()
+                .w(dp(400.))
+                .child(line.when(self.1, |d| d.truncate()))
+        }
+    }
+
+    /// "TODAY" is 30 points wide: 36 pixels at 1.2, which came back as 29.999998 points, and
+    /// its last letter went to a second line.
+    #[gpui::test]
+    fn a_heading_with_room_stays_whole_on_one_line_at_every_scale(cx: &mut gpui::TestAppContext) {
+        for cut in [false, true] {
+            for text in ["TODAY", "LAST WEEK", "YESTERDAY", "ATTACHMENT"] {
+                let (_, cx) = cx.add_window_view(|_, _| Heading(text.into(), cut));
+                for scale in [1., 1.1, 1.2, 1.25, 1.333, 1.5, 1.6, 1.75, 2., 2.4, 3.] {
+                    gpui::note_painted();
+                    cx.simulate_scale_factor_change(scale);
+                    cx.update(|window, _| window.refresh());
+                    cx.run_until_parked();
+                    let painted = gpui::note_painted();
+                    let (shown, rows) = painted
+                        .iter()
+                        .rev()
+                        .find_map(|painted| match painted {
+                            gpui::Painted::Text { shown, rows, .. } => Some((shown, rows)),
+                            gpui::Painted::Quad { .. } => None,
+                        })
+                        .expect("the heading");
+                    assert_eq!(
+                        (shown.as_str(), rows.len()),
+                        (text, 1),
+                        "at {scale}, cut: {cut}"
+                    );
+                }
+            }
+        }
+    }
+}

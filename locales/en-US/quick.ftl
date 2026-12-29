@@ -104,3 +104,11 @@ quick-sum-move = Move to { $folder }
 quick-sheet-more = More in Settings › Shortcuts
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Edit quick actions…
+
+# A step: another copy into a folder (on Gmail another label), or none.
+quick-step-copy = Also copy to
+quick-copy-detail = A second copy, wherever the conversation itself goes.
+quick-no-copy = No copy
+quick-sum-copy = Copy to { $folder }
+# A reason a conversation is left alone, as those above.
+quick-one-folder = on { $accounts } an email can only be in one folder, so a copy would move it

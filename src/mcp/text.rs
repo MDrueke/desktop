@@ -103,6 +103,13 @@ pub fn clean(text: &str) -> String {
     text.chars().filter(|c| !invisible(*c)).collect()
 }
 
+/// `clean`, with what holds an emoji together kept: for text the user goes on writing.
+pub fn clean_to_edit(text: &str) -> String {
+    text.chars()
+        .filter(|c| matches!(c, '\u{200D}' | '\u{FE0F}') || !invisible(*c))
+        .collect()
+}
+
 fn invisible(c: char) -> bool {
     matches!(c,
         '\u{00AD}'

@@ -63,8 +63,12 @@ on the whole message when nothing is selected. Your signature and the quoted mes
 left alone.
 
 - **Write** an email, or a reply, from a few words of what you want to say.
-- **Reply** to the conversation, with what you want to say if you like ("yes, but after
-  2pm").
+- **Reply** to the conversation. It is written at once, with nothing to type first. What only
+  you know (a yes or no, a date, a price) is left blank in square brackets, for you to fill in.
+  Under it are up to three other directions taken from the email itself ("Yes for Thursday",
+  "Another day"): click one and the reply is written again that way; click it once more for the
+  first. **What should change?** takes anything else in your words. To say what you want before
+  anything is written, use Write.
 - **Improve**, **Fix grammar**, **Shorten** and **Expand**.
 - **Change the tone**: friendlier, more formal, more direct, more confident.
 - **Translate** into any language.
@@ -80,7 +84,16 @@ show, it writes as it does with this off. The card says how many it used ("like 
 emails"). Haiku follows your habits most of the time; a larger model such as Sonnet does it
 better.
 
-The answer appears above what you're writing as it's written. **Replace** (or **Insert**)
+**Fix grammar** works in the message itself: a light passes over your text while the model
+reads it, then the words it corrected are changed in place and marked. Your bold, italics,
+links and pictures stay. Click a marked word (or use the arrows in the bar) to see what it
+was and put it back; **Original** shows your text as it was; **Accept** (`↵`) keeps the
+corrections and **Reject** (`esc`) takes them all back, as Undo does. You can keep writing or
+send meanwhile: what you see is what goes. Line breaks are never changed. With Nimbra's own
+editor (**Settings › Composing › Message editor**, on Linux), the corrected text shows on the
+card above the message, as the other actions' does.
+
+For the others, the answer appears above what you're writing as it's written. **Replace** (or **Insert**)
 puts it in, as one step that Undo takes back; **Try again** asks once more; **Discard**
 throws it away.
 

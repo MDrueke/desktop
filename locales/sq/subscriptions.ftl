@@ -6,7 +6,6 @@ subscriptions-title = Abonimet
 subscriptions-manage = Menaxho abonimet
 subscriptions-reading = Po shikohet posta juaj…
 subscriptions-none = Asnjë buletin në postën e ruajtur në këtë kompjuter.
-subscriptions-counted-since = Numëron çfarë hapni në Nimbra në këtë kompjuter, që nga { $date }. Një email i shënuar si i lexuar pa u hapur nuk numërohet.
 
 ## The page's parts
 
@@ -15,35 +14,30 @@ subscriptions-waiting = Në vazhdim
 subscriptions-left = U çabonuat
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } nga { $n }
-subscriptions-still = Ende i abonuar
 subscriptions-left-before = Çabonuar më parë
-subscriptions-senders = { $n } dërgues
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Asnjëherë të hapura
+subscriptions-part-others = Të tjerët
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Kutia postare e shfaqur
 
 ## The senders, to tick
 
-subscriptions-pick = Shënoni ata që doni të lini.
 subscriptions-picked =
     { $n ->
         [one] { $n } i zgjedhur
        *[other] { $n } të zgjedhur
     }
 subscriptions-pick-none = Hiq të gjitha shenjat
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened =
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails =
     { $n ->
-        [one] Shëno { $n } të pahapur këtu
-       *[other] Shëno { $n } të pahapurit këtu
+        [one] { $n } email
+       *[other] { $n } email-e
     }
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row =
-    { $n ->
-        [one] { $n } email · { $account }
-       *[other] { $n } email-e · { $account }
-    }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Asnjëherë i hapur
-subscriptions-some = { $opened } nga { $n }
-subscriptions-not-counted = Ende pa u numëruar
+subscriptions-opened = { $opened } nga { $n } të hapura
+subscriptions-marked-read = { $read } nga { $n } të shënuara si të lexuara
 subscriptions-keep = Mbaj
 subscriptions-kept = U mbajt
 
@@ -54,6 +48,10 @@ subscriptions-picked-senders =
         [one] { $n } dërgues i zgjedhur
        *[other] { $n } dërgues të zgjedhur
     }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $n } në { $account }
+subscriptions-in-mailboxes = në { $n } kuti postare
 subscriptions-ask = Të çabonoheni nga { $n } dërgues?
 subscriptions-ask-now =
     { $n ->

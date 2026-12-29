@@ -129,7 +129,6 @@ ai-review-go = Aloita
 
 ai-compose-tip = Kirjoitusapu
 ai-menu-write = Kirjoita…
-ai-menu-reply = Vastaa…
 ai-menu-tone = Vaihda sävyä…
 ai-menu-ask = Kysy…
 ai-menu-back = Takaisin
@@ -146,12 +145,7 @@ ai-tone-more-direct = Suoremmaksi
 ai-tone-more-confident = Varmemmaksi
 ai-card-title = Kirjoitusapu
 ai-ask-write = Mitä siinä pitäisi sanoa?
-ai-ask-reply = Mitä vastauksessa pitäisi sanoa? (valinnainen)
 ai-ask-ask = Mitä pitäisi muuttaa?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Hyväksy
-ai-chip-decline = Kieltäydy kohteliaasti
-ai-chip-more-time = Pyydä lisäaikaa
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Tämä lähettää kirjoittamasi tekstin ja keskustelun, johon vastaat, palveluun { $provider } sen ehdoin. Tätä kysytään vain kerran.
 # The same, with Settings › AI › Write like me on.
@@ -162,6 +156,25 @@ ai-review-insert = Lisää
 ai-review-apply-tip = Lisää viestiin
 ai-review-stop = Pysäytä
 ai-review-discard = Hylkää
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Korjaus
+ai-fix-working = Korjataan…
+ai-fix-previous = Edellinen korjaus
+ai-fix-next = Seuraava korjaus
+ai-fix-original = Alkuperäinen
+ai-fix-reject = Hylkää
+ai-fix-accept = Hyväksy
+ai-fix-accepted = Korjaukset hyväksytty
+ai-fix-rejected = Tekstisi on palautettu
+ai-fix-none = Virheitä ei löytynyt
+ai-fix-put-back = Palauta
+ai-fix-correct = Korjaa
+ai-fix-count = { $count ->
+    [one] { $count } korjaus
+    *[other] { $count } korjausta
+}
 
 ## What went wrong (`AiError`)
 

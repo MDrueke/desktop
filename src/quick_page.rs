@@ -243,6 +243,7 @@ impl SettingsWindow {
                 id: "delete-quick",
                 title: t!("quick-delete-question", name = name),
                 detail: None,
+                warnings: Vec::new(),
                 confirm: t!("quick-delete"),
                 on_cancel: Self::cancel_delete_quick,
                 on_confirm: Self::confirm_delete_quick,
@@ -493,6 +494,7 @@ impl SettingsWindow {
             self.quick_tags(t, true, &action, &choices, cx),
             self.quick_tags(t, false, &action, &choices, cx),
         ];
+        steps.push(self.quick_copy(t, &action, &choices, cx));
         steps.push(self.quick_remind(t, &action, cx));
         steps.extend(self.quick_then(t, &action, &choices, cx));
         let ready = self.quick_ready(cx).is_some();
@@ -885,7 +887,56 @@ impl SettingsWindow {
         let Some(folder) = folder else {
             return rows;
         };
-        let names = with_kept(&choices.folders, Some(folder));
+        rows.push(self.quick_folder(
+            t,
+            "quick-folder",
+            t!("quick-folder"),
+            t!("quick-folder-detail"),
+            t!("quick-choose-folder"),
+            folder,
+            choices,
+            cx,
+            |action, folder| action.then = Then::Move(folder.unwrap_or_default()),
+        ));
+        rows
+    }
+
+    /// The folder another copy goes to, if any.
+    fn quick_copy(
+        &self,
+        t: &Theme,
+        action: &QuickAction,
+        choices: &Places,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.quick_folder(
+            t,
+            "quick-copy",
+            t!("quick-step-copy"),
+            t!("quick-copy-detail"),
+            t!("quick-no-copy"),
+            action.copy_to.as_deref().unwrap_or_default(),
+            choices,
+            cx,
+            |action, folder| action.copy_to = folder,
+        )
+    }
+
+    /// A step that names a folder: `folder` of `choices`, or `none` when it is empty.
+    #[allow(clippy::too_many_arguments)]
+    fn quick_folder(
+        &self,
+        t: &Theme,
+        id: &'static str,
+        title: SharedString,
+        detail: SharedString,
+        none: SharedString,
+        folder: &str,
+        choices: &Places,
+        cx: &mut Context<Self>,
+        set: impl Fn(&mut QuickAction, Option<String>) + Clone + 'static,
+    ) -> AnyElement {
+        let names = with_kept(&choices.folders, Some(&folder.to_string()));
         // As a tree, as Move to lays the folders out.
         let labels: Vec<mail::Label> = names
             .iter()
@@ -893,8 +944,7 @@ impl SettingsWindow {
             .collect();
         let picks = super::super::labels::pick_tree(&labels, &t!("app-view-inbox"));
         let at = |item: usize| picks.iter().position(|p| p.item == item).map(|i| i + 1);
-        let choose = t!("quick-choose-folder");
-        let mut options: Vec<&str> = vec![choose.as_ref()];
+        let mut options: Vec<&str> = vec![none.as_ref()];
         let mut tree = vec![OptionTree::default()];
         for pick in &picks {
             options.push(&names[pick.item]);
@@ -910,13 +960,12 @@ impl SettingsWindow {
         let selected = picked.iter().position(|n| n == folder).map_or(0, |i| i + 1);
         let gone = !folder.is_empty() && !choices.folders.iter().any(|(name, _)| name == folder);
         let detail = match gone {
-            true => t!("quick-missing", names = folder.as_str()).to_string(),
-            false => t!("quick-folder-detail").to_string(),
+            true => t!("quick-missing", names = folder).to_string(),
+            false => detail.to_string(),
         };
-        let title = t!("quick-folder");
         let picker = self.choice_tree(
             t,
-            "quick-folder",
+            id,
             &title,
             &detail,
             false,
@@ -926,13 +975,11 @@ impl SettingsWindow {
             cx,
             move |this, i, cx| {
                 let folder = i.checked_sub(1).and_then(|i| picked.get(i)).cloned();
-                this.change_quick(cx, |action| {
-                    action.then = Then::Move(folder.unwrap_or_default())
-                });
+                let set = set.clone();
+                this.change_quick(cx, |action| set(action, folder));
             },
         );
-        rows.push(row(t, &title, &detail, picker));
-        rows
+        row(t, &title, &detail, picker)
     }
 }
 

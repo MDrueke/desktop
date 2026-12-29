@@ -963,6 +963,7 @@ impl SettingsWindow {
                 id: "delete-space",
                 title: t!("spaces-delete-title", name = name),
                 detail: Some(t!("spaces-delete-detail", first = first)),
+                warnings: Vec::new(),
                 confirm: t!("spaces-delete-confirm"),
                 on_cancel: Self::cancel_delete_space,
                 on_confirm: Self::confirm_delete_space,

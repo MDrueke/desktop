@@ -6,7 +6,6 @@ subscriptions-title = Tilaukset
 subscriptions-manage = Hallitse tilauksia
 subscriptions-reading = Käydään läpi viestejäsi…
 subscriptions-none = Tälle tietokoneelle tallennetuissa viesteissä ei ole uutiskirjeitä.
-subscriptions-counted-since = Laskee viestit, jotka avaat Nimbrassa tällä tietokoneella, alkaen { $date }. Avaamatta luetuksi merkittyä viestiä ei lasketa.
 
 ## The page's parts
 
@@ -15,35 +14,26 @@ subscriptions-waiting = Käynnissä
 subscriptions-left = Peruttu
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } / { $n }
-subscriptions-still = Tilaus voimassa
 subscriptions-left-before = Peruttu aiemmin
-subscriptions-senders =
-    { $n ->
-        [one] { $n } lähettäjä
-       *[other] { $n } lähettäjää
-    }
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Ei koskaan avattu
+subscriptions-part-others = Muut
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Näytettävä postilaatikko
 
 ## The senders, to tick
 
-subscriptions-pick = Valitse ne, joiden tilauksen haluat perua.
 subscriptions-picked = { $n } valittu
 subscriptions-pick-none = Poista valinnat
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened =
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails =
     { $n ->
-        [one] Valitse { $n }, jota ei ole avattu täällä
-       *[other] Valitse { $n }, joita ei ole avattu täällä
+        [one] { $n } sähköposti
+       *[other] { $n } sähköpostia
     }
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row =
-    { $n ->
-        [one] { $n } viesti · { $account }
-       *[other] { $n } viestiä · { $account }
-    }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Ei koskaan avattu
-subscriptions-some = { $opened } / { $n }
-subscriptions-not-counted = Ei vielä laskettu
+subscriptions-opened = { $opened }/{ $n } avattu
+subscriptions-marked-read = { $read }/{ $n } merkitty luetuksi
 subscriptions-keep = Säilytä
 subscriptions-kept = Säilytetty
 
@@ -54,6 +44,10 @@ subscriptions-picked-senders =
         [one] { $n } lähettäjä valittu
        *[other] { $n } lähettäjää valittu
     }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes = { $n } postilaatikossa
 subscriptions-ask =
     { $n ->
         [one] Perutaanko { $n } lähettäjän tilaus?

@@ -233,6 +233,28 @@ mod platform {
         }
     }
 
+    /// Shows a pop-up opened hidden (`open_over_apps`), on whatever desktop the user is on.
+    pub fn show_over_apps(window: &gpui::Window, keyboard: bool) {
+        // NSWindowCollectionBehaviorCanJoinAllSpaces |
+        // NSWindowCollectionBehaviorFullScreenAuxiliary.
+        const BEHAVIOR: usize = 1 << 0 | 1 << 8;
+        let Some(ns_window) = ns_window(window) else {
+            return;
+        };
+        let nil: *mut AnyObject = std::ptr::null_mut();
+        // SAFETY: main thread, a live NSWindow.
+        unsafe {
+            let _: () = msg_send![ns_window, setCollectionBehavior: BEHAVIOR];
+            // It stays, and Nimbra stays hidden, if it is.
+            let _: () = msg_send![ns_window, setCanHide: false];
+            if keyboard {
+                let _: () = msg_send![ns_window, makeKeyAndOrderFront: nil];
+            } else {
+                let _: () = msg_send![ns_window, orderFront: nil];
+            }
+        }
+    }
+
     pub fn attach_to_front(window: &gpui::Window) {
         let Some(ns_window) = ns_window(window) else {
             return;
@@ -518,6 +540,7 @@ mod platform {
     }
 
     pub fn stay_on_its_desktop(_window: &gpui::Window) {}
+    pub fn show_over_apps(_window: &gpui::Window, _keyboard: bool) {}
 
     /// Another app is in front. A notice is a window of its own here, owned by the main
     /// window, and Windows keeps an owned window just above its owner: one shown over
@@ -675,6 +698,7 @@ mod platform {
         None
     }
     pub fn stay_on_its_desktop(_window: &gpui::Window) {}
+    pub fn show_over_apps(_window: &gpui::Window, _keyboard: bool) {}
     pub fn attach_to_front(_window: &gpui::Window) {}
     pub fn enter(_window: &gpui::Window, _attach: bool) {}
     pub fn enter_over_key(_window: &gpui::Window) {}
@@ -745,18 +769,7 @@ pub fn over_main_window(
     let Some((main, Some(display))) = main else {
         return (None, Bounds::centered(None, size, cx));
     };
-    // The display's usable part, in the display's own coordinates (as a window's are).
-    let whole = cx.find_display(display).map(|d| d.bounds()).unwrap_or(main);
-    let area = u32::try_from(u64::from(display))
-        .ok()
-        .and_then(platform::visible_area)
-        .map(|(x, y, w, h)| {
-            Bounds::new(
-                point(px(x as f32), px(y as f32)),
-                gpui::size(px(w as f32), px(h as f32)),
-            )
-        })
-        .unwrap_or(whole);
+    let area = usable_area(display, cx).unwrap_or(main);
     let centred = Bounds::centered_at(main.center(), size);
     // Inside the area; one wider or taller than it starts at its top left.
     let fit = |start: f32, len: f32, lo: f32, room: f32| start.min(lo + room - len).max(lo);
@@ -773,6 +786,22 @@ pub fn over_main_window(
         f32::from(area.size.height),
     );
     (Some(display), Bounds::new(point(px(x), px(y)), size))
+}
+
+/// The part of `display` windows may use (clear of the menu bar and the Dock where the system
+/// says where they are), in the display's own coordinates, as a window's are.
+pub fn usable_area(display: gpui::DisplayId, cx: &gpui::App) -> Option<gpui::Bounds<gpui::Pixels>> {
+    use gpui::{Bounds, point, px, size};
+    u32::try_from(u64::from(display))
+        .ok()
+        .and_then(platform::visible_area)
+        .map(|(x, y, w, h)| {
+            Bounds::new(
+                point(px(x as f32), px(y as f32)),
+                size(px(w as f32), px(h as f32)),
+            )
+        })
+        .or_else(|| cx.find_display(display).map(|d| d.bounds()))
 }
 
 /// The room a window has on `display` (the primary one if None), in screen points: clear of
@@ -855,6 +884,38 @@ pub fn open<V: 'static + gpui::Render>(
     attach: bool,
     build: impl FnOnce(&mut gpui::Window, &mut gpui::App) -> gpui::Entity<V>,
 ) -> anyhow::Result<gpui::WindowHandle<V>> {
+    open_shown(cx, bounds, display_id, focus, attach, true, build)
+}
+
+/// `open` for a question asked while the user is in another app: over that app, also in full
+/// screen, without bringing Nimbra or its other windows forward. With `focus` it takes the
+/// keyboard, and gives it back to that app once it closes. A Mac's: elsewhere it is `open`.
+pub fn open_over_apps<V: 'static + gpui::Render>(
+    cx: &mut gpui::App,
+    bounds: gpui::Bounds<gpui::Pixels>,
+    display_id: Option<gpui::DisplayId>,
+    focus: bool,
+    build: impl FnOnce(&mut gpui::Window, &mut gpui::App) -> gpui::Entity<V>,
+) -> anyhow::Result<gpui::WindowHandle<V>> {
+    // Shown only once it is set up: showing a window that hides with its app brings a hidden
+    // Nimbra back, with all its windows.
+    let show = !cfg!(target_os = "macos");
+    open_shown(cx, bounds, display_id, focus, false, show, |window, cx| {
+        let view = build(window, cx);
+        platform::show_over_apps(window, focus);
+        view
+    })
+}
+
+fn open_shown<V: 'static + gpui::Render>(
+    cx: &mut gpui::App,
+    bounds: gpui::Bounds<gpui::Pixels>,
+    display_id: Option<gpui::DisplayId>,
+    focus: bool,
+    attach: bool,
+    show: bool,
+    build: impl FnOnce(&mut gpui::Window, &mut gpui::App) -> gpui::Entity<V>,
+) -> anyhow::Result<gpui::WindowHandle<V>> {
     let kind = anchored(bounds, focus, cx);
     let attached = kind.is_some();
     let grabs = attached && focus;
@@ -866,6 +927,7 @@ pub fn open<V: 'static + gpui::Render>(
             kind: kind.unwrap_or(gpui::WindowKind::PopUp),
             display_id,
             focus,
+            show,
             is_movable: false,
             is_resizable: false,
             is_minimizable: false,

@@ -79,6 +79,9 @@ reading-save-ask = Salvează…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Salvat în { $folder }
 reading-save-to = Salvează în { $folder }
+reading-save-all = Salvează tot
+reading-save-all-to = Salvează tot în { $folder }
+reading-drag-not-ready = { $name } încă se descarcă. Trage-l din nou peste câteva momente.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = FIȘIER
 reading-attachments-need-account = Atașamentele necesită un cont conectat.
@@ -86,6 +89,7 @@ reading-preview-failed = Fișierul nu a putut fi previzualizat: { $error }
 reading-save-failed = Atașamentul nu a putut fi salvat: { $error }
 reading-ask-save-failed = Nu s-a putut întreba unde se salvează: { $error }
 reading-download-failed = Atașamentul nu a putut fi obținut: { $error }
+reading-image-failed = Imaginea nu a putut fi obținută: { $error }
 reading-open-not-what-it-says = Acest atașament nu este ceea ce spune numele său, așa că nu a fost deschis.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } nu există, așa că s-a salvat în Descărcări.

@@ -59,6 +59,9 @@ actions-menu-nowhere = Még nincs hová áthelyezni.
 actions-menu-copy = Másolás
 actions-menu-open-link = Hivatkozás megnyitása
 actions-menu-copy-link = Hivatkozás másolása
+actions-menu-save-image = Kép mentése másként…
+actions-menu-copy-image = Kép másolása
+actions-menu-open-image = Kép megnyitása
 actions-menu-copy-nimbra-link = Nimbra-hivatkozás másolása
 actions-link-copied = Hivatkozás másolva
 actions-address-copied = Cím másolva
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] A Bejövő-kategóriák sorrendjének visszaállítása
         [labels] A címkék sorrendjének visszaállítása
+        [folders] A mappák sorrendjének visszaállítása
        *[other] A postafiókok sorrendjének visszaállítása
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -108,6 +112,7 @@ actions-menu-original = Eredeti nézet
 actions-menu-forward-attachment = Továbbítás mellékletként
 actions-menu-print-conversation = Beszélgetés nyomtatása
 actions-menu-print = Nyomtatás
+actions-menu-save-all-attachments = Összes melléklet mentése
 actions-menu-avatar-color = Avatar színe
 actions-menu-always-show-in = Mindig itt jelenjen meg…
 actions-menu-category-automatic = Automatikus
@@ -243,6 +248,7 @@ actions-menu-conversation-a11y = Beszélgetés műveletei
 actions-menu-mailbox-a11y = Postafiók műveletei
 actions-menu-account-a11y = Fiók műveletei
 actions-menu-label-a11y = Címke műveletei
+actions-menu-image-a11y = Kép műveletei
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Előző hónap
 actions-snooze-next-month-a11y = Következő hónap

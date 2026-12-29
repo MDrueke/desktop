@@ -102,3 +102,9 @@ quick-sum-move = Flytta till { $folder }
 quick-sheet-more = Fler i Inställningar › Kortkommandon
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Redigera snabbåtgärder…
+
+quick-step-copy = Kopiera även till
+quick-copy-detail = En extra kopia, var konversationen själv än hamnar.
+quick-no-copy = Ingen kopia
+quick-sum-copy = Kopiera till { $folder }
+quick-one-folder = hos { $accounts } kan ett mejl bara ligga i en mapp, så en kopia skulle flytta det

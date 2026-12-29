@@ -1607,9 +1607,27 @@ impl Nimbra {
         self.snooze_day = None;
         self.snooze_keys = None;
         self.snooze_alert = alert;
+        let height = Mode::List.height(quick_times().len(), !alert);
+        let origin = self.menu_origin(at, height, window);
+        let display = crate::popup::display_of(window, cx);
+        let purpose = if alert {
+            Purpose::Remind
+        } else {
+            Purpose::Snooze
+        };
+        self.open_snooze_window(origin, display, mode, purpose, cx);
+    }
+
+    /// Where the menu's window opens, on the screen: at `at`, else under the button that
+    /// opened it or the reading pane's toolbar, kept inside this one for its `height`.
+    fn menu_origin(
+        &self,
+        at: Option<gpui::Point<gpui::Pixels>>,
+        height: f32,
+        window: &Window,
+    ) -> gpui::Point<gpui::Pixels> {
         let viewport = window.viewport_size();
         let (vw, vh) = (from_screen(viewport.width), from_screen(viewport.height));
-        let height = Mode::List.height(quick_times().len(), !alert);
         let (x, y) = match at.or(self.snooze_anchor.get()) {
             Some(point) => (from_screen(point.x), from_screen(point.y)),
             // Under the reading pane's toolbar.
@@ -1626,17 +1644,10 @@ impl Nimbra {
         let left = x.min(vw - WIDTH - 8.).max(8.);
         let top = y.min(vh - height - 8.).max(8.);
         let origin = window.bounds().origin;
-        let origin = gpui::point(
+        gpui::point(
             origin.x + to_screen(left - MENU_MARGIN),
             origin.y + to_screen(top - MENU_MARGIN),
-        );
-        let display = crate::popup::display_of(window, cx);
-        let purpose = if alert {
-            Purpose::Remind
-        } else {
-            Purpose::Snooze
-        };
-        self.open_snooze_window(origin, display, mode, purpose, cx);
+        )
     }
 
     /// Opens Send later's menu above the composer's Send later button (its times, then
@@ -1707,28 +1718,8 @@ impl Nimbra {
         self.rescheduling = Some((waiting.account, waiting.item.draft_id));
         self.close_menu_window(cx);
         self.snooze_day = None;
-        let viewport = window.viewport_size();
-        let (vw, vh) = (from_screen(viewport.width), from_screen(viewport.height));
         let height = Mode::List.height(Purpose::Reschedule.times().len(), false);
-        let (x, y) = match at.or(self.snooze_anchor.get()) {
-            Some(point) => (from_screen(point.x), from_screen(point.y)),
-            None => {
-                let pane_left = if self.sidebar_open { self.side_w() } else { 0. }
-                    + if self.list_open {
-                        self.list_shown()
-                    } else {
-                        0.
-                    };
-                (pane_left + 110., crate::ui::top_bar() - 4.)
-            }
-        };
-        let left = x.min(vw - WIDTH - 8.).max(8.);
-        let top = y.min(vh - height - 8.).max(8.);
-        let origin = window.bounds().origin;
-        let origin = gpui::point(
-            origin.x + to_screen(left - MENU_MARGIN),
-            origin.y + to_screen(top - MENU_MARGIN),
-        );
+        let origin = self.menu_origin(at, height, window);
         let display = crate::popup::display_of(window, cx);
         self.open_snooze_window(origin, display, Mode::List, Purpose::Reschedule, cx);
     }

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimbra</title>
+<style>
+/*VIEW.CSS*/
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 18px }
+.sign { width: 36px; height: 36px; border-radius: 9px; background: var(--hover); color: var(--text2); display: grid; place-items: center; flex: none }
+.title { flex: 1 1 200px; min-width: 0 }
+.title h2 { font-size: 16px; line-height: 21px }
+.title p { font-size: 12px; line-height: 17px; color: var(--text3); overflow-wrap: anywhere }
+.end .made { font-weight: 500; color: light-dark(#18794e, #4cc38a) }
+.title .state[hidden] { display: none }
+.title .state { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; padding: 2px 8px 2px 6px; border-radius: 7px; background: var(--hover); font-size: 12px; line-height: 17px; font-weight: 500; color: light-dark(#18794e, #4cc38a) }
+.state svg { width: 13px; height: 13px }
+.title .state.edited { color: light-dark(#8a4b00, #f0b45c) }
+.title .state.off { color: var(--text3) }
+.acts { display: flex; gap: 6px }
+.logo { display: block; width: 32px; height: 32px; border-radius: 8px }
+.act:hover:enabled .logo { filter: brightness(1.12) }
+.act.go { padding: 0 14px; background: linear-gradient(100deg, #6e5cf6, #d6216d); color: #fff; font-weight: 600 }
+.act.go:hover:enabled { background: linear-gradient(100deg, #6250ea, #c41c62); color: #fff }
+.act.go:focus-visible { outline-offset: 2px }
+input, textarea { margin: 0; border: 0; border-radius: 0; padding: 0; background: none; color: inherit; font: inherit; outline: 0; caret-color: var(--focus) }
+input:focus-visible { outline: 0 }
+.field { display: flex; align-items: flex-start; gap: 10px; margin: 0 18px; padding: 7px 0; border-bottom: 1px solid var(--line) }
+.field:first-of-type { border-top: 1px solid var(--line) }
+.field:focus-within { border-bottom-color: var(--focus) }
+.field > span { color: var(--text3); line-height: 26px; flex: none }
+.field .act { height: 26px; padding: 0 8px; color: var(--text3) }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 0 }
+.chip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--line2); padding-inline-start: 8px; line-height: 26px }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chip small { color: var(--text3); font-size: 12px; margin-inline-start: 5px }
+.chip button { width: 26px; height: 26px; display: grid; place-items: center; color: var(--text3); border-radius: 7px; flex: none }
+.chip button:hover { color: var(--text) }
+.chip.fixed { padding-inline-end: 8px }
+.field input { flex: 1 1 24px; min-width: 0; height: 26px }
+.field input[aria-invalid="true"] { color: light-dark(#b3261e, #ff8a80) }
+.subject input { font-weight: 500 }
+textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; border-radius: 9px }
+textarea { display: block; width: 100%; resize: none; padding: 14px 18px; font-size: 15px; line-height: 24px; overflow: hidden }
+.over { color: var(--text2) }
+.with { padding: 0 18px 12px; font-size: 13px; color: var(--text3); overflow-wrap: anywhere }
+.end { align-items: center }
+.end p { flex: 1 1 150px; min-width: 0; font-size: 13px; color: var(--text3); overflow-wrap: anywhere }
+</style>
+<main id="view"></main>
+<script>
+'use strict';
+// Nimbra's own words, in the language picked there, and what this computer can do
+// (`views::page`).
+const WORDS = { .../*SHARED_WORDS*/, .../*WORDS*/ }, CAN = /*CAN*/;
+const ICONS = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.4 3.6a2 2 0 0 1 3 3L7.4 18.6 3 20l1.4-4.4z"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  send: '<path d="M14.5 21.7a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.94l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.9 2.1-10.9 11"/>',
+  remove: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+};
+/*VIEW.JS*/
+
+// ----- What is shown -----
+// draft: as Nimbra last gave it. saved: what it says there, field by field. state: writing
+// (by the assistant), draft, sending, deleting, queued (the user can still undo it), sent,
+// opened (in Nimbra), deleted, gone or scheduled. following: what became of it is being asked.
+let following = false, draft, saved = {}, state = 'writing', note = null, other = null, timer, looked = 0;
+const FIELDS = ['to', 'cc', 'bcc', 'subject', 'written'], PEOPLE = FIELDS.slice(0, 3);
+const people = { to: [], cc: [], bcc: [] }, shownRows = new Set(['to']), typed = {}, chips = {}, rows = {};
+
+// "Ana <ana@example.com>, bob@example.com", a comma in a quoted name being the name's.
+function parse(list) {
+  return (list.match(/(?:"(?:\\.|[^"\\])*"|[^,"])+/g) || []).map(one => {
+    const [, name, address] = one.trim().match(/^(.*?)\s*<([^<>]*)>$/) || [, '', one.trim()];
+    return { name: name.replace(/^"|"$/g, '').replace(/\\(.)/g, '$1'), address };
+  }).filter(p => p.address);
+}
+// A name with a mark that would split the list goes without it: the address is what counts.
+const said = p => p.name && !/[",<>\\]/.test(p.name) ? `${p.name} <${p.address}>` : p.address;
+const area = document.createElement('textarea'), subject = document.createElement('input');
+const title = node('h2'), from = node('p'), top_ = node('div', 'acts'), below = node('div'), line = node('p'), badge = node('p', 'state'), end = node('div', 'end');
+line.role = badge.role = 'status';
+const mine_ = () => ({ ...Object.fromEntries(PEOPLE.map(k => [k, people[k].map(said).join(', ')])), subject: subject.value, written: area.value });
+const theirs_ = d => ({ ...Object.fromEntries(PEOPLE.map(k => [k, parse(d[k] || '').map(said).join(', ')])), subject: d.subject, written: d.written });
+const loose = text => text.split(/\s+/).join(' ').trim();
+const touched = () => { const now = mine_(); return FIELDS.filter(k => now[k].trimEnd() !== (saved[k] || '').trimEnd()); };
+function put(field, value) {
+  if (field === 'written') area.value = value;
+  else if (field === 'subject') subject.value = value;
+  else { people[field] = parse(value); if (people[field].length) shownRows.add(field); }
+}
+function take(now) { draft = now; saved = theirs_(now); FIELDS.forEach(k => put(k, saved[k])); }
+const live = () => state === 'draft' && !!host.serverTools, open = () => live() && !phone;
+
+function edited() { note = null; fit(); bottom(); later(); }
+area.oninput = subject.oninput = edited;
+for (const field of [area, subject]) { field.onblur = tell; field.onfocus = look; }
+function look() { if (Date.now() - looked > 5000) refresh(); }
+addEventListener('resize', fit);
+// Nothing to focus while it is scheduled or on its way: the user may have cancelled that in
+// Nimbra, and comes back to the card.
+const comes = () => { if (['scheduled', 'queued'].includes(state)) look(); };
+view.addEventListener('pointerenter', comes);
+addEventListener('focus', comes);
+function fit() { area.style.height = 'auto'; area.style.height = `${area.scrollHeight}px`; }
+
+for (const k of PEOPLE) {
+  const input = typed[k] = document.createElement('input');
+  chips[k] = node('div', 'chips');
+  input.type = 'text';
+  input.inputMode = 'email';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.onfocus = look;
+  input.oninput = () => { input.ariaInvalid = null; note = null; bottom(); };
+  input.onkeydown = event => {
+    if ((event.key === 'Enter' || event.key === ',' || event.key === ';') && !event.isComposing) { event.preventDefault(); add(k); }
+    else if (event.key === 'Backspace' && !input.value && people[k].length && open()) { people[k].pop(); draw(); edited(); }
+  };
+  input.onblur = () => { if (add(k)) tell(); };
+}
+// Puts what was typed among the recipients. False when it is no address: it stays typed.
+function add(k) {
+  const input = typed[k], text = input.value.trim().replace(/[;,]+$/, '');
+  if (!text || !open()) return true;
+  const asked = parse(text.replace(/;/g, ',')), wrong = asked.find(p => !/^[^\s<>",;@]+@[^\s<>",;@]+\.[^\s<>",;@]+$/.test(p.address));
+  if (wrong || !asked.length) { input.ariaInvalid = 'true'; note = W.wrong(text); bottom(); return false; }
+  for (const p of asked) if (!people[k].some(q => q.address.toLowerCase() === p.address.toLowerCase())) people[k].push(p);
+  input.value = '';
+  draw();
+  edited();
+  return true;
+}
+function chip(k, person) {
+  const label = person.name || person.address;
+  const made = node('span', `chip${open() ? '' : ' fixed'}`, node('span', '', label, person.name && node('small', '', person.address)));
+  made.title = said(person);
+  if (open()) {
+    const off = node('button', '', icon('remove'));
+    off.ariaLabel = W.remove(label);
+    off.onclick = () => { people[k] = people[k].filter(p => p !== person); draw(); edited(); typed[k].focus({ preventScroll: true }); };
+    made.append(off);
+  }
+  return made;
+}
+
+function received(result) {
+  if (result.isError || !result.structuredContent) { show(node('p', 'note', W.failed)); return; }
+  take(result.structuredContent);
+  state = 'draft';
+  shown = true;
+  draw();
+  refresh();
+}
+// What the assistant is still writing, as it comes.
+writing = args => {
+  if (shown || !args || typeof args.body !== 'string') return;
+  draft = {};
+  put('to', [].concat(args.to || []).join(', '));
+  put('subject', args.subject || '');
+  put('written', args.body);
+  draw();
+};
+function row(k) {
+  chips[k].replaceChildren(...people[k].map(p => chip(k, p)), ...open() ? [typed[k]] : []);
+  typed[k].ariaLabel = W[k];
+  const more = k === 'to' && open() && ['cc', 'bcc'].filter(m => !shownRows.has(m)).map(m => button(W[m], () => { shownRows.add(m); draw(); typed[m].focus(); }));
+  return node('div', 'field', node('span', '', W[k]), chips[k], ...more || []);
+}
+function draw() {
+  const { attachments = [], quotes } = draft, at = document.activeElement, spot = [area, subject].includes(at) && [at.selectionStart, at.selectionEnd];
+  // Under the text written: the signature Nimbra adds, and what is quoted.
+  const signed = /^-- ?$/m.test(draft.body || '');
+  area.ariaLabel = W.text;
+  subject.ariaLabel = subject.placeholder = W.subject;
+  below.replaceChildren(...[signed && quotes ? W.signedQuoted : signed ? W.signed : quotes ? W.quoted : '', ...attachments].filter(Boolean).map(text => node('p', 'with', text)));
+  view.className = open() || phone || state === 'writing' ? '' : 'over';
+  from.textContent = draft.from ? W.from(draft.from) : '';
+  const top = node('div', 'top', node('div', 'sign', icon('mail')), node('div', 'title', title, from, badge), top_);
+  // Nothing left of it: only its name, and what became of it.
+  if (['deleted', 'gone'].includes(state)) { show(top); bottom(); return; }
+  show(top,
+    ...PEOPLE.filter(k => k === 'to' ? draft.from || people.to.length : people[k].length || open() && shownRows.has(k)).map(row),
+    node('div', 'field subject', subject), area, below, end);
+  bottom();
+  fit();
+  if (at !== document.activeElement && view.contains(at)) { at.focus({ preventScroll: true }); if (spot) at.setSelectionRange(...spot); }
+}
+// The same buttons stay in place: leaving a field to click one saves it, and changes the
+// line under the pointer.
+function logo() { const img = document.createElement('img'); img.src = '/*LOGO*/'; img.alt = ''; img.className = 'logo'; return img; }
+function keep(box, first, acts) {
+  const now = acts.filter(Boolean), what = now.map(b => `${b.className}${b.textContent}${b.disabled}`).join('\n');
+  if (box.dataset.what === what) return;
+  box.dataset.what = what;
+  box.replaceChildren(...first, ...now);
+}
+function bottom() {
+  const can = open();
+  area.readOnly = subject.readOnly = !can;
+  title.textContent = subject.value.trim() || (state === 'writing' ? W.writing : W.noSubject);
+  const send_ = can && draft.can_send && button(W.send, send, { sign: 'send' });
+  if (send_) { send_.classList.add('go'); send_.disabled ||= !!other || !PEOPLE.some(k => people[k].length || typed[k].value.trim()); }
+  const open_ = can && button(W.openIn, openThere, { word: false });
+  if (open_) { open_.prepend(logo()); open_.disabled ||= !!other; }
+  keep(top_, [], [open_, send_]);
+  const edits = can && touched().length > 0, over = ['deleted', 'gone', 'scheduled', 'queued', 'sent'].includes(state);
+  // Unchanged, the line below says it is there.
+  badge.hidden = !over && !edits;
+  badge.className = `state${edits ? ' edited' : state === 'deleted' || state === 'gone' ? ' off' : ''}`;
+  const says = over ? W[state] : edits ? W.edited : '';
+  if (badge.dataset.what !== says) { badge.dataset.what = says; badge.replaceChildren(icon(edits ? 'pen' : state === 'deleted' || state === 'gone' ? 'remove' : 'check'), says); }
+  // What became of it is said under its name already.
+  end.style.display = over ? 'none' : '';
+  const text = { writing: W.writing, sending: W.asking, deleting: W.asking, opening: W.opening, opened: W.opened }[state]
+    || (phone ? W.onPhone : other ? W.changed : note || (edits && W.edits) || (!PEOPLE.some(k => people[k].length) ? W.nobody : draft.can_send ? W.made : W.kept));
+  line.className = (can || phone) && [W.made, W.kept, W.onPhone].includes(text) ? 'made' : '';
+  if (over) return;
+  if (line.textContent !== text) line.textContent = text;
+  keep(end, [line], state === 'opened' ? [button(W.back, () => { state = 'draft'; note = null; draw(); refresh(); }, { edge: true })]
+    : !can ? [] : other ? [button(W.theirs, theirs), button(W.mine, mine, { edge: true })]
+      : [button(W.drop, drop)]);
+}
+
+// ----- What the user does -----
+const which = () => ({ account: draft.account, draft_id: draft.draft_id });
+// The draft as it is now: the assistant, Nimbra or another card may have changed it.
+async function refresh() {
+  if (following || !host.serverTools || !['draft', 'scheduled', 'queued'].includes(state)) return;
+  looked = Date.now();
+  try {
+    const before = saved, was = state, asked = which(), now = await call('read_draft', asked);
+    // Meanwhile being sent, or read again: what came is older.
+    if (following || state !== was || saved !== before) return;
+    if (now.state !== 'draft') {
+      clearTimeout(timer);
+      if (now.draft && !touched().length) take(now.draft);
+      if (state !== now.state) { state = now.state; draw(); }
+      if (state !== 'queued') return;
+      // Not told what became of it, it is asked again when the user comes back.
+      try { state = await follow(asked, now); } catch { return; }
+      draw();
+      if (state === 'draft') refresh();
+      return;
+    }
+    // Cancelled in Nimbra: to change here again.
+    if (state !== 'draft') { state = 'draft'; draw(); }
+    const there = theirs_(now.draft), here = touched(), changed = FIELDS.filter(k => loose(there[k]) !== loose(saved[k]));
+    if (changed.some(k => here.includes(k) && loose(there[k]) !== loose(mine_()[k]))) { other = now.draft; bottom(); return; }
+    const whole = d => JSON.stringify([d.can_send, d.attachments, d.from, d.quotes]), same = whole(now.draft) === whole(draft);
+    draft = now.draft;
+    saved = { ...saved, ...Object.fromEntries(changed.map(k => [k, there[k]])) };
+    changed.filter(k => !here.includes(k)).forEach(k => put(k, there[k]));
+    if (changed.length || !same) draw();
+  } catch { /* As it was. */ }
+}
+// Kept here until the user sends or opens it: apps ask before each change a view
+// makes, which would be at every pause in the typing. The assistant is told, to go on from
+// the user's words.
+let told = '';
+function later() { clearTimeout(timer); timer = setTimeout(tell, 1500); }
+function tell() {
+  clearTimeout(timer);
+  const now = mine_(), what = JSON.stringify([now, touched().length]);
+  if (!open() || what === told || !told && !touched().length || !host.updateModelContext) return;
+  told = what;
+  request('ui/update-model-context', { structuredContent: { draft_edited_by_user: { ...which(), ...now, saved: !touched().length } } }).catch(() => {});
+}
+// What was changed here, field by field, as Nimbra takes it.
+function changes() {
+  const change = {};
+  for (const k of touched()) {
+    if (k === 'written') Object.assign(change, { body: area.value, if_written: saved.written });
+    else change[k] = PEOPLE.includes(k) ? people[k].map(said) : subject.value;
+  }
+  return change;
+}
+function theirs() { take(other); other = note = null; draw(); }
+function mine() { draft = other; saved = theirs_(other); other = note = null; draw(); tell(); }
+// Has Nimbra do something with the draft as it is here, saved or not.
+async function hand(during, run) {
+  if (!open() || other || !PEOPLE.every(add)) return;
+  tell();
+  note = null;
+  state = during;
+  draw();
+  await settle(run);
+}
+async function settle(run) {
+  try { state = await run(); } catch (error) { note = error.message; state = 'draft'; }
+  draw();
+  if (state === 'draft') refresh();
+}
+// What became of what Nimbra asked the user, or of a message on its way: sent once its Undo
+// delay is over, a draft again after an Undo.
+async function follow(asked, answer) {
+  following = true;
+  try {
+    while (['asked', 'queued'].includes(answer.state)) {
+      if (answer.state === 'queued' && state !== 'queued') { state = 'queued'; draw(); }
+      answer = await call('send_answer', { ...asked, seen: answer.state });
+    }
+  } finally { following = false; }
+  if (answer.state !== 'not_sent') return answer.state;
+  note = answer.why || (state === 'deleting' ? null : W.declined);
+  return 'draft';
+}
+const send = () => hand('sending', async () => { const asked = which(); return follow(asked, await call('ask_to_send', { ...asked, ...changes() })); });
+const openThere = () => hand('opening', async () => { await call('open_draft', { ...which(), ...changes() }); return 'opened'; });
+// Nimbra asks, as for a send: one question, in its own window.
+const drop = () => hand('deleting', async () => { const asked = which(); return follow(asked, await call('ask_to_delete', asked)); });
+
+// ----- Hello -----
+show(node('p', 'note', W.writing));
+</script>
+</html>

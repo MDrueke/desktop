@@ -108,3 +108,9 @@ quick-sum-move = Přesunout do { $folder }
 quick-sheet-more = Další v Nastavení › Zkratky
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Upravit rychlé akce…
+
+quick-step-copy = Zkopírovat také do
+quick-copy-detail = Druhá kopie, ať už konverzace sama skončí kdekoli.
+quick-no-copy = Bez kopie
+quick-sum-copy = Zkopírovat do { $folder }
+quick-one-folder = na { $accounts } může být e-mail jen v jedné složce, takže by ho kopie přesunula

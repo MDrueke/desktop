@@ -54,10 +54,16 @@ pub struct OwnDraft {
     pub client: String,
     pub account: String,
     pub id: String,
+    /// The ids it had before, oldest first: on some servers each save gives it a new one,
+    /// and what the assistant and its views know it by may be any of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub was: Vec<String>,
 }
 
 /// The most drafts remembered (the oldest are forgotten).
 const MOST_DRAFTS: usize = 500;
+/// The most former ids remembered of a draft: its first, and the latest.
+const MOST_FORMER_IDS: usize = 200;
 
 impl Access {
     pub fn level(&self, account: &str) -> Level {
@@ -69,22 +75,44 @@ impl Access {
         self.levels.values().copied().max().unwrap_or_default()
     }
 
-    /// Whether `client` wrote the draft `id` of `account`.
-    pub fn wrote(&self, client: &str, account: &str, id: &str) -> bool {
-        self.drafts
-            .iter()
-            .any(|d| d.client == client && d.account == account && d.id == id)
+    /// The id now of the draft of `account` that `client` wrote and knows as `id`, its id
+    /// now or one it had. `None`: `client` wrote no such draft.
+    pub fn own_draft(&self, client: &str, account: &str, id: &str) -> Option<&str> {
+        let own = || {
+            self.drafts
+                .iter()
+                .filter(|d| d.client == client && d.account == account)
+        };
+        own()
+            .find(|d| d.id == id)
+            .or_else(|| own().find(|d| d.was.iter().any(|was| was == id)))
+            .map(|d| d.id.as_str())
     }
 
     /// Remembers that `client` wrote a draft (replacing the id it had, if it changed).
     pub fn remember_draft(&mut self, client: &str, account: &str, id: &str, was: Option<&str>) {
+        let mut former = Vec::new();
         self.drafts.retain(|d| {
-            !(d.account == account && (d.id == id || was.is_some_and(|was| d.id == was)))
+            if d.account != account {
+                return true;
+            }
+            if was.is_some_and(|was| d.id == was) {
+                former = d.was.clone();
+                if d.id != id {
+                    former.push(d.id.clone());
+                }
+                return false;
+            }
+            d.id != id
         });
+        if former.len() > MOST_FORMER_IDS {
+            former.drain(1..=former.len() - MOST_FORMER_IDS);
+        }
         self.drafts.push(OwnDraft {
             client: client.into(),
             account: account.into(),
             id: id.into(),
+            was: former,
         });
         let over = self.drafts.len().saturating_sub(MOST_DRAFTS);
         self.drafts.drain(..over);
@@ -329,6 +357,32 @@ mod tests {
         access.levels.insert("".into(), Level::Drafts);
         assert_eq!(access.highest(), Level::Drafts);
         assert_eq!(access.level("other"), Level::Off);
+    }
+
+    #[test]
+    fn a_draft_is_known_by_the_ids_it_had() {
+        let mut access = Access::default();
+        access.remember_draft("Claude", "a", "1", None);
+        access.remember_draft("Claude", "a", "2", Some("1"));
+        access.remember_draft("Claude", "a", "2", Some("2"));
+        access.remember_draft("Claude", "a", "3", Some("2"));
+        for id in ["1", "2", "3"] {
+            assert_eq!(access.own_draft("Claude", "a", id), Some("3"));
+            assert_eq!(access.own_draft("Cursor", "a", id), None);
+            assert_eq!(access.own_draft("Claude", "b", id), None);
+        }
+        // An id the server gives again is the new draft's.
+        access.remember_draft("Claude", "a", "1", None);
+        assert_eq!(access.own_draft("Claude", "a", "1"), Some("1"));
+        for id in 4..500 {
+            let was = (id - 1).to_string();
+            access.remember_draft("Claude", "a", &id.to_string(), Some(&was));
+        }
+        assert_eq!(access.own_draft("Claude", "a", "498"), Some("499"));
+        assert_eq!(access.drafts.last().unwrap().was.len(), MOST_FORMER_IDS);
+        assert_eq!(access.drafts.last().unwrap().was[0], "1");
+        access.forget_draft("a", "499");
+        assert_eq!(access.own_draft("Claude", "a", "3"), None);
     }
 
     #[test]

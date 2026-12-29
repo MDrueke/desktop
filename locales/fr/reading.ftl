@@ -79,6 +79,9 @@ reading-save-ask = Enregistrer…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Enregistré dans { $folder }
 reading-save-to = Enregistrer dans { $folder }
+reading-save-all = Tout enregistrer
+reading-save-all-to = Tout enregistrer dans { $folder }
+reading-drag-not-ready = { $name } est encore en cours de téléchargement. Faites-le glisser à nouveau dans un instant.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = FICHIER
 reading-attachments-need-account = Les pièces jointes nécessitent un compte connecté.
@@ -86,6 +89,7 @@ reading-preview-failed = Impossible d’afficher l’aperçu du fichier : { $er
 reading-save-failed = Impossible d’enregistrer la pièce jointe : { $error }
 reading-ask-save-failed = Impossible de demander où enregistrer : { $error }
 reading-download-failed = Impossible de récupérer la pièce jointe : { $error }
+reading-image-failed = Impossible de récupérer l’image : { $error }
 reading-open-not-what-it-says = Cette pièce jointe n’est pas ce que son nom indique, elle n’a donc pas été ouverte.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } est introuvable, le fichier a donc été enregistré dans Téléchargements.

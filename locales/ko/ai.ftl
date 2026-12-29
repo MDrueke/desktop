@@ -114,7 +114,6 @@ ai-review-go = 실행
 
 ai-compose-tip = 글쓰기 도우미
 ai-menu-write = 쓰기…
-ai-menu-reply = 답장…
 ai-menu-tone = 어조 바꾸기…
 ai-menu-ask = 요청…
 ai-menu-back = 뒤로
@@ -131,12 +130,7 @@ ai-tone-more-direct = 더 직접적으로
 ai-tone-more-confident = 더 자신 있게
 ai-card-title = 글쓰기 도우미
 ai-ask-write = 어떤 내용을 쓸까요?
-ai-ask-reply = 답장에 어떤 내용을 담을까요? (선택 사항)
 ai-ask-ask = 무엇을 바꿀까요?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = 수락
-ai-chip-decline = 정중히 거절
-ai-chip-more-time = 시간 더 요청
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 작성한 내용과 답장하는 대화를 { $provider }의 약관에 따라 해당 제공자에게 전송합니다. 이 질문은 한 번만 표시됩니다.
 # The same, with Settings › AI › Write like me on.
@@ -147,6 +141,22 @@ ai-review-insert = 삽입
 ai-review-apply-tip = 메시지에 넣기
 ai-review-stop = 중지
 ai-review-discard = 폐기
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = 수정 사항
+ai-fix-working = 수정 중…
+ai-fix-previous = 이전 수정 사항
+ai-fix-next = 다음 수정 사항
+ai-fix-original = 원본
+ai-fix-reject = 거부
+ai-fix-accept = 수락
+ai-fix-accepted = 수정 사항을 수락했습니다
+ai-fix-rejected = 원래 텍스트로 되돌렸습니다
+ai-fix-none = 오류가 없습니다
+ai-fix-put-back = 되돌리기
+ai-fix-correct = 수정
+ai-fix-count = 수정 { $count }개
 
 ## What went wrong (`AiError`)
 

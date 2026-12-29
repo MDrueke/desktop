@@ -6,7 +6,6 @@ subscriptions-title = 訂閱
 subscriptions-manage = 管理訂閱
 subscriptions-reading = 正在查看你的郵件…
 subscriptions-none = 保存在這部電腦上的郵件中沒有電子報。
-subscriptions-counted-since = 統計自 { $date } 起你在這部電腦的 Nimbra 中開啟的郵件。未開啟就標為已讀的郵件不計入。
 
 ## The page's parts
 
@@ -15,29 +14,32 @@ subscriptions-waiting = 進行中
 subscriptions-left = 已取消訂閱
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } / { $n }
-subscriptions-still = 仍在訂閱
 subscriptions-left-before = 先前已取消訂閱
-subscriptions-senders = { $n } 位寄件者
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = 從未開啟
+subscriptions-part-others = 其他
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = 顯示的信箱
 
 ## The senders, to tick
 
-subscriptions-pick = 勾選你想取消訂閱的寄件者。
 subscriptions-picked = 已選取 { $n } 個
 subscriptions-pick-none = 全部取消勾選
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = 勾選未在此處開啟的 { $n } 位
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = { $n } 封郵件 · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = 從未開啟
-subscriptions-some = { $opened } / { $n }
-subscriptions-not-counted = 尚未統計
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n } 封郵件
+subscriptions-opened = 已開啟 { $opened }/{ $n }
+subscriptions-marked-read = 已標為已讀 { $read }/{ $n }
 subscriptions-keep = 保留
 subscriptions-kept = 已保留
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = 已選取 { $n } 位寄件者
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }：{ $n }
+subscriptions-in-mailboxes = 在 { $n } 個信箱中
 subscriptions-ask = 要取消訂閱 { $n } 位寄件者嗎？
 subscriptions-ask-now = { $n } 個請求會立即送出。
 # Those that only take it on their website or by email.

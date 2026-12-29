@@ -102,3 +102,9 @@ quick-sum-move = Áthelyezés ide: { $folder }
 quick-sheet-more = Továbbiak: Beállítások › Billentyűparancsok
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Gyorsműveletek szerkesztése…
+
+quick-step-copy = Másolás ide is
+quick-copy-detail = Egy második másolat, bárhová kerül is maga a beszélgetés.
+quick-no-copy = Nincs másolat
+quick-sum-copy = Másolás ide: { $folder }
+quick-one-folder = itt: { $accounts }, egy e-mail csak egy mappában lehet, így a másolat áthelyezné

@@ -95,8 +95,19 @@ app-assistant-send-cc = Cc
 app-assistant-send-bcc = Bcc
 app-assistant-send-subject = Emne
 app-assistant-send-files = Filer
+app-assistant-delete-title = Slet denne kladde?
+app-assistant-send-unknown = Du har aldrig skrevet til { $people }.
+app-assistant-send-in = Sendes om { $n } s
 app-assistant-sending = Sender for { $name }…
 app-assistant-unsent = Ikke sendt. Kladden ligger stadig i Kladder.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Gør først det færdigt, der er åbent i Nimbra, eller luk det, og rediger så denne besked.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Denne kladde er imens blevet ændret. Her er den, som den er nu, uden de ændringer, du lavede i samtalen.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Svar på assistentens spørgsmål
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } modtagere
 app-assistant-filter-title = Må { $name } tilføje et filter?
 app-assistant-filter-body = { $name } vil føje dette filter til { $account }. Det sorterer ny mail der fra nu af. Du kan ændre det i Indstillinger › Filtre.
 app-assistant-filter-delete-title = Må { $name } slette et filter?

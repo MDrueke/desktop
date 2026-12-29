@@ -39,6 +39,10 @@ pub enum Action {
     Reply {
         intent: String,
     },
+    /// Changes the reply it wrote (the job's text) as the user asks ("shorter", "say 3 pm").
+    Revise {
+        instruction: String,
+    },
     Improve,
     FixGrammar,
     Shorten,
@@ -82,9 +86,10 @@ impl Action {
     pub fn needs(&self) -> Needs {
         match self {
             Action::Write { .. } | Action::Signature { .. } => Needs::Instruction,
-            Action::Reply { .. } | Action::Summarize | Action::TranslateMessage { .. } => {
-                Needs::Thread
-            }
+            Action::Reply { .. }
+            | Action::Revise { .. }
+            | Action::Summarize
+            | Action::TranslateMessage { .. } => Needs::Thread,
             Action::Improve
             | Action::FixGrammar
             | Action::Shorten
@@ -102,6 +107,7 @@ impl Action {
             self,
             Action::Write { .. }
                 | Action::Reply { .. }
+                | Action::Revise { .. }
                 | Action::Improve
                 | Action::Expand
                 | Action::Ask { .. }

@@ -84,6 +84,19 @@ pub enum AiError {
 }
 
 impl AiError {
+    /// Whether Settings › AI is where it is put right.
+    pub fn set_up(self) -> bool {
+        matches!(
+            self,
+            Self::NotSetUp
+                | Self::CliMissing
+                | Self::CliSignedOut
+                | Self::Unauthorized
+                | Self::NoSuchModel
+                | Self::BadEndpoint
+        )
+    }
+
     /// The key of the message shown for it (`locales/*/ai.ftl`).
     pub fn message_key(self) -> &'static str {
         match self {

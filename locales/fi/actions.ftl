@@ -59,6 +59,9 @@ actions-menu-nowhere = Tätä ei voi vielä siirtää minnekään.
 actions-menu-copy = Kopioi
 actions-menu-open-link = Avaa linkki
 actions-menu-copy-link = Kopioi linkki
+actions-menu-save-image = Tallenna kuva nimellä…
+actions-menu-copy-image = Kopioi kuva
+actions-menu-open-image = Avaa kuva
 actions-menu-copy-nimbra-link = Kopioi Nimbra-linkki
 actions-link-copied = Linkki kopioitu
 actions-address-copied = Osoite kopioitu
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Palauta saapuneiden luokkien järjestys
         [labels] Palauta tunnisteiden järjestys
+        [folders] Palauta kansioiden järjestys
        *[other] Palauta postilaatikoiden järjestys
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -108,6 +112,7 @@ actions-menu-original = Alkuperäinen näkymä
 actions-menu-forward-attachment = Välitä liitteenä
 actions-menu-print-conversation = Tulosta keskustelu
 actions-menu-print = Tulosta
+actions-menu-save-all-attachments = Tallenna kaikki liitteet
 actions-menu-avatar-color = Avatarin väri
 actions-menu-always-show-in = Näytä aina kohteessa…
 actions-menu-category-automatic = Automaattinen
@@ -243,6 +248,7 @@ actions-menu-conversation-a11y = Keskustelun toiminnot
 actions-menu-mailbox-a11y = Postilaatikon toiminnot
 actions-menu-account-a11y = Tilin toiminnot
 actions-menu-label-a11y = Tunnisteen toiminnot
+actions-menu-image-a11y = Kuvan toiminnot
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Edellinen kuukausi
 actions-snooze-next-month-a11y = Seuraava kuukausi

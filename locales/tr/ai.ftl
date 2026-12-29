@@ -115,7 +115,6 @@ ai-review-go = Başla
 
 ai-compose-tip = Yazma yardımı
 ai-menu-write = Yaz…
-ai-menu-reply = Yanıtla…
 ai-menu-tone = Tonu değiştir…
 ai-menu-ask = İste…
 ai-menu-back = Geri
@@ -132,12 +131,7 @@ ai-tone-more-direct = Daha doğrudan
 ai-tone-more-confident = Daha kendinden emin
 ai-card-title = Yazma yardımı
 ai-ask-write = Ne yazsın?
-ai-ask-reply = Yanıtta ne yazsın? (isteğe bağlı)
 ai-ask-ask = Ne değişsin?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Kabul et
-ai-chip-decline = Kibarca reddet
-ai-chip-more-time = Biraz daha zaman iste
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Bu, yazdıklarınızı ve yanıtladığınız görüşmeyi kendi koşulları altında şu sağlayıcıya gönderir: { $provider }. Bu yalnızca bir kez sorulur.
 # The same, with Settings › AI › Write like me on.
@@ -148,6 +142,25 @@ ai-review-insert = Ekle
 ai-review-apply-tip = İletiye koy
 ai-review-stop = Durdur
 ai-review-discard = At
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Bir düzeltme
+ai-fix-working = Düzeltiliyor…
+ai-fix-previous = Önceki düzeltme
+ai-fix-next = Sonraki düzeltme
+ai-fix-original = Orijinal
+ai-fix-reject = Reddet
+ai-fix-accept = Kabul et
+ai-fix-accepted = Düzeltmeler kabul edildi
+ai-fix-rejected = Metniniz geri geldi
+ai-fix-none = Hata bulunamadı
+ai-fix-put-back = Geri koy
+ai-fix-correct = Düzelt
+ai-fix-count = { $count ->
+    [one] { $count } düzeltme
+    *[other] { $count } düzeltme
+}
 
 ## What went wrong (`AiError`)
 

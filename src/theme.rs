@@ -315,25 +315,25 @@ fn palette(colors: Colors, dark: bool) -> Palette {
             0x3c3836,
             0xebdbb2,
         ),
-        // Rosé Pine and Rosé Pine Dawn, with Love, on plum and blush: their own backgrounds
-        // are close to Tokyo Night's.
+        // Rosé Pine and Rosé Pine Dawn, with Rose; Dawn's Rose and Love are darker, to read on
+        // its light sidebar and to tell them apart.
         (Colors::RosePine, true) => p(
-            0x271c2b,
-            0x1e1621,
-            0x322437,
-            [0xe0def4, 0xc8bdd3, 0xa797b0, 0xa797b0],
-            ([0xeb6f92, 0xea9a97, 0xf6c177, 0x95b1ac, 0xc4a7e7], 0xea9a97),
+            0x1f1d2e,
+            0x191724,
+            0x26233a,
+            [0xe0def4, 0xc3c0da, 0xa5a1bd, 0xa5a1bd],
+            ([0xebbcba, 0xeb6f92, 0xf6c177, 0x9ccfd8, 0xc4a7e7], 0xeb6f92),
             0x000000,
-            0x19121c,
+            0x14121e,
         ),
         (Colors::RosePine, false) => p(
-            0xf5e6e8,
-            0xfcf3f2,
-            0xfffafa,
-            [0x464261, 0x5e5270, 0x6a5f74, 0x6b5f75],
-            ([0xb4637a, 0xd7827e, 0xea9d34, 0x6d8f89, 0x907aa9], 0xb83f39),
+            0xf2e9e1,
+            0xfaf4ed,
+            0xfffaf3,
+            [0x464261, 0x575279, 0x656079, 0x666179],
+            ([0xbd726f, 0xa5466a, 0xea9d34, 0x56949f, 0x907aa9], 0xb83f39),
             0x464261,
-            0xecd8dc,
+            0xe6dbd1,
         ),
     }
 }
@@ -991,7 +991,7 @@ fn button_for(colors: Colors, brand: (u32, u32)) -> (u32, u32) {
         Colors::Catppuccin => (0x8839ef, 0x1e66f5),
         Colors::TokyoNight => (0x3d59a1, 0x1b71e7),
         Colors::Gruvbox => (0xaf3a03, 0xc1540d),
-        Colors::RosePine => (0xaf5972, 0x82699e),
+        Colors::RosePine => (0xa66461, 0xa66461),
     }
 }
 
@@ -1019,7 +1019,7 @@ fn preset_primary(colors: Colors) -> (u32, u32) {
         Colors::Catppuccin => (0x8839ef, 0x1e66f5),
         Colors::TokyoNight => (0x3d59a1, 0x7aa2f7),
         Colors::Gruvbox => (0xd65d0e, 0xfe8019),
-        Colors::RosePine => (0xeb6f92, 0xc4a7e7),
+        Colors::RosePine => (0xd7827e, 0xebbcba),
     }
 }
 
@@ -1584,6 +1584,17 @@ impl Theme {
         readable_at(fill, &[fill], false, TEXT_CONTRAST)
     }
 
+    /// A button that removes or replaces something: its fill, and its words on it at
+    /// `TEXT_CONTRAST`. In light, white on the rose, darkened just enough; in dark, where
+    /// the rose is pale, words of its own hue (`on_swipe`).
+    pub fn removing(&self) -> (Hsla, Hsla) {
+        if self.dark {
+            return (self.rose, self.on_swipe(self.rose));
+        }
+        let white = gpui::white();
+        (readable_text_on(self.rose, white, false), white)
+    }
+
     /// Links in what is being written: the accent, or with a grey one (Mono, a custom set
     /// made from it), a plain link blue, so a link reads as one.
     pub fn link(&self) -> Hsla {
@@ -1959,6 +1970,13 @@ mod tests {
                         NON_TEXT_CONTRAST,
                     );
                 }
+                // The button that removes something.
+                let (fill, words) = t.removing();
+                check(
+                    format!("{theme} removing button"),
+                    contrast(words, fill),
+                    TEXT_CONTRAST,
+                );
                 // A swipe's word and icon on each accent it can be filled with.
                 for (action, fill) in [
                     ("Done", t.mint),

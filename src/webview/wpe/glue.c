@@ -52,8 +52,9 @@ typedef struct {
     // Whether a navigation may go ahead (1) or not (0): `clicked` when it is a link the
     // user clicked, `new_window` when it asks for a new window.
     int (*decide)(void *ctx, const char *uri, int new_window, int clicked);
-    // A right-click: the link under it (or NULL) and NIMBRA_WPE_MENU_* flags.
-    void (*menu)(void *ctx, const char *link, int flags);
+    // A right-click: the link and the picture under it (their addresses, or NULL) and
+    // NIMBRA_WPE_MENU_* flags.
+    void (*menu)(void *ctx, const char *link, const char *image, int flags);
     // Text the page copied (any view: the clipboard is the display's).
     void (*copied)(const char *text);
 
@@ -637,8 +638,9 @@ static gboolean context_menu(WebKitWebView *web, WebKitContextMenu *menu, WebKit
     if (webkit_hit_test_result_context_is_image(hit))
         flags |= NIMBRA_WPE_MENU_IMAGE;
     const char *link = webkit_hit_test_result_context_is_link(hit) ? webkit_hit_test_result_get_link_uri(hit) : NULL;
+    const char *image = webkit_hit_test_result_context_is_image(hit) ? webkit_hit_test_result_get_image_uri(hit) : NULL;
     if (host.menu)
-        host.menu(self->ctx, link, flags);
+        host.menu(self->ctx, link, image, flags);
     // The app shows its own menu; WebKit's (Reload, Back, Inspect...) never shows.
     return TRUE;
 }

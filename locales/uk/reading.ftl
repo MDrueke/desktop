@@ -79,6 +79,9 @@ reading-save-ask = Зберегти…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Збережено в «{ $folder }»
 reading-save-to = Зберегти в «{ $folder }»
+reading-save-all = Зберегти всі
+reading-save-all-to = Зберегти всі в «{ $folder }»
+reading-drag-not-ready = { $name } ще завантажується. Перетягніть його знову за мить.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = ФАЙЛ
 reading-attachments-need-account = Для вкладень потрібен підключений обліковий запис.
@@ -86,6 +89,7 @@ reading-preview-failed = Не вдалося переглянути файл: { 
 reading-save-failed = Не вдалося зберегти вкладення: { $error }
 reading-ask-save-failed = Не вдалося запитати, куди зберегти: { $error }
 reading-download-failed = Не вдалося отримати вкладення: { $error }
+reading-image-failed = Не вдалося отримати зображення: { $error }
 reading-open-not-what-it-says = Вміст вкладення не відповідає його назві, тому його не відкрито.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Папки «{ $folder }» немає, тому файл збережено в «Завантаження».

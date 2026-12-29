@@ -67,6 +67,16 @@ pub(super) struct Ask {
     slides: usize,
     /// The list's place (`list_open`, `focus_restore`) before it made room for the panel.
     pub(super) list_was: Option<(bool, Option<(bool, bool)>)>,
+    /// The width the list had there, kept while it slides away (`Nimbra::list_shown`).
+    pub(super) list_from: Option<f32>,
+}
+
+impl Ask {
+    /// When the panel was opened or closed, while it still slides.
+    pub(super) fn sliding(&self) -> Option<Instant> {
+        let slides = |at: &Instant| at.elapsed().as_secs_f32() < sidebar::PANEL_SLIDE_SECONDS;
+        self.toggled.filter(slides)
+    }
 }
 
 impl Nimbra {
@@ -129,7 +139,7 @@ impl Nimbra {
         const SLIDE: Duration =
             Duration::from_millis((sidebar::PANEL_SLIDE_SECONDS * 1000.) as u64);
         let panel = self.ask.panel.as_ref()?;
-        let moving = self.ask.toggled.is_some_and(|at| at.elapsed() < SLIDE);
+        let moving = self.ask.sliding().is_some();
         if !self.ask.open && !moving {
             return None;
         }
@@ -939,7 +949,7 @@ fn describe(search: &str) -> String {
     };
     let term = |term: &Term| {
         let words = match &term.what {
-            What::Text(word) => t!("ask-with-word", word = word.as_str()),
+            What::Text(word) | What::Word(word) => t!("ask-with-word", word = word.as_str()),
             What::From(who) => t!("ask-with-from", who = who.as_str()),
             What::To(who) => t!("ask-with-to", who = who.as_str()),
             What::With(who) => t!("ask-with-person", who = who.as_str()),
@@ -1011,7 +1021,7 @@ fn wider(search: &str) -> Vec<(&'static str, String)> {
         ),
         (
             "ask-wider-words",
-            without(|what| matches!(what, What::Text(_) | What::Subject(_))),
+            without(|what| matches!(what, What::Text(_) | What::Word(_) | What::Subject(_))),
         ),
     ]
     .into_iter()

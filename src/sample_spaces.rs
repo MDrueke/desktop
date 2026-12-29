@@ -264,6 +264,7 @@ impl Nimbra {
             sender_address: row.sender_address.clone(),
             brand_domain: None,
             authenticity: row.authenticity,
+            proof: mail::Proof::Unread,
             subject: row.subject.clone(),
             snippet: row.snippet.clone(),
             timestamp_ms: row.timestamp_ms,

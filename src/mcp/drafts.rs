@@ -135,10 +135,7 @@ pub fn outgoing(
     {
         subject = asked.to_string();
     }
-    let signature = settings
-        .default_signature_from(&account.id, from.as_ref().map(|p| p.address.as_str()))
-        .map(|s| s.full_html())
-        .filter(|html| !html.trim().is_empty());
+    let signature = signature(settings, account, from.as_ref());
     // As the account's new mail asks. An answer to mail that came encrypted goes encrypted
     // too, in the standard it came in (as the composer has it, Sign kept only within one
     // standard): it quotes what it answers, and a forward carries its files.
@@ -196,14 +193,8 @@ pub fn rewritten(
         subject,
         body,
     } = asked;
-    let from = draft
-        .from
-        .clone()
-        .filter(|p| account.alias(&p.address).is_some());
-    let signature = settings
-        .default_signature_from(&account.id, from.as_ref().map(|p| p.address.as_str()))
-        .map(|s| s.full_html())
-        .filter(|html| !html.trim().is_empty());
+    let from = sender(account, draft);
+    let signature = signature(settings, account, from.as_ref());
     let written = body.unwrap_or_else(|| written_part(&draft.body, signature.as_deref()));
     let quoted = draft.quoted.as_deref();
     // Keep the saved quote block as the composer does, even on a subject-only edit.
@@ -236,6 +227,67 @@ pub fn rewritten(
         reply_to: None,
         protection: draft.protection,
     }
+}
+
+/// A draft with these changes, saved nowhere: for the user to look at in Nimbra.
+pub fn changed(
+    settings: &Settings,
+    account: &AccountRef,
+    draft: mail::Draft,
+    asked: Rewrite,
+) -> mail::Draft {
+    let body = asked.body.clone();
+    let out = rewritten(settings, account, &draft, asked);
+    let signature = signature(settings, account, sender(account, &draft).as_ref());
+    // The text left alone keeps the formatting it was saved with.
+    let (body, html) = match body {
+        Some(written) => (text_body(&written, signature.as_deref(), None), out.html),
+        None => (draft.body, draft.html),
+    };
+    mail::Draft {
+        to: out.to,
+        cc: out.cc,
+        bcc: out.bcc,
+        subject: out.subject,
+        body,
+        html,
+        ..draft
+    }
+}
+
+/// Who a draft is from, when that is one of the account's addresses.
+fn sender(account: &AccountRef, draft: &mail::Draft) -> Option<Person> {
+    draft
+        .from
+        .clone()
+        .filter(|p| account.alias(&p.address).is_some())
+}
+
+/// The signature put under what an account writes `from` an address (HTML).
+fn signature(settings: &Settings, account: &AccountRef, from: Option<&Person>) -> Option<String> {
+    settings
+        .default_signature_from(&account.id, from.map(|p| p.address.as_str()))
+        .map(|s| s.full_html())
+        .filter(|html| !html.trim().is_empty())
+}
+
+/// What was written of a saved draft: neither its signature nor what it quotes.
+pub fn written(settings: &Settings, account: &AccountRef, draft: &mail::Draft) -> String {
+    let signature = signature(settings, account, sender(account, draft).as_ref());
+    written_part(&draft.body, signature.as_deref())
+        .trim_end()
+        .to_string()
+}
+
+/// Whether two texts say the same: servers fold lines and trim spaces as they save.
+pub fn same_text(one: &str, other: &str) -> bool {
+    let words = |text: &str| {
+        super::text::clean(text)
+            .split_whitespace()
+            .map(String::from)
+            .collect::<Vec<_>>()
+    };
+    words(one) == words(other)
 }
 
 /// What was written of a draft's text, without the signature the composer put under it.

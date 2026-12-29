@@ -104,3 +104,9 @@ quick-sum-move = Μετακίνηση σε { $folder }
 quick-sheet-more = Περισσότερες: Ρυθμίσεις › Συντομεύσεις
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Επεξεργασία γρήγορων ενεργειών…
+
+quick-step-copy = Αντιγραφή και σε
+quick-copy-detail = Ένα δεύτερο αντίγραφο, όπου κι αν πάει η ίδια η συνομιλία.
+quick-no-copy = Χωρίς αντίγραφο
+quick-sum-copy = Αντιγραφή σε { $folder }
+quick-one-folder = στο { $accounts } ένα email μπορεί να είναι μόνο σε έναν φάκελο, οπότε ένα αντίγραφο θα το μετακινούσε

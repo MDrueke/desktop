@@ -150,7 +150,6 @@ ai-review-go = Spustit
 
 ai-compose-tip = Pomoc s psaním
 ai-menu-write = Napsat…
-ai-menu-reply = Odpovědět…
 ai-menu-tone = Změnit tón…
 ai-menu-ask = Požádat…
 ai-menu-back = Zpět
@@ -167,12 +166,7 @@ ai-tone-more-direct = Přímočařeji
 ai-tone-more-confident = Sebejistěji
 ai-card-title = Pomoc s psaním
 ai-ask-write = Co se má napsat?
-ai-ask-reply = Co má odpověď říct? (volitelné)
 ai-ask-ask = Co se má změnit?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Přijmout
-ai-chip-decline = Zdvořile odmítnout
-ai-chip-more-time = Požádat o víc času
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Tvůj text a konverzace, na kterou odpovídáš, se odešlou do: { $provider }, podle jeho podmínek. Zeptáme se jen jednou.
 # The same, with Settings › AI › Write like me on.
@@ -183,6 +177,27 @@ ai-review-insert = Vložit
 ai-review-apply-tip = Vložit do zprávy
 ai-review-stop = Zastavit
 ai-review-discard = Zahodit
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Oprava
+ai-fix-working = Opravuje se…
+ai-fix-previous = Předchozí oprava
+ai-fix-next = Další oprava
+ai-fix-original = Původní
+ai-fix-reject = Odmítnout
+ai-fix-accept = Přijmout
+ai-fix-accepted = Opravy přijaty
+ai-fix-rejected = Tvůj text je zpět
+ai-fix-none = Nenalezeny žádné chyby
+ai-fix-put-back = Vrátit
+ai-fix-correct = Opravit
+ai-fix-count = { $count ->
+    [one] { $count } oprava
+    [few] { $count } opravy
+    [many] { $count } opravy
+    *[other] { $count } oprav
+}
 
 ## What went wrong (`AiError`)
 

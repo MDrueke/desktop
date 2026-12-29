@@ -104,3 +104,9 @@ quick-sum-move = Mover para { $folder }
 quick-sheet-more = Mais em Ajustes › Atalhos
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Editar ações rápidas…
+
+quick-step-copy = Copiar também para
+quick-copy-detail = Uma segunda cópia, para onde quer que a conversa vá.
+quick-no-copy = Sem cópia
+quick-sum-copy = Copiar para { $folder }
+quick-one-folder = em { $accounts } um e-mail só pode ficar em uma pasta, então uma cópia o moveria

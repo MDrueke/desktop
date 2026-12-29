@@ -125,20 +125,6 @@ pub fn pastes(keystroke: &Keystroke) -> bool {
     }
 }
 
-/// Whether a key pressed in the text is the app's all the same: Quit's, or Settings' as set in
-/// Settings › Shortcuts. Never one that types.
-pub fn is_apps(keystroke: &Keystroke, cx: &gpui::App) -> bool {
-    let m = &keystroke.modifiers;
-    if !(m.control || m.alt || m.platform) {
-        return false;
-    }
-    let bound = cx.all_bindings_for_input(std::slice::from_ref(keystroke));
-    bound.iter().any(|binding| {
-        let action = binding.action().as_any();
-        action.is::<crate::app::Quit>() || action.is::<crate::app::OpenSettings>()
-    })
-}
-
 /// The keysym for a character: Latin-1 ones are their own code, any other is Unicode's
 /// keysym range (0x1000000 plus the code point), as `xkb_utf32_to_keysym` falls back to.
 pub fn keysym_for_char(c: char) -> u32 {
@@ -213,6 +199,7 @@ fn us_keycode(c: char) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::webview::menu::is_apps;
 
     fn key(spelled: &'static str) -> Keystroke {
         Keystroke::parse(spelled).unwrap()

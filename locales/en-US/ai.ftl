@@ -116,7 +116,6 @@ ai-review-go = Go
 
 ai-compose-tip = Writing help
 ai-menu-write = Write…
-ai-menu-reply = Reply…
 ai-menu-tone = Change tone…
 ai-menu-ask = Ask…
 ai-menu-back = Back
@@ -133,12 +132,7 @@ ai-tone-more-direct = More direct
 ai-tone-more-confident = More confident
 ai-card-title = Writing help
 ai-ask-write = What should it say?
-ai-ask-reply = What should the reply say? (optional)
 ai-ask-ask = What should change?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Accept
-ai-chip-decline = Decline politely
-ai-chip-more-time = Ask for more time
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = This sends what you wrote, and the conversation you reply to, to { $provider }, under its terms. You'll be asked only once.
 # The same, with Settings › AI › Write like me on.
@@ -149,6 +143,25 @@ ai-review-insert = Insert
 ai-review-apply-tip = Put it in the message
 ai-review-stop = Stop
 ai-review-discard = Discard
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = A correction
+ai-fix-working = Fixing…
+ai-fix-previous = Previous correction
+ai-fix-next = Next correction
+ai-fix-original = Original
+ai-fix-reject = Reject
+ai-fix-accept = Accept
+ai-fix-accepted = Corrections accepted
+ai-fix-rejected = Your text is back
+ai-fix-none = No mistakes found
+ai-fix-put-back = Put back
+ai-fix-correct = Correct
+ai-fix-count = { $count ->
+    [one] { $count } correction
+    *[other] { $count } corrections
+}
 
 ## What went wrong (`AiError`)
 

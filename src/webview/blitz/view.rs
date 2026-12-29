@@ -621,7 +621,11 @@ impl Shared {
             }
             EmailMenuItem::Copy => run_on(self.id, |doc| doc.copy()),
             EmailMenuItem::SelectAll => run_on(self.id, |doc| doc.select_all()),
-            EmailMenuItem::Guess(..) | EmailMenuItem::Cut | EmailMenuItem::Paste => {}
+            // Never in its menu (`menu_items`): pictures' items are WebKit's view's for now.
+            EmailMenuItem::Image(..)
+            | EmailMenuItem::Guess(..)
+            | EmailMenuItem::Cut
+            | EmailMenuItem::Paste => {}
         }
     }
 }

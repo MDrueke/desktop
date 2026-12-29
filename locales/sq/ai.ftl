@@ -115,7 +115,6 @@ ai-review-go = Nis
 
 ai-compose-tip = Ndihmë në shkrim
 ai-menu-write = Shkruaj…
-ai-menu-reply = Përgjigju…
 ai-menu-tone = Ndrysho tonin…
 ai-menu-ask = Kërko…
 ai-menu-back = Prapa
@@ -132,12 +131,7 @@ ai-tone-more-direct = Më i drejtpërdrejtë
 ai-tone-more-confident = Më i sigurt
 ai-card-title = Ndihmë në shkrim
 ai-ask-write = Çfarë duhet të thotë?
-ai-ask-reply = Çfarë duhet të thotë përgjigjja? (opsionale)
 ai-ask-ask = Çfarë duhet të ndryshojë?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Prano
-ai-chip-decline = Refuzo me mirësjellje
-ai-chip-more-time = Kërko më shumë kohë
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Kjo e dërgon atë që shkruat, dhe bisedën të cilës i përgjigjeni, te { $provider }, sipas kushteve të tij. Do t’ju pyesim vetëm një herë.
 # The same, with Settings › AI › Write like me on.
@@ -148,6 +142,25 @@ ai-review-insert = Fut
 ai-review-apply-tip = Vendose në mesazh
 ai-review-stop = Ndalo
 ai-review-discard = Hidh
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Një korrigjim
+ai-fix-working = Po korrigjohet…
+ai-fix-previous = Korrigjimi i mëparshëm
+ai-fix-next = Korrigjimi tjetër
+ai-fix-original = Origjinali
+ai-fix-reject = Refuzo
+ai-fix-accept = Prano
+ai-fix-accepted = Korrigjimet u pranuan
+ai-fix-rejected = Teksti juaj u rikthye
+ai-fix-none = Nuk u gjet asnjë gabim
+ai-fix-put-back = Rikthe
+ai-fix-correct = Korrigjo
+ai-fix-count = { $count ->
+    [one] { $count } korrigjim
+    *[other] { $count } korrigjime
+}
 
 ## What went wrong (`AiError`)
 

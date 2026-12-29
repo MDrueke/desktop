@@ -131,7 +131,6 @@ ai-review-go = Почати
 
 ai-compose-tip = Допомога з текстом
 ai-menu-write = Написати…
-ai-menu-reply = Відповісти…
 ai-menu-tone = Змінити тон…
 ai-menu-ask = Попросити…
 ai-menu-back = Назад
@@ -148,12 +147,7 @@ ai-tone-more-direct = Прямолінійніше
 ai-tone-more-confident = Упевненіше
 ai-card-title = Допомога з текстом
 ai-ask-write = Про що написати?
-ai-ask-reply = Що сказати у відповіді? (необов’язково)
 ai-ask-ask = Що змінити?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Прийняти
-ai-chip-decline = Чемно відмовити
-ai-chip-more-time = Попросити більше часу
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Ваш текст і розмову, на яку ви відповідаєте, буде надіслано до { $provider } на його умовах. Це питається лише один раз.
 # The same, with Settings › AI › Write like me on.
@@ -164,6 +158,27 @@ ai-review-insert = Вставити
 ai-review-apply-tip = Вставити в лист
 ai-review-stop = Зупинити
 ai-review-discard = Відхилити
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Виправлення
+ai-fix-working = Виправлення…
+ai-fix-previous = Попереднє виправлення
+ai-fix-next = Наступне виправлення
+ai-fix-original = Оригінал
+ai-fix-reject = Відхилити
+ai-fix-accept = Прийняти
+ai-fix-accepted = Виправлення прийнято
+ai-fix-rejected = Ваш текст повернено
+ai-fix-none = Помилок не знайдено
+ai-fix-put-back = Повернути
+ai-fix-correct = Виправити
+ai-fix-count = { $count ->
+    [one] { $count } виправлення
+    [few] { $count } виправлення
+    [many] { $count } виправлень
+    *[other] { $count } виправлення
+}
 
 ## What went wrong (`AiError`)
 

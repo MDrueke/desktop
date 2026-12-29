@@ -63,6 +63,10 @@ actions-menu-nowhere = Nowhere to move this to yet.
 actions-menu-copy = Copy
 actions-menu-open-link = Open link
 actions-menu-copy-link = Copy link
+# Right-click on a picture in an email.
+actions-menu-save-image = Save image as…
+actions-menu-copy-image = Copy image
+actions-menu-open-image = Open image
 # A message's ⋯ and a row's right-click menu: its nimbra:// link, which opens it in Nimbra.
 actions-menu-copy-nimbra-link = Copy Nimbra link
 # Said once the link to an email (`nimbra://message/…`) is copied.
@@ -97,11 +101,12 @@ actions-menu-show-mailbox = Show { $name }
 actions-menu-show-all-hidden = Show all
 actions-menu-sidebar-settings = Sidebar settings…
 actions-menu-hide-from-sidebar = Hide from sidebar
-# Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the inbox categories), "labels" or another.
+# Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the inbox categories), "labels", "folders" (an IMAP account's labels) or another.
 actions-menu-reset-order =
     { $section ->
         [split] Reset inbox categories order
         [labels] Reset Labels order
+        [folders] Reset Folders order
        *[other] Reset Mailbox order
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -117,6 +122,7 @@ actions-menu-original = Original view
 actions-menu-forward-attachment = Forward as attachment
 actions-menu-print-conversation = Print conversation
 actions-menu-print = Print
+actions-menu-save-all-attachments = Save all attachments
 # Colours the initials of the message's sender, on all their mail.
 actions-menu-avatar-color = Avatar color
 # Opens the inbox categories (People, Notifications, Newsletters, or Important and Other) for the message's sender, on an account whose inbox Nimbra sorts on the device.
@@ -255,6 +261,7 @@ actions-menu-conversation-a11y = Conversation actions
 actions-menu-mailbox-a11y = Mailbox actions
 actions-menu-account-a11y = Account actions
 actions-menu-label-a11y = Label actions
+actions-menu-image-a11y = Image actions
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Previous month
 actions-snooze-next-month-a11y = Next month

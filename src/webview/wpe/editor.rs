@@ -368,7 +368,7 @@ impl WpeEditor {
                 return;
             }
             // Quit and Settings mean nothing in text: the app runs them.
-            if keys::is_apps(keystroke, cx) {
+            if crate::webview::menu::is_apps(keystroke, cx) {
                 return;
             }
             if keys::pastes(keystroke) {
@@ -642,7 +642,7 @@ impl Shared {
                 self.editing("Paste");
             }
             EmailMenuItem::SelectAll => self.editing("SelectAll"),
-            EmailMenuItem::OpenLink(_) | EmailMenuItem::CopyLink(_) => {}
+            EmailMenuItem::OpenLink(_) | EmailMenuItem::CopyLink(_) | EmailMenuItem::Image(..) => {}
         }
     }
 }
@@ -775,7 +775,7 @@ pub(super) fn handle(
         Event::Guesses(_, words) => {
             editor.guesses.replace(words);
         }
-        Event::Menu(_, _, flags) => {
+        Event::Menu(_, _, _, flags) => {
             crate::webview::menu::open_menu(editor.menu(flags), cx);
         }
         // Nothing of its own loads, and nothing in it is followed.

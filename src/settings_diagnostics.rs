@@ -970,111 +970,19 @@ impl SettingsWindow {
         if !self.confirm_clear_log {
             return None;
         }
-        let danger = div()
-            .id("confirm-clear-log")
-            .debug_selector(|| "confirm-clear-log".into())
-            .a11y_button(t!("settings-diagnostics-clear-confirm"))
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(dp(14.))
-            .py(dp(6.))
-            .rounded(dp(9.))
-            .bg(t.rose)
-            // White where it reads on the rose, else the rose's own hue deep enough to
-            // (`Theme::on_swipe`, the words on a swipe's button).
-            .text_color(t.on_swipe(t.rose))
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .child(t!("settings-diagnostics-clear-confirm"))
-            .on_click(cx.listener(|this, _, _, cx| this.clear_log(cx)));
-        Some(
-            div()
-                .id("clear-log-scrim")
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                // Escape is the app's Dismiss (bound before the keys get here): the dialog
-                // takes it first, being deeper than the window's own.
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.cancel_clear_log(cx)))
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    match event.keystroke.key.as_str() {
-                        // Return does the button with the focus: Cancel, or Clear.
-                        "enter" if this.dialog_buttons[0].is_focused(window) => {
-                            this.cancel_clear_log(cx)
-                        }
-                        "enter" => this.clear_log(cx),
-                        _ => {}
-                    }
-                }))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.cancel_clear_log(cx)),
-                )
-                .child(
-                    div()
-                        .id("clear-log-dialog")
-                        // A question for a screen reader: the log goes, Cancel or Clear.
-                        .role(Role::AlertDialog)
-                        .aria_label(t!("settings-diagnostics-clear-title"))
-                        .aria_description(t!("settings-diagnostics-clear-detail"))
-                        .w(dp(400.))
-                        .max_w(gpui::relative(0.9))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(t!("settings-diagnostics-clear-title")),
-                        )
-                        .child(
-                            div()
-                                .text_color(t.text2)
-                                .child(t!("settings-diagnostics-clear-detail")),
-                        )
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [
-                                    button(t, ButtonKind::Secondary, &t!("settings-cancel"), None)
-                                        .id("cancel-clear-log")
-                                        .debug_selector(|| "cancel-clear-log".into())
-                                        .a11y_button(t!("settings-cancel"))
-                                        .map(|b| self.dialog_button(b, 0, t))
-                                        .press_soft()
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.cancel_clear_log(cx)),
-                                        )
-                                        .into_any_element(),
-                                    self.dialog_button(danger, 1, t).into_any_element(),
-                                ],
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "clear-log",
+                title: t!("settings-diagnostics-clear-title"),
+                detail: Some(t!("settings-diagnostics-clear-detail")),
+                warnings: Vec::new(),
+                confirm: t!("settings-diagnostics-clear-confirm"),
+                on_cancel: Self::cancel_clear_log,
+                on_confirm: Self::clear_log,
+            },
+            cx,
+        ))
     }
 
     /// Clear the log's Cancel: nothing changes.

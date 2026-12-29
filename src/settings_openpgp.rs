@@ -774,7 +774,8 @@ impl SettingsWindow {
                         .id("openpgp-remove-now")
                         .a11y_button(t!("settings-openpgp-remove"))
                         .aria_description(ask.clone())
-                        .bg(t.rose)
+                        .bg(t.removing().0)
+                        .text_color(t.removing().1)
                         .stop(self.stops.get("openpgp-remove-now", cx), t)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.openpgp.removing = None;
@@ -991,7 +992,8 @@ impl SettingsWindow {
                             .id(("openpgp-remove-key-now", at))
                             .a11y_button(t!("settings-openpgp-remove"))
                             .aria_description(ask.clone())
-                            .bg(t.rose)
+                            .bg(t.removing().0)
+                            .text_color(t.removing().1)
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.openpgp.removing_key = None;
                                 let fingerprint = gone.clone();

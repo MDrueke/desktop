@@ -98,3 +98,9 @@ quick-sum-move = 移到{ $folder }
 quick-sheet-more = 更多内容见设置 › 快捷键
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = 编辑快速操作…
+
+quick-step-copy = 同时复制到
+quick-copy-detail = 无论会话本身移到哪里，都另存一份副本。
+quick-no-copy = 不复制
+quick-sum-copy = 复制到 { $folder }
+quick-one-folder = 在 { $accounts } 中，一封邮件只能在一个文件夹里，复制会变成移动

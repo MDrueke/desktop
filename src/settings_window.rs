@@ -291,6 +291,8 @@ struct Question {
     id: &'static str,
     title: SharedString,
     detail: Option<SharedString>,
+    /// What would be lost with it, a line each, in the colour of a warning.
+    warnings: Vec<SharedString>,
     /// The words on the button that does it.
     confirm: SharedString,
     on_cancel: fn(&mut SettingsWindow, &mut Context<SettingsWindow>),
@@ -1617,13 +1619,18 @@ impl SettingsWindow {
             id,
             title,
             detail,
+            warnings,
             confirm,
             on_cancel,
             on_confirm,
         } = question;
         let named = |part: &str| SharedString::from(format!("{part}-{id}"));
+        // All it says under its title, for a screen reader.
+        let said: Vec<&str> = detail.iter().chain(&warnings).map(|s| s.as_ref()).collect();
+        let said = (!said.is_empty()).then(|| said.join(" "));
         let danger = div()
             .id(named("confirm"))
+            .debug_selector(|| format!("confirm-{id}"))
             .a11y_button(confirm.clone())
             .flex()
             .flex_none()
@@ -1631,8 +1638,8 @@ impl SettingsWindow {
             .px(dp(14.))
             .py(dp(6.))
             .rounded(dp(9.))
-            .bg(t.rose)
-            .text_color(gpui::white())
+            .bg(t.removing().0)
+            .text_color(t.removing().1)
             .font_weight(FontWeight::SEMIBOLD)
             .cursor_pointer()
             .hover(|s| s.opacity(0.9))
@@ -1640,6 +1647,7 @@ impl SettingsWindow {
             .on_click(cx.listener(move |this, _, _, cx| on_confirm(this, cx)));
         let cancel = button(t, ButtonKind::Secondary, &t!("settings-cancel"), None)
             .id(named("cancel"))
+            .debug_selector(|| format!("cancel-{id}"))
             .a11y_button(t!("settings-cancel"))
             .map(|b| self.dialog_button(b, 0, t))
             .press_soft()
@@ -1649,7 +1657,7 @@ impl SettingsWindow {
             // It has the keyboard while it is up: the dialog a screen reader hears.
             .role(Role::AlertDialog)
             .aria_label(title.clone())
-            .when_some(detail.clone(), |d, detail| d.aria_description(detail))
+            .when_some(said, |d, said| d.aria_description(said))
             .absolute()
             .inset_0()
             .flex()
@@ -1658,10 +1666,13 @@ impl SettingsWindow {
             .bg(t.scrim)
             .occlude()
             .track_focus(&self.dialog_focus)
+            // Escape is the app's Dismiss (bound before the keys get here): the dialog
+            // takes it first, being deeper than the window's own.
             .on_action(cx.listener(move |this, _: &Dismiss, _, cx| on_cancel(this, cx)))
             .on_key_down(
                 cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
                     match event.keystroke.key.as_str() {
+                        // Return does the button with the focus: Cancel, or the other.
                         "enter" if this.dialog_buttons[0].is_focused(window) => on_cancel(this, cx),
                         "enter" => on_confirm(this, cx),
                         _ => {}
@@ -1700,6 +1711,11 @@ impl SettingsWindow {
                             .child(title),
                     )
                     .children(detail.map(|detail| div().text_color(t.text2).child(detail)))
+                    .children(
+                        warnings
+                            .into_iter()
+                            .map(|line| div().text_color(t.rose).child(line)),
+                    )
                     .child(
                         crate::ui::dialog_buttons(
                             None,
@@ -1717,115 +1733,19 @@ impl SettingsWindow {
     /// The dialog over the window: what goes and what stays, Cancel and Remove.
     fn remove_dialog(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (_, email) = self.confirm_remove.as_ref()?;
-        let unsent = self.unsent.lines();
-        let mut detail = vec![t!("settings-sign-out-detail")];
-        detail.extend(unsent.iter().cloned());
-        let danger = div()
-            .id("confirm-remove")
-            .a11y_button(t!("settings-sign-out"))
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(dp(14.))
-            .py(dp(6.))
-            .rounded(dp(9.))
-            .bg(t.rose)
-            .text_color(gpui::white())
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .child(t!("settings-sign-out"))
-            .on_click(cx.listener(|this, _, _, cx| this.confirm_remove(cx)));
-        Some(
-            div()
-                .id("remove-dialog-scrim")
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                // Escape is the app's Dismiss (bound before the keys get here): the dialog
-                // takes it first, being deeper than the window's own.
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.cancel_remove(cx)))
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    match event.keystroke.key.as_str() {
-                        // Return does the button with the focus: Cancel, or the other.
-                        "enter" if this.dialog_buttons[0].is_focused(window) => {
-                            this.cancel_remove(cx)
-                        }
-                        "enter" => this.confirm_remove(cx),
-                        _ => {}
-                    }
-                }))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.cancel_remove(cx)),
-                )
-                .child(
-                    div()
-                        .id("remove-dialog")
-                        // A question for a screen reader: what goes, Cancel or Sign out.
-                        .role(Role::AlertDialog)
-                        .aria_label(t!("settings-sign-out-title", email = email))
-                        .aria_description(detail.join(" "))
-                        .w(dp(400.))
-                        .max_w(gpui::relative(0.9))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(t!("settings-sign-out-title", email = email)),
-                        )
-                        .child(
-                            div()
-                                .text_color(t.text2)
-                                .child(t!("settings-sign-out-detail")),
-                        )
-                        .children(
-                            unsent
-                                .into_iter()
-                                .map(|line| div().text_color(t.rose).child(line)),
-                        )
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [
-                                    button(t, ButtonKind::Secondary, &t!("settings-cancel"), None)
-                                        .id("cancel-remove")
-                                        .a11y_button(t!("settings-cancel"))
-                                        .map(|b| self.dialog_button(b, 0, t))
-                                        .press_soft()
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.cancel_remove(cx)),
-                                        )
-                                        .into_any_element(),
-                                    self.dialog_button(danger, 1, t).into_any_element(),
-                                ],
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "remove",
+                title: t!("settings-sign-out-title", email = email),
+                detail: Some(t!("settings-sign-out-detail")),
+                warnings: self.unsent.lines(),
+                confirm: t!("settings-sign-out"),
+                on_cancel: Self::cancel_remove,
+                on_confirm: Self::confirm_remove,
+            },
+            cx,
+        ))
     }
 
     fn arm(&mut self, key: &'static str, cx: &mut Context<Self>) -> bool {
@@ -5631,15 +5551,15 @@ impl SettingsWindow {
         let (entries, hidden_row, titles_in_view) = {
             let owner = self.owner.read(cx);
             let bar = owner.sidebar_now();
-            let entries: Vec<(View, SharedString, bool, bool)> = ["split", "mailbox"]
+            let entries: Vec<(Listed, SharedString, bool, bool)> = ["split", "mailbox"]
                 .into_iter()
-                .flat_map(|section| bar.all_views(section))
-                .map(|view| {
+                .flat_map(|section| bar.arranged(section))
+                .map(|row| {
                     (
-                        view,
-                        owner.title(view),
-                        !bar.is_hidden(view),
-                        bar.can_hide(view),
+                        row,
+                        owner.listed_title(row),
+                        !bar.is_hidden(row),
+                        bar.can_hide(row),
                     )
                 })
                 .collect();
@@ -5647,7 +5567,7 @@ impl SettingsWindow {
             (entries, prefs.hidden_row, prefs.titles_in_view)
         };
         let mut rows = Vec::new();
-        for (index, (view, title, shown, can)) in entries.into_iter().enumerate() {
+        for (index, (listed, title, shown, can)) in entries.into_iter().enumerate() {
             let Some(id) = IDS.get(index).copied() else {
                 break;
             };
@@ -5672,8 +5592,8 @@ impl SettingsWindow {
                 &title,
                 "",
                 self.toggle_control(t, id, shown, cx, move |n| {
-                    let hidden = n.sidebar_now().is_hidden(view);
-                    n.mark_hidden(view, !hidden);
+                    let hidden = n.sidebar_now().is_hidden(listed);
+                    n.mark_hidden(listed, !hidden);
                 })
                 .spoken(title.clone(), ""),
             ));
@@ -8147,106 +8067,19 @@ impl SettingsWindow {
                 t!("settings-mailbox-use-trash"),
             )
         };
-        let danger = div()
-            .id("confirm-mailbox")
-            .a11y_button(action.clone())
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(dp(14.))
-            .py(dp(6.))
-            .rounded(dp(9.))
-            .bg(t.rose)
-            .text_color(gpui::white())
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .child(action)
-            .on_click(cx.listener(|this, _, _, cx| this.confirm_mailbox(cx)));
-        Some(
-            div()
-                .id("mailbox-dialog-scrim")
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                // Escape is the app's Dismiss (bound before the keys get here): the dialog
-                // takes it first, being deeper than the window's own.
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.cancel_mailbox(cx)))
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    match event.keystroke.key.as_str() {
-                        // Return does the button with the focus: Cancel, or the other.
-                        "enter" if this.dialog_buttons[0].is_focused(window) => {
-                            this.cancel_mailbox(cx)
-                        }
-                        "enter" => this.confirm_mailbox(cx),
-                        _ => {}
-                    }
-                }))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.cancel_mailbox(cx)),
-                )
-                .child(
-                    div()
-                        .id("mailbox-dialog")
-                        .role(gpui::Role::AlertDialog)
-                        .aria_label(title.clone())
-                        .aria_description(t!("settings-mailbox-emptied"))
-                        .w(dp(400.))
-                        .max_w(gpui::relative(0.9))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(title),
-                        )
-                        .child(
-                            div()
-                                .text_color(t.text2)
-                                .child(t!("settings-mailbox-emptied")),
-                        )
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [
-                                    button(t, ButtonKind::Secondary, &t!("settings-cancel"), None)
-                                        .id("cancel-mailbox")
-                                        .a11y_button(t!("settings-cancel"))
-                                        .map(|b| self.dialog_button(b, 0, t))
-                                        .press_soft()
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.cancel_mailbox(cx)),
-                                        )
-                                        .into_any_element(),
-                                    self.dialog_button(danger, 1, t).into_any_element(),
-                                ],
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "mailbox",
+                title,
+                detail: Some(t!("settings-mailbox-emptied")),
+                warnings: Vec::new(),
+                confirm: action,
+                on_cancel: Self::cancel_mailbox,
+                on_confirm: Self::confirm_mailbox,
+            },
+            cx,
+        ))
     }
 
     /// The address field is for the account shown, with a placeholder at its domain; what
@@ -10482,6 +10315,7 @@ impl SettingsWindow {
                 "--pad": format!("{}px", 12. - SIG_EDITOR_INSET),
             }));
             editor.placeholder(&t!("settings-signature-placeholder"));
+            editor.label(&t!("compose-signature-a11y"));
             self.sig_editor_dark = Some(dark);
         }
         if self.sig_loaded.as_ref() != Some(&wanted) {
@@ -10790,121 +10624,27 @@ impl SettingsWindow {
             .settings
             .signature(id)
             .is_some_and(|s| s.shared);
-        let danger = div()
-            .id("confirm-delete-signature")
-            .a11y_button(t!("settings-signature-delete-confirm"))
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(dp(14.))
-            .py(dp(6.))
-            .rounded(dp(9.))
-            .bg(t.rose)
-            .text_color(gpui::white())
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .child(t!("settings-signature-delete-confirm"))
-            .on_click(cx.listener(|this, _, _, cx| this.confirm_delete_signature(cx)));
-        Some(
-            div()
-                .id("delete-signature-scrim")
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                // Escape is the app's Dismiss (bound before the keys get here): the dialog
-                // takes it first, being deeper than the window's own.
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.cancel_delete_signature(cx)))
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    match event.keystroke.key.as_str() {
-                        // Return does the button with the focus: Cancel, or the other.
-                        "enter" if this.dialog_buttons[0].is_focused(window) => {
-                            this.cancel_delete_signature(cx)
-                        }
-                        "enter" => this.confirm_delete_signature(cx),
-                        _ => {}
-                    }
-                }))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.cancel_delete_signature(cx)),
-                )
-                .child(
-                    div()
-                        .id("delete-signature")
-                        .role(Role::AlertDialog)
-                        .aria_label(t!(
-                            "settings-signature-delete-title",
-                            name = signature_name(name)
-                        ))
-                        .aria_description(if shared {
-                            t!("settings-signature-delete-shared")
-                        } else {
-                            t!("settings-signature-delete-detail")
-                        })
-                        .w(dp(400.))
-                        .max_w(gpui::relative(0.9))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(t!(
-                                    "settings-signature-delete-title",
-                                    name = signature_name(name)
-                                )),
-                        )
-                        .child(div().text_color(t.text2).child(if shared {
-                            t!("settings-signature-delete-shared")
-                        } else {
-                            t!("settings-signature-delete-detail")
-                        }))
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [
-                                    (button(
-                                        t,
-                                        ButtonKind::Secondary,
-                                        &t!("settings-cancel"),
-                                        None,
-                                    )
-                                    .id("cancel-delete-signature")
-                                    .a11y_button(t!("settings-cancel"))
-                                    .map(|b| self.dialog_button(b, 0, t))
-                                    .press_soft()
-                                    .on_click(cx.listener(
-                                        |this, _, _, cx| this.cancel_delete_signature(cx),
-                                    )))
-                                    .into_any_element(),
-                                    (self.dialog_button(danger, 1, t)).into_any_element(),
-                                ],
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        let detail = if shared {
+            t!("settings-signature-delete-shared")
+        } else {
+            t!("settings-signature-delete-detail")
+        };
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "delete-signature",
+                title: t!(
+                    "settings-signature-delete-title",
+                    name = signature_name(name)
+                ),
+                detail: Some(detail),
+                warnings: Vec::new(),
+                confirm: t!("settings-signature-delete-confirm"),
+                on_cancel: Self::cancel_delete_signature,
+                on_confirm: Self::confirm_delete_signature,
+            },
+            cx,
+        ))
     }
 
     /// "Reset all shortcuts?": every key back as Nimbra came, in a dialog like Delete's.
@@ -10941,109 +10681,19 @@ impl SettingsWindow {
                 ),
             )
         };
-        let danger = div()
-            .id("confirm-reset-shortcuts")
-            .a11y_button(action.clone())
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(dp(14.))
-            .py(dp(6.))
-            .rounded(dp(9.))
-            .bg(t.rose)
-            .text_color(gpui::white())
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .child(action)
-            .on_click(cx.listener(|this, _, _, cx| this.reset_all_shortcuts(cx)));
-        Some(
-            div()
-                .id("reset-shortcuts-scrim")
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                // Escape is the app's Dismiss (bound before the keys get here): the dialog
-                // takes it first, being deeper than the window's own.
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.cancel_reset_shortcuts(cx)))
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    match event.keystroke.key.as_str() {
-                        // Return does the button with the focus: Cancel, or the other.
-                        "enter" if this.dialog_buttons[0].is_focused(window) => {
-                            this.cancel_reset_shortcuts(cx)
-                        }
-                        "enter" => this.reset_all_shortcuts(cx),
-                        _ => {}
-                    }
-                }))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.cancel_reset_shortcuts(cx)),
-                )
-                .child(
-                    div()
-                        .id("reset-shortcuts-dialog")
-                        .role(Role::AlertDialog)
-                        .aria_label(title.clone())
-                        .aria_description(detail.clone())
-                        .w(dp(400.))
-                        .max_w(gpui::relative(0.9))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(title),
-                        )
-                        .child(div().text_color(t.text2).child(detail))
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [
-                                    (button(
-                                        t,
-                                        ButtonKind::Secondary,
-                                        &t!("settings-cancel"),
-                                        None,
-                                    )
-                                    .id("cancel-reset-shortcuts")
-                                    .a11y_button(t!("settings-cancel"))
-                                    .map(|b| self.dialog_button(b, 0, t))
-                                    .press_soft()
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| {
-                                            this.cancel_reset_shortcuts(cx)
-                                        }),
-                                    ))
-                                    .into_any_element(),
-                                    (self.dialog_button(danger, 1, t)).into_any_element(),
-                                ],
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "reset-shortcuts",
+                title,
+                detail: Some(detail),
+                warnings: Vec::new(),
+                confirm: action,
+                on_cancel: Self::cancel_reset_shortcuts,
+                on_confirm: Self::reset_all_shortcuts,
+            },
+            cx,
+        ))
     }
 
     fn cancel_reset_shortcuts(&mut self, cx: &mut Context<Self>) {

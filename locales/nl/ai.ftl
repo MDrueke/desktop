@@ -115,7 +115,6 @@ ai-review-go = Start
 
 ai-compose-tip = Schrijfhulp
 ai-menu-write = Schrijf…
-ai-menu-reply = Beantwoord…
 ai-menu-tone = Verander toon…
 ai-menu-ask = Vraag…
 ai-menu-back = Terug
@@ -132,12 +131,7 @@ ai-tone-more-direct = Directer
 ai-tone-more-confident = Zelfverzekerder
 ai-card-title = Schrijfhulp
 ai-ask-write = Wat moet erin staan?
-ai-ask-reply = Wat moet het antwoord zeggen? (optioneel)
 ai-ask-ask = Wat moet er veranderen?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Accepteer
-ai-chip-decline = Sla beleefd af
-ai-chip-more-time = Vraag om meer tijd
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Hiermee wordt wat je schreef, en het gesprek waarop je antwoordt, naar { $provider } gestuurd, onder diens voorwaarden. Dit wordt je maar één keer gevraagd.
 # The same, with Settings › AI › Write like me on.
@@ -148,6 +142,25 @@ ai-review-insert = Voeg in
 ai-review-apply-tip = Zet het in het bericht
 ai-review-stop = Stop
 ai-review-discard = Gooi weg
+
+## Fix grammar, in the message itself: the bar over it, and each correction's own box
+
+ai-fix-word = Een correctie
+ai-fix-working = Bezig met corrigeren…
+ai-fix-previous = Vorige correctie
+ai-fix-next = Volgende correctie
+ai-fix-original = Origineel
+ai-fix-reject = Weigeren
+ai-fix-accept = Accepteren
+ai-fix-accepted = Correcties geaccepteerd
+ai-fix-rejected = Je tekst is terug
+ai-fix-none = Geen fouten gevonden
+ai-fix-put-back = Terugzetten
+ai-fix-correct = Corrigeren
+ai-fix-count = { $count ->
+    [one] { $count } correctie
+    *[other] { $count } correcties
+}
 
 ## What went wrong (`AiError`)
 

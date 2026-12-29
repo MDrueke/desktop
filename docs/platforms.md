@@ -76,7 +76,7 @@ by the app (`src/webview/wpe/`), on both. See "Building and testing on Linux" an
 | Its picture while things move | WebKit snapshot (TIFF) | WebView2 preview capture (PNG) | none needed: the app draws the email in step |
 | Copy, print | WebKit's own | WebView2's own; the print page sets the paper's margins | WebKit's own copy, into the app's clipboard; printing through a PDF and the desktop portal's dialog (`print_linux`) |
 | Its process going | reported, the view is made again | the same | the same |
-| Right-click | the web view's own menu | the web view's own menu | Nimbra's own menu (`Menu::Email`): Open link, Copy link, Copy, Select all; never WebKit's |
+| Right-click | the web view's own menu; on a picture, Nimbra's Save image as… and Open image stand in for WebKit's (`macos::picture`) | the web view's own menu; on a picture, Nimbra's Save image as…, Copy image and Open image stand in for WebView2's (`windows::picture`) | Nimbra's own menu (`Menu::Email`): Open link, Copy link, a picture's items, Copy, Select all; never WebKit's |
 
 WPE's glue (`wpe/glue.c`, and printing's `print_linux/wpe_print.c`) is C, built by
 `build.rs` into a shared library, `libnimbra_wpe.so`, that links WPE WebKit (`wpe-webkit-2.0`,

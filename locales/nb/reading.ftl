@@ -79,6 +79,9 @@ reading-save-ask = Lagre…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Lagret i { $folder }
 reading-save-to = Lagre i { $folder }
+reading-save-all = Lagre alle
+reading-save-all-to = Lagre alle i { $folder }
+reading-drag-not-ready = { $name } lastes fortsatt ned. Dra den ut igjen om litt.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = FIL
 reading-attachments-need-account = Vedlegg krever en tilkoblet konto.
@@ -86,6 +89,7 @@ reading-preview-failed = Kunne ikke forhåndsvise filen: { $error }
 reading-save-failed = Kunne ikke lagre vedlegget: { $error }
 reading-ask-save-failed = Kunne ikke spørre hvor det skal lagres: { $error }
 reading-download-failed = Kunne ikke hente vedlegget: { $error }
+reading-image-failed = Kunne ikke hente bildet: { $error }
 reading-open-not-what-it-says = Dette vedlegget er ikke det navnet sier, så det ble ikke åpnet.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } finnes ikke, så det ble lagret i Nedlastinger.

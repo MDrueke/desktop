@@ -96,6 +96,8 @@ pub struct HtmlView {
     zoom: std::cell::Cell<f32>,
     /// The account of the mail shown, for the `mailto:` links in it.
     account: std::rc::Rc<std::cell::RefCell<Option<String>>>,
+    /// Whether the mail shown may load its remote images, for its pictures' menu.
+    images: std::rc::Rc<std::cell::Cell<bool>>,
     /// The view that clips it to a scrolling column (`place`), made the first time.
     clip: std::cell::Cell<Option<usize>>,
     /// Clicks on it are the app's (`set_click_through`).
@@ -129,6 +131,7 @@ impl HtmlView {
             .with_devtools(false)
             .with_visible(false);
         let account = std::rc::Rc::new(std::cell::RefCell::new(None::<String>));
+        let images = std::rc::Rc::new(std::cell::Cell::new(false));
         let follow = {
             let (account, window) = (account.clone(), window.window_handle());
             move |link: &str| {
@@ -175,6 +178,18 @@ impl HtmlView {
             // SAFETY: as above.
             unsafe { hover::watch(webview, std::rc::Rc::new(hovered)) };
             press::watch(webview, std::rc::Rc::new(pressed));
+            // SAFETY: as above.
+            unsafe {
+                picture::watch(
+                    webview,
+                    picture::Page {
+                        images: images.clone(),
+                        account: account.clone(),
+                        window: window.window_handle(),
+                        under: None,
+                    },
+                )
+            };
             // SAFETY: a live object; the pointer is weak and reads as nil once it is gone.
             let weak = objc2::rc::Weak::new(unsafe { &*webview });
             VIEWS.with(|views| views.borrow_mut().push(weak));
@@ -192,6 +207,7 @@ impl HtmlView {
             left: std::cell::Cell::new(0.),
             last: std::cell::Cell::new(None),
             account,
+            images,
             clip: std::cell::Cell::new(None),
             click_through: std::cell::Cell::new(false),
         })
@@ -265,6 +281,7 @@ impl HtmlView {
     /// Loads a mail of `account` (its id; `None` for a page that is not one).
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
         self.account.replace(account.map(str::to_string));
+        self.images.set(images);
         self.load(&document(body, images));
     }
 
@@ -272,6 +289,7 @@ impl HtmlView {
     /// page (`print::document`).
     pub fn show_page(&self, page: &str) {
         self.account.replace(None);
+        self.images.set(false);
         self.load(page);
     }
 
@@ -714,6 +732,8 @@ mod hover {
         _: usize,
         _: *mut AnyObject,
     ) {
+        // SAFETY: WebKit calls this on the main thread with a live _WKHitTestResult (or nil).
+        unsafe { super::picture::over(view, hit) };
         let Some(heard) = HEARD.with(|map| map.borrow().get(&(view as usize)).cloned()) else {
             return;
         };
@@ -781,6 +801,256 @@ mod hover {
 
     pub(super) fn forget(view: *mut AnyObject) {
         HEARD.with(|map| map.borrow_mut().remove(&(view as usize)));
+    }
+}
+
+/// The items WebKit's own menu has for a picture. Its Copy Image works as it is and stays;
+/// Download Image and Open Image in New Window do nothing in an email's view, which neither
+/// downloads nor opens windows, so Nimbra's Save image as… and Open image (`image_menu`)
+/// take their places. AppKit asks the view under the pointer (`willOpenMenu:withEvent:`)
+/// before it shows the menu; which picture it is for is the one `hover` last heard of.
+mod picture {
+    use std::cell::{Cell, RefCell};
+    use std::collections::HashMap;
+    use std::rc::Rc;
+
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject, ClassBuilder, Imp, Sel};
+    use objc2::{class, msg_send, sel};
+
+    use crate::app::image_menu::{ImageAct, MailImage, offered};
+
+    const COPY: &[u8] = b"WKMenuItemIdentifierCopyImage";
+    const DOWNLOAD: &[u8] = b"WKMenuItemIdentifierDownloadImage";
+    const NEW_WINDOW: &[u8] = b"WKMenuItemIdentifierOpenImageInNewWindow";
+
+    /// What the menu needs to know of a view.
+    pub(super) struct Page {
+        /// Whether its mail's remote images are loaded.
+        pub(super) images: Rc<Cell<bool>>,
+        pub(super) account: Rc<RefCell<Option<String>>>,
+        pub(super) window: gpui::AnyWindowHandle,
+        /// The address (an NSURL) of the picture under the pointer. Kept as it is: one in
+        /// the mail itself holds the whole picture, and the pointer moves often.
+        pub(super) under: Option<Retained<AnyObject>>,
+    }
+
+    thread_local! {
+        /// Each view's, by its view.
+        static PAGES: RefCell<HashMap<usize, Page>> = RefCell::new(HashMap::new());
+        /// The picture the menu shown last is for.
+        static PICKED: RefCell<Option<MailImage>> = const { RefCell::new(None) };
+        /// Whom Nimbra's items tell: made once, never let go (a menu item does not own it).
+        static TARGET: Cell<*mut AnyObject> = const { Cell::new(std::ptr::null_mut()) };
+    }
+
+    /// Notes the picture under the pointer in `view`.
+    ///
+    /// # Safety
+    /// Main thread only, with a live _WKHitTestResult or nil.
+    pub(super) unsafe fn over(view: *mut AnyObject, hit: *mut AnyObject) {
+        // SAFETY: as the caller promises; the address is an NSURL or nil, retained here.
+        let under = unsafe {
+            let known: bool =
+                !hit.is_null() && msg_send![hit, respondsToSelector: sel!(absoluteImageURL)];
+            if known {
+                let url: *mut AnyObject = msg_send![hit, absoluteImageURL];
+                Retained::retain(url)
+            } else {
+                None
+            }
+        };
+        PAGES.with(|pages| {
+            if let Some(page) = pages.borrow_mut().get_mut(&(view as usize)) {
+                page.under = under;
+            }
+        });
+    }
+
+    /// The text of an NSString; `None` for nil.
+    ///
+    /// # Safety
+    /// A live NSString or nil.
+    unsafe fn text(string: *mut AnyObject) -> Option<String> {
+        if string.is_null() {
+            return None;
+        }
+        // SAFETY: a live NSString, whose bytes are copied before it can go.
+        unsafe {
+            let utf8: *const std::ffi::c_char = msg_send![string, UTF8String];
+            (!utf8.is_null()).then(|| {
+                std::ffi::CStr::from_ptr(utf8)
+                    .to_string_lossy()
+                    .into_owned()
+            })
+        }
+    }
+
+    /// The picture a menu opening in `view` now is for, if the menu may have items for it.
+    fn shown(view: *mut AnyObject) -> Option<MailImage> {
+        PAGES.with(|pages| {
+            let pages = pages.borrow();
+            let page = pages.get(&(view as usize))?;
+            let url = page.under.as_ref()?;
+            // SAFETY: main thread, an NSURL this keeps.
+            let src = unsafe {
+                let string: *mut AnyObject = msg_send![&**url, absoluteString];
+                text(string)
+            };
+            Some(MailImage {
+                src: offered(src.as_deref(), page.images.get())?,
+                alt: String::new(),
+                account: page.account.borrow().clone(),
+                window: page.window,
+            })
+        })
+    }
+
+    fn picked(act: ImageAct) {
+        if let Some(image) = PICKED.with(|picked| picked.borrow_mut().take()) {
+            crate::integration::image_from_mail(image, act);
+        }
+    }
+
+    extern "C" fn save(_: &AnyObject, _: Sel, _: *mut AnyObject) {
+        picked(ImageAct::Save);
+    }
+
+    extern "C" fn open(_: &AnyObject, _: Sel, _: *mut AnyObject) {
+        picked(ImageAct::Open);
+    }
+
+    /// Whom the items tell; nil if its class can't be made.
+    fn target() -> *mut AnyObject {
+        TARGET.with(|target| {
+            if target.get().is_null()
+                && let Some(mut decl) = ClassBuilder::new(c"NimbraPictureMenu", class!(NSObject))
+            {
+                // SAFETY: the signatures are those of a menu item's action.
+                unsafe {
+                    decl.add_method(sel!(nimbraSaveImage:), save as extern "C" fn(_, _, _));
+                    decl.add_method(sel!(nimbraOpenImage:), open as extern "C" fn(_, _, _));
+                }
+                // SAFETY: a class of NSObject's, made with `new` and never let go.
+                target.set(unsafe { msg_send![decl.register(), new] });
+            }
+            target.get()
+        })
+    }
+
+    /// One of Nimbra's items.
+    ///
+    /// # Safety
+    /// Main thread only, with a live `target`.
+    unsafe fn item(
+        act: ImageAct,
+        action: Sel,
+        target: *mut AnyObject,
+    ) -> Option<Retained<AnyObject>> {
+        let title = std::ffi::CString::new(act.label().as_ref()).ok()?;
+        // SAFETY: main thread; the item made is owned (+1) and handed over as such.
+        unsafe {
+            let title: *mut AnyObject =
+                msg_send![class!(NSString), stringWithUTF8String: title.as_ptr()];
+            let none: *mut AnyObject =
+                msg_send![class!(NSString), stringWithUTF8String: c"".as_ptr()];
+            if title.is_null() || none.is_null() {
+                return None;
+            }
+            let item: *mut AnyObject = msg_send![class!(NSMenuItem), alloc];
+            let item: *mut AnyObject =
+                msg_send![item, initWithTitle: title, action: action, keyEquivalent: none];
+            let item = Retained::from_raw(item)?;
+            let _: () = msg_send![&*item, setTarget: target];
+            Some(item)
+        }
+    }
+
+    /// Where the item WebKit calls `name` is in `menu`.
+    ///
+    /// # Safety
+    /// Main thread only, with a live NSMenu.
+    unsafe fn place(menu: *mut AnyObject, name: &[u8]) -> Option<isize> {
+        // SAFETY: main thread and a live menu; an item's identifier is an NSString or nil.
+        unsafe {
+            let count: isize = msg_send![menu, numberOfItems];
+            (0..count).find(|at| {
+                let item: *mut AnyObject = msg_send![menu, itemAtIndex: *at];
+                let id: *mut AnyObject = msg_send![item, identifier];
+                text(id).is_some_and(|id| id.as_bytes() == name)
+            })
+        }
+    }
+
+    extern "C" fn will_open(this: &AnyObject, _: Sel, menu: *mut AnyObject, event: *mut AnyObject) {
+        // SAFETY: AppKit calls this on the main thread with live objects.
+        unsafe {
+            let _: () =
+                msg_send![super(this, class!(WKWebView)), willOpenMenu: menu, withEvent: event];
+            PICKED.with(|picked| picked.borrow_mut().take());
+            // Only a menu WebKit made for a picture, whatever the pointer was last over.
+            if menu.is_null() || place(menu, COPY).is_none() {
+                return;
+            }
+            let Some(image) = shown(this as *const AnyObject as *mut AnyObject) else {
+                return;
+            };
+            let target = target();
+            if target.is_null() {
+                return;
+            }
+            let (Some(save), Some(open)) = (
+                item(ImageAct::Save, sel!(nimbraSaveImage:), target),
+                item(ImageAct::Open, sel!(nimbraOpenImage:), target),
+            ) else {
+                return;
+            };
+            for gone in [DOWNLOAD, NEW_WINDOW] {
+                if let Some(at) = place(menu, gone) {
+                    let _: () = msg_send![menu, removeItemAtIndex: at];
+                }
+            }
+            let Some(copy) = place(menu, COPY) else {
+                return;
+            };
+            let _: () = msg_send![menu, insertItem: &*open, atIndex: copy + 1];
+            let _: () = msg_send![menu, insertItem: &*save, atIndex: copy];
+            PICKED.with(|picked| picked.replace(Some(image)));
+        }
+    }
+
+    /// Has `view`'s menu pass by here. The method is added to wry's web view class, as
+    /// `clip::take_scrolls` adds its own, and does nothing in a view not watched.
+    ///
+    /// # Safety
+    /// Main thread only, with a live WKWebView built by wry.
+    pub(super) unsafe fn watch(view: *mut AnyObject, page: Page) {
+        // SAFETY: main thread and a live WKWebView built by wry, as the caller promises.
+        unsafe {
+            // What `class` answers is the class itself, also under key-value observing.
+            let own: *const AnyClass = msg_send![view, class];
+            if own.is_null() || std::ptr::eq(own, class!(WKWebView)) {
+                return;
+            }
+            let will_open: extern "C" fn(&AnyObject, Sel, *mut AnyObject, *mut AnyObject) =
+                will_open;
+            // Refused (and harmless) when the class has the method already. The signature is
+            // -[NSView willOpenMenu:withEvent:]'s.
+            let _ = objc2::ffi::class_addMethod(
+                own.cast_mut(),
+                sel!(willOpenMenu:withEvent:),
+                std::mem::transmute::<
+                    extern "C" fn(&AnyObject, Sel, *mut AnyObject, *mut AnyObject),
+                    Imp,
+                >(will_open),
+                c"v@:@@".as_ptr(),
+            );
+        }
+        PAGES.with(|pages| pages.borrow_mut().insert(view as usize, page));
+    }
+
+    pub(super) fn forget(view: *mut AnyObject) {
+        PAGES.with(|pages| pages.borrow_mut().remove(&(view as usize)));
     }
 }
 
@@ -1336,6 +1606,7 @@ impl Drop for HtmlView {
         let webview = &*webview as *const _ as *mut objc2::runtime::AnyObject;
         hover::forget(webview);
         press::forget(webview);
+        picture::forget(webview);
         if let Some(container) = self.clip.get() {
             let container = container as *mut objc2::runtime::AnyObject;
             // SAFETY: main thread, the container `place` made, which wry's web view

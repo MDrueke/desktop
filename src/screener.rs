@@ -445,17 +445,33 @@ impl Nimbra {
         let_in: bool,
         cx: &mut Context<Self>,
     ) {
+        self.answer_and_tell(account, address, name, let_in, |_| {}, cx);
+    }
+
+    /// `answer`, and `tell` hears whether it was done, or why not.
+    pub(super) fn answer_and_tell(
+        &mut self,
+        account: &str,
+        address: &str,
+        name: &str,
+        let_in: bool,
+        tell: impl FnOnce(Result<(), String>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
         let (account, address) = (account.to_string(), address.to_string());
         let anchor = self.list_anchor();
         let (Some(client), Some(store)) =
             (self.client_for(Some(&account)), self.store_of(&account))
         else {
-            return;
+            return tell(Err(
+                "that account isn't connected in Nimbra right now".into()
+            ));
         };
         if !let_in && self.offline {
             // Their mail is moved, which needs the server.
             self.notice = Some(t!("screener-offline"));
             cx.notify();
+            tell(Err(t!("screener-offline").to_string()));
             return;
         }
         let rows = self.take_waiting_from(&account, &address);
@@ -507,6 +523,7 @@ impl Nimbra {
                     done
                 })
                 .await;
+            tell(done.as_ref().map(|_| ()).map_err(|e| format!("{e:#}")));
             this.update(cx, |this, cx| {
                 match done {
                     // Undone meanwhile: it waits again.

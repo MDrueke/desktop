@@ -79,6 +79,9 @@ reading-save-ask = Bewaar…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Bewaard in { $folder }
 reading-save-to = Bewaar in { $folder }
+reading-save-all = Alles bewaren
+reading-save-all-to = Alles bewaren in { $folder }
+reading-drag-not-ready = { $name } wordt nog gedownload. Sleep het zo meteen opnieuw.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = BESTAND
 reading-attachments-need-account = Bijlagen hebben een verbonden account nodig.
@@ -86,6 +89,7 @@ reading-preview-failed = Kan het bestand niet weergeven: { $error }
 reading-save-failed = Kan de bijlage niet bewaren: { $error }
 reading-ask-save-failed = Kan niet vragen waar het bewaard moet worden: { $error }
 reading-download-failed = Kan de bijlage niet ophalen: { $error }
+reading-image-failed = Kan de afbeelding niet ophalen: { $error }
 reading-open-not-what-it-says = Deze bijlage is niet wat de naam zegt, dus is ze niet geopend.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } bestaat niet, dus het is bewaard in Downloads.

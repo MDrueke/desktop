@@ -6,7 +6,6 @@ subscriptions-title = Подписки
 subscriptions-manage = Управлять подписками
 subscriptions-reading = Просматриваем вашу почту…
 subscriptions-none = В почте, сохранённой на этом компьютере, нет рассылок.
-subscriptions-counted-since = Учитывается то, что вы открываете в Nimbra на этом компьютере с { $date }. Письмо, отмеченное прочитанным без открытия, не считается.
 
 ## The page's parts
 
@@ -15,29 +14,44 @@ subscriptions-waiting = Выполняется
 subscriptions-left = Вы отписаны
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } из { $n }
-subscriptions-still = Подписка действует
 subscriptions-left-before = Отписаны ранее
-subscriptions-senders = Отправители: { $n }
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Ни разу не открыты
+subscriptions-part-others = Остальные
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Показанный ящик
 
 ## The senders, to tick
 
-subscriptions-pick = Отметьте тех, от кого хотите отписаться.
 subscriptions-picked = Выбрано: { $n }
 subscriptions-pick-none = Снять все отметки
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = Отметить не открытые здесь ({ $n })
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = Письма: { $n } · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Ни разу не открыто
-subscriptions-some = { $opened } из { $n }
-subscriptions-not-counted = Пока не подсчитано
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails =
+    { $n ->
+        [one] { $n } письмо
+        [few] { $n } письма
+        [many] { $n } писем
+       *[other] { $n } письма
+    }
+subscriptions-opened = Открыто { $opened } из { $n }
+subscriptions-marked-read = Отмечено прочитанными: { $read } из { $n }
 subscriptions-keep = Оставить
 subscriptions-kept = Оставлено
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = Выбрано отправителей: { $n }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes =
+    { $n ->
+        [one] в { $n } ящике
+        [few] в { $n } ящиках
+        [many] в { $n } ящиках
+       *[other] в { $n } ящиках
+    }
 subscriptions-ask = Отписаться? Отправителей: { $n }
 subscriptions-ask-now = Запросов уйдёт сразу: { $n }.
 # Those that only take it on their website or by email.

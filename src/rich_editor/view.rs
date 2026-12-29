@@ -31,7 +31,7 @@ use super::spelling;
 
 mod access;
 use crate::editor::EditorEvent;
-use crate::webview::wpe;
+use crate::webview::menu;
 
 /// The message's text, as the page sets it: 15 px on a 1.6 line.
 const BASE: f32 = 15.;
@@ -1590,7 +1590,7 @@ impl Shared {
             }
             EmailMenuItem::Paste => self.paste(&mut s, cx),
             EmailMenuItem::SelectAll => self.select_all(&mut s),
-            EmailMenuItem::OpenLink(_) | EmailMenuItem::CopyLink(_) => {}
+            EmailMenuItem::OpenLink(_) | EmailMenuItem::CopyLink(_) | EmailMenuItem::Image(..) => {}
         }
         s.want_focus = true;
     }
@@ -2866,12 +2866,12 @@ impl Shared {
             }
             // An open menu's, which hears it even so. Left to the window, a letter would run
             // a shortcut (A: Reply all).
-            if wpe::menu_has_keys(window, cx) {
+            if menu::menu_has_keys(window, cx) {
                 cx.stop_propagation();
                 return;
             }
             // Quit and Settings mean nothing in text: the app runs them.
-            if wpe::keys::is_apps(&event.keystroke, cx) {
+            if menu::is_apps(&event.keystroke, cx) {
                 return;
             }
             let mut s = shared.state.borrow_mut();
@@ -4184,7 +4184,7 @@ impl gpui::InputHandler for Input {
     ) {
         let shared = self.0.clone();
         // Under an open menu, only what was being composed before it opened.
-        if !shared.composing() && wpe::menu_has_keys(window, cx) {
+        if !shared.composing() && menu::menu_has_keys(window, cx) {
             return;
         }
         let mut s = shared.state.borrow_mut();
@@ -4288,7 +4288,7 @@ impl gpui::InputHandler for Input {
         cx: &mut App,
     ) {
         let shared = self.0.clone();
-        if !shared.composing() && wpe::menu_has_keys(window, cx) {
+        if !shared.composing() && menu::menu_has_keys(window, cx) {
             return;
         }
         let mut s = shared.state.borrow_mut();

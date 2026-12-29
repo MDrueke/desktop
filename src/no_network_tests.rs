@@ -132,32 +132,114 @@ fn a_draft_save_that_never_answers_does_not_hold_up_sending() {
     assert!(nimbra.read_with(cx, |n, _| n.late_saves.is_empty()));
 }
 
-/// A late save over a draft the message has could change what is sent.
-#[test]
-fn a_message_with_a_draft_waits_for_its_save() {
-    let work = server_with("me@work.example", "w1");
-    let mut app = gpui::TestAppContext::single();
-    let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
-    let client: Arc<mail::Client> = work.clone();
+/// "Lunch", sent while a save over the draft it has on `fake` never answers, and changed by
+/// `change` meanwhile: past the time given to that save.
+fn sent_over_its_draft(
+    fake: &Arc<Fake>,
+    nimbra: &Entity<Nimbra>,
+    cx: &mut gpui::VisualTestContext,
+    change: impl FnOnce(&mut Nimbra),
+) -> u64 {
+    let client: Arc<mail::Client> = fake.clone();
     let out = mail::Outgoing {
         subject: "Lunch".into(),
         ..Default::default()
     };
     let draft = client.save_draft(None, &out).expect("saved");
-    let serial = sent_over_a_stuck_save(&nimbra, cx);
-    nimbra.update(cx, |n, _| n.parked[0].1.draft_id = Some(draft.id.clone()));
+    let serial = sent_over_a_stuck_save(nimbra, cx);
+    nimbra.update(cx, |n, _| {
+        n.parked[0].1.draft_id = Some(draft.id);
+        change(n);
+    });
     for _ in 0..20 {
         wait(cx, Duration::from_millis(400));
     }
-    assert!(sent(&work).is_empty(), "not while it is saved");
-    nimbra.update(cx, |n, cx| {
-        let account = n.account_id.clone();
-        n.composer_saved(serial, 1, false, Ok(draft), (account, client), cx);
+    serial
+}
+
+/// On IMAP a message is sent as it was written, whatever becomes of its draft.
+#[test]
+fn a_save_over_a_draft_that_never_answers_does_not_hold_up_sending() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let serial = sent_over_its_draft(&work, &nimbra, cx, |_| {});
+    let went = sent(&work);
+    assert_eq!(went.len(), 1, "sent without it");
+    assert!(drafts(&work).is_empty(), "the draft it had went with it");
+    // So does the one the save leaves once it ends.
+    save_answers(&work, &nimbra, serial, cx);
+    wait(cx, Duration::from_secs(1));
+    assert!(drafts(&work).is_empty());
+    assert_eq!(sent(&work).len(), 1, "once");
+    assert!(nimbra.read_with(cx, |n, _| n.late_saves.is_empty()));
+}
+
+/// Refused, it is back in its composer over the draft the save left, not the one before.
+#[test]
+fn a_message_refused_over_its_draft_keeps_the_late_one() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let refuses = work.clone();
+    let serial = sent_over_its_draft(&work, &nimbra, cx, move |_| {
+        refuses.refuses_sending.store(true, SeqCst);
     });
+    assert!(
+        nimbra.read_with(cx, |n, _| n.compose.is_some()),
+        "back on screen"
+    );
+    let id = save_answers(&work, &nimbra, serial, cx);
+    wait(cx, Duration::from_secs(1));
+    let draft = nimbra.read_with(cx, |n, _| n.compose.as_ref().unwrap().draft_id.clone());
+    assert_eq!(draft, Some(id));
+    assert!(sent(&work).is_empty());
+}
+
+/// Lets the save of a message that waits for it end: it goes then, once.
+fn goes_once_saved(
+    fake: &Arc<Fake>,
+    nimbra: &Entity<Nimbra>,
+    serial: u64,
+    cx: &mut gpui::VisualTestContext,
+) {
+    assert!(sent(fake).is_empty(), "not while it is saved");
+    save_answers(fake, nimbra, serial, cx);
     for _ in 0..5 {
         wait(cx, Duration::from_millis(400));
     }
-    assert_eq!(sent(&work).len(), 1, "then once");
+    assert_eq!(sent(fake).len(), 1, "then once");
+}
+
+/// Gmail sends the draft as it is: a late save over it could change what is sent.
+#[test]
+fn on_gmail_a_message_with_a_draft_waits_for_its_save() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let serial = sent_over_its_draft(&work, &nimbra, cx, |n| {
+        n.settings.accounts[0].servers = None;
+    });
+    goes_once_saved(&work, &nimbra, serial, cx);
+}
+
+/// The save takes the draft before it away, and its files with it.
+#[test]
+fn a_message_with_files_of_its_draft_waits_for_its_save() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let serial = sent_over_its_draft(&work, &nimbra, cx, |n| {
+        n.parked[0].1.kept.push(mail::Attachment {
+            message_id: "draft".into(),
+            attachment_id: "a1".into(),
+            name: "menu.txt".into(),
+            mime: "text/plain".into(),
+            size: 4,
+            rfc_message_id: None,
+        });
+    });
+    goes_once_saved(&work, &nimbra, serial, cx);
 }
 
 #[test]

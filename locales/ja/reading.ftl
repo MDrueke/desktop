@@ -79,6 +79,9 @@ reading-save-ask = 保存…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = { $folder }に保存しました
 reading-save-to = { $folder }に保存
+reading-save-all = すべて保存
+reading-save-all-to = すべてを「{ $folder }」に保存
+reading-drag-not-ready = { $name } はまだダウンロード中です。少ししてからもう一度ドラッグしてください。
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = ファイル
 reading-attachments-need-account = 添付ファイルを扱うには、接続済みのアカウントが必要です。
@@ -86,6 +89,7 @@ reading-preview-failed = ファイルをプレビューできませんでした�
 reading-save-failed = 添付ファイルを保存できませんでした：{ $error }
 reading-ask-save-failed = 保存先を確認できませんでした：{ $error }
 reading-download-failed = 添付ファイルを取得できませんでした：{ $error }
+reading-image-failed = 画像を取得できませんでした：{ $error }
 reading-open-not-what-it-says = この添付ファイルは名前と中身が一致しないため、開きませんでした。
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder }が見つからないため、ダウンロードに保存しました。

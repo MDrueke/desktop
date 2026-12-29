@@ -105,11 +105,17 @@ pub(crate) fn copy_action(code: &str) -> String {
     format!("{COPY_CODE}{code}")
 }
 
-/// The code a clicked button copies, if it is Copy code: 4 to 8 digits, as `codes` finds
-/// them, and nothing else, whoever sent the click.
+/// The code a clicked button copies, if it is Copy code: 4 to 8 digits, or 6 to 8
+/// capitals and digits, as `nimbra_core::codes` finds them, and nothing else, whoever sent
+/// the click.
 pub(crate) fn code_of(identifier: &str) -> Option<&str> {
     let code = identifier.strip_prefix(COPY_CODE)?;
-    ((4..=8).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_digit())).then_some(code)
+    let digits = code.bytes().all(|b| b.is_ascii_digit());
+    let mixed = code
+        .bytes()
+        .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit());
+    (((4..=8).contains(&code.len()) && digits) || ((6..=8).contains(&code.len()) && mixed))
+        .then_some(code)
 }
 
 /// What a click on a notification's button (or on the notification) asks of the app.
@@ -1255,7 +1261,15 @@ mod tests {
             (account.as_deref(), thread.as_str(), code.as_str()),
             (Some("a1"), "t9", "482913")
         );
-        for other in ["copy-code:", "copy-code:123", "copy-code:rm -rf", "archive"] {
+        assert_eq!(code_of(&copy_action("4F7A92C1")), Some("4F7A92C1"));
+        for other in [
+            "copy-code:",
+            "copy-code:123",
+            "copy-code:4F7A",
+            "copy-code:4f7a92c1",
+            "copy-code:rm -rf",
+            "archive",
+        ] {
             assert_eq!(code_of(other), None, "{other}");
             assert!(matches!(answer(other), Event::Notification { .. }));
         }

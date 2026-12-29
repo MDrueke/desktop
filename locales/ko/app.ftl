@@ -95,8 +95,22 @@ app-assistant-send-cc = 참조
 app-assistant-send-bcc = 숨은 참조
 app-assistant-send-subject = 제목
 app-assistant-send-files = 파일
+app-assistant-delete-title = 이 임시 저장 메일을 삭제할까요?
+app-assistant-send-unknown = { $people }(으)로 메일을 보낸 적이 없습니다.
+app-assistant-send-in = { $n }초 후 보냄
 app-assistant-sending = { $name } 대신 보내는 중…
 app-assistant-unsent = 보내지 않았습니다. 임시 저장 메일은 임시 보관함에 그대로 있습니다.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = 먼저 Nimbra에 열려 있는 항목을 마치거나 닫은 다음 이 메시지를 편집하십시오.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = 그사이 이 임시 저장 메일이 변경되었습니다. 지금 표시된 것은 현재 내용이며, 대화에서 변경한 내용은 포함되어 있지 않습니다.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = 어시스턴트의 질문에 답하기
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people =
+    { $n ->
+       *[other] 받는 사람 { $n }명
+    }
 app-assistant-filter-title = { $name }에서 필터를 추가하도록 허용하겠습니까?
 app-assistant-filter-body = { $name }에서 { $account } 계정에 이 필터를 추가하려고 합니다. 이제부터 그 계정의 새 메일을 분류합니다. 설정 › 필터에서 변경할 수 있습니다.
 app-assistant-filter-delete-title = { $name }에서 필터를 삭제하도록 허용하겠습니까?

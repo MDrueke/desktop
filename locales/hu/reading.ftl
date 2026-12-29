@@ -79,6 +79,9 @@ reading-save-ask = Mentés…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Mentve ide: { $folder }
 reading-save-to = Mentés ide: { $folder }
+reading-save-all = Összes mentése
+reading-save-all-to = Összes mentése ide: { $folder }
+reading-drag-not-ready = A(z) { $name } még töltődik. Egy pillanat múlva húzd ki újra.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = FÁJL
 reading-attachments-need-account = A mellékletekhez csatlakoztatott fiók kell.
@@ -86,6 +89,7 @@ reading-preview-failed = Nem sikerült megtekinteni a fájlt: { $error }
 reading-save-failed = Nem sikerült menteni a mellékletet: { $error }
 reading-ask-save-failed = Nem sikerült megkérdezni, hová mentsen: { $error }
 reading-download-failed = Nem sikerült letölteni a mellékletet: { $error }
+reading-image-failed = Nem sikerült letölteni a képet: { $error }
 reading-open-not-what-it-says = Ez a melléklet nem az, aminek a neve mutatja, ezért nem nyílt meg.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Nem található: { $folder }, ezért a Letöltések mappába került.

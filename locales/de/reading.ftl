@@ -79,6 +79,9 @@ reading-save-ask = Speichern …
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = In „{ $folder }“ gespeichert
 reading-save-to = In „{ $folder }“ speichern
+reading-save-all = Alle speichern
+reading-save-all-to = Alle in „{ $folder }“ speichern
+reading-drag-not-ready = { $name } wird noch geladen. Zieh die Datei gleich noch einmal heraus.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = DATEI
 reading-attachments-need-account = Anhänge brauchen ein verbundenes Konto.
@@ -86,6 +89,7 @@ reading-preview-failed = Vorschau der Datei nicht möglich: { $error }
 reading-save-failed = Anhang konnte nicht gespeichert werden: { $error }
 reading-ask-save-failed = Speicherort konnte nicht abgefragt werden: { $error }
 reading-download-failed = Anhang konnte nicht geladen werden: { $error }
+reading-image-failed = Bild konnte nicht geladen werden: { $error }
 reading-open-not-what-it-says = Dieser Anhang ist nicht das, was sein Name sagt, und wurde deshalb nicht geöffnet.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = „{ $folder }“ gibt es nicht, daher wurde er in „Downloads“ gespeichert.

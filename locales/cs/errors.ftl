@@ -6,6 +6,7 @@ errors-signed-out = Tvé přihlášení vypršelo
 errors-rate-limited = Gmail je teď zaneprázdněný (příliš mnoho požadavků). Zkus to znovu za minutu.
 errors-busy = Poštovní server je teď zaneprázdněný. Zkus to znovu za chvíli.
 errors-other-mailbox = Poštu zatím nelze přesouvat mezi sdílenou schránkou a jinou schránkou.
+errors-all-mail-hidden = Gmail nemůže vyjmout poštu ze schránky, dokud je Všechny zprávy skrytá v IMAP. V nastavení Gmailu v části Štítky zapněte u Všech zpráv Zobrazit v IMAP.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.
 errors-shared-mailbox-unavailable = Microsoft ti nedovolil otevřít { $address }. Zkontroluj, že k ní máš úplný přístup a že je pro ni zapnutý IMAP (správce může ověřit obojí). Nové oprávnění může začít fungovat až za hodinu.
@@ -18,6 +19,7 @@ errors-shared-mailbox-not-microsoft = Sdílenou schránku takto může otevřít
 errors-shared-mailbox-too-many = Účet může otevřít nejvýše { $most } sdílených schránek.
 errors-shared-mailbox-no-id = Nimbra ji nemohla přidat. Zkus to znovu.
 errors-may-have-arrived = Odpověď od Gmailu nedorazila. Zkontroluj připojení.
+errors-too-large = Tato konverzace je příliš velká, Nimbra ji nemůže otevřít.
 errors-draft-gone = Tento koncept už v Gmailu není.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

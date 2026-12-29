@@ -95,8 +95,19 @@ app-assistant-send-cc = Bilgi
 app-assistant-send-bcc = Gizli
 app-assistant-send-subject = Konu
 app-assistant-send-files = Dosyalar
+app-assistant-delete-title = Bu taslak silinsin mi?
+app-assistant-send-unknown = { $people } adresine daha önce hiç yazmadınız.
+app-assistant-send-in = { $n } sn içinde gönderiliyor
 app-assistant-sending = { $name } adına gönderiliyor…
 app-assistant-unsent = Gönderilmedi. Taslak hâlâ Taslaklar’da.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Önce Nimbra’da açık olanı bitirin ya da kapatın, sonra bu iletiyi düzenleyin.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Bu taslak bu arada değişti. Şu anki hâli burada; sohbette yaptığınız değişiklikler yok.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Asistanın sorusunu yanıtla
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } alıcı
 app-assistant-filter-title = { $name } bir filtre ekleyebilsin mi?
 app-assistant-filter-body = { $name }, { $account } hesabına bu filtreyi eklemek istiyor. Bundan sonra oradaki yeni postaları düzenler. Ayarlar › Filtreler bölümünden değiştirebilirsiniz.
 app-assistant-filter-delete-title = { $name } bir filtreyi silebilsin mi?

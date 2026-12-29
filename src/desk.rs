@@ -34,6 +34,7 @@ pub(super) struct Desk {
     editor_keys: bool,
     editor_window: Option<gpui::AnyWindowHandle>,
     editor_origin: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
+    editor_size: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
     signature_choices: Vec<SignatureChoice>,
     from_choices: Vec<super::menus::FromChoice>,
 }
@@ -66,6 +67,7 @@ impl Desk {
             editor_keys: false,
             editor_window: None,
             editor_origin: Default::default(),
+            editor_size: Default::default(),
             signature_choices: Vec::new(),
             from_choices: Vec::new(),
         }
@@ -95,8 +97,20 @@ impl Nimbra {
         swap(&mut self.editor_keys, &mut desk.editor_keys);
         swap(&mut self.editor_window, &mut desk.editor_window);
         swap(&mut self.editor_origin, &mut desk.editor_origin);
+        swap(&mut self.editor_size, &mut desk.editor_size);
         swap(&mut self.signature_choices, &mut desk.signature_choices);
         swap(&mut self.from_choices, &mut desk.from_choices);
+    }
+
+    /// The composers open in windows other than the main one, with their windows: the
+    /// desk in use's and those waiting.
+    pub(super) fn composers_in_windows(&self) -> Vec<(gpui::AnyWindowHandle, u64)> {
+        let in_use = self.desk_at.zip(self.compose.as_ref().map(|c| c.serial));
+        self.desks
+            .iter()
+            .filter_map(|d| d.key.zip(d.compose.as_ref().map(|c| c.serial)))
+            .chain(in_use)
+            .collect()
     }
 
     /// Puts the desk of the window `key` in use (a new one if it has none yet).
@@ -202,12 +216,18 @@ impl Nimbra {
 
     /// Whether the window `key` has a message being written in it.
     pub(super) fn desk_busy(&self, key: Option<gpui::AnyWindowHandle>) -> bool {
-        if self.desk_at == key {
-            return self.compose.is_some();
-        }
-        self.desks
-            .iter()
-            .any(|d| d.key == key && d.compose.is_some())
+        self.desk_serial(key).is_some()
+    }
+
+    /// The message being written in the window `key`, by its serial.
+    pub(super) fn desk_serial(&self, key: Option<gpui::AnyWindowHandle>) -> Option<u64> {
+        let open = if self.desk_at == key {
+            self.compose.as_ref()
+        } else {
+            let mut desks = self.desks.iter().filter(|d| d.key == key);
+            desks.find_map(|d| d.compose.as_ref())
+        };
+        open.map(|c| c.serial)
     }
 
     /// Every open composer: the one in use and those of the other windows.

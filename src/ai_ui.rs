@@ -655,15 +655,7 @@ impl Nimbra {
                 )),
             CardState::Running(_) | CardState::Done => paragraphs(cx),
             CardState::Failed(e) => {
-                let set_up = matches!(
-                    e,
-                    AiError::NotSetUp
-                        | AiError::CliMissing
-                        | AiError::CliSignedOut
-                        | AiError::Unauthorized
-                        | AiError::NoSuchModel
-                        | AiError::BadEndpoint
-                );
+                let set_up = e.set_up();
                 // What went wrong in the error's own box, with the way to fix it under it.
                 let settings = set_up.then(|| {
                     button(t, ButtonKind::Secondary, &t!("ai-card-open-settings"), None)

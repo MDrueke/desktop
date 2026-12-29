@@ -79,6 +79,9 @@ reading-save-ask = Gem…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Gemt i { $folder }
 reading-save-to = Gem i { $folder }
+reading-save-all = Gem alle
+reading-save-all-to = Gem alle i { $folder }
+reading-drag-not-ready = { $name } hentes stadig. Træk den ud igen om lidt.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = FIL
 reading-attachments-need-account = Bilag kræver en forbundet konto.
@@ -86,6 +89,7 @@ reading-preview-failed = Kunne ikke vise et eksempel på filen: { $error }
 reading-save-failed = Kunne ikke gemme bilaget: { $error }
 reading-ask-save-failed = Kunne ikke spørge, hvor der skal gemmes: { $error }
 reading-download-failed = Kunne ikke hente bilaget: { $error }
+reading-image-failed = Kunne ikke hente billedet: { $error }
 reading-open-not-what-it-says = Dette bilag er ikke det, navnet siger, så det blev ikke åbnet.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } findes ikke, så det blev gemt i Overførsler.

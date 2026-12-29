@@ -94,8 +94,22 @@ app-assistant-send-cc = Cc
 app-assistant-send-bcc = Bcc
 app-assistant-send-subject = 件名
 app-assistant-send-files = ファイル
+app-assistant-delete-title = この下書きを削除しますか？
+app-assistant-send-unknown = { $people } にメールを送ったことはありません。
+app-assistant-send-in = { $n } 秒後に送信
 app-assistant-sending = { $name }の代わりに送信中…
 app-assistant-unsent = 送信されていません。下書きは「下書き」に残っています。
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = 先にNimbraで開いているものを終えるか閉じてから、このメッセージを編集してください。
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = この下書きは、その間に変更されました。表示しているのは現在の内容で、会話の中で加えた変更は含まれていません。
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = アシスタントの質問に答える
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people =
+    { $n ->
+       *[other] 受信者{ $n }人
+    }
 app-assistant-filter-title = { $name }によるフィルタの追加を許可しますか？
 app-assistant-filter-body = { $name }が{ $account }にこのフィルタを追加しようとしています。今後、そこに届く新着メールを振り分けます。「設定 › フィルタ」で変更できます。
 app-assistant-filter-delete-title = { $name }によるフィルタの削除を許可しますか？

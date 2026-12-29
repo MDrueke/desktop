@@ -480,108 +480,19 @@ impl SettingsWindow {
     pub(super) fn import_dialog(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         let import = self.confirm_import.as_ref()?;
         let detail = replace_detail(&import.plan, &import.name, spaces_in(&import.backup));
-        let replace = div()
-            .id("confirm-import")
-            .a11y_button(t!("settings-backup-replace"))
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(dp(14.))
-            .py(dp(6.))
-            .rounded(dp(9.))
-            .bg(t.rose)
-            .text_color(gpui::white())
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .child(t!("settings-backup-replace"))
-            .on_click(cx.listener(|this, _, _, cx| this.confirm_import(cx)));
-        Some(
-            div()
-                .id("import-dialog-scrim")
-                // It has the keyboard while it is up: the dialog a screen reader hears, its
-                // title as its name and what the file would replace as its description.
-                .role(Role::AlertDialog)
-                .aria_label(t!("settings-backup-replace-title"))
-                .aria_description(detail.clone())
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(t.scrim)
-                .occlude()
-                .track_focus(&self.dialog_focus)
-                // Escape is the app's Dismiss (bound before the keys get here): the dialog
-                // takes it first, being deeper than the window's own.
-                .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.cancel_import(cx)))
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    match event.keystroke.key.as_str() {
-                        // Return does the button with the focus: Cancel, or the other.
-                        "enter" if this.dialog_buttons[0].is_focused(window) => {
-                            this.cancel_import(cx)
-                        }
-                        "enter" => this.confirm_import(cx),
-                        _ => {}
-                    }
-                }))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.cancel_import(cx)),
-                )
-                .child(
-                    div()
-                        .id("import-dialog")
-                        .w(dp(400.))
-                        .flex()
-                        .flex_col()
-                        .gap(dp(10.))
-                        .p(dp(24.))
-                        .rounded(dp(16.))
-                        .bg(t.raised)
-                        .border_1()
-                        .border_color(t.border_strong)
-                        .shadow(vec![shadow(
-                            c(0x000000, if t.dark { 0.6 } else { 0.2 }),
-                            24.,
-                            60.,
-                            -10.,
-                        )])
-                        .own_press()
-                        .child(
-                            div()
-                                .text_size(dp(15.))
-                                .line_height(dp(20.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(t!("settings-backup-replace-title")),
-                        )
-                        .child(div().text_color(t.text2).child(detail))
-                        .child(
-                            crate::ui::dialog_buttons(
-                                None,
-                                [
-                                    (button(
-                                        t,
-                                        ButtonKind::Secondary,
-                                        &t!("settings-cancel"),
-                                        None,
-                                    )
-                                    .id("cancel-import")
-                                    .a11y_button(t!("settings-cancel"))
-                                    .map(|b| self.dialog_button(b, 0, t))
-                                    .press_soft()
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.cancel_import(cx)),
-                                    ))
-                                    .into_any_element(),
-                                    (self.dialog_button(replace, 1, t)).into_any_element(),
-                                ],
-                            )
-                            .pt(dp(10.)),
-                        ),
-                )
-                .into_any_element(),
-        )
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "import",
+                title: t!("settings-backup-replace-title"),
+                detail: Some(detail.into()),
+                warnings: Vec::new(),
+                confirm: t!("settings-backup-replace"),
+                on_cancel: Self::cancel_import,
+                on_confirm: Self::confirm_import,
+            },
+            cx,
+        ))
     }
 }
 

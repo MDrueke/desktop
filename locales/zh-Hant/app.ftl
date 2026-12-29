@@ -95,8 +95,22 @@ app-assistant-send-cc = 副本
 app-assistant-send-bcc = 密件副本
 app-assistant-send-subject = 主旨
 app-assistant-send-files = 檔案
+app-assistant-delete-title = 刪除這份草稿？
+app-assistant-send-unknown = 你從未寫信給 { $people }。
+app-assistant-send-in = { $n } 秒後寄出
 app-assistant-sending = 正在代替 { $name } 寄出…
 app-assistant-unsent = 尚未寄出。草稿仍在「草稿」中。
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = 請先完成或關閉 Nimbra 中打開的內容，再編輯這封郵件。
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = 此草稿在此期間已更改。這裡顯示的是目前版本，不包含你在對話中所做的更改。
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = 回答助理的問題
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people =
+    { $n ->
+       *[other] { $n } 位收件人
+    }
 app-assistant-filter-title = 允許 { $name } 加入篩選器嗎？
 app-assistant-filter-body = { $name } 想為 { $account } 加入這個篩選器。從現在起，它會整理那裡的新郵件。你可以在「設定 › 篩選器」中更改。
 app-assistant-filter-delete-title = 允許 { $name } 刪除篩選器嗎？

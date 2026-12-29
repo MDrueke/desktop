@@ -79,6 +79,9 @@ reading-save-ask = Kaydet…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = { $folder } klasörüne kaydedildi
 reading-save-to = { $folder } klasörüne kaydet
+reading-save-all = Tümünü kaydet
+reading-save-all-to = Tümünü { $folder } klasörüne kaydet
+reading-drag-not-ready = { $name } hâlâ indiriliyor. Birazdan yeniden sürükleyin.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = DOSYA
 reading-attachments-need-account = Ekler için bağlı bir hesap gerekir.
@@ -86,6 +89,7 @@ reading-preview-failed = Dosya önizlenemedi: { $error }
 reading-save-failed = Ek kaydedilemedi: { $error }
 reading-ask-save-failed = Nereye kaydedileceği sorulamadı: { $error }
 reading-download-failed = Ek alınamadı: { $error }
+reading-image-failed = Resim alınamadı: { $error }
 reading-open-not-what-it-says = Bu ekin içeriği adıyla uyuşmadığı için açılmadı.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } klasörü bulunamadığı için İndirilenler’e kaydedildi.

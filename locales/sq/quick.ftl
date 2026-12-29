@@ -104,3 +104,9 @@ quick-sum-move = Zhvendos te { $folder }
 quick-sheet-more = Më shumë te Preferencat › Shkurtoret
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Redakto veprimet e shpejta…
+
+quick-step-copy = Kopjo edhe te
+quick-copy-detail = Një kopje e dytë, kudo që të shkojë vetë biseda.
+quick-no-copy = Pa kopje
+quick-sum-copy = Kopjo te { $folder }
+quick-one-folder = te { $accounts } një email mund të jetë vetëm në një dosje, ndaj një kopje do ta zhvendoste

@@ -139,11 +139,60 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 #colormenu .grid button:nth-child(-n+16) { margin-bottom: 5px; }
 #colormenu .grid button:hover { outline: 2px solid var(--text); outline-offset: 0; }
 #colormenu .grid button.on { outline: 2px solid var(--link, var(--accent)); }
+/* A proofread (writing help's Fix grammar) works on the message itself: a light goes over it
+   while the model reads, then the words it changed are marked and a bar asks whether to
+   keep them. The marks are drawn under the text, never in it: what is sent has none. */
+#wrap { position: relative; z-index: 0; }
+#marks, #marks i { position: absolute; pointer-events: none; }
+#marks { inset: 0; z-index: -1; }
+#marks i { border-radius: 5px; background: color-mix(in srgb, var(--mint, var(--accent)) 24%, transparent); transition: background-color .2s; }
+#marks i.cur { background: color-mix(in srgb, var(--mint, var(--accent)) 44%, transparent); }
+#marks i.off { background: none; border-radius: 0; border-bottom: 2px dotted var(--dim); }
+#marks.land i { animation: land .45s ease-out backwards; }
+#marks.leave { opacity: 0; transition: opacity .8s; }
+#marks.wait i { animation: wait 1.2s ease-in-out infinite alternate; }
+@keyframes land { from { opacity: 0; } }
+@keyframes wait { from { opacity: .35; } }
+/* How strong the light is, so that it fades away once the answer is there. */
+@property --glow { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+#editor.lit { --glow: 100%; -webkit-text-fill-color: transparent; background: linear-gradient(100deg, var(--text) 0 38%, color-mix(in srgb, #5e81ac var(--glow), var(--text)) 45%, color-mix(in srgb, #b06a9b var(--glow), var(--text)) 50%, color-mix(in srgb, #d08770 var(--glow), var(--text)) 55%, var(--text) 62%) 100% 0 / 280% 100%; -webkit-background-clip: text; background-clip: text; animation: light 1.9s linear infinite; }
+#editor.lit:not(.dim) { caret-color: transparent; }
+#editor.lit.dim { --glow: 0%; transition: --glow .4s ease-out; }
+/* What has a colour of its own keeps it: it would jump back to it at the end.
+   The opacity keeps the light's dark from showing at the edges of its letters. */
+#editor.lit :is(a, font[color], [style*="color"]) { -webkit-text-fill-color: currentcolor; opacity: .999; }
+@keyframes light { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.fixing #wrap { padding-bottom: 84px; }
+#fixbar, #fixpop { position: fixed; z-index: 1; display: none; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--bg); box-shadow: 0 10px 28px -8px var(--shadow); font: 14px/20px Geist, -apple-system, sans-serif; color: var(--text); }
+#fixbar { left: 50%; bottom: 14px; transform: translateX(-50%); flex-wrap: wrap; justify-content: center; box-sizing: border-box; width: max-content; max-width: calc(100vw - 20px); padding: 6px; border-radius: 14px; }
+#fixbar.open, #fixpop.open { display: flex; }
+#fixpop { gap: 10px; padding: 5px 5px 5px 12px; border-radius: 11px; white-space: nowrap; }
+#fixwas { overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+#fixwas.off { color: var(--rose, var(--dim)); text-decoration: line-through; }
+#fixsay { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 6px; font-weight: 700; }
+#fixsay.long { font-weight: 400; }
+#fixsay svg { flex: none; width: 16px; height: 16px; color: var(--mint, var(--accent)); }
+#fixbar .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+@media (max-width: 500px) { #fixbar .sep { display: none; } }
+#fixbar button, #fixpop button { box-sizing: border-box; min-height: 32px; padding: 5px 13px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+#fixbar button:hover, #fixpop button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+#fixbar button:focus-visible, #fixpop button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#fixbar button[aria-pressed=true] { background: color-mix(in srgb, var(--text) 12%, transparent); }
+#fixbar button.icon { display: grid; place-items: center; width: 32px; padding: 0; }
+#fixbar button.icon svg { width: 16px; height: 16px; }
+#fixbar button.main { border: 0; background: var(--primary, var(--accent)); color: var(--onprimary, #fff); }
+#fixbar button.main:hover { filter: brightness(.92); }
+#fixpop button, #fixbar button.second { border-color: var(--line); background: color-mix(in srgb, var(--text) 5%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  #marks i, #marks.leave, #editor.lit.dim { animation: none !important; transition: none; }
+  #editor.lit { animation: none; background: none; -webkit-text-fill-color: currentColor; opacity: .55; }
+}
 #url, #alt { width: 280px; border: 0; outline: none; background: transparent; color: var(--text); font: 13px Geist, -apple-system, sans-serif; padding: 4px 6px; }
 </style>
 </head>
 <body>
 <div id="wrap">
+  <div id="marks" aria-hidden="true"></div>
   <div id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="__BODY_LABEL__" aria-placeholder="__BODY_PLACEHOLDER__" spellcheck="true" autocorrect="off" writingsuggestions="false" data-placeholder="__BODY_PLACEHOLDER__"></div>
   <div id="source" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="__SOURCE_PLACEHOLDER__" spellcheck="false" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-placeholder="__SOURCE_PLACEHOLDER__"></div>
   <button id="sighandle" title="__SIGNATURE_TIP__"><span class="dash"></span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg><span class="label">__SIGNATURE_ADD__</span></button>
@@ -178,6 +227,8 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   <button data-align="justifyCenter" title="__ALIGN_CENTER__"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 5H3M17 12H7M19 19H5"/></svg></button>
   <button data-align="justifyRight" title="__ALIGN_RIGHT__"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 5H3M21 12H9M21 19H7"/></svg></button>
 </div>
+<div id="fixpop" role="group" aria-label="__FIX_WORD__"><span id="fixwas"></span><button id="fixswap" data-back="__FIX_BACK__" data-again="__FIX_AGAIN__"></button></div>
+<div id="fixbar" role="group" aria-label="__FIX_NAME__" data-working="__FIX_WORKING__" data-stop="__FIX_STOP__" data-previous="__FIX_PREVIOUS__" data-next="__FIX_NEXT__" data-original="__FIX_ORIGINAL__" data-refuse="__FIX_REFUSE__" data-accept="__FIX_ACCEPT__" data-accepted="__FIX_ACCEPTED__" data-refused="__FIX_REFUSED__" data-none="__FIX_NONE__" data-undo="__FIX_UNDO__" data-close="__FIX_CLOSE__"><span id="fixsay" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0zM20 3v4M22 5h-4"/></svg><span></span></span><span id="fixdo" style="display: contents"></span></div>
 <div id="linkbar"><input id="url" aria-label="__LINK_PLACEHOLDER__" placeholder="__LINK_PLACEHOLDER__" autocomplete="off" spellcheck="false"></div>
 <div id="altbar"><input id="alt" aria-label="__IMAGE_ALT__" placeholder="__IMAGE_ALT_PLACEHOLDER__" autocomplete="off"></div>
 <script nonce="__NONCE__">
@@ -1865,7 +1916,435 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     }
   });
 
+  // --- A proofread of the message, in place (writing help's Fix grammar) ---
+  // The app asks for one (`proofread`): the page gives it the text (the selection, or the
+  // whole message), and holds the message still under a passing light until the app is back
+  // with what to change (`ai::changes`). Only the letters that change are touched, inside
+  // the text nodes they are in, so bold, links and pictures stay. Each change can be put
+  // back on its own; Accept and Reject end it, and Undo takes it all back like any step.
+  const marks = document.getElementById('marks');
+  const fixbar = document.getElementById('fixbar');
+  const fixsay = document.getElementById('fixsay');
+  const fixdo = document.getElementById('fixdo');
+  const fixpop = document.getElementById('fixpop');
+  const fixwas = document.getElementById('fixwas');
+  const fixswap = document.getElementById('fixswap');
+  // `at`: 'wait', 'review', 'original', 'accepted', 'refused' or 'say' (nothing found, or
+  // what went wrong).
+  let fix = null;
+  let fixTimer = null;
+  const BREAKS = /^(P|DIV|LI|UL|OL|BLOCKQUOTE|H[1-6]|PRE|TABLE|TR|TD|TH|CAPTION|HR)$/;
+  // The text of `range` as it is sent to the model, and where each part of it is: a line
+  // for each line, whatever the HTML's own line ends.
+  function readText(range) {
+    let text = '';
+    const parts = [];
+    const line = () => { if (text && !text.endsWith('\n')) text += '\n'; };
+    const walk = (node) => {
+      if (!range.intersectsNode(node)) return;
+      if (node.nodeType === 3) {
+        const from = node === range.startContainer ? range.startOffset : 0;
+        const to = node === range.endContainer ? range.endOffset : node.length;
+        const kept = getComputedStyle(node.parentElement).whiteSpace.startsWith('pre');
+        const data = node.data.slice(from, to);
+        // Between blocks, the source's own spaces and line ends are no text.
+        if (!data || (!kept && !data.trim() && /[\n\t]/.test(data))) return;
+        parts.push({ node, from, at: text.length, length: data.length });
+        text += kept ? data : data.replace(/[\n\r\t]/g, ' ');
+      } else if (node.nodeName === 'BR') {
+        text += '\n';
+      } else if (node.nodeType === 1) {
+        const block = BREAKS.test(node.nodeName);
+        if (block) line();
+        node.childNodes.forEach(walk);
+        if (block) line();
+      }
+    };
+    editor.childNodes.forEach(walk);
+    return { text, parts };
+  }
+  // The parts of text nodes that `length` units from `at` are in; for none, the end of the
+  // letter before (so a comma added takes its word's look), or the next one's start.
+  function placesOf(parts, at, length) {
+    if (!length) {
+      const before = parts.find((p) => p.at < at && at <= p.at + p.length);
+      const here = before || parts.find((p) => p.at <= at && at <= p.at + p.length);
+      return here ? [{ node: here.node, start: here.from + at - here.at, length: 0 }] : [];
+    }
+    const out = [];
+    for (const p of parts) {
+      const [start, end] = [Math.max(at, p.at), Math.min(at + length, p.at + p.length)];
+      if (start < end) out.push({ node: p.node, start: p.from + start - p.at, length: end - start });
+    }
+    return out;
+  }
+  const rangeOf = (node, start, end, last = node) => {
+    const range = document.createRange();
+    range.setStart(node, start);
+    range.setEnd(last, end);
+    return range;
+  };
+  const plainText = (text) => text.replace(/\s+/g, ' ');
+  // Puts a change in (`on`) or takes it out. Its pieces are the parts of text nodes it cut:
+  // what it puts goes in the first.
+  function flip(mark, on) {
+    if (mark.on === on) return;
+    mark.pieces.forEach((piece, i) => {
+      const { startContainer: node, startOffset: start, endOffset: end } = piece.range;
+      const put = on ? (i ? '' : mark.put) : piece.cut;
+      node.replaceData(start, end - start, put);
+      piece.range.setStart(node, start);
+      piece.range.setEnd(node, start + put.length);
+    });
+    mark.on = on;
+    // The mark's own ends, where the change was one of them.
+    const [first, last] = [mark.pieces[0].range, mark.pieces[mark.pieces.length - 1].range];
+    if (mark.first) mark.range.setStart(first.startContainer, first.startOffset);
+    if (mark.last) mark.range.setEnd(last.endContainer, last.endOffset);
+  }
+  const holds = (mark) => editor.contains(mark.range.commonAncestorContainer)
+    && plainText(mark.range.toString()) === plainText(mark.on ? mark.new : mark.old);
+  const lay = (range) => [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+  const relay = (range, ends) => { range.setStart(ends[0], ends[1]); range.setEnd(ends[2], ends[3]); };
+  // Undo and Redo put a text node's old words back whole, and lose where the marks were:
+  // each state the message was left in keeps its own.
+  function keepStage() {
+    fix.stages.push({
+      html: bare(editor),
+      marks: fix.marks.map((mark) => ({ mark, on: mark.on, range: lay(mark.range), pieces: mark.pieces.map((p) => lay(p.range)) })),
+    });
+  }
+  // After an undo or a redo: the marks as they were then, or those still true.
+  function fixUndone() {
+    if (!fix || !fix.marks) return;
+    const html = bare(editor);
+    const stage = fix.stages.find((s) => s.html === html);
+    if (!stage) return fixTyped();
+    fix.marks = stage.marks.map(({ mark, on, range, pieces }) => {
+      mark.on = on;
+      relay(mark.range, range);
+      pieces.forEach((ends, i) => relay(mark.pieces[i].range, ends));
+      return mark;
+    });
+    fix.current = -1;
+    fixTo(fix.marks.some((mark) => mark.on) ? 'review' : 'refused');
+  }
+  // A word typed in is the user's own: no longer a change to keep or put back.
+  function fixTyped() {
+    if (!fix || !fix.marks) return;
+    if (fix.at === 'accepted' || fix.at === 'refused') return closeFix();
+    const current = fix.marks[fix.current];
+    fix.marks = fix.marks.filter(holds);
+    fix.current = fix.marks.indexOf(current);
+    if (!fix.marks.length) closeFix();
+    else drawFix();
+  }
+  // Changes several marks as one step Undo takes back.
+  function fixStep(change) {
+    beginStep(editor);
+    change();
+    endStep();
+    keepStage();
+    changed();
+    state();
+  }
+  function closeFix() {
+    if (!fix) return;
+    clearTimeout(fixTimer);
+    const inBar = fixbar.contains(document.activeElement) || fixpop.contains(document.activeElement);
+    fix = null;
+    editor.classList.remove('lit', 'dim');
+    document.body.classList.remove('fixing');
+    fixbar.classList.remove('open');
+    fixpop.classList.remove('open');
+    marks.className = '';
+    marks.replaceChildren();
+    if (inBar) restore();
+  }
+  // Leaves the message as the app or a key is about to change it: a proofread still on its
+  // way is dropped, and the original shown for a look goes back to the corrected text.
+  function settleFix() {
+    if (!fix) return;
+    if (fix.at === 'wait') { post({ t: 'fix', s: session, k: 'stop' }); closeFix(); }
+    else if (fix.at === 'original') showOriginal(false);
+  }
+  function showOriginal(on) {
+    if (on) fix.marks.forEach((mark) => { mark.kept = mark.on; flip(mark, false); });
+    else fix.marks.forEach((mark) => flip(mark, mark.kept));
+    fix.current = -1;
+    fixTo(on ? 'original' : 'review');
+    changed();
+  }
+  // Goes to state `at`, with the keyboard on the bar's main button when it asks something.
+  function fixTo(at, focus = false) {
+    clearTimeout(fixTimer);
+    // The review and its original have the same bar.
+    const same = [fix.at, at].every((a) => a === 'review' || a === 'original');
+    fix.at = at;
+    fix.since = performance.now();
+    const inBar = fixbar.contains(document.activeElement);
+    const width = same ? 0 : fixbar.offsetWidth;
+    drawFix();
+    // The bar grows to its new words rather than jump there.
+    if (width && at !== 'say' && innerWidth > 500 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const line = { flexWrap: 'nowrap', whiteSpace: 'nowrap', overflow: 'hidden' };
+      fixbar.animate([{ width: width + 'px', ...line }, { width: fixbar.offsetWidth + 'px', ...line }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      // Once there is room for them.
+      for (const el of [fixsay, ...fixdo.children]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 110, fill: 'backwards' });
+    }
+    if (focus || inBar) (fixdo.querySelector('.main') || fixdo.querySelector('button')).focus({ preventScroll: true });
+    if (at === 'accepted' || at === 'refused') fixTimer = setTimeout(() => closeFix(), 6000);
+  }
+  const ICONS = { previous: 'm15 18-6-6 6-6', next: 'm9 18 6-6-6-6' };
+  const fixButton = (act, look = '', label = fixbar.dataset[act]) => {
+    const button = document.createElement('button');
+    button.dataset.act = act;
+    button.className = look;
+    if (ICONS[act]) {
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[act]}"/></svg>`;
+    } else button.textContent = label;
+    return button;
+  };
+  function drawFix() {
+    const at = fix.at;
+    const reviewing = at === 'review' || at === 'original';
+    const said = {
+      wait: fixbar.dataset.working, accepted: fixbar.dataset.accepted, refused: fixbar.dataset.refused, say: fix.say,
+    }[at] ?? fix.counts[fix.marks.filter((mark) => (at === 'original' ? mark.kept : mark.on)).length];
+    // Said again only when it changes, so a screen reader doesn't repeat it.
+    if (fixsay.lastChild.textContent !== said) fixsay.lastChild.textContent = said;
+    fixsay.classList.toggle('long', at === 'say' && !!fix.buttons.length);
+    const buttons = at === 'wait' ? [fixButton('stop')]
+      : at === 'accepted' || at === 'refused' ? [fixButton('undo')]
+        : at === 'say' ? [...fix.buttons.map(([act, label]) => fixButton(act, 'second', label)), fixButton('close')]
+          : [fixButton('previous', 'icon'), fixButton('next', 'icon'), Object.assign(document.createElement('span'), { className: 'sep' }), fixButton('original'), fixButton('refuse'), fixButton('accept', 'main')];
+    const toggle = buttons.find((b) => b.dataset.act === 'original');
+    if (toggle) toggle.setAttribute('aria-pressed', String(at === 'original'));
+    const held = fixdo.contains(document.activeElement) && document.activeElement.dataset.act;
+    fixdo.replaceChildren(...buttons);
+    if (held) fixdo.querySelector(`[data-act="${held}"]`)?.focus({ preventScroll: true });
+    fixbar.classList.add('open');
+    document.body.classList.add('fixing');
+    // The whole message is lit; of a selection, only that part waits.
+    if (at === 'wait' && !fix.part) {
+      editor.classList.remove('dim');
+      editor.classList.add('lit');
+    } else if (editor.classList.contains('lit') && !editor.classList.contains('dim')) {
+      editor.classList.add('dim');
+      setTimeout(() => editor.classList.contains('dim') && editor.classList.remove('lit', 'dim'), 400);
+    }
+    marks.classList.toggle('wait', at === 'wait');
+    marks.classList.toggle('leave', at === 'accepted');
+    if (!reviewing && at !== 'accepted') fix.current = -1;
+    drawMarks();
+  }
+  // The marks, under the words they are for, a box a line.
+  function drawMarks() {
+    if (!fix) return;
+    const from = marks.getBoundingClientRect();
+    const boxes = [];
+    // Drawn again, they go on from where they were.
+    const since = Math.round(performance.now() - fix.since);
+    fix.boxes = [];
+    const box = (all, look, i) => {
+      const range = all.cloneRange();
+      const { endContainer: end, endOffset } = range;
+      // Not the space after the word.
+      if (end.nodeType === 3 && endOffset > 1 && /\s/.test(end.data[endOffset - 1])) range.setEnd(end, endOffset - 1);
+      for (const rect of range.getClientRects()) {
+        if (rect.width < 1) continue;
+        fix.boxes.push({ rect, i });
+        const el = document.createElement('i');
+        el.className = look;
+        el.style.cssText = `left:${rect.left - from.left - 2}px;top:${rect.top - from.top - 1}px;width:${rect.width + 4}px;height:${rect.height + 2}px;animation-delay:${Math.min(i, 12) * 40 - since}ms`;
+        boxes.push(el);
+      }
+    };
+    if (fix.at === 'wait' && fix.part) box(fix.part, '', 0);
+    if (fix.at === 'review' || fix.at === 'accepted') {
+      fix.marks.forEach((mark, i) => {
+        if (mark.on || fix.at === 'review') box(mark.range, `${mark.on ? '' : 'off'} ${i === fix.current ? 'cur' : ''}`, i);
+      });
+    }
+    marks.replaceChildren(...boxes);
+    const mark = fix.at === 'review' && fix.marks[fix.current];
+    const under = mark && fix.boxes.filter(({ i }) => i === fix.current).pop()?.rect;
+    fixpop.classList.toggle('open', !!under);
+    if (!under) return;
+    fixwas.textContent = mark.on ? mark.old : mark.new;
+    fixwas.classList.toggle('off', mark.on);
+    fixswap.textContent = mark.on ? fixswap.dataset.back : fixswap.dataset.again;
+    const { offsetWidth: width, offsetHeight: height } = fixpop;
+    fixpop.style.left = Math.max(8, Math.min(under.left - 4, innerWidth - width - 8)) + 'px';
+    fixpop.style.top = (under.bottom + 6 + height < innerHeight - 60 ? under.bottom + 6 : Math.max(8, under.top - height - 6)) + 'px';
+  }
+  function pickMark(i) {
+    fix.current = i;
+    marks.classList.remove('land');
+    drawMarks();
+    const rect = fix.boxes.find((b) => b.i === i)?.rect;
+    // Clear of the bar over the message's foot.
+    if (rect && (rect.top < 24 || rect.bottom > innerHeight - 130)) {
+      scrollBy(0, rect.top - innerHeight / 3);
+      drawMarks();
+    }
+  }
+  function fixAct(act) {
+    if (!fix) return;
+    const { marks: all, current } = fix;
+    if (act === 'stop') { settleFix(); editor.focus(); }
+    else if (act === 'close') { closeFix(); editor.focus(); }
+    else if (act === 'original') showOriginal(fix.at === 'review');
+    else if (act === 'accept') {
+      if (fix.at === 'original') showOriginal(false);
+      fix.current = -1;
+      fixTo('accepted');
+      editor.focus();
+    } else if (act === 'refuse') {
+      if (fix.at === 'original') showOriginal(false);
+      all.forEach((mark) => { mark.kept = mark.on; });
+      fixStep(() => all.forEach((mark) => flip(mark, false)));
+      fixTo('refused');
+      editor.focus();
+    } else if (act === 'undo') {
+      // Accepted: the text as it was. Rejected: the corrections again, to look at.
+      const back = fix.at === 'refused';
+      if (!back) all.forEach((mark) => { mark.kept = mark.on; });
+      fixStep(() => all.forEach((mark) => flip(mark, back && mark.kept !== false)));
+      fixTo(back ? 'review' : 'refused', back);
+      if (!back) editor.focus();
+    } else if (act === 'previous' || act === 'next') {
+      if (fix.at === 'original') showOriginal(false);
+      const by = act === 'next' ? 1 : -1;
+      pickMark(current < 0 ? (by > 0 ? 0 : all.length - 1) : (current + by + all.length) % all.length);
+    } else if (act === 'swap') {
+      const mark = all[current];
+      fixStep(() => flip(mark, !mark.on));
+      fix.current = -1;
+      // Nothing left corrected: the same as rejecting them all.
+      if (all.some((m) => m.on)) drawFix();
+      else fixTo('refused');
+      if (!fixbar.contains(document.activeElement)) editor.focus();
+    } else post({ t: 'fix', s: session, k: act });
+  }
+  for (const bar of [fixbar, fixpop]) {
+    bar.addEventListener('mousedown', (event) => event.preventDefault());
+    bar.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (button) fixAct(button === fixswap ? 'swap' : button.dataset.act);
+    });
+    bar.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); fixEscape(); return; }
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        const stops = [...(fixpop.classList.contains('open') ? [fixswap] : []), ...fixdo.querySelectorAll('button')];
+        const to = stops.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
+        if (stops[to]) stops[to].focus(); else { restore(); }
+        return;
+      }
+      if (event.key === 'Enter' || event.key === ' ' || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+      // Anything else is for the message: a letter types there, ⌘Z undoes there.
+      restore();
+      if (event.metaKey || event.ctrlKey) {
+        event.preventDefault();
+        editor.dispatchEvent(new KeyboardEvent('keydown', event));
+      }
+    });
+  }
+  // Escape: the word's box, then the proofread itself, as if rejected (Undo has it back).
+  function fixEscape() {
+    if (fix.at === 'wait') fixAct('stop');
+    else if (fix.current >= 0 && fix.at === 'review') { fix.current = -1; drawMarks(); }
+    else if (fix.at === 'review' || fix.at === 'original') fixAct('refuse');
+    else fixAct('close');
+  }
+  editor.addEventListener('beforeinput', (event) => {
+    if (!fix) return;
+    if (fix.at === 'wait') event.preventDefault();
+    else if (fix.at === 'original') showOriginal(false);
+  }, true);
+  for (const type of ['paste', 'drop', 'cut']) {
+    editor.addEventListener(type, (event) => {
+      if (fix?.at !== 'wait') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  }
+  editor.addEventListener('keydown', (event) => {
+    if (!fix || event.isComposing) return;
+    const stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
+    if (event.key === 'Escape') { stop(); fixEscape(); }
+    // Writing help's key goes to the bar while it asks something.
+    else if (is(event, 'ai') && fixdo.querySelector('button')) { stop(); (fixdo.querySelector('.main') || fixdo.querySelector('button')).focus(); }
+    // The page's own edits (a tab, a list, Undo) don't ask `beforeinput`.
+    else if (fix.at === 'wait' && !['send', 'later', 'save', 'discard', 'full'].some((key) => is(event, key))
+      && (event.key === 'Tab' || event.key === 'Enter' || event.key === 'Backspace' || event.metaKey || event.ctrlKey)) stop();
+    else if (fix.at === 'original' && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') showOriginal(false);
+  }, true);
+  editor.addEventListener('click', (event) => {
+    if (fix?.at !== 'review') return;
+    const hit = fix.boxes.find(({ rect }) => event.clientX >= rect.left - 2 && event.clientX <= rect.right + 2
+      && event.clientY >= rect.top - 2 && event.clientY <= rect.bottom + 2);
+    const i = hit ? hit.i : -1;
+    if (i >= 0 || fix.current >= 0) pickMark(i === fix.current ? -1 : i);
+  });
+  new ResizeObserver(() => drawMarks()).observe(editor);
+  addEventListener('scroll', () => { if (fix?.current >= 0) drawMarks(); }, { passive: true });
+  addEventListener('resize', () => drawMarks());
+
   window.nimbra = {
+    // Starts a proofread of what was selected when writing help's menu opened, or of the
+    // whole message, and gives the app its text. `again`: of the same as last time.
+    proofread(again) {
+      const part = again && fix ? fix.part
+        : aiPinned && editor.contains(aiPinned.commonAncestorContainer) && aiPinned.toString().trim() ? aiPinned.cloneRange() : null;
+      closeFix();
+      closeMenus();
+      pick(null);
+      const whole = document.createRange();
+      whole.selectNodeContents(editor);
+      const { text, parts } = readText(part || whole);
+      if (!text.trim()) return;
+      fix = { at: 'wait', part, parts, text, marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
+      fixTo('wait');
+      post({ t: 'fix', s: session, k: 'text', text });
+    },
+    // What to change (`ai::changes::Change`), and the bar's words for each number of
+    // corrections, from none.
+    proofreadDone(changes, counts) {
+      if (fix?.at !== 'wait') return;
+      const { parts } = fix;
+      fix.counts = counts;
+      fix.marks = changes.map((change) => {
+        const pieces = placesOf(parts, change.at + change.skip, change.cut)
+          .map(({ node, start, length }) => ({ range: rangeOf(node, start, start + length), cut: node.data.slice(start, start + length) }));
+        const wide = placesOf(parts, change.at, change.old.length);
+        const [first, last] = [wide[0], wide[wide.length - 1]];
+        return pieces.length && first && {
+          ...change, on: false, pieces,
+          first: change.skip === 0, last: change.skip + change.cut === change.old.length,
+          range: rangeOf(first.node, first.start, last.start + last.length, last.node),
+        };
+      }).filter(Boolean);
+      if (!fix.marks.length) return window.nimbra.proofreadSays(fixbar.dataset.none, []);
+      keepStage();
+      fixStep(() => fix.marks.forEach((mark) => flip(mark, true)));
+      marks.classList.add('land');
+      setTimeout(() => marks.classList.remove('land'), 1600);
+      // Return accepts at once, unless the keyboard has gone elsewhere meanwhile.
+      fixTo('review', document.hasFocus() && [editor, document.body].includes(document.activeElement) || fixbar.contains(document.activeElement));
+    },
+    // Nothing to change, or what went wrong, with what can be done about it (`[act, label]`).
+    proofreadSays(text, buttons) {
+      if (!fix) return;
+      fix.marks = null;
+      fix.say = String(text);
+      fix.buttons = buttons;
+      fixTo('say');
+      if (!buttons.length) fixTimer = setTimeout(() => closeFix(), 6000);
+    },
     keys(given) {
       if (given && typeof given === 'object') keys = given;
     },
@@ -1889,6 +2368,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     },
     // The app found no picture or file in a paste it was handed: paste it as text.
     pasteFallback() {
+      settleFix();
       const paste = pending;
       pending = null;
       if (!paste) return;
@@ -1900,6 +2380,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // sized at once.
     insertImage(id, src, x, y, name) {
       if (!allowImages || typeof id !== 'string' || typeof src !== 'string' || !DATA_IMG.test(src)) return;
+      settleFix();
       images.set(id, src);
       const at = typeof x === 'number' && typeof y === 'number' && document.caretRangeFromPoint(x, y);
       if (at && editor.contains(at.startContainer)) {
@@ -1929,6 +2410,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       keepCaret();
     },
     load(id, html, quoted, focus) {
+      closeFix();
       // A picture picked in the text editor lets go: its frame and bar are the page's own.
       pick(null);
       forgetSteps();
@@ -1971,6 +2453,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // Settings' Preview: the signature alone, read-only, drawn as the message shows it and
     // as it is sent (a line that holds only a space included).
     preview(html) {
+      closeFix();
       // A picture picked in the text editor lets go: its frame and bar are the page's own.
       pick(null);
       forgetSteps();
@@ -1990,6 +2473,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       requestAnimationFrame(() => requestAnimationFrame(() => post({ t: 'painted' })));
     },
     source(id, text) {
+      closeFix();
       // A picture picked in the text editor lets go: its frame and bar are the page's own.
       pick(null);
       forgetSteps();
@@ -2036,6 +2520,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // Never the whole message in its place: a range the message lost (edited since) is
     // looked for again as that text, in one piece; not found, nothing changes.
     replaceSelection(html) {
+      settleFix();
       let range = aiPinned;
       if (!range || !editor.contains(range.commonAncestorContainer) || range.toString() !== aiPinnedText) {
         range = null;
@@ -2065,6 +2550,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // In place of everything written: only the message, never the signature or the quote
     // (they are fields of their own). One step, as above.
     replaceBody(html) {
+      settleFix();
       editor.focus();
       const range = document.createRange();
       range.selectNodeContents(editor);
@@ -2080,6 +2566,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // cursor was (a selection is replaced), at its end when it never had one, or in place
     // of a message with nothing written. Never into the signature or the quote; one step.
     insertTemplate(html) {
+      settleFix();
       const empty = editor.textContent.trim() === '' && !editor.querySelector('img');
       editor.focus();
       const selection = window.getSelection();
@@ -2115,12 +2602,14 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     },
     // The clipboard's text, from the app, pasted without any formatting (⇧⌘V, ⌥⇧⌘V).
     insertPlain(text) {
+      settleFix();
       restore();
       insertText(text);
       changed();
       state();
     },
     exec(command) {
+      settleFix();
       if (command === 'link') return openLink();
       // A menu under the toolbar ("menu:font:120": which, and the button's left edge;
       // "menu:font:120:keys" opened by a key, the keys in it).
@@ -2132,6 +2621,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       if (command === 'undo' || command === 'redo') {
         restore();
         if (!undoStep(command === 'redo')) document.execCommand(command);
+        fixUndone();
         edited();
         state();
         return;
@@ -2149,6 +2639,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
         restore();
         document.execCommand(command, false, null);
       }
+      fixTyped();
       edited();
       state();
     },
@@ -2158,7 +2649,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     },
   };
 
-  editor.addEventListener('input', () => { changed(); state(); });
+  editor.addEventListener('input', () => { changed(); state(); fixTyped(); });
   // Return where a line wraps leaves the line above ending in the space it wrapped at, which
   // WebKit makes a no-break space to keep it. Too wide for the line, a Mac's WebKit wraps
   // that space onto a line of its own: a blank line before the text moved down. A plain
@@ -2363,6 +2854,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       const redo = event.shiftKey || key === 'y';
       event.preventDefault();
       if (!undoStep(redo)) document.execCommand(redo ? 'redo' : 'undo');
+      fixUndone();
       changed();
       state();
     } else if (event.key === 'Tab') {

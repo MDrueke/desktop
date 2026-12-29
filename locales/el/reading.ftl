@@ -79,6 +79,9 @@ reading-save-ask = Αποθήκευση…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Αποθηκεύτηκε σε: { $folder }
 reading-save-to = Αποθήκευση σε: { $folder }
+reading-save-all = Αποθήκευση όλων
+reading-save-all-to = Αποθήκευση όλων στο { $folder }
+reading-drag-not-ready = Το { $name } κατεβαίνει ακόμα. Σύρετέ το ξανά σε λίγο.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = ΑΡΧΕΙΟ
 reading-attachments-need-account = Τα συνημμένα χρειάζονται συνδεδεμένο λογαριασμό.
@@ -86,6 +89,7 @@ reading-preview-failed = Δεν ήταν δυνατή η προεπισκόπη�
 reading-save-failed = Δεν ήταν δυνατή η αποθήκευση του συνημμένου: { $error }
 reading-ask-save-failed = Δεν ήταν δυνατή η ερώτηση για τη θέση αποθήκευσης: { $error }
 reading-download-failed = Δεν ήταν δυνατή η λήψη του συνημμένου: { $error }
+reading-image-failed = Δεν ήταν δυνατή η λήψη της εικόνας: { $error }
 reading-open-not-what-it-says = Αυτό το συνημμένο δεν είναι αυτό που λέει το όνομά του, γι’ αυτό δεν άνοιξε.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Ο φάκελος «{ $folder }» δεν υπάρχει, οπότε αποθηκεύτηκε στις Λήψεις.

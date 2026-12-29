@@ -3007,6 +3007,39 @@ fn a_mailbox_s_error_goes_once_it_loads_though_a_refused_change_said_the_same() 
     });
 }
 
+/// A conversation that cannot be read says why in its own place: the mailbox did load, so
+/// nothing is said over it. One too large is not asked for again at each listing.
+#[test]
+fn a_conversation_too_large_is_said_in_its_place_and_not_asked_for_again() {
+    let fake = inbox();
+    fake.fail_thread("t1", nimbra_core::testing::Failure::TooLarge, usize::MAX);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let asked = || {
+        let read = fake.threads_read();
+        read.iter().filter(|(id, _)| id == "t1").count()
+    };
+    nimbra.update(cx, |n, cx| {
+        let row = n.row_of("t1", &n.account_id.clone()).expect("t1 is listed");
+        n.selected = row;
+        n.open_selected(cx);
+        n.load_selected(cx);
+    });
+    cx.run_until_parked();
+    let before = asked();
+    assert!(before > 0, "it was asked for");
+    nimbra.read_with(cx, |n, _| {
+        let key = ("t1".to_string(), n.account_id.clone());
+        assert!(n.body_failed.contains(&key));
+        assert_eq!(n.body_why.get(&key), Some(&mailbox::BodyFailure::TooLarge));
+    });
+    assert_eq!(notice(&nimbra, cx), None, "the mailbox did load");
+    nimbra.update(cx, |n, cx| n.refresh(cx));
+    cx.run_until_parked();
+    assert_eq!(asked(), before, "not asked for again");
+    assert_eq!(notice(&nimbra, cx), None);
+}
+
 #[test]
 fn retry_sends_again_threads_no_longer_in_the_list_shown() {
     let fake = inbox();
@@ -3534,7 +3567,7 @@ fn a_folder_can_be_dropped_past_the_sidebars_bottom() {
     let scroll = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.clone());
     let (view, none) = (scroll.bounds(), Modifiers::none());
     // The folders in view, with many more below.
-    scroll.set_offset(point(px(0.), px(-500.)));
+    scroll.set_offset(point(px(0.), px(-530.)));
     nimbra.update(cx, |_, cx| cx.notify());
     cx.run_until_parked();
     let (x, end) = (view.center().x, scroll.max_offset().y);
@@ -4038,6 +4071,45 @@ fn a_reply_on_its_way_shows_its_signatures_picture() {
         let last = n.mails[row].messages().pop().expect("the reply");
         assert!(last.header.message_id.starts_with("on-its-way:"));
         last.html.expect("its HTML").to_string()
+    });
+    assert!(html.contains("src=\"data:image/png;base64,"), "{html}");
+    assert!(!html.contains("nimbra-sig:"), "{html}");
+}
+
+#[test]
+fn a_draft_in_drafts_shows_its_signatures_picture_as_soon_as_it_is_closed() {
+    let fake = Fake::new("me@example.com");
+    // Drafts has one already, so its list is on screen.
+    fake.add_message("t1", "d1", &["DRAFT"], 1_000);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let logo = image::RgbaImage::from_pixel(120, 60, image::Rgba([120, 80, 230, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(logo)
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let kept = nimbra_core::signature_pictures::add(png.get_ref()).unwrap();
+    let src = nimbra_core::signature_pictures::src(&kept.id);
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Drafts, cx));
+    wait(cx, Duration::from_secs(1));
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::New, cx));
+    cx.run_until_parked();
+    cx.simulate_input("Yes");
+    // As the web editor, which tests have none of, leaves it.
+    nimbra.update(cx, |n, _| {
+        let composer = n.compose.as_mut().expect("a new message");
+        composer.rich = true;
+        composer.text = "Yes".into();
+        composer.edits += 1;
+        composer.html = "<div>Yes</div>".into();
+        let signature = format!("<div>Ana</div><div><img src=\"{src}\"></div>");
+        composer.signature = Some(("s".into(), signature));
+    });
+    nimbra.update(cx, |n, cx| n.close_compose(cx));
+    // At once, before any answer from the server.
+    let html = nimbra.read_with(cx, |n, _| {
+        let row = n.mails.iter().find_map(|m| m.html.as_ref());
+        row.expect("its row, with its HTML").to_string()
     });
     assert!(html.contains("src=\"data:image/png;base64,"), "{html}");
     assert!(!html.contains("nimbra-sig:"), "{html}");
@@ -7937,4 +8009,13 @@ fn a_pills_x_has_the_same_room_on_its_right_as_over_and_under_it() {
     });
     cx.run_until_parked();
     even(cx, "recipient-0-0", "recipient-x-0-0");
+}
+
+#[test]
+fn gmail_with_all_mail_hidden_says_what_to_turn_on() {
+    let error = anyhow::Error::new(mail::AllMailHidden);
+    assert_eq!(error_text(&error), t!("errors-all-mail-hidden").to_string());
+    // What a server said on top of it stays as it is.
+    let said = error.context("Gmail said no");
+    assert_eq!(error_text(&said), "Gmail said no");
 }

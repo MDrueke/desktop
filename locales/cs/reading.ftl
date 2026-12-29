@@ -84,6 +84,9 @@ reading-save-ask = Uložit…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Uloženo do: { $folder }
 reading-save-to = Uložit do: { $folder }
+reading-save-all = Uložit vše
+reading-save-all-to = Uložit vše do složky { $folder }
+reading-drag-not-ready = { $name } se ještě stahuje. Za chvíli ho přetáhněte znovu.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = SOUBOR
 reading-attachments-need-account = Přílohy vyžadují připojený účet.
@@ -91,6 +94,7 @@ reading-preview-failed = Náhled souboru se nepodařil: { $error }
 reading-save-failed = Přílohu nešlo uložit: { $error }
 reading-ask-save-failed = Nešlo se zeptat, kam uložit: { $error }
 reading-download-failed = Přílohu nešlo získat: { $error }
+reading-image-failed = Obrázek nešlo získat: { $error }
 reading-open-not-what-it-says = Tato příloha není tím, za co ji vydává její název, a proto se neotevřela.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Složka { $folder } neexistuje, takže se uložilo do Stažených souborů.

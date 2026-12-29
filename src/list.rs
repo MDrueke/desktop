@@ -543,10 +543,14 @@ impl Nimbra {
                                     )
                                 },
                             )
-                            .child(
-                                action("bulk-read", "mail", t!("list-read-or-unread"))
-                                    .on_click(cx.listener(|this, _, _, cx| this.toggle_unread(cx))),
-                            )
+                            .when(!drafts, |d| {
+                                d.child(
+                                    action("bulk-read", "mail", t!("list-read-or-unread"))
+                                        .on_click(
+                                            cx.listener(|this, _, _, cx| this.toggle_unread(cx)),
+                                        ),
+                                )
+                            })
                             .child(
                                 action("bulk-star", "star", t!("list-star"))
                                     .on_click(cx.listener(|this, _, _, cx| this.toggle_star(cx))),
@@ -589,7 +593,7 @@ impl Nimbra {
                                     }),
                                 ))
                             })
-                            .when(self.mailbox.base() != View::Spam && !self.is_demo(), |d| {
+                            .when(self.reports_spam(), |d| {
                                 d.child(action("bulk-spam", "ban", t!("list-spam")).on_click(
                                     cx.listener(|this, _, _, cx| {
                                         this.remove_selected(mail::Change::Spam, cx)
@@ -597,8 +601,16 @@ impl Nimbra {
                                 ))
                             })
                             .child(
-                                action("bulk-trash", "trash", t!("list-trash"))
-                                    .on_click(cx.listener(|this, _, _, cx| this.trash(cx))),
+                                action(
+                                    "bulk-trash",
+                                    "trash",
+                                    if drafts {
+                                        t!("compose-discard")
+                                    } else {
+                                        t!("list-trash")
+                                    },
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| this.trash(cx))),
                             ),
                     ),
             )
@@ -638,7 +650,9 @@ impl Nimbra {
                 self.pull_coast = Some(std::time::Instant::now());
                 self.pull_gen += 1;
                 self.pull_done = false;
-                if shown >= PULL_TRIGGER && !self.fetching() {
+                // One the system took away is undone, whatever its length.
+                let lifted = event.touch_phase == gpui::TouchPhase::Ended;
+                if lifted && shown >= PULL_TRIGGER && !self.fetching() {
                     // Settle at the resting height and stay there while mail is fetched.
                     self.pull_anim = Some((shown, PULL_REST, std::time::Instant::now()));
                     self.pull_hold = true;
@@ -674,6 +688,38 @@ impl Nimbra {
             self.list_scroll.set_offset(gpui::point(px(0.), px(0.)));
             cx.notify();
         }
+    }
+
+    /// While the list is pulled: hears the fingers lift anywhere in the window. The list may
+    /// be gone from under them by then (another mailbox opened, something drawn over it), and
+    /// the strip stayed open at "Release to refresh". A new gesture closes a pull whose end
+    /// never came.
+    pub(super) fn pull_release(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        gpui::canvas(
+            |_, _, _| {},
+            move |_, _, window, _| {
+                window.on_mouse_event(move |event: &gpui::ScrollEvent, phase, _, cx| {
+                    if phase != gpui::DispatchPhase::Capture
+                        || event.touch_phase == gpui::TouchPhase::Moved
+                    {
+                        return;
+                    }
+                    entity.update(cx, |this, cx| {
+                        if this.pull <= 0. {
+                            return;
+                        }
+                        let mut end = event.clone();
+                        if end.touch_phase == gpui::TouchPhase::Started {
+                            end.touch_phase = gpui::TouchPhase::Cancelled;
+                        }
+                        this.pull_list(&end, cx);
+                    });
+                });
+            },
+        )
+        .absolute()
+        .size_0()
     }
 
     /// The strip at the top of the list while pulling, refreshing or settling.
@@ -740,7 +786,7 @@ impl Nimbra {
     /// same way the sidebar does. Once it has finished closing it is not drawn at all.
     pub(super) fn list_slot(&self, pane: &Entity<super::panes::PaneView>) -> Option<AnyElement> {
         const SLIDE: Duration = Duration::from_millis((PANEL_SLIDE_SECONDS * 1000.) as u64);
-        let moving = self.list_toggled.is_some_and(|at| at.elapsed() < SLIDE);
+        let moving = self.list_moving();
         if !self.list_open && !moving {
             return None;
         }
@@ -779,6 +825,22 @@ impl Nimbra {
         )
     }
 
+    fn list_moving(&self) -> bool {
+        self.list_toggled
+            .is_some_and(|at| at.elapsed().as_secs_f32() < PANEL_SLIDE_SECONDS)
+    }
+
+    /// The width the list keeps while it slides away to make room for the Ask panel.
+    fn list_leaving(&self) -> Option<f32> {
+        let leaving = !self.list_open && self.list_moving();
+        self.ask.list_from.filter(|_| leaving)
+    }
+
+    /// Rows as wide as the window's: no split, and not still sliding away from beside.
+    fn list_wide(&self) -> bool {
+        self.no_split() && self.list_leaving().is_none()
+    }
+
     /// No split: picked in Settings › Appearance, or the window is too narrow for the list
     /// beside the reading pane (`Narrow`).
     pub(super) fn no_split(&self) -> bool {
@@ -790,6 +852,7 @@ impl Nimbra {
         self.list_open = true;
         self.list_toggled = None;
         self.focus_restore = None;
+        self.ask.list_from = None;
     }
 
     /// Fits the panes to `window`'s width each time it crosses one of `Narrow`'s steps. The
@@ -802,6 +865,8 @@ impl Nimbra {
         let (side, ask) = (self.side_w(), self.ask_room());
         narrow.no_sidebar |= ask > 0. && width - side - ask < READER_MIN - 0.5;
         let was = self.narrow;
+        // The list as last drawn, before the sidebar or the panel moves it.
+        let list_from = self.list_beside(0.);
         self.narrow.no_sidebar = narrow.no_sidebar;
         if narrow.no_sidebar != was.no_sidebar {
             let away = narrow.no_sidebar && self.sidebar_open && !self.sidebar_for_keys;
@@ -842,6 +907,14 @@ impl Nimbra {
                 self.list_open = open;
                 // Not full view any more with the sidebar shown since.
                 self.focus_restore = restore.filter(|_| !self.sidebar_open);
+            }
+            // It slides with the panel that has just been opened or closed.
+            if self.list_open != before.0
+                && let Some(at) = self.ask.sliding()
+            {
+                self.ask.list_from = for_ask.then_some(list_from);
+                self.list_toggled = Some(at);
+                self.list_gen += 1;
             }
         }
     }
@@ -885,10 +958,16 @@ impl Nimbra {
     /// back (down to `LIST_MIN`) so the pane keeps `READER_MIN`. The dragged width is kept,
     /// and comes back when the window is wider again.
     pub(super) fn list_shown(&self) -> f32 {
+        self.list_leaving()
+            .unwrap_or_else(|| self.list_beside(self.ask_room()))
+    }
+
+    /// `list_shown`, with the panel taking `ask` of the window.
+    fn list_beside(&self, ask: f32) -> f32 {
         let window = self.frame.map_or(f32::MAX, |f| from_screen(f.size.width));
         let side = if self.sidebar_open { self.side_w() } else { 0. };
         self.list_width
-            .min(window - side - self.ask_room() - READER_MIN)
+            .min(window - side - ask - READER_MIN)
             .max(LIST_MIN)
     }
 
@@ -1173,7 +1252,7 @@ impl Nimbra {
         // keeps first. Counted at the default size, 7.4pt a character, as the extras are.
         let chip = |label: &SharedString| label.chars().count() + 6;
         let attached = Attached::of(m);
-        let clip_w = if attached.any() && (text.one_line || self.no_split()) {
+        let clip_w = if attached.any() && (text.one_line || self.list_wide()) {
             pill_chars(attached, text.char_w()) as f32 * text.char_w()
         } else {
             0.
@@ -1203,7 +1282,7 @@ impl Nimbra {
         // the pointer, past the time's room: the labels stop short of them, so "+N" is never
         // under them where it could not be pointed at.
         let under_actions = if quick && !text.one_line {
-            let buttons = self.settings.row_buttons.len() as f32;
+            let buttons = self.row_button_kinds().len() as f32;
             (buttons * 26. + QUICK_FADE - 13. * 7.4).max(0.)
         } else {
             0.
@@ -1268,7 +1347,7 @@ impl Nimbra {
         let extras = (extras as f32 * 7.4 / text.char_w()).ceil() as usize;
         // On one line, and across the window (no split), the paperclip (and an invitation's
         // calendar) is before the time, where it is seen at a glance and always has its room.
-        let by_time = text.one_line || self.no_split();
+        let by_time = text.one_line || self.list_wide();
         let attached = Attached::of(m);
         let clip = attached.any() && by_time;
         let extras = extras
@@ -2006,6 +2085,13 @@ impl Nimbra {
         let pill_w = queue_pill
             .as_ref()
             .map(|pill| super::queue::pill_width(&pill.label(), cx));
+        // Drafts has no filters (nothing in it is unread): its name is in their place.
+        let drafts = self.in_drafts();
+        let name = self.inbox_name();
+        let name_w = 9. + 16. + 6. + word(&name) + 9.;
+        if drafts {
+            (switch_w, switch_icons) = (name_w, FILTER_ICON_W);
+        }
         let fit = HeaderFit::new(
             self.list_w() - 1. - LIST_LEFT - LIST_RIGHT,
             (switch_w, switch_icons),
@@ -2090,11 +2176,12 @@ impl Nimbra {
             .w(dp(self.list_w()))
             .h_full()
             .bg(t.surface)
-            .border_r_1()
             .border_color(t.border)
             // Drag the right edge to resize the list; double-click it to hide the list.
+            // The line is the reading pane's: across the window, the edge or the Ask panel
+            // is beside it, which has its own.
             .when(!self.list_fills(), |d| {
-                d.child(
+                d.border_r_1().child(
                     div()
                         .id("list-resize")
                         .absolute()
@@ -2155,7 +2242,18 @@ impl Nimbra {
                         crate::csd::title_menu(event, window)
                     })
                     .when(files, |d| d.child(self.files_header(t, cx)))
-                    .when(!files, |d| {
+                    .when(drafts && !files, |d| {
+                        let width = if labels { name_w } else { FILTER_ICON_W };
+                        d.child(
+                            segment("draft", &name, None, true, false, width)
+                                .id("list-name")
+                                .role(gpui::Role::Heading)
+                                .aria_level(1)
+                                .aria_label(name.clone())
+                                .when(!labels, |d| d.tooltip(tip(t.dark, name.clone(), ""))),
+                        )
+                    })
+                    .when(!drafts && !files, |d| {
                         d.child(
                             div()
                                 .id("list-filters")
@@ -2753,7 +2851,7 @@ impl Nimbra {
     /// A thread row's text: the mail text size is the emails' alone, the list keeps its
     /// size (the interface zoom makes it bigger).
     pub(super) fn row_text(&self) -> RowText {
-        self.row_text_at(self.no_split())
+        self.row_text_at(self.list_wide())
     }
 
     /// As `row_text`, across the window (`wide`, no split) or beside the reading pane.
@@ -4643,7 +4741,7 @@ impl Nimbra {
     /// move in, and nothing over the window (a menu, search, the palette, a sheet) claims
     /// the focus a screen reader announces instead (`panes_claim_a11y_focus`). Its row then
     /// claims it (`aria_active_descendant`): only one may, in a frame.
-    fn list_has_keys(&self) -> bool {
+    pub(super) fn list_has_keys(&self) -> bool {
         self.pane == Pane::List && self.panes_claim_a11y_focus()
     }
 
@@ -4757,10 +4855,22 @@ impl Nimbra {
         crate::a11y::spoken_join(&parts).into()
     }
 
+    /// The buttons rows have where they are, of those Settings › Appearance chose. In Drafts
+    /// a row is a message being written: it is discarded, and starred if that was chosen.
+    /// Done, Snooze, Remind, Read and Spam are for mail received.
+    fn row_button_kinds(&self) -> Vec<RowButton> {
+        let mut kinds = self.settings.row_buttons.clone();
+        if self.in_drafts() && !kinds.is_empty() {
+            kinds.retain(|b| *b == RowButton::Star);
+            kinds.push(RowButton::Trash);
+        }
+        kinds
+    }
+
     /// The buttons the row of `mail` (at `i`) shows under the pointer, as Settings ›
     /// Appearance chose them, each with its icon, tooltip and key: only those that apply
     /// to it where it is.
-    fn row_buttons(
+    pub(super) fn row_buttons(
         &self,
         i: usize,
         mail: &Mail,
@@ -4784,10 +4894,9 @@ impl Nimbra {
         }
         let base = self.mailbox.base();
         let key = crate::shortcuts::label;
-        self.settings
-            .row_buttons
-            .iter()
-            .filter_map(|&button| {
+        self.row_button_kinds()
+            .into_iter()
+            .filter_map(|button| {
                 let (icon, label, key) = match button {
                     RowButton::Done => {
                         if !self.can_mark_done(i) {
@@ -4828,7 +4937,7 @@ impl Nimbra {
                     RowButton::Trash if base == View::Trash => {
                         ("trash", t!("actions-menu-delete-forever"), key("trash"))
                     }
-                    RowButton::Trash if self.mailbox.base() == View::Drafts => {
+                    RowButton::Trash if self.in_drafts() => {
                         ("trash", t!("reading-discard-draft"), key("trash"))
                     }
                     RowButton::Trash => ("trash", t!("actions-menu-move-to-trash"), key("trash")),

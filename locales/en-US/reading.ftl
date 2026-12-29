@@ -84,6 +84,9 @@ reading-save-ask = Save…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Saved to { $folder }
 reading-save-to = Save to { $folder }
+reading-save-all = Save all
+reading-save-all-to = Save all to { $folder }
+reading-drag-not-ready = { $name } is still downloading. Drag it out again in a moment.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = FILE
 reading-attachments-need-account = Attachments need a connected account.
@@ -91,6 +94,7 @@ reading-preview-failed = Could not preview the file: { $error }
 reading-save-failed = Could not save the attachment: { $error }
 reading-ask-save-failed = Could not ask where to save: { $error }
 reading-download-failed = Could not get the attachment: { $error }
+reading-image-failed = Could not get the image: { $error }
 reading-open-not-what-it-says = This attachment isn't what its name says it is, so it wasn't opened.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } isn't there, so it was saved to Downloads.

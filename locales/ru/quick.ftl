@@ -108,3 +108,9 @@ quick-sum-move = Переместить в { $folder }
 quick-sheet-more = Остальные: Настройки › Сочетания клавиш
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Изменить быстрые действия…
+
+quick-step-copy = Также копировать в
+quick-copy-detail = Вторая копия, куда бы ни попала сама цепочка.
+quick-no-copy = Без копии
+quick-sum-copy = Копировать в { $folder }
+quick-one-folder = на { $accounts } письмо может быть только в одной папке, поэтому копия переместила бы его

@@ -95,8 +95,19 @@ app-assistant-send-cc = Cc
 app-assistant-send-bcc = Bcc
 app-assistant-send-subject = Subjekti
 app-assistant-send-files = Skedarët
+app-assistant-delete-title = Të fshihet kjo skicë?
+app-assistant-send-unknown = Nuk i keni shkruar kurrë { $people }.
+app-assistant-send-in = Dërgohet pas { $n } s
 app-assistant-sending = Po dërgohet për { $name }…
 app-assistant-unsent = Nuk u dërgua. Skica është ende te Skicat.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Përfundoni ose mbyllni më parë atë që është hapur në Nimbra, pastaj redaktoni këtë mesazh.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Kjo skicë ka ndryshuar ndërkohë. Këtu e keni siç është tani, pa ndryshimet që bëtë në bisedë.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Përgjigju pyetjes së asistentit
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } marrës
 app-assistant-filter-title = Ta lejoni { $name } të shtojë një filtër?
 app-assistant-filter-body = { $name } do të shtojë këtë filtër te { $account }. Tani e tutje do të rendisë postën e re atje. Mund ta ndryshoni te Preferencat › Filtrat.
 app-assistant-filter-delete-title = Ta lejoni { $name } të fshijë një filtër?

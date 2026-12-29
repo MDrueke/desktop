@@ -508,8 +508,14 @@ pub fn read_search(text: &str, words: &DateWords) -> Option<(Query, Caveats)> {
         .filter(|q| !q.is_empty())?;
     // A word or a file not found may be in what is not read; the others are never known.
     let never = |Term { not, what }: &Term| match what {
-        What::Gmail(_) | What::Bcc(_) | What::In(Place::Done) => true,
-        What::Text(_) | What::Filename(_) => *not,
+        What::Gmail(_)
+        | What::Bcc(_)
+        | What::In(Place::Done)
+        | What::List(_)
+        | What::DeliveredTo(_)
+        | What::Larger(_)
+        | What::Smaller(_) => true,
+        What::Text(_) | What::Word(_) | What::Filename(_) => *not,
         _ => false,
     };
     let mut caveats = Caveats {
@@ -519,7 +525,7 @@ pub fn read_search(text: &str, words: &DateWords) -> Option<(Query, Caveats)> {
     };
     for term in query.terms().filter(|term| !never(term)) {
         match term.what {
-            What::Text(_) => caveats.partial = true,
+            What::Text(_) | What::Word(_) => caveats.partial = true,
             What::Filename(_) | What::To(_) | What::Cc(_) | What::With(_) => caveats.later = true,
             _ => {}
         }
@@ -622,7 +628,7 @@ impl Test {
                 let has = |f: fn(&What) -> bool| query.terms().any(|t| f(&t.what));
                 Some(Test::Search {
                     needs_sender: has(names_sender),
-                    needs_text: has(|w| matches!(w, What::Text(_))),
+                    needs_text: has(|w| matches!(w, What::Text(_) | What::Word(_))),
                     needs_headers: has(|w| matches!(w, What::To(_) | What::Cc(_) | What::With(_))),
                     has_me: has(names_me),
                     query,

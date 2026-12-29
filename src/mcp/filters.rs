@@ -261,6 +261,7 @@ impl Tools {
             filter: filter.clone(),
             delete,
             labels,
+            until: std::time::Instant::now() + super::SEND_WAIT,
             answer,
         };
         ask_filter(asked, answered).await

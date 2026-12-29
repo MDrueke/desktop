@@ -79,6 +79,9 @@ reading-save-ask = Zapisz…
 # { $folder } is a folder's name, such as Downloads.
 reading-saved-to = Zapisano w: { $folder }
 reading-save-to = Zapisz w: { $folder }
+reading-save-all = Zapisz wszystkie
+reading-save-all-to = Zapisz wszystkie w folderze { $folder }
+reading-drag-not-ready = { $name } wciąż się pobiera. Przeciągnij go ponownie za chwilę.
 # An attachment's kind when its name has no extension.
 reading-attachment-kind-file = PLIK
 reading-attachments-need-account = Załączniki wymagają połączonego konta.
@@ -86,6 +89,7 @@ reading-preview-failed = Nie udało się wyświetlić podglądu pliku: { $error 
 reading-save-failed = Nie udało się zapisać załącznika: { $error }
 reading-ask-save-failed = Nie udało się zapytać, gdzie zapisać: { $error }
 reading-download-failed = Nie udało się pobrać załącznika: { $error }
+reading-image-failed = Nie udało się pobrać obrazu: { $error }
 reading-open-not-what-it-says = Ten załącznik nie jest tym, na co wskazuje jego nazwa, więc nie został otwarty.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Folder { $folder } nie istnieje, więc zapisano w Pobranych.

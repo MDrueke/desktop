@@ -1057,11 +1057,39 @@ impl Nimbra {
         }
     }
 
-    /// Saves every picked file together: in the folder Save uses, or one asked for once;
-    /// the folder shown after, and how many were saved said. One that fails (each has the
-    /// time a single Save has) does not stop the others: it stays picked, and is said.
+    /// The files a drag from row `k` takes, with their accounts: every picked one when it
+    /// is picked, else its own.
+    fn files_to_drag(&self, k: usize) -> Vec<(mail::Attachment, Option<String>)> {
+        let picked = self
+            .files
+            .shown
+            .get(k)
+            .is_some_and(|f| self.files.picked.contains(&f.key()));
+        self.files
+            .shown
+            .iter()
+            .enumerate()
+            .filter(|(i, f)| {
+                if picked {
+                    self.files.picked.contains(&f.key())
+                } else {
+                    *i == k
+                }
+            })
+            .map(|(_, f)| {
+                let account = f
+                    .account
+                    .clone()
+                    .or_else(|| self.mails.get(f.row)?.account.clone());
+                (f.file.attachment.clone(), account)
+            })
+            .collect()
+    }
+
+    /// Saves every picked file together (`save_together`); one saved is picked no longer,
+    /// so one that fails stays picked.
     pub(super) fn save_picked(&mut self, cx: &mut Context<Self>) {
-        let mut jobs = Vec::new();
+        let (mut jobs, mut keys) = (Vec::new(), Vec::new());
         for f in &self.files.shown {
             if !self.files.picked.contains(&f.key()) {
                 continue;
@@ -1075,93 +1103,20 @@ impl Nimbra {
                 cx.notify();
                 return;
             };
-            jobs.push((f.key(), client, f.file.attachment.clone()));
+            keys.push(f.key());
+            jobs.push(super::attachments_out::SaveJob {
+                client: Some(client),
+                att: f.file.attachment.clone(),
+            });
         }
-        if jobs.is_empty() {
-            return;
-        }
-        let place = match reading::downloads_dir() {
-            Ok(downloads) => self.save_to.place(&downloads),
-            Err(error) => {
-                self.say_failure(t!("reading-save-failed", error = error.to_string()));
-                cx.notify();
-                return;
-            }
-        };
-        let asked = match &place {
-            crate::saving::Place::Ask(_) => Some(cx.prompt_for_paths(gpui::PathPromptOptions {
-                files: false,
-                directories: true,
-                multiple: false,
-                prompt: Some(t!("files-save-all")),
-            })),
-            crate::saving::Place::Folder { .. } => None,
-        };
-        cx.spawn(async move |this, cx| {
-            let dir = match (place, asked) {
-                (crate::saving::Place::Folder { dir, .. }, _) => dir,
-                (_, Some(asked)) => match crate::picker::answer(asked.await) {
-                    Ok(Some(mut paths)) if !paths.is_empty() => paths.remove(0),
-                    Ok(_) => return,
-                    Err(said) => {
-                        this.update(cx, |this, cx| {
-                            this.say_failure(said);
-                            cx.notify();
-                        })
-                        .ok();
-                        return;
-                    }
-                },
-                (crate::saving::Place::Ask(_), None) => return,
-            };
-            let folder = crate::saving::folder_name(&dir);
-            let (mut saved, mut last, mut failed) = (0, None, None);
-            for (key, client, att) in jobs {
-                let (name, dir) = (mail::safe_file_name(&att.name), dir.clone());
-                let as_named = name.clone();
-                let result = within(cx.background_executor(), move || {
-                    let bytes = reading::download_attachment(&*client, &att)?;
-                    // Given up on meanwhile: said as failed, so not saved either.
-                    nimbra_core::quota::go_on()?;
-                    reading::save_new(&dir, &as_named, &bytes)
-                })
-                .await;
-                match result {
-                    Ok(path) => {
-                        saved += 1;
-                        last = Some(path);
-                        let kept = this.update(cx, |this, cx| {
-                            this.files.picked.remove(&key);
-                            cx.notify();
-                        });
-                        if kept.is_err() {
-                            return;
-                        }
-                    }
-                    Err(error) => {
-                        failed.get_or_insert_with(|| format!("{name}: {error}"));
-                    }
-                }
-            }
-            this.update(cx, |this, cx| {
-                if cfg!(all(target_os = "macos", not(test)))
-                    && let Some(last) = last
-                {
-                    cx.reveal_path(&last);
-                }
-                let done = (saved > 0).then(|| t!("files-saved", n = saved, folder = &folder));
-                match failed.map(|error| t!("reading-download-failed", error = error)) {
-                    None => this.notice = done,
-                    Some(failed) => this.say_failure(match done {
-                        Some(done) => format!("{done} {failed}").into(),
-                        None => failed,
-                    }),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.save_together(
+            jobs,
+            None,
+            move |this, i| {
+                this.files.picked.remove(&keys[i]);
+            },
+            cx,
+        );
     }
 
     /// Back to every file: no kind, no sender, no name.
@@ -1939,6 +1894,7 @@ impl Nimbra {
             .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
                 this.click_file(k, event.modifiers(), cx)
             }))
+            .map(|d| self.drags_out(d, false, t.dark, move |this| this.files_to_drag(k), cx))
             .child(self.file_pick_box(t, k, picked, glyph, tint, cx))
             .child(
                 div()

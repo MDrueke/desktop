@@ -107,9 +107,25 @@ pub enum EditorEvent {
     },
     /// ⌘J in the editor (or the key Settings gives it): writing help's menu.
     Ai,
+    /// About the proofread in composer `session`'s message (`proofread`).
+    Proofread {
+        session: u64,
+        asks: ProofreadAsks,
+    },
     /// A wheel turn the page had no room to scroll (pixels, down positive): for what holds
     /// the editor to scroll instead.
     Overscroll(f32),
+}
+
+/// What the page asks of the app during a proofread.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ProofreadAsks {
+    /// The text to read: what was selected, or the whole message.
+    Read(String),
+    Stop,
+    Again,
+    /// Settings › AI.
+    Settings,
 }
 
 /// The largest message the page may send back (HTML of what the user wrote).
@@ -182,6 +198,12 @@ enum Raw {
     },
     Sel {
         s: u64,
+        text: String,
+    },
+    Fix {
+        s: u64,
+        k: String,
+        #[serde(default)]
         text: String,
     },
 }
@@ -271,6 +293,16 @@ fn parse(body: &str) -> Option<EditorEvent> {
         }
         Raw::Paste { s } => EditorEvent::Paste { session: s },
         Raw::Sel { s, text } => EditorEvent::Selection { session: s, text },
+        Raw::Fix { s, k, text } => EditorEvent::Proofread {
+            session: s,
+            asks: match k.as_str() {
+                "text" => ProofreadAsks::Read(text),
+                "stop" => ProofreadAsks::Stop,
+                "again" => ProofreadAsks::Again,
+                "settings" => ProofreadAsks::Settings,
+                _ => return None,
+            },
+        },
     })
 }
 
@@ -404,6 +436,23 @@ fn page(nonce: &str) -> String {
             t!("compose-image-alt-placeholder"),
         ),
         ("__IMAGE_REMOVE__", t!("compose-image-remove")),
+        // The bar over a proofread message (writing help's Fix grammar).
+        ("__FIX_NAME__", t!("ai-action-fix-grammar")),
+        ("__FIX_WORD__", t!("ai-fix-word")),
+        ("__FIX_WORKING__", t!("ai-fix-working")),
+        ("__FIX_STOP__", t!("ai-review-stop")),
+        ("__FIX_PREVIOUS__", t!("ai-fix-previous")),
+        ("__FIX_NEXT__", t!("ai-fix-next")),
+        ("__FIX_ORIGINAL__", t!("ai-fix-original")),
+        ("__FIX_REFUSE__", t!("ai-fix-reject")),
+        ("__FIX_ACCEPT__", t!("ai-fix-accept")),
+        ("__FIX_ACCEPTED__", t!("ai-fix-accepted")),
+        ("__FIX_REFUSED__", t!("ai-fix-rejected")),
+        ("__FIX_NONE__", t!("ai-fix-none")),
+        ("__FIX_UNDO__", t!("compose-format-undo")),
+        ("__FIX_CLOSE__", t!("ai-card-close")),
+        ("__FIX_BACK__", t!("ai-fix-put-back")),
+        ("__FIX_AGAIN__", t!("ai-fix-correct")),
     ];
     let page = include_str!("editor.html")
         .replace("__NONCE__", nonce)
@@ -630,10 +679,15 @@ mod platform {
         }
 
         /// What a screen reader calls the editable text: the message's (`compose-body-a11y`)
-        /// unless given another, as Settings' signature editor would.
-        #[allow(dead_code)] // For a page that edits something else (Settings' signature).
+        /// unless given another, as Settings' signature editor does.
         pub fn label(&self, text: &str) {
             self.call("label", &[text.into()]);
+            // Its pane in UI Automation's tree too, named as the message's when it was made.
+            #[cfg(target_os = "windows")]
+            {
+                use wry::WebViewExtWindows as _;
+                crate::webview::name_for_screen_readers(self.view.hwnd(), text);
+            }
         }
 
         /// Keeps the selection as it is now (writing help's menu opening) for
@@ -652,6 +706,28 @@ mod platform {
         /// Puts `html` in place of everything written (not the signature or the quote).
         pub fn replace_body(&self, html: &str) {
             self.call("replaceBody", &[html.into()]);
+        }
+
+        /// Starts a proofread in the message: the page answers with the text to read
+        /// (`ProofreadAsks::Read`) and waits for one of the next two. `again`: of the same
+        /// text as the last one.
+        pub fn proofread(&self, again: bool) {
+            self.call("proofread", &[again.into()]);
+        }
+
+        /// Makes a proofread's `changes` in the message, marked and to accept or reject.
+        /// `counts` is how many corrections in words, for each number from none.
+        pub fn proofread_done(&self, changes: &[crate::ai::changes::Change], counts: Vec<String>) {
+            self.call(
+                "proofreadDone",
+                &[serde_json::json!(changes), counts.into()],
+            );
+        }
+
+        /// Ends a proofread with `text` in its bar, and what can be done about it: what the
+        /// page asks for then ("again", "settings") and its label.
+        pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
+            self.call("proofreadSays", &[text.into(), serde_json::json!(buttons)]);
         }
 
         /// Puts a template's `html` into the message: where its cursor was, or in place of a
@@ -841,13 +917,15 @@ mod platform {
         pub fn reveal(&self) {}
         pub fn source(&self, _: u64, _: &str) {}
         pub fn placeholder(&self, _: &str) {}
-        #[allow(dead_code)]
         pub fn label(&self, _: &str) {}
         pub fn exec(&self, _: &str) {}
         pub fn insert_plain(&self, _: &str) {}
         pub fn pin_selection(&self) {}
         pub fn replace_selection(&self, _: &str) {}
         pub fn replace_body(&self, _: &str) {}
+        pub fn proofread(&self, _: bool) {}
+        pub fn proofread_done(&self, _: &[crate::ai::changes::Change], _: Vec<String>) {}
+        pub fn proofread_says(&self, _: &str, _: Vec<(&str, String)>) {}
         pub fn insert_template(&self, _: &str) {}
         pub fn allow_images(&self, _: bool) {}
         pub fn signature_pictures(&self, _: bool) {}
@@ -1023,8 +1101,7 @@ mod drawn {
         }
 
         /// What a screen reader calls the editable text: the message's (`compose-body-a11y`)
-        /// unless given another, as Settings' signature editor would.
-        #[allow(dead_code)] // For a page that edits something else (Settings' signature).
+        /// unless given another, as Settings' signature editor does.
         pub fn label(&self, text: &str) {
             self.call("label", &[text.into()]);
         }
@@ -1039,6 +1116,28 @@ mod drawn {
 
         pub fn replace_body(&self, html: &str) {
             self.call("replaceBody", &[html.into()]);
+        }
+
+        /// Starts a proofread in the message: the page answers with the text to read
+        /// (`ProofreadAsks::Read`) and waits for one of the next two. `again`: of the same
+        /// text as the last one.
+        pub fn proofread(&self, again: bool) {
+            self.call("proofread", &[again.into()]);
+        }
+
+        /// Makes a proofread's `changes` in the message, marked and to accept or reject.
+        /// `counts` is how many corrections in words, for each number from none.
+        pub fn proofread_done(&self, changes: &[crate::ai::changes::Change], counts: Vec<String>) {
+            self.call(
+                "proofreadDone",
+                &[serde_json::json!(changes), counts.into()],
+            );
+        }
+
+        /// Ends a proofread with `text` in its bar, and what can be done about it: what the
+        /// page asks for then ("again", "settings") and its label.
+        pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
+            self.call("proofreadSays", &[text.into(), serde_json::json!(buttons)]);
         }
 
         pub fn insert_template(&self, html: &str) {
@@ -1255,6 +1354,33 @@ mod drawn {
         pub fn placeholder(&self, text: &str) {
             each!(self, e => e.placeholder(text))
         }
+        /// What a screen reader calls the page's text. The app's own editor is named where
+        /// it is drawn (`accessible`).
+        pub fn label(&self, text: &str) {
+            if let EditorView::Wpe(e) = self {
+                e.label(text);
+            }
+        }
+        /// Whether a proofread is made in the message itself (`proofread`): only the page
+        /// marks its changes there.
+        pub fn proofreads(&self) -> bool {
+            matches!(self, EditorView::Wpe(_))
+        }
+        pub fn proofread(&self, again: bool) {
+            if let EditorView::Wpe(e) = self {
+                e.proofread(again);
+            }
+        }
+        pub fn proofread_done(&self, changes: &[crate::ai::changes::Change], counts: Vec<String>) {
+            if let EditorView::Wpe(e) = self {
+                e.proofread_done(changes, counts);
+            }
+        }
+        pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
+            if let EditorView::Wpe(e) = self {
+                e.proofread_says(text, buttons);
+            }
+        }
         pub fn pin_selection(&self) {
             each!(self, e => e.pin_selection())
         }
@@ -1429,6 +1555,11 @@ mod tests {
             parse(r#"{"t":"ready"}"#),
             Some(EditorEvent::Ready)
         ));
+        assert!(matches!(
+            parse(r#"{"t":"fix","s":2,"k":"text","text":"un chein"}"#),
+            Some(EditorEvent::Proofread { session: 2, asks: ProofreadAsks::Read(text) }) if text == "un chein"
+        ));
+        assert!(parse(r#"{"t":"fix","s":2,"k":"else"}"#).is_none());
         assert!(matches!(
             parse(r#"{"t":"change","s":3,"html":"<b>x</b>","text":"x"}"#),
             Some(EditorEvent::Content {

@@ -1,6 +1,7 @@
 //! The reading pane: a thread and its messages, their headers and attachments, the original
 //! HTML view beside the native one, printing and unsubscribing.
 
+use super::mailbox::BodyFailure;
 use super::reader_keys::AsStop;
 use super::selection::BLOCK_IDS;
 use super::*;
@@ -261,6 +262,18 @@ fn previews_root() -> std::path::PathBuf {
 /// The folder of an account's Quick Look copies.
 fn account_previews(root: &std::path::Path, account: &str) -> Option<std::path::PathBuf> {
     mail::is_account_id(account).then(|| root.join(format!("account-{account}")))
+}
+
+/// The tile an attachment's icon sits on, `size` square, in its look's colours (`file_look`).
+pub(super) fn file_tile(tint: (u32, u32), size: f32) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(dp(size))
+        .rounded(dp(size * 4. / 15.))
+        .bg(gradient(135., c(tint.0, 1.), c(tint.1, 1.)))
 }
 
 /// An attachment's look by what it is: the icon on its tile and the tile's two colours
@@ -850,7 +863,9 @@ const CARD_FIXED: f32 = 2. + 8. + 6. + 3. * 30. + 2. * 10. + BUTTONS_GAP;
 /// The room between a message's attachment cards, across and down.
 const FILES_GAP: f32 = 10.;
 /// The padding at the sides of "+N more", after the attachments over a message's text.
-const MORE_PAD: f32 = 14.;
+pub(super) const MORE_PAD: f32 = 14.;
+/// Save all's icon (`save_all_width`).
+pub(super) const SAVE_ALL_ICON: f32 = 14.;
 
 /// An attachment's kind (its extension, in capitals, or "File") and size, as its card
 /// says them.
@@ -893,6 +908,11 @@ fn card_width(att: &mail::Attachment, width: f32, cx: &App) -> f32 {
 /// How wide "+N more" is drawn, `says` being its words: its padding and border.
 fn more_width(says: &str, cx: &App) -> f32 {
     2. * MORE_PAD + 2. + text_width_in(says, 13., crate::theme::SANS, FontWeight::MEDIUM, cx) + 1.
+}
+
+/// How wide Save all is drawn: "+N more"'s padding and border, and its icon.
+fn save_all_width(cx: &App) -> f32 {
+    more_width(&t!("reading-save-all"), cx) + SAVE_ALL_ICON + 6.
 }
 
 /// How many of the cards (their widths, in order) two lines `width` wide hold, `gap` apart
@@ -1032,6 +1052,15 @@ mod quick_look_macos {
 /// A private temporary folder for one Quick Look preview of `account`'s mail.
 pub(crate) fn preview_dir(account: &str) -> anyhow::Result<std::path::PathBuf> {
     previews_in(&previews_root(), account)
+}
+
+/// A folder of its own for a picture opened from a mail of `account`; the sample mail's has
+/// no account to keep it under.
+pub(super) fn opened_dir(account: &str, demo: bool) -> anyhow::Result<std::path::PathBuf> {
+    if demo {
+        return private_folder_in(&previews_root());
+    }
+    preview_dir(account)
 }
 
 fn previews_in(root: &std::path::Path, account: &str) -> anyhow::Result<std::path::PathBuf> {
@@ -1777,6 +1806,17 @@ impl Nimbra {
         let account = self
             .compose_from()
             .unwrap_or_else(|| self.account_id.clone());
+        self.preview_file_of(account, name, bytes, cx);
+    }
+
+    /// Shows a file with Quick Look, from `account`'s private preview folder.
+    pub(super) fn preview_file_of(
+        &mut self,
+        account: String,
+        name: String,
+        bytes: Vec<u8>,
+        cx: &mut Context<Self>,
+    ) {
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
@@ -1943,11 +1983,7 @@ impl Nimbra {
                 return;
             }
             let result = within(cx.background_executor(), move || {
-                let bytes = match client {
-                    Some(client) => download_attachment(&*client, &att)?,
-                    None => crate::eml_files::attachment(&att.message_id, &att.attachment_id)
-                        .ok_or_else(|| anyhow::anyhow!("the message is no longer open"))?,
-                };
+                let bytes = attachment_bytes(client.as_deref(), &att)?;
                 if check && !is_what_it_says(&name, &bytes) {
                     return Err(anyhow::Error::new(NotWhatItSays));
                 }
@@ -1972,18 +2008,7 @@ impl Nimbra {
                         }
                         this.attachment_files.insert(key.clone(), path);
                         if what == Fetch::Save {
-                            // A check mark on the attachment for a moment.
-                            this.attachment_saved
-                                .insert(key.clone(), std::time::Instant::now());
-                            cx.spawn(async move |this, cx| {
-                                cx.background_executor().timer(Duration::from_secs(3)).await;
-                                this.update(cx, |this, cx| {
-                                    this.attachment_saved.remove(&key);
-                                    cx.notify();
-                                })
-                                .ok();
-                            })
-                            .detach();
+                            this.flash_saved(key.clone(), cx);
                         }
                     }
                     Err(error) if error.is::<NotWhatItSays>() => {
@@ -2798,15 +2823,75 @@ impl Nimbra {
                     if let Some(height) = height {
                         picture = picture.h(dp(*height as f32));
                     }
-                    // A picture, named by its description when it has one.
-                    div()
+                    let menu = std::rc::Rc::new({
+                        let (src, alt) = (src.clone(), alt.clone());
+                        let account = Some(account.to_string()).filter(|id| !id.is_empty());
+                        move |this: &mut Self,
+                              at: gpui::Point<gpui::Pixels>,
+                              window: &mut Window,
+                              cx: &mut Context<Self>| {
+                            let image = super::image_menu::MailImage {
+                                src: src.clone(),
+                                alt: alt.clone(),
+                                account: account.clone(),
+                                window: window.window_handle(),
+                            };
+                            this.open_image_menu(image, at, window, cx);
+                        }
+                    });
+                    let (right, press, key, show) =
+                        (menu.clone(), menu.clone(), menu.clone(), menu);
+                    // Where it is drawn: a menu opened without the pointer goes under it.
+                    let drawn = std::rc::Rc::new(std::cell::Cell::new(gpui::Point::default()));
+                    let (noted, key_at, show_at) = (drawn.clone(), drawn.clone(), drawn);
+                    // A picture, named by its description when it has one. Its menu opens
+                    // with a right-click, and from the keyboard as one of the reader's stops.
+                    let picture = div()
                         .id(("image-block", id))
                         .role(gpui::Role::Image)
                         .when(!alt.trim().is_empty(), |d| {
                             d.aria_label(alt.trim().to_string())
                         })
+                        .reader_stop(self.key_stop(("image-block", id), cx), 10., t.violet)
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                                right(this, event.position, window, cx);
+                                cx.stop_propagation();
+                            }),
+                        )
+                        .on_click(
+                            cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                                // Return or Space; a plain click does nothing.
+                                if let gpui::ClickEvent::Keyboard(_) = event {
+                                    press(this, event.position(), window, cx);
+                                }
+                            }),
+                        )
+                        // Shift+F10 or the Menu key on it.
+                        .on_action(cx.listener(
+                            move |this, _: &super::keyboard_menus::ContextMenu, window, cx| {
+                                key(this, key_at.get(), window, cx);
+                            },
+                        ))
+                        .relative()
+                        .min_w(dp(0.))
                         .child(picture)
-                        .into_any_element()
+                        .child(
+                            gpui::canvas(
+                                move |bounds, _, _| noted.set(bounds.bottom_left()),
+                                |_, _, _, _| {},
+                            )
+                            .absolute()
+                            .inset_0(),
+                        );
+                    let picture = super::keyboard_menus::on_show_menu(
+                        picture,
+                        cx,
+                        move |this, window, cx| show(this, show_at.get(), window, cx),
+                    );
+                    // No wider than the picture, so only the picture itself has the menu.
+                    div().flex().child(picture).into_any_element()
                 }
                 // Not loaded (held back, on its way or failed): nothing, unless it has
                 // words of its own. The strip above says the images are held back.
@@ -3029,7 +3114,8 @@ impl Nimbra {
     }
 
     /// Done, Delete and Snooze (as words unless `narrow`): the reading toolbar's first
-    /// actions, for the open thread or the picked ones.
+    /// actions, for the open thread or the picked ones. In Drafts only Discard: the others
+    /// are for mail received.
     pub(super) fn first_actions(
         &self,
         d: Div,
@@ -3056,18 +3142,20 @@ impl Nimbra {
                 crate::shortcuts::label("mark-done"),
             ),
         };
-        d.child(
-            action_button(t, icon, &word, !narrow)
-                .id("mark-done")
-                .accessibility_id("reader-mark-done")
-                .press(t)
-                .role(gpui::Role::Button)
-                .labelled_tip(t.dark, tip, key)
-                .on_click(cx.listener(|this, _, _, cx| this.press_done(cx))),
-        )
+        let drafts = self.in_drafts();
+        d.when(!drafts, |d| {
+            d.child(
+                action_button(t, icon, &word, !narrow)
+                    .id("mark-done")
+                    .accessibility_id("reader-mark-done")
+                    .press(t)
+                    .role(gpui::Role::Button)
+                    .labelled_tip(t.dark, tip, key)
+                    .on_click(cx.listener(|this, _, _, cx| this.press_done(cx))),
+            )
+        })
         .child({
             // In Drafts it deletes the draft itself (`sync`), and says so.
-            let drafts = self.mailbox.base() == View::Drafts;
             let trash = if drafts {
                 "reading-discard-draft"
             } else {
@@ -3085,36 +3173,38 @@ impl Nimbra {
                 )
                 .on_click(cx.listener(|this, _, _, cx| this.trash(cx)))
         })
-        .child({
-            // Where the Snooze menu drops from, also when opened with H.
-            let anchor = self.snooze_anchor.clone();
-            action_button(t, "clock", &t!("reading-snooze"), !narrow)
-                .id("snooze")
-                .accessibility_id("reader-snooze")
-                .relative()
-                .press(t)
-                .role(gpui::Role::Button)
-                .labelled_tip(
-                    t.dark,
-                    t!("reading-snooze"),
-                    crate::shortcuts::label("snooze"),
-                )
-                .child(
-                    gpui::canvas(
-                        move |bounds, _, _| {
-                            anchor.set(Some(gpui::point(
-                                bounds.left(),
-                                bounds.bottom() + to_screen(6.),
-                            )))
-                        },
-                        |_, _, _, _| {},
+        .when(!drafts, |d| {
+            d.child({
+                // Where the Snooze menu drops from, also when opened with H.
+                let anchor = self.snooze_anchor.clone();
+                action_button(t, "clock", &t!("reading-snooze"), !narrow)
+                    .id("snooze")
+                    .accessibility_id("reader-snooze")
+                    .relative()
+                    .press(t)
+                    .role(gpui::Role::Button)
+                    .labelled_tip(
+                        t.dark,
+                        t!("reading-snooze"),
+                        crate::shortcuts::label("snooze"),
                     )
-                    .absolute()
-                    .size_full(),
-                )
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.open_snooze(this.snooze_anchor.get(), window, cx)
-                }))
+                    .child(
+                        gpui::canvas(
+                            move |bounds, _, _| {
+                                anchor.set(Some(gpui::point(
+                                    bounds.left(),
+                                    bounds.bottom() + to_screen(6.),
+                                )))
+                            },
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .size_full(),
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_snooze(this.snooze_anchor.get(), window, cx)
+                    }))
+            })
         })
     }
 
@@ -3145,7 +3235,7 @@ impl Nimbra {
         } else {
             "reading-star"
         };
-        d.when(!self.in_scheduled(), |d| {
+        d.when(!self.in_scheduled() && !self.in_drafts(), |d| {
             d.child(
                 icon_button(t, read_icon)
                     .id("toggle-read")
@@ -3228,40 +3318,38 @@ impl Nimbra {
                     ),
             )
         })
-        .child(
-            icon_button(t, "more")
-                .id("more")
-                .accessibility_id("reader-more")
-                .aria_expanded(self.menu == Some(Menu::More))
-                .relative()
-                .child(menus::anchor_for(&self.menu_anchors, Menu::More))
-                .press(t)
-                .role(gpui::Role::Button)
-                .labelled_tip(t.dark, t!("reading-more-actions"), "")
-                .when(self.menu == Some(Menu::More), |d| d.bg(t.selected))
-                .on_click(
-                    cx.listener(|this, _, window, cx| this.toggle_menu(Menu::More, window, cx)),
-                ),
-        )
+        // Several drafts picked: it would have nothing in it.
+        .when(!(self.in_drafts() && self.picked.len() >= 2), |d| {
+            d.child(
+                icon_button(t, "more")
+                    .id("more")
+                    .accessibility_id("reader-more")
+                    .aria_expanded(self.menu == Some(Menu::More))
+                    .relative()
+                    .child(menus::anchor_for(&self.menu_anchors, Menu::More))
+                    .press(t)
+                    .role(gpui::Role::Button)
+                    .labelled_tip(t.dark, t!("reading-more-actions"), "")
+                    .when(self.menu == Some(Menu::More), |d| d.bg(t.selected))
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.toggle_menu(Menu::More, window, cx)),
+                    ),
+            )
+        })
     }
 
     pub(super) fn reading(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let m = &self.mails[self.selected];
         // The subject is broken into lines by hand (see `balance_title`), for the width the
         // reader gives it.
-        let pane_w = self.frame.map_or(0., |f| from_screen(f.size.width))
-            - self.pane_left()
-            - self.ask_room();
+        let pane_w = self.reader_w();
         // Done, Delete and Snooze have their words (a narrow pane keeps every action but
         // drops them); replying is each message's own (its header's buttons, R, A and F). A narrow
         // pane also drops the previous and next arrows (the list, J and K do that too). Show
         // original is in More actions (and V).
         let narrow = pane_w
-            < worded_toolbar(
-                self.mailbox.base() == View::Drafts && !self.is_demo(),
-                &self.done_word(),
-                cx,
-            ) + if self.quick_button() { 32. } else { 0. }
+            < worded_toolbar(self.in_drafts(), &self.done_word(), cx)
+                + if self.quick_button() { 32. } else { 0. }
                 + if self.asks() { 32. } else { 0. };
         // Edit draft leaves no room for Ask in the narrowest pane; its keys still open it.
         let ask_fits = self.mailbox.base() != View::Drafts || pane_w >= list::READER_MIN + 32.;
@@ -3489,6 +3577,8 @@ impl Nimbra {
                         .id("conversation")
                         .flex_1()
                         .min_h(dp(0.))
+                        // Before the first frame its width is not known.
+                        .when(pane_w > 0., |d| d.w(dp(pane_w)))
                         .overflow_y_scroll()
                         .track_scroll(&self.reader_scroll)
                         // A column kept narrow is centred in the pane.
@@ -3521,13 +3611,19 @@ impl Nimbra {
                 // Across the whole pane, its rows as far in as an email's in the original
                 // view (in line with its attachments), in the reader too.
                 .when(!inline, |d| {
-                    d.child(div().flex_none().w_full().child(self.compose_view(
-                        t,
-                        viewport,
-                        Some((pane_w, ORIGINAL_SIDE)),
-                        false,
-                        cx,
-                    )))
+                    d.child(
+                        div()
+                            .flex_none()
+                            .w_full()
+                            .when(pane_w > 0., |d| d.w(dp(pane_w)))
+                            .child(self.compose_view(
+                                t,
+                                viewport,
+                                Some((pane_w, ORIGINAL_SIDE)),
+                                false,
+                                cx,
+                            )),
+                    )
                 })
             })
             .children(self.menu_view(t, cx))
@@ -4209,32 +4305,39 @@ impl Nimbra {
         if !self.body_failed.contains(&key) {
             return line;
         }
-        // The server has it no more: said, also to a screen reader, and nothing to try again.
-        if self.body_gone.contains(&key) {
-            let gone = t!("reading-message-gone");
-            return line.child(
-                div()
-                    .id("message-gone")
-                    .role(gpui::Role::Status)
-                    .aria_live(gpui::Live::Polite)
-                    .aria_label(gone.clone())
-                    .min_w(dp(0.))
-                    .child(gone),
-            );
+        let failed = t!("reading-load-failed");
+        let (said, again) = match self.body_why.get(&key) {
+            Some(BodyFailure::Gone) => (t!("reading-message-gone"), false),
+            Some(BodyFailure::TooLarge) => (t!("errors-too-large"), false),
+            Some(BodyFailure::Said(why)) => (format!("{failed}\n{why}").into(), true),
+            None => (failed, true),
+        };
+        // Said, also to a screen reader.
+        let line = line.child(
+            div()
+                .id("message-failed")
+                .role(gpui::Role::Status)
+                .aria_live(gpui::Live::Polite)
+                .aria_label(said.clone())
+                .min_w(dp(0.))
+                .child(said.clone()),
+        );
+        // Nothing to try again: it would end the same.
+        if !again {
+            return line;
         }
-        line.child(div().min_w(dp(0.)).child(t!("reading-load-failed")))
-            .child(
-                button(t, ButtonKind::Secondary, &t!("reading-try-again"), None)
-                    .id("message-retry")
-                    .reader_stop(stop, 9., t.violet)
-                    .a11y_button(t!("reading-try-again"))
-                    .aria_description(t!("reading-load-failed"))
-                    .press_soft()
-                    .on_click(move |_, _, cx| {
-                        let (id, account) = key.clone();
-                        owner.update(cx, |n, cx| n.load_body(id, account, cx));
-                    }),
-            )
+        line.child(
+            button(t, ButtonKind::Secondary, &t!("reading-try-again"), None)
+                .id("message-retry")
+                .reader_stop(stop, 9., t.violet)
+                .a11y_button(t!("reading-try-again"))
+                .aria_description(said)
+                .press_soft()
+                .on_click(move |_, _, cx| {
+                    let (id, account) = key.clone();
+                    owner.update(cx, |n, cx| n.load_body(id, account, cx));
+                }),
+        )
     }
 
     /// Reply, Reply all or Forward from message `index` of the conversation `window` shows:
@@ -5611,6 +5714,11 @@ impl Nimbra {
                                 t.violet,
                             )
                             .debug_selector(move || format!("attachment-open-{}", base + i))
+                            .map(|d| {
+                                let file = (att.clone(), account.map(str::to_string));
+                                let local = crate::eml_files::is_file(&att.message_id);
+                                self.drags_out(d, local, t.dark, move |_| vec![file.clone()], cx)
+                            })
                             .flex()
                             .flex_1()
                             .min_w(dp(0.))
@@ -5633,25 +5741,15 @@ impl Nimbra {
                                         )
                                     }))
                             })
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_none()
-                                    .items_center()
-                                    .justify_center()
-                                    .size(dp(30.))
-                                    .rounded(dp(8.))
-                                    .bg(gradient(135., c(tint.0, 1.), c(tint.1, 1.)))
-                                    .child(if opening {
-                                        crate::ui::spinning(
-                                            icon("reload", 15., gpui::white()),
-                                            Duration::from_millis(900),
-                                        )
-                                        .into_any_element()
-                                    } else {
-                                        icon(glyph, 16., gpui::white()).into_any_element()
-                                    }),
-                            )
+                            .child(file_tile(tint, 30.).child(if opening {
+                                crate::ui::spinning(
+                                    icon("reload", 15., gpui::white()),
+                                    Duration::from_millis(900),
+                                )
+                                .into_any_element()
+                            } else {
+                                icon(glyph, 16., gpui::white()).into_any_element()
+                            }))
                             .child(
                                 div()
                                     .flex_1()
@@ -5779,14 +5877,22 @@ impl Nimbra {
         let all = (self.thread_key(m), base);
         // The file chosen in Files shows, however many are above it.
         let target = attachments.iter().any(|att| self.file_target(att));
+        // Save all, after them all, with two or more.
+        let save_all = (attachments.len() > 1).then(|| save_all_width(cx));
         let shown = if above && !target && !self.all_files.contains(&all) {
             let cards: Vec<f32> = attachments
                 .iter()
                 .map(|att| card_width(att, width, cx))
                 .collect();
-            two_lines(&cards, width, FILES_GAP, |n| {
-                more_width(&t!("reading-more-files", n = n), cx)
-            })
+            let with_save: Vec<f32> = cards.iter().copied().chain(save_all).collect();
+            if two_lines(&with_save, width, FILES_GAP, |_| 0.) == with_save.len() {
+                attachments.len()
+            } else {
+                two_lines(&cards, width, FILES_GAP, |n| {
+                    more_width(&t!("reading-more-files", n = n), cx)
+                        + save_all.map_or(0., |w| FILES_GAP + w)
+                })
+            }
         } else {
             attachments.len()
         };
@@ -5799,29 +5905,35 @@ impl Nimbra {
             m.account.as_deref(),
             cx,
         );
-        Some(row.pl(dp(indent)).when(rest > 0, |d| {
-            let id = ("more-files", base);
-            d.child(
-                card(t)
-                    .id(id)
-                    .reader_stop(self.key_stop(id, cx), 8., t.violet)
-                    .role(gpui::Role::Button)
-                    .aria_label(t!("reading-more-files-a11y", n = rest))
-                    .aria_expanded(false)
-                    .flex()
-                    .items_center()
-                    .px(dp(MORE_PAD))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(t.text2)
-                    .cursor_pointer()
-                    .press(t)
-                    .child(t!("reading-more-files", n = rest))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.all_files.insert(all.clone());
-                        cx.notify();
-                    })),
-            )
-        }))
+        Some(
+            row.pl(dp(indent))
+                .when(rest > 0, |d| {
+                    let id = ("more-files", base);
+                    d.child(
+                        card(t)
+                            .id(id)
+                            .reader_stop(self.key_stop(id, cx), 8., t.violet)
+                            .role(gpui::Role::Button)
+                            .aria_label(t!("reading-more-files-a11y", n = rest))
+                            .aria_expanded(false)
+                            .flex()
+                            .items_center()
+                            .px(dp(MORE_PAD))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(t.text2)
+                            .cursor_pointer()
+                            .press(t)
+                            .child(t!("reading-more-files", n = rest))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.all_files.insert(all.clone());
+                                cx.notify();
+                            })),
+                    )
+                })
+                .when(save_all.is_some(), |d| {
+                    d.child(self.save_all_card(t, attachments, m.account.as_deref(), base, cx))
+                }),
+        )
     }
 
     /// What the conversation carries, under its subject: its labels, each with its remove
@@ -6141,7 +6253,7 @@ impl Nimbra {
         if doubtful || self.in_drafts() {
             return None;
         }
-        let code = crate::codes::code(&m.subject, self.latest_blocks(m))?;
+        let code = nimbra_core::codes::code(&m.subject, self.latest_blocks(m))?;
         let (thread, account) = self.thread_key(m);
         let key = format!("code/{account}/{thread}/{}", header.message_id);
         let copied = self
@@ -8500,7 +8612,7 @@ pub(super) fn email_frame(
                         .absolute()
                         .top_0()
                         .left(px(lead))
-                        .right_0()
+                        .right(px(-lead))
                         .child(gpui::img(picture).w_full().h(px(shown)))
                 }))
                 .children(first.map(|(picture, shown)| {
@@ -8508,7 +8620,7 @@ pub(super) fn email_frame(
                         .absolute()
                         .top_0()
                         .left(px(lead))
-                        .right_0()
+                        .right(px(-lead))
                         .child(gpui::img(picture).w_full().h(px(shown)))
                 }))
                 // Drawn only while it stands in: kept on the GPU otherwise, for nothing.
@@ -8554,7 +8666,7 @@ pub(super) fn email_frame(
                                 (
                                     f32::from(bounds.origin.x) + lead,
                                     f32::from(bounds.origin.y),
-                                    f32::from(bounds.size.width) - lead,
+                                    f32::from(bounds.size.width),
                                     full,
                                 ),
                                 none,
@@ -8577,7 +8689,7 @@ pub(super) fn email_frame(
                             (
                                 f32::from(bounds.origin.x) + lead,
                                 f32::from(bounds.origin.y),
-                                f32::from(bounds.size.width) - lead,
+                                f32::from(bounds.size.width),
                                 full,
                             ),
                             (
@@ -8697,13 +8809,15 @@ pub(super) fn worded_toolbar(draft: bool, done: &str, cx: &App) -> f32 {
     let mut width = 2. * (LIST_RIGHT - 7.)
         + 30.
         + rule(7., 9.)
-        + word(done)
         + word(&trash_word(draft))
-        + word(&t!("reading-snooze"))
-        + 5. * 30.
+        + 4. * 30.
         + rule(7., 7.)
         + 2. * 30.
-        + 13. * 2.;
+        + 10. * 2.;
+    if !draft {
+        // Done, Snooze and Mark as unread, which a draft has not.
+        width += word(done) + word(&t!("reading-snooze")) + 30. + 3. * 2.;
+    }
     if draft {
         // Edit draft between its two spaces (`reading`), in its semibold 13pt.
         let button = button_width(&t!("reading-edit-draft"), cx);
@@ -8731,15 +8845,18 @@ pub(super) fn rule(before: f32, after: f32) -> f32 {
 /// `extra` (how many are picked, Select all) before the space that pushes the icons over:
 /// a pane narrower than this drops the words.
 pub(super) fn worded_bulk(extra: f32, drafts: bool, done: &str, cx: &App) -> f32 {
-    2. * (LIST_RIGHT - 7.)
+    let width = 2. * (LIST_RIGHT - 7.)
         + 30.
         + rule(7., 9.)
-        + worded_action(done, cx)
         + worded_action(&trash_word(drafts), cx)
-        + worded_action(&t!("reading-snooze"), cx)
         + extra
-        + 5. * 30.
-        + 12. * 2.
+        + 3. * 30.
+        + 8. * 2.;
+    if drafts {
+        return width;
+    }
+    // Done, Snooze, Mark as unread and More, which picked drafts have not.
+    width + worded_action(done, cx) + worded_action(&t!("reading-snooze"), cx) + 2. * 30. + 4. * 2.
 }
 
 /// How wide an `action_button` is with its word: its padding, icon and gap, and the word
@@ -8865,6 +8982,19 @@ pub(super) fn message_window_of(window: &Window) -> Option<gpui::AnyWindowHandle
 /// PEC message and its receipts, say).
 pub(super) fn attachment_key(att: &mail::Attachment) -> (String, String) {
     (att.message_id.clone(), att.attachment_id.clone())
+}
+
+/// A file of a message: through its account (`download_attachment`), or, with none, from
+/// the email opened from a file it is in (`eml_files`).
+pub(super) fn attachment_bytes(
+    client: Option<&mail::Client>,
+    att: &mail::Attachment,
+) -> anyhow::Result<Vec<u8>> {
+    match client {
+        Some(client) => download_attachment(client, att),
+        None => crate::eml_files::attachment(&att.message_id, &att.attachment_id)
+            .ok_or_else(|| anyhow::anyhow!("the message is no longer open")),
+    }
 }
 
 /// A file of a message, found where the message is now (`download_found`).
