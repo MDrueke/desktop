@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Só uma conta Microsoft pode abrir uma cai
 errors-shared-mailbox-too-many = Uma conta pode abrir no máximo { $most } caixas de correio partilhadas.
 errors-shared-mailbox-no-id = O Nimbra não conseguiu adicioná-la. Tente novamente.
 errors-may-have-arrived = A resposta do Gmail não chegou. Verifique a ligação.
+errors-too-large = Esta conversa é demasiado grande para ser aberta no Nimbra.
 errors-draft-gone = Esse rascunho já não está no Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

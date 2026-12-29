@@ -114,7 +114,6 @@ ai-review-go = 실행
 
 ai-compose-tip = 글쓰기 도우미
 ai-menu-write = 쓰기…
-ai-menu-reply = 답장…
 ai-menu-tone = 어조 바꾸기…
 ai-menu-ask = 요청…
 ai-menu-back = 뒤로
@@ -131,12 +130,7 @@ ai-tone-more-direct = 더 직접적으로
 ai-tone-more-confident = 더 자신 있게
 ai-card-title = 글쓰기 도우미
 ai-ask-write = 어떤 내용을 쓸까요?
-ai-ask-reply = 답장에 어떤 내용을 담을까요? (선택 사항)
 ai-ask-ask = 무엇을 바꿀까요?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = 수락
-ai-chip-decline = 정중히 거절
-ai-chip-more-time = 시간 더 요청
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 작성한 내용과 답장하는 대화를 { $provider }의 약관에 따라 해당 제공자에게 전송합니다. 이 질문은 한 번만 표시됩니다.
 # The same, with Settings › AI › Write like me on.

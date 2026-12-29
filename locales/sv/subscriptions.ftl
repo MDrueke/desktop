@@ -6,7 +6,6 @@ subscriptions-title = Prenumerationer
 subscriptions-manage = Hantera prenumerationer
 subscriptions-reading = Går igenom din e-post…
 subscriptions-none = Inga nyhetsbrev i den e-post som sparats på den här datorn.
-subscriptions-counted-since = Räknar det du öppnar i Nimbra på den här datorn sedan { $date }. Ett mejl som markerats som läst utan att öppnas räknas inte.
 
 ## The page's parts
 
@@ -15,27 +14,22 @@ subscriptions-waiting = Pågår
 subscriptions-left = Avslutade
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } av { $n }
-subscriptions-still = Prenumererar fortfarande
 subscriptions-left-before = Avslutade tidigare
-subscriptions-senders = { $n } avsändare
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Aldrig öppnade
+subscriptions-part-others = Övriga
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Brevlåda som visas
 
 ## The senders, to tick
 
-subscriptions-pick = Bocka för dem du vill lämna.
 subscriptions-picked = { $n } markerade
 subscriptions-pick-none = Avmarkera alla
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened =
-    { $n ->
-        [one] Bocka för den { $n } som inte öppnats här
-       *[other] Bocka för de { $n } som inte öppnats här
-    }
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = { $n } mejl · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Aldrig öppnat
-subscriptions-some = { $opened } av { $n }
-subscriptions-not-counted = Inte räknat än
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n } mejl
+subscriptions-opened = { $opened } av { $n } öppnade
+subscriptions-marked-read = { $read } av { $n } markerade som lästa
 subscriptions-keep = Behåll
 subscriptions-kept = Behållen
 
@@ -45,6 +39,14 @@ subscriptions-picked-senders =
     { $n ->
         [one] { $n } avsändare vald
        *[other] { $n } avsändare valda
+    }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $n } i { $account }
+subscriptions-in-mailboxes =
+    { $n ->
+        [one] i { $n } brevlåda
+       *[other] i { $n } brevlådor
     }
 subscriptions-ask = Avsluta prenumerationen hos { $n } avsändare?
 subscriptions-ask-now =

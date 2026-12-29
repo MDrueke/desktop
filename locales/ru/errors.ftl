@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Открыть общий почтовый
 errors-shared-mailbox-too-many = Аккаунт может открыть не больше { $most } общих почтовых ящиков.
 errors-shared-mailbox-no-id = Nimbra не удалось его добавить. Попробуйте ещё раз.
 errors-may-have-arrived = Ответ от Gmail не пришёл. Проверьте подключение.
+errors-too-large = Эта цепочка слишком велика, чтобы открыть её в Nimbra.
 errors-draft-gone = Этого черновика больше нет в Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

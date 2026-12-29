@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Μόνο ένας λογαριασμός M
 errors-shared-mailbox-too-many = Ένας λογαριασμός μπορεί να ανοίξει έως { $most } κοινόχρηστα γραμματοκιβώτια.
 errors-shared-mailbox-no-id = Το Nimbra δεν μπόρεσε να το προσθέσει. Δοκιμάστε ξανά.
 errors-may-have-arrived = Η απάντηση του Gmail δεν έφτασε. Ελέγξτε τη σύνδεσή σας.
+errors-too-large = Αυτή η συνομιλία είναι πολύ μεγάλη για να ανοίξει στο Nimbra.
 errors-draft-gone = Αυτό το πρόχειρο δεν υπάρχει πια στο Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

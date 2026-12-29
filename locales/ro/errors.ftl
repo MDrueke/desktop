@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Doar un cont Microsoft poate deschide astf
 errors-shared-mailbox-too-many = Un cont poate deschide cel mult { $most } cutii poștale partajate.
 errors-shared-mailbox-no-id = Nimbra nu a putut s-o adauge. Încercați din nou.
 errors-may-have-arrived = Răspunsul de la Gmail nu a sosit. Verificați conexiunea.
+errors-too-large = Această conversație este prea mare pentru a fi deschisă în Nimbra.
 errors-draft-gone = Ciorna nu mai este în Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

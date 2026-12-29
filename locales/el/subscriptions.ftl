@@ -6,7 +6,6 @@ subscriptions-title = Συνδρομές
 subscriptions-manage = Διαχείριση συνδρομών
 subscriptions-reading = Γίνεται έλεγχος της αλληλογραφίας σας…
 subscriptions-none = Δεν υπάρχουν ενημερωτικά δελτία στην αλληλογραφία που διατηρείται σε αυτόν τον υπολογιστή.
-subscriptions-counted-since = Μετρά όσα ανοίγετε στο Nimbra σε αυτόν τον υπολογιστή, από { $date }. Ένα email που σημειώθηκε ως αναγνωσμένο χωρίς να ανοιχτεί δεν μετρά.
 
 ## The page's parts
 
@@ -15,31 +14,22 @@ subscriptions-waiting = Σε εξέλιξη
 subscriptions-left = Η εγγραφή καταργήθηκε
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } από { $n }
-subscriptions-still = Ακόμη εγγεγραμμένοι
 subscriptions-left-before = Καταργήθηκαν νωρίτερα
-subscriptions-senders =
-    { $n ->
-        [one] { $n } αποστολέας
-       *[other] { $n } αποστολείς
-    }
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Δεν ανοίχτηκαν ποτέ
+subscriptions-part-others = Οι υπόλοιποι
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Εμφανιζόμενο γραμματοκιβώτιο
 
 ## The senders, to tick
 
-subscriptions-pick = Επιλέξτε όσους θέλετε να αφήσετε.
 subscriptions-picked = Επιλεγμένα: { $n }
 subscriptions-pick-none = Αποεπιλογή όλων
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened =
-    { $n ->
-        [one] Επιλογή του { $n } που δεν ανοίχτηκε εδώ
-       *[other] Επιλογή των { $n } που δεν ανοίχτηκαν εδώ
-    }
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = { $n } email · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Δεν ανοίχτηκε ποτέ
-subscriptions-some = { $opened } από { $n }
-subscriptions-not-counted = Δεν μετρήθηκε ακόμη
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n } email
+subscriptions-opened = Ανοίχτηκαν { $opened } από { $n }
+subscriptions-marked-read = Επισημάνθηκαν ως αναγνωσμένα { $read } από { $n }
 subscriptions-keep = Διατήρηση
 subscriptions-kept = Διατηρήθηκε
 
@@ -49,6 +39,14 @@ subscriptions-picked-senders =
     { $n ->
         [one] { $n } επιλεγμένος αποστολέας
        *[other] { $n } επιλεγμένοι αποστολείς
+    }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes =
+    { $n ->
+        [one] σε { $n } γραμματοκιβώτιο
+       *[other] σε { $n } γραμματοκιβώτια
     }
 subscriptions-ask =
     { $n ->

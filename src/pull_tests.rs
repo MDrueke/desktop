@@ -173,3 +173,79 @@ fn a_scrolls_momentum_still_scrolls_the_list() {
         assert_eq!(n.pull_height(), None);
     });
 }
+
+/// A pull past the trigger, the fingers still down.
+fn held(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
+    wheel(nimbra, cx, 0., TouchPhase::Started);
+    for _ in 0..25 {
+        wheel(nimbra, cx, 8., TouchPhase::Moved);
+    }
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| assert!(rubber_band(n.pull) > PULL_TRIGGER));
+}
+
+/// A trackpad event outside the list, in the window's top left corner.
+fn elsewhere(cx: &mut gpui::VisualTestContext, phase: TouchPhase) {
+    cx.simulate_event(ScrollEvent {
+        position: point(px(2.), px(2.)),
+        delta: ScrollDelta::Pixels(point(px(0.), px(0.))),
+        modifiers: Modifiers::none(),
+        touch_phase: phase,
+        source: Default::default(),
+    });
+    cx.run_until_parked();
+}
+
+#[test]
+fn a_pull_let_go_off_the_list_closes() {
+    let fake = inbox_of(40);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let before = heading(&nimbra, cx);
+    // Its end heard elsewhere, taken away by the system, or never heard before the next
+    // gesture.
+    for phase in [
+        TouchPhase::Ended,
+        TouchPhase::Cancelled,
+        TouchPhase::Started,
+    ] {
+        held(&nimbra, cx);
+        elsewhere(cx, phase);
+        nimbra.read_with(cx, |n, _| assert_eq!(n.pull, 0., "{phase:?}"));
+        closed(&nimbra, cx);
+        back_in_place(&nimbra, cx, before);
+    }
+}
+
+/// Swiped past where letting go marks it done: a gesture the system takes away puts the row
+/// back, and only fingers that lift run it.
+#[test]
+fn a_swipe_the_system_takes_away_runs_nothing() {
+    // Fewer than the list first loads, so all are in it.
+    for (phase, left) in [(TouchPhase::Cancelled, 20), (TouchPhase::Ended, 19)] {
+        let fake = inbox_of(20);
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+        // On the first row, under the day's heading.
+        let day = heading(&nimbra, cx);
+        let over = point(day.center().x, day.bottom() + to_screen(30.));
+        let mut across = |dx: f32, phase| {
+            cx.simulate_event(ScrollEvent {
+                position: over,
+                delta: ScrollDelta::Pixels(point(to_screen(dx), px(0.))),
+                modifiers: Modifiers::none(),
+                touch_phase: phase,
+                source: Default::default(),
+            });
+        };
+        across(0., TouchPhase::Started);
+        for _ in 0..15 {
+            across(40., TouchPhase::Moved);
+        }
+        across(0., phase);
+        // The row slides out before it is done.
+        cx.executor().advance_clock(Duration::from_secs(2));
+        cx.run_until_parked();
+        nimbra.read_with(cx, |n, _| assert_eq!(n.visible().len(), left, "{phase:?}"));
+    }
+}

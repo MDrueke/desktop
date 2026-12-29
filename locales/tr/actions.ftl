@@ -59,6 +59,9 @@ actions-menu-nowhere = Henüz taşınacak bir yer yok.
 actions-menu-copy = Kopyala
 actions-menu-open-link = Bağlantıyı aç
 actions-menu-copy-link = Bağlantıyı kopyala
+actions-menu-save-image = Resmi farklı kaydet…
+actions-menu-copy-image = Resmi kopyala
+actions-menu-open-image = Resmi aç
 actions-menu-copy-nimbra-link = Nimbra bağlantısını kopyala
 actions-link-copied = Bağlantı kopyalandı
 actions-address-copied = Adres kopyalandı
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Gelen kutusu kategorilerinin sırasını sıfırla
         [labels] Etiket sırasını sıfırla
+        [folders] Klasör sırasını sıfırla
        *[other] Posta kutusu sırasını sıfırla
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -243,6 +247,7 @@ actions-menu-conversation-a11y = Görüşme eylemleri
 actions-menu-mailbox-a11y = Posta kutusu eylemleri
 actions-menu-account-a11y = Hesap eylemleri
 actions-menu-label-a11y = Etiket eylemleri
+actions-menu-image-a11y = Resim eylemleri
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Önceki ay
 actions-snooze-next-month-a11y = Sonraki ay

@@ -98,8 +98,25 @@ app-assistant-send-cc = Копия
 app-assistant-send-bcc = Скрытая
 app-assistant-send-subject = Тема
 app-assistant-send-files = Файлы
+app-assistant-delete-title = Удалить этот черновик?
+app-assistant-send-unknown = Вы ещё никогда не писали на { $people }.
+app-assistant-send-in = Отправка через { $n } с
 app-assistant-sending = Отправка письма от ассистента { $name }…
 app-assistant-unsent = Не отправлено. Черновик остался в «Черновиках».
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Сначала закончите или закройте то, что открыто в Nimbra, а затем измените это письмо.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Тем временем этот черновик изменился. Здесь его текущая версия, без правок, которые вы внесли в разговоре.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Ответить на вопрос ассистента
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people =
+    { $n ->
+        [one] { $n } получатель
+        [few] { $n } получателя
+        [many] { $n } получателей
+       *[other] { $n } получателя
+    }
 app-assistant-filter-title = Разрешить ассистенту { $name } добавить фильтр?
 app-assistant-filter-body = Ассистент { $name } хочет добавить этот фильтр в аккаунт { $account }. С этого момента он будет сортировать там новую почту. Изменить его можно в разделе «Настройки › Фильтры».
 app-assistant-filter-delete-title = Разрешить ассистенту { $name } удалить фильтр?

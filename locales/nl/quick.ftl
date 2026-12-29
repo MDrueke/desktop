@@ -104,3 +104,9 @@ quick-sum-move = Verplaats naar { $folder }
 quick-sheet-more = Meer in Instellingen › Sneltoetsen
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Wijzig snelle acties…
+
+quick-step-copy = Ook kopiëren naar
+quick-copy-detail = Een tweede kopie, waar het gesprek zelf ook heen gaat.
+quick-no-copy = Geen kopie
+quick-sum-copy = Kopieer naar { $folder }
+quick-one-folder = bij { $accounts } kan een e-mail maar in één map staan, een kopie zou hem verplaatsen

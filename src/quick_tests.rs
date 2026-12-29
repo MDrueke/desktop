@@ -1751,3 +1751,144 @@ fn an_imported_backup_brings_its_quick_actions() {
     assert_eq!(crate::quick_actions::current(), [star]);
     crate::quick_actions::set_current(Vec::new());
 }
+
+fn copied_to_github() -> QuickAction {
+    QuickAction {
+        copy_to: Some("GitHub".into()),
+        ..action("Copy")
+    }
+}
+
+#[test]
+fn a_copy_leaves_the_mail_in_the_inbox_and_undo_takes_only_the_copy_away() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    run(&nimbra, &["w0"], &copied_to_github(), cx);
+    assert_eq!(there(&servers[0], "w0"), ["INBOX", "UNREAD", "github"]);
+    assert!(here(&nimbra, "w0", cx).1);
+    assert_eq!(notice(&nimbra, cx), "");
+    // Again, it has nothing to do.
+    let asked = servers[0].asked().len();
+    run(&nimbra, &["w0"], &copied_to_github(), cx);
+    assert_eq!(servers[0].asked().len(), asked);
+    let elsewhere = QuickAction {
+        id: "quick-1".into(),
+        ..copied_to_github()
+    };
+    run(&nimbra, &["w1"], &elsewhere, cx);
+    undo(&nimbra, cx);
+    assert_eq!(there(&servers[0], "w1"), ["INBOX", "STARRED", "later"]);
+    assert!(there(&servers[0], "w0").contains(&"github".to_string()));
+}
+
+/// Over IMAP a mail in another folder too is only gone from the inbox when it is archived:
+/// it is put in Archive with the copy, before.
+#[test]
+fn a_copy_of_archived_mail_is_beside_the_one_in_archive() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    let action = QuickAction {
+        add_tags: vec!["Urgent".into()],
+        then: Then::Archive,
+        ..copied_to_github()
+    };
+    run(&nimbra, &["w1"], &action, cx);
+    let asked: Vec<String> = (servers[0].asked().into_iter())
+        .filter(|(id, _)| id == "w1")
+        .map(|(_, what)| what)
+        .collect();
+    assert_eq!(
+        asked,
+        [
+            "relabel +[\"urgent\"] -[]",
+            "relabel +[\"github\", \"ARCHIVE\"] -[]",
+            "Archive"
+        ]
+    );
+    assert!(!here(&nimbra, "w1", cx).1);
+    undo(&nimbra, cx);
+    assert!(here(&nimbra, "w1", cx).1);
+    // The inbox first, then the copy: at no time is it nowhere.
+    let asked: Vec<String> = (servers[0].asked().into_iter())
+        .filter(|(id, _)| id == "w1")
+        .map(|(_, what)| what)
+        .skip(3)
+        .collect();
+    assert_eq!(asked[0], "Unarchive");
+    let labels = there(&servers[0], "w1");
+    assert!(labels.contains(&"INBOX".to_string()), "{labels:?}");
+    assert!(!labels.contains(&"github".to_string()), "{labels:?}");
+    assert!(!labels.contains(&"urgent".to_string()), "{labels:?}");
+}
+
+#[test]
+fn a_copy_and_a_move_go_to_two_folders_and_undo_empties_both() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    (servers[0].labels.lock().unwrap()).push(mail::Label::new("clients", "Clients"));
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    let action = QuickAction {
+        then: Then::Move("Clients".into()),
+        ..copied_to_github()
+    };
+    run(&nimbra, &["w0"], &action, cx);
+    assert_eq!(there(&servers[0], "w0"), ["UNREAD", "clients", "github"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&servers[0], "w0"), ["INBOX", "UNREAD"]);
+    assert_eq!(
+        here(&nimbra, "w0", cx),
+        (vec!["INBOX".into(), "UNREAD".into()], true)
+    );
+}
+
+#[test]
+fn one_whose_copy_is_refused_is_left_as_it_was() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    // The server does not know it any more, so it refuses the folder.
+    servers[0].threads.lock().unwrap().retain(|t| t.id != "w0");
+    for then in [Then::Stay, Then::Archive] {
+        let action = QuickAction {
+            add_tags: vec!["Urgent".into()],
+            then,
+            ..copied_to_github()
+        };
+        run(&nimbra, &["w0"], &action, cx);
+        let (labels, listed) = here(&nimbra, "w0", cx);
+        assert!(listed);
+        assert_eq!(labels, ["INBOX", "UNREAD"]);
+    }
+    let asked = servers[0].asked();
+    assert!(asked.iter().all(|(_, what)| what != "Archive"), "{asked:?}");
+}
+
+/// Proton Mail Bridge keeps each email in one folder: the copy would move it.
+#[test]
+fn where_an_email_is_in_one_folder_nothing_is_copied() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    for label in servers[0].labels.lock().unwrap().iter_mut() {
+        if label.id == "github" {
+            label.proton = Some(mail::Proton::Folders);
+        }
+    }
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    let action = QuickAction {
+        star: Some(true),
+        then: Then::Archive,
+        ..copied_to_github()
+    };
+    run(&nimbra, &["w0"], &action, cx);
+    assert!(servers[0].asked().is_empty(), "{:?}", servers[0].asked());
+    let said = notice(&nimbra, cx);
+    let why = t!("quick-one-folder", accounts = "me@work.example", count = 1);
+    assert!(said.contains(why.as_ref()), "{said}");
+}

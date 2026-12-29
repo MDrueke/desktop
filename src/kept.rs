@@ -1578,6 +1578,7 @@ impl Nimbra {
         let generation = self.account_gen;
         let stamp = self.tally.stamp();
         let store = self.store.clone();
+        let noted = self.account_id.clone();
         let stop = self.checks.stop_for(check);
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -1590,6 +1591,7 @@ impl Nimbra {
                     mut page,
                     changed,
                 } = request.load(&*client, &db)?;
+                crate::notes::follow(&*client, &noted);
                 super::mailbox::screened_new(
                     &*client,
                     store.as_deref(),

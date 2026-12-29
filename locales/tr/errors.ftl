@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Paylaşılan bir posta kutusunu bu şekild
 errors-shared-mailbox-too-many = Bir hesap en fazla { $most } paylaşılan posta kutusu açabilir.
 errors-shared-mailbox-no-id = Nimbra onu ekleyemedi. Yeniden deneyin.
 errors-may-have-arrived = Gmail’den yanıt gelmedi. Bağlantınızı kontrol edin.
+errors-too-large = Bu görüşme Nimbra’da açılamayacak kadar büyük.
 errors-draft-gone = Bu taslak artık Gmail’de değil.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

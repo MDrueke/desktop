@@ -6,7 +6,6 @@ subscriptions-title = Odběry
 subscriptions-manage = Spravovat odběry
 subscriptions-reading = Procházím tvoji poštu…
 subscriptions-none = V poště uložené v tomto počítači nejsou žádné zpravodaje.
-subscriptions-counted-since = Počítá, co otevřeš v Nimbře na tomto počítači od { $date }. E-mail označený jako přečtený bez otevření se nepočítá.
 
 ## The page's parts
 
@@ -15,29 +14,44 @@ subscriptions-waiting = Probíhá
 subscriptions-left = Odhlášeno
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } z { $n }
-subscriptions-still = Stále odebíráš
 subscriptions-left-before = Odhlášeno dříve
-subscriptions-senders = Odesílatelé: { $n }
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Nikdy neotevřené
+subscriptions-part-others = Ostatní
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Zobrazená schránka
 
 ## The senders, to tick
 
-subscriptions-pick = Zaškrtni ty, které chceš odhlásit.
 subscriptions-picked = Vybráno: { $n }
 subscriptions-pick-none = Zrušit zaškrtnutí
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = Zaškrtnout zde neotevřené ({ $n })
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = E-maily: { $n } · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Nikdy neotevřeno
-subscriptions-some = { $opened } z { $n }
-subscriptions-not-counted = Zatím nepočítáno
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails =
+    { $n ->
+        [one] { $n } e-mail
+        [few] { $n } e-maily
+        [many] { $n } e-mailu
+       *[other] { $n } e-mailů
+    }
+subscriptions-opened = Otevřeno { $opened } z { $n }
+subscriptions-marked-read = Označeno jako přečtené: { $read } z { $n }
 subscriptions-keep = Ponechat
 subscriptions-kept = Ponecháno
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = Vybraní odesílatelé: { $n }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes =
+    { $n ->
+        [one] v { $n } schránce
+        [few] ve { $n } schránkách
+        [many] v { $n } schránky
+       *[other] v { $n } schránkách
+    }
 subscriptions-ask = Odhlásit odběr? Odesílatelé: { $n }
 subscriptions-ask-now = Žádosti odeslané hned: { $n }.
 # Those that only take it on their website or by email.

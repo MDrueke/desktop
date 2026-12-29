@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = 只有 Microsoft 帳號能以這種方式�
 errors-shared-mailbox-too-many = 一個帳號最多可以開啟 { $most } 個共用信箱。
 errors-shared-mailbox-no-id = Nimbra 無法加入它。請再試一次。
 errors-may-have-arrived = 沒有收到 Gmail 的回應。請檢查你的連線。
+errors-too-large = 此對話過大，無法在 Nimbra 中開啟。
 errors-draft-gone = 該草稿已不在 Gmail 中。
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

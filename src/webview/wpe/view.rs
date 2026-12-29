@@ -27,6 +27,7 @@ use gpui::{
 };
 
 use super::{Event, Sink, VIEWS, fns, loader, run};
+use crate::app::image_menu::{ImageAct, MailImage, offered};
 use crate::webview::menu::{EmailMenu, EmailMenuItem};
 use crate::webview::tiles::{Frame, PENDING};
 use crate::webview::{Bounds as Rect, anchor_for, dark_script, document_with, head_over, mark};
@@ -87,6 +88,8 @@ pub(super) struct Shared {
     told_pressed: Box<dyn Fn()>,
     /// The account of the mail shown, for the `mailto:` links in it.
     pub(super) account: RefCell<Option<String>>,
+    /// Whether the mail shown may load its remote images, for its pictures' menu.
+    images: Cell<bool>,
     /// This view's mark, for the pages it darkens (`mark`).
     mark: String,
     darkened: Cell<bool>,
@@ -145,6 +148,15 @@ impl Shared {
             EmailMenuItem::CopyLink(link) => {
                 cx.write_to_clipboard(gpui::ClipboardItem::new_string(link.clone()))
             }
+            EmailMenuItem::Image(act, src) => crate::integration::image_from_mail(
+                MailImage {
+                    src: src.clone(),
+                    alt: String::new(),
+                    account: view.account.borrow().clone(),
+                    window: view.window,
+                },
+                *act,
+            ),
             EmailMenuItem::Copy => view.editing("Copy"),
             EmailMenuItem::SelectAll => view.editing("SelectAll"),
             // Only the editor's menu has these.
@@ -154,13 +166,17 @@ impl Shared {
 }
 
 /// The items of an email's menu: the link's, when on one (only a link that may leave the
-/// app), Copy with something selected, and Select all.
-fn menu_items(link: Option<String>, flags: i32) -> Vec<EmailMenuItem> {
+/// app), those of a picture that shows (`offered`), Copy with something selected, and
+/// Select all.
+fn menu_items(link: Option<String>, image: Option<String>, flags: i32) -> Vec<EmailMenuItem> {
     const SELECTION: i32 = 1;
     let mut items = Vec::new();
     if let Some(link) = link.filter(|link| crate::webview::is_external_link(link)) {
         items.push(EmailMenuItem::OpenLink(link.clone()));
         items.push(EmailMenuItem::CopyLink(link));
+    }
+    if let Some(src) = image {
+        items.extend(ImageAct::ALL.map(|act| EmailMenuItem::Image(act, src.clone())));
     }
     if flags & SELECTION != 0 {
         items.push(EmailMenuItem::Copy);
@@ -279,6 +295,7 @@ impl WpeView {
             hovered: Box::new(hovered),
             told_pressed: Box::new(pressed),
             account: RefCell::new(None),
+            images: Cell::new(false),
             mark,
             darkened: Cell::new(false),
             surface: Cell::new(surface),
@@ -313,6 +330,7 @@ impl WpeView {
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
         let s = &self.shared;
         s.account.replace(account.map(str::to_string));
+        s.images.set(images);
         self.draw_on_gpu(needs_gpu(body));
         self.load(&document_with(
             body,
@@ -324,6 +342,7 @@ impl WpeView {
     /// Loads a whole page made by the app as it is, with its own policy: the print page.
     pub fn show_page(&self, page: &str) {
         self.shared.account.replace(None);
+        self.shared.images.set(false);
         self.draw_on_gpu(needs_gpu(page));
         self.load(page);
     }
@@ -876,14 +895,20 @@ impl Shared {
         self.cursor.replace(cursor) != cursor
     }
 
-    pub(super) fn menu(&self, link: Option<String>, flags: i32) -> EmailMenu {
+    pub(super) fn menu(
+        &self,
+        link: Option<String>,
+        image: Option<String>,
+        flags: i32,
+    ) -> EmailMenu {
+        let image = offered(image.as_deref(), self.images.get());
         let view = VIEWS
             .with(|views| views.borrow().get(&self.id).cloned())
             .unwrap_or_default();
         EmailMenu::new(
             self.window,
             self.right_click.get(),
-            menu_items(link, flags),
+            menu_items(link, image, flags),
             move |item, cx| {
                 if let Some(view) = view.upgrade() {
                     view.pick(item, cx);
@@ -956,7 +981,7 @@ mod tests {
     fn a_menu_offers_only_links_that_may_leave_the_app() {
         let link = "https://example.com/a".to_string();
         assert_eq!(
-            menu_items(Some(link.clone()), 1),
+            menu_items(Some(link.clone()), None, 1),
             [
                 EmailMenuItem::OpenLink(link.clone()),
                 EmailMenuItem::CopyLink(link),
@@ -965,8 +990,23 @@ mod tests {
             ]
         );
         for bad in ["javascript:alert(1)", "file:///etc/passwd", "about:blank"] {
-            assert_eq!(menu_items(Some(bad.into()), 0), [EmailMenuItem::SelectAll]);
+            assert_eq!(
+                menu_items(Some(bad.into()), None, 0),
+                [EmailMenuItem::SelectAll]
+            );
         }
+        // A picture's come after its link's.
+        let src = "https://example.com/a.png".to_string();
+        let image = |act| EmailMenuItem::Image(act, src.clone());
+        assert_eq!(
+            menu_items(None, Some(src.clone()), 0),
+            [
+                image(ImageAct::Save),
+                image(ImageAct::Copy),
+                image(ImageAct::Open),
+                EmailMenuItem::SelectAll
+            ]
+        );
     }
 
     #[test]

@@ -98,3 +98,9 @@ quick-sum-move = { $folder }(으)로 이동
 quick-sheet-more = 설정 › 단축키에서 더 보기
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = 빠른 동작 편집…
+
+quick-step-copy = 다음에도 복사
+quick-copy-detail = 대화 자체가 어디로 가든 사본을 하나 더 둡니다.
+quick-no-copy = 복사 안 함
+quick-sum-copy = { $folder }에 복사
+quick-one-folder = { $accounts }에서는 이메일이 한 폴더에만 있을 수 있어 복사하면 이동됨

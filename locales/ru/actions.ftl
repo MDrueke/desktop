@@ -61,6 +61,9 @@ actions-menu-nowhere = Пока некуда переместить.
 actions-menu-copy = Скопировать
 actions-menu-open-link = Открыть ссылку
 actions-menu-copy-link = Скопировать ссылку
+actions-menu-save-image = Сохранить изображение как…
+actions-menu-copy-image = Скопировать изображение
+actions-menu-open-image = Открыть изображение
 actions-menu-copy-nimbra-link = Скопировать ссылку Nimbra
 actions-link-copied = Ссылка скопирована
 actions-address-copied = Адрес скопирован
@@ -95,6 +98,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Сбросить порядок категорий входящих
         [labels] Сбросить порядок ярлыков
+        [folders] Сбросить порядок папок
        *[other] Сбросить порядок папок
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -249,6 +253,7 @@ actions-menu-conversation-a11y = Действия с цепочкой
 actions-menu-mailbox-a11y = Действия с папкой
 actions-menu-account-a11y = Действия с аккаунтом
 actions-menu-label-a11y = Действия с ярлыком
+actions-menu-image-a11y = Действия с изображением
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Предыдущий месяц
 actions-snooze-next-month-a11y = Следующий месяц

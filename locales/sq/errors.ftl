@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Vetëm një llogari Microsoft mund të hap
 errors-shared-mailbox-too-many = Një llogari mund të hapë deri në { $most } kuti postare të përbashkëta.
 errors-shared-mailbox-no-id = Nimbra nuk arriti ta shtonte. Provoni përsëri.
 errors-may-have-arrived = Përgjigjja e Gmail nuk mbërriti. Kontrolloni lidhjen.
+errors-too-large = Kjo bisedë është shumë e madhe për t’u hapur në Nimbra.
 errors-draft-gone = Ajo skicë nuk është më në Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

@@ -6,7 +6,6 @@ subscriptions-title = Abonări
 subscriptions-manage = Gestionează abonările
 subscriptions-reading = Se parcurge corespondența ta…
 subscriptions-none = Niciun buletin informativ în corespondența păstrată pe acest computer.
-subscriptions-counted-since = Numără ce deschizi în Nimbra pe acest computer, din { $date }. Un e-mail marcat ca citit fără să fie deschis nu se numără.
 
 ## The page's parts
 
@@ -15,29 +14,42 @@ subscriptions-waiting = În curs
 subscriptions-left = Dezabonat
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } din { $n }
-subscriptions-still = Încă abonat
 subscriptions-left-before = Dezabonat anterior
-subscriptions-senders = Expeditori: { $n }
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Niciodată deschise
+subscriptions-part-others = Celelalte
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Cutia poștală afișată
 
 ## The senders, to tick
 
-subscriptions-pick = Bifează-i pe cei la care vrei să renunți.
 subscriptions-picked = Selectate: { $n }
 subscriptions-pick-none = Debifează tot
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = Bifează cele nedeschise aici ({ $n })
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = E-mailuri: { $n } · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Niciodată deschis
-subscriptions-some = { $opened } din { $n }
-subscriptions-not-counted = Încă nenumărat
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails =
+    { $n ->
+        [one] { $n } e-mail
+        [few] { $n } e-mailuri
+       *[other] { $n } de e-mailuri
+    }
+subscriptions-opened = { $opened } din { $n } deschise
+subscriptions-marked-read = { $read } din { $n } marcate ca citite
 subscriptions-keep = Păstrează
 subscriptions-kept = Păstrat
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = Expeditori selectați: { $n }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $n } în { $account }
+subscriptions-in-mailboxes =
+    { $n ->
+        [one] în { $n } cutie poștală
+        [few] în { $n } cutii poștale
+       *[other] în { $n } de cutii poștale
+    }
 subscriptions-ask = Te dezabonezi? Expeditori: { $n }
 subscriptions-ask-now = Cereri trimise imediat: { $n }.
 # Those that only take it on their website or by email.

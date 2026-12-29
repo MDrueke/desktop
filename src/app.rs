@@ -16,7 +16,7 @@ use crate::checking::{Asked, Checks, within, within_unless};
 use crate::data::{Mail, inbox};
 use crate::gmail;
 use crate::input::{InputEvent, TextInput};
-use crate::keyboard::{self, LabelRow, Pane, Row as SidebarRow};
+use crate::keyboard::{self, LabelRow, Listed, Pane, Row as SidebarRow};
 use crate::leaving::{self, End, Leaving, SavedAs, Steps, Underway};
 use crate::mail::{self, View};
 use crate::rich::{self, Block, Kind};
@@ -96,9 +96,16 @@ mod new_senders;
 mod scheduled_view;
 #[path = "screener.rs"]
 mod screener;
+#[path = "send_window.rs"]
+pub(crate) mod send_window;
+#[cfg(test)]
+#[path = "send_window_tests.rs"]
+mod send_window_tests;
 use outgoing::Unreached;
 use scheduled_view::{SCHEDULED_LABEL, scheduled_row};
 
+#[path = "field_menu.rs"]
+pub(crate) mod field_menu;
 #[path = "menus.rs"]
 mod menus;
 use menus::*;
@@ -145,6 +152,8 @@ mod diagnostics;
 #[path = "drag_labels.rs"]
 mod drag_labels;
 // Right-click menus and dragging in the sidebar, from the keyboard.
+#[path = "image_menu.rs"]
+pub(crate) mod image_menu;
 #[path = "keyboard_menus.rs"]
 pub(crate) mod keyboard_menus;
 // Conversations dragged from the list onto the sidebar.
@@ -630,6 +639,8 @@ pub(crate) struct AssistantFilter {
     pub(crate) filter: nimbra_core::filters::Filter,
     pub(crate) delete: bool,
     pub(crate) labels: Vec<mail::Label>,
+    /// When the assistant stops waiting: a yes after it does nothing.
+    pub(crate) until: std::time::Instant,
     pub(crate) answer: Answer<bool>,
 }
 
@@ -639,9 +650,58 @@ pub(crate) struct AssistantSend {
     pub(crate) account: String,
     pub(crate) email: String,
     pub(crate) draft: mail::Draft,
+    /// What the draft in Drafts said when it was asked about (`mcp::says`).
+    pub(crate) was: crate::mcp::Said,
+    /// It says more than what is in Drafts (`mcp::SendAsked`).
+    pub(crate) edited: bool,
+    /// The question is whether to delete it.
+    pub(crate) delete: bool,
     /// Recipients the account has never written with: worth a second look.
     pub(crate) unknown: Vec<String>,
+    /// When the assistant stops waiting: a yes after it does nothing.
+    pub(crate) until: std::time::Instant,
     pub(crate) answer: Answer<Result<String, String>>,
+    /// Hears what became of it once its Undo delay is over.
+    pub(crate) ended: Answer<crate::mcp::SendEnded>,
+}
+
+/// An assistant's message the user said yes to, while Undo can still stop it.
+struct AssistantHeld {
+    serial: u64,
+    /// Its draft, and whether it says more than that has (`AssistantSend::edited`).
+    draft_id: String,
+    edited: bool,
+    /// Where its question was, when that had a window of its own: its Undo is there.
+    place: Option<send_window::Place>,
+    /// What there was to undo here as it began to wait (`Nimbra::undo_mark`): anything since
+    /// is newer, and Undo here is for that.
+    mark: threads::UndoMark,
+    ended: Answer<crate::mcp::SendEnded>,
+}
+
+impl AssistantSend {
+    fn wanted(&self) -> bool {
+        self.answer.wanted(self.until)
+    }
+
+    /// Whether the user has never written to `address`.
+    fn is_unknown(&self, address: &str) -> bool {
+        self.unknown.iter().any(|u| u.eq_ignore_ascii_case(address))
+    }
+}
+
+/// What the user pressed in the emails shown in an assistant's conversation, as the small
+/// window asks about it (`mcp::choices`).
+pub(crate) struct AssistantChoice {
+    pub(crate) choice: crate::mcp::choices::Choice,
+    pub(crate) account: String,
+    pub(crate) emails: Vec<String>,
+    pub(crate) people: Vec<(String, String)>,
+    /// To accept someone whose mail looks like a scam: why it does.
+    pub(crate) warning: Option<crate::mcp::choices::ChoiceWarning>,
+    /// When the card stops waiting: a yes after it does nothing.
+    pub(crate) until: std::time::Instant,
+    pub(crate) answer: Answer<Result<(), String>>,
 }
 
 /// An answer the assistants' server waits for, kept with a sheet that may be copied.
@@ -656,6 +716,29 @@ impl<T> Clone for Answer<T> {
 impl<T> Answer<T> {
     pub(crate) fn new(sender: futures::channel::oneshot::Sender<T>) -> Self {
         Answer(Arc::new(std::sync::Mutex::new(Some(sender))))
+    }
+
+    /// Whether someone still waits for it: not answered, not given up on, and before `until`.
+    fn wanted(&self, until: std::time::Instant) -> bool {
+        let sender = self.0.lock();
+        let sender = sender.unwrap_or_else(std::sync::PoisonError::into_inner);
+        std::time::Instant::now() < until && sender.as_ref().is_some_and(|s| !s.is_canceled())
+    }
+
+    /// Ready once who asked waits no more. It doesn't keep the answer: dropped, it is a no.
+    fn given_up(&self) -> impl std::future::Future<Output = ()> + use<T> {
+        let answer = Arc::downgrade(&self.0);
+        futures::future::poll_fn(move |cx| {
+            let Some(answer) = answer.upgrade() else {
+                return std::task::Poll::Ready(());
+            };
+            let mut sender = answer
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            sender
+                .as_mut()
+                .map_or(std::task::Poll::Ready(()), |s| s.poll_canceled(cx))
+        })
     }
 
     pub(crate) fn give(&self, yes: T) {
@@ -739,6 +822,8 @@ pub(crate) fn error_text(error: &anyhow::Error) -> String {
     }
     let text = if own::<mail::MayHaveArrived>(error).is_some() {
         t!("errors-may-have-arrived")
+    } else if own::<mail::TooLarge>(error).is_some() {
+        t!("errors-too-large")
     } else if let Some(needs) = own::<mail::NeedsAppPassword>(error) {
         let provider = match needs.0 {
             mail::AppPasswordProvider::Apple => "apple",
@@ -997,6 +1082,16 @@ fn assistant_filter_details(t: &Theme, asked: &AssistantFilter) -> impl IntoElem
         ))
 }
 
+/// The subject, text and file names of an assistant's message as its question shows them,
+/// without the characters no one sees: those could make them read as something else.
+fn shown_of(send: &AssistantSend) -> (String, String, Vec<String>) {
+    use crate::mcp::text::{clean, clean_to_edit};
+    let draft = &send.draft;
+    let files = draft.attachments.iter().map(|a| clean(&a.name)).collect();
+    let text = clean_to_edit(&assistant_send_text(draft));
+    (clean_to_edit(&draft.subject), text, files)
+}
+
 /// The message an assistant wants to send, as the sheet shows it: who it goes to (anyone
 /// the account has never written with marked), the subject, all of its text and its files.
 fn assistant_send_details(t: &Theme, send: &AssistantSend) -> impl IntoElement {
@@ -1018,18 +1113,18 @@ fn assistant_send_details(t: &Theme, send: &AssistantSend) -> impl IntoElement {
             .child(div().flex_1().min_w_0().text_color(t.text).child(value))
     };
     let people = |list: &str| -> Vec<AnyElement> {
-        list.split(',')
-            .map(str::trim)
-            .filter(|p| !p.is_empty())
-            .map(|person| {
-                let unknown = send
-                    .unknown
-                    .iter()
-                    .any(|u| person.to_lowercase().contains(&u.to_lowercase()));
+        send_window::people(list)
+            .into_iter()
+            .map(|(name, address)| {
+                let unknown = send.is_unknown(&address);
                 div()
                     .flex()
-                    .gap(dp(6.))
-                    .child(person.to_string())
+                    .flex_wrap()
+                    .gap_x(dp(6.))
+                    .when(!name.is_empty(), |d| {
+                        d.child(div().max_w_full().child(name))
+                    })
+                    .child(div().max_w_full().child(address))
                     .when(unknown, |d| {
                         d.child(div().text_color(t.rose).child(t!("app-assistant-send-new")))
                     })
@@ -1065,8 +1160,7 @@ fn assistant_send_details(t: &Theme, send: &AssistantSend) -> impl IntoElement {
         .as_ref()
         .map(|p| p.address.clone())
         .unwrap_or_else(|| send.email.clone());
-    let text = assistant_send_text(draft);
-    let files: Vec<String> = draft.attachments.iter().map(|a| a.name.clone()).collect();
+    let (subject, text, files) = shown_of(send);
     div()
         .flex()
         .flex_col()
@@ -1086,7 +1180,7 @@ fn assistant_send_details(t: &Theme, send: &AssistantSend) -> impl IntoElement {
         .when(!draft.bcc.trim().is_empty(), |d| {
             d.child(field(t!("app-assistant-send-bcc"), &draft.bcc))
         })
-        .child(row(t!("app-assistant-send-subject"), draft.subject.clone()))
+        .child(row(t!("app-assistant-send-subject"), subject))
         .when(!files.is_empty(), |d| {
             d.child(row(t!("app-assistant-send-files"), files.join(", ")))
         })
@@ -1535,10 +1629,16 @@ pub struct Nimbra {
     no_network: bool,
     /// Messages between Send and Gmail having them, of every account.
     sends: Vec<Arc<Job>>,
-    /// The serial of a message an assistant sent (`mcp`) while Undo can still stop it, and
-    /// the last serial given to one (from `ASSISTANT_SERIALS`, never a composer's).
-    assistant_held: Option<u64>,
+    /// An assistant's message (`mcp`) while Undo can still stop it.
+    assistant_held: Option<AssistantHeld>,
     assistant_serial: u64,
+    /// A yes to an assistant's message, while its draft is read to see it hasn't changed.
+    assistant_checking: bool,
+    /// When the sheet last opened for an assistant's question (`ask_in_sheet`).
+    assistant_asked: std::time::Instant,
+    /// The window asking about an assistant's message, or the pill counting down to its
+    /// going (`send_window`).
+    assistant_window: Option<gpui::WindowHandle<send_window::SendWindow>>,
     /// The assistants connected now (`mcp`), by name, once per connection.
     pub(super) assistants_connected: Vec<String>,
     /// Not sent, and neither Drafts nor this Mac has them: quitting would lose them.
@@ -1851,8 +1951,8 @@ pub struct Nimbra {
     more_failed: HashSet<View>,
     /// Threads whose content could not be loaded.
     body_failed: HashSet<ThreadKey>,
-    /// Those of them the server said it has no more (`load_body`).
-    body_gone: HashSet<ThreadKey>,
+    /// Why, for those of them where that is said in the message's place (`load_body`).
+    body_why: HashMap<ThreadKey, mailbox::BodyFailure>,
     /// The open conversation as it was, while it is read again (`Nimbra::install`): only
     /// for the reader to draw (`with_held`). Its row has no content until that is read.
     held: Option<Mail>,
@@ -2147,6 +2247,8 @@ pub struct Nimbra {
     brief_shown: bool,
     /// The reader a right-click opened the Copy menu in, and its window.
     copy_from: Option<(selection::Place, gpui::AnyWindowHandle)>,
+    /// The picture whose menu is open in the reader (`open_image_menu`).
+    image_menu: Option<image_menu::MailImage>,
     /// What a right-click in an email offers (`open_email_menu`), while its menu is open.
     #[cfg(drawn_views)]
     email_menu: Option<crate::webview::menu::EmailMenu>,
@@ -2731,6 +2833,9 @@ impl Nimbra {
             no_network: false,
             sends: Vec::new(),
             assistant_held: None,
+            assistant_checking: false,
+            assistant_asked: std::time::Instant::now(),
+            assistant_window: None,
             assistant_serial: 0,
             assistants_connected: Vec::new(),
             stranded: Vec::new(),
@@ -2841,7 +2946,7 @@ impl Nimbra {
             next_pages: HashMap::new(),
             more_failed: HashSet::new(),
             body_failed: HashSet::new(),
-            body_gone: HashSet::new(),
+            body_why: HashMap::new(),
             held: None,
             loading_more: false,
             loading_from: Vec::new(),
@@ -3086,6 +3191,7 @@ impl Nimbra {
             // NIMBRA_SCREEN=summary: the sample's summary open (screenshots).
             brief_shown: screen == "summary",
             copy_from: None,
+            image_menu: None,
             #[cfg(drawn_views)]
             email_menu: None,
             from_anchor: Default::default(),
@@ -3259,7 +3365,18 @@ impl Nimbra {
             screen.as_str(),
             "compose" | "send-later" | "send-later-date"
         ) {
-            this.open_compose(ComposeKind::New, cx);
+            // The assistants' demo (`mcp::demo`) opens the draft of its conversation there.
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            let draft = std::env::var_os("NIMBRA_DEMO_DRAFT");
+            #[cfg(not(all(target_os = "macos", debug_assertions)))]
+            let draft: Option<std::ffi::OsString> = None;
+            match draft {
+                #[cfg(all(target_os = "macos", debug_assertions))]
+                Some(path) => {
+                    this.edit_draft(send_window::made_up(&path).1, None, cx);
+                }
+                _ => this.open_compose(ComposeKind::New, cx),
+            }
         }
         // NIMBRA_BENCH=<file>: the app times itself on the sample mailbox (`bench`).
         if let Some(out) = bench::file().filter(|_| sample) {
@@ -3268,14 +3385,22 @@ impl Nimbra {
         }
         this.show_sample_subscriptions(&screen, cx);
         // NIMBRA_SCREEN=reply: a reply docked under the open conversation (screenshots).
-        if screen == "reply" {
+        // reply-ai: with writing help writing it.
+        if screen == "reply" || screen == "reply-ai" {
+            let written = screen == "reply-ai";
             // Once the conversation is open, as a click on Reply would find it.
             cx.spawn(async move |this, cx| {
                 cx.background_executor()
                     .timer(std::time::Duration::from_millis(800))
                     .await;
-                this.update(cx, |this, cx| this.open_compose(ComposeKind::Reply, cx))
-                    .ok();
+                this.update(cx, |this, cx| {
+                    this.open_compose(ComposeKind::Reply, cx);
+                    if written {
+                        let intent = String::new();
+                        this.start_review(crate::ai::actions::Action::Reply { intent }, cx);
+                    }
+                })
+                .ok();
             })
             .detach();
         }
@@ -3473,7 +3598,7 @@ impl Nimbra {
             });
             // An open menu's keys never reach the message being written.
             let nimbra = cx.weak_entity();
-            crate::webview::wpe::set_menu_keys(move |window, cx| {
+            crate::webview::menu::set_menu_keys(move |window, cx| {
                 nimbra
                     .upgrade()
                     .is_some_and(|n| n.read(cx).menu_has_keys(window, cx))
@@ -4039,6 +4164,11 @@ impl Nimbra {
                 t!("app-allow-assistant-body", name = short(client, 30)),
                 t!("app-allow-assistant"),
             ),
+            Some(Ask::SendForAssistant(send)) if send.delete => (
+                t!("app-assistant-delete-title"),
+                SharedString::default(),
+                t!("reading-delete"),
+            ),
             Some(Ask::SendForAssistant(send)) => (
                 t!(
                     "app-assistant-send-title",
@@ -4102,7 +4232,7 @@ impl Nimbra {
         );
         // Sending is not destructive: the accent's button, with Edit beside it to take the
         // message to the composer (not while one is open: it would open beneath it).
-        let sending = matches!(&self.confirm, Some(Ask::SendForAssistant(_)));
+        let sending = matches!(&self.confirm, Some(Ask::SendForAssistant(send)) if !send.delete);
         let can_edit = sending && self.compose.is_none();
         // Nor is making a filter.
         let primary = sending
@@ -4148,7 +4278,9 @@ impl Nimbra {
                     )])
                     .own_press()
                     .child(title_text(&title, 20., t.text))
-                    .child(div().text_color(t.text2).child(body))
+                    .when(!body.is_empty(), |d| {
+                        d.child(div().text_color(t.text2).child(body))
+                    })
                     .children(picker)
                     .child(
                         crate::ui::dialog_buttons(
@@ -4206,7 +4338,7 @@ impl Nimbra {
                                         if none_picked {
                                             return;
                                         }
-                                        this.confirm_yes(cx);
+                                        this.confirm_pressed(cx);
                                     }))
                                     .into_any_element(),
                                 ),
@@ -4217,6 +4349,24 @@ impl Nimbra {
                         .pt(dp(6.)),
                     ),
             )
+    }
+
+    /// Asks an assistant's question in the sheet.
+    fn ask_in_sheet(&mut self, ask: Ask) {
+        self.confirm = Some(ask);
+        self.assistant_asked = std::time::Instant::now();
+    }
+
+    /// The sheet's yes is pressed. Not to an assistant's question that has just opened: that
+    /// is the second click of a double click in the conversation (`send_window::SETTLE`).
+    fn confirm_pressed(&mut self, cx: &mut Context<Self>) {
+        let assistants = matches!(
+            self.confirm,
+            Some(Ask::AllowAssistant(..) | Ask::SendForAssistant(_) | Ask::FilterForAssistant(_))
+        );
+        if !assistants || self.assistant_asked.elapsed() >= send_window::SETTLE {
+            self.confirm_yes(cx);
+        }
     }
 
     /// Yes, to what the sheet asks.
@@ -4235,9 +4385,11 @@ impl Nimbra {
                 }
             }
             Some(Ask::AllowAssistant(_, answer)) => answer.give(true),
-            Some(Ask::SendForAssistant(send)) => self.send_for_assistant(send, cx),
-            Some(Ask::FilterForAssistant(asked)) => asked.answer.give(true),
-            None => {}
+            Some(Ask::SendForAssistant(send)) => self.send_for_assistant(send, None, cx),
+            Some(Ask::FilterForAssistant(asked)) if asked.answer.wanted(asked.until) => {
+                asked.answer.give(true)
+            }
+            Some(Ask::FilterForAssistant(_)) | None => {}
         }
         cx.notify();
     }
@@ -4272,6 +4424,15 @@ impl Nimbra {
                 0.
             };
         (side_now + list_now, end)
+    }
+
+    /// The reading pane's width once any slide ends. What is in it is laid out at this width
+    /// from the slide's start, so it wraps once instead of at every width on the way; the
+    /// pane cuts off what it has no room for yet.
+    pub(super) fn reader_w(&self) -> f32 {
+        self.frame.map_or(0., |f| from_screen(f.size.width))
+            - self.pane_layout().1
+            - self.ask_room()
     }
 
     /// How far the reading pane's left edge will move during the next frame of a sidebar or
@@ -6280,6 +6441,7 @@ impl Nimbra {
                     // Back from another device or Gmail on the web: a draft open here may
                     // have been sent or deleted there.
                     this.recheck_drafts(cx);
+                    this.question_takes_keys(cx);
                 }
             }));
             // After the first frame: nothing of it waits on the Keychain or Contacts.
@@ -6805,6 +6967,7 @@ impl Nimbra {
             .on_action(cx.listener(|this, _: &MarkDone, _, cx| {
                 if !this.act_on_subscriptions(subscriptions::Act::Keep, cx)
                     && !this.palette
+                    && !this.in_drafts()
                     && this.aim(cx)
                 {
                     this.mark_done(cx)
@@ -6819,7 +6982,13 @@ impl Nimbra {
                     this.open_compose(ComposeKind::Reply, cx)
                 }
             }))
-            .on_action(cx.listener(|this, _: &SendMail, _, cx| this.send_mail(cx)))
+            .on_action(cx.listener(|this, _: &SendMail, window, cx| {
+                // Opened from an assistant's conversation, it is not yet what is typed in.
+                let asked_in = this.compose.as_ref().is_some_and(|c| c.for_assistant);
+                if !(asked_in && this.focus.is_focused(window)) {
+                    this.send_mail(cx)
+                }
+            }))
             .on_action(cx.listener(|this, _: &SaveDraft, _, cx| this.save_draft(cx)))
             .on_action(cx.listener(|this, _: &AttachFiles, _, cx| {
                 if this.compose.is_some() {
@@ -6843,7 +7012,7 @@ impl Nimbra {
                 }
             }))
             .on_action(cx.listener(|this, _: &MarkUnread, _, cx| {
-                if this.aim(cx) {
+                if !this.in_drafts() && this.aim(cx) {
                     this.toggle_unread(cx)
                 }
             }))
@@ -6917,7 +7086,11 @@ impl Nimbra {
                 }
             }))
             .on_action(cx.listener(|this, _: &OpenSnooze, window, cx| {
-                if !this.palette && !this.visible().is_empty() && !this.modal_open() && this.aim(cx)
+                if !this.palette
+                    && !this.in_drafts()
+                    && !this.visible().is_empty()
+                    && !this.modal_open()
+                    && this.aim(cx)
                 {
                     this.leave_sidebar(cx);
                     this.open_snooze(None, window, cx);
@@ -6974,14 +7147,16 @@ impl Nimbra {
                 d.on_action(cx.listener(|this, _: &MenuMarkDone, _, cx| this.mark_done(cx)))
             })
             .when(enabled.targets, |d| {
-                d.on_action(cx.listener(|this, _: &MenuMarkUnread, _, cx| this.toggle_unread(cx)))
-                    .on_action(cx.listener(|this, _: &MenuStar, _, cx| this.toggle_star(cx)))
+                d.on_action(cx.listener(|this, _: &MenuStar, _, cx| this.toggle_star(cx)))
                     .on_action(cx.listener(|this, _: &MenuTrash, _, cx| this.trash(cx)))
-                    .on_action(cx.listener(|this, _: &MenuSnooze, window, cx| {
-                        this.open_snooze(None, window, cx)
-                    }))
                     .on_action(cx.listener(|this, _: &MenuMoveTo, _, cx| {
                         this.open_palette(palette::PaletteMode::Move, cx)
+                    }))
+            })
+            .when(enabled.received, |d| {
+                d.on_action(cx.listener(|this, _: &MenuMarkUnread, _, cx| this.toggle_unread(cx)))
+                    .on_action(cx.listener(|this, _: &MenuSnooze, window, cx| {
+                        this.open_snooze(None, window, cx)
                     }))
             })
             .when(enabled.spam, |d| {
@@ -7301,9 +7476,8 @@ impl Nimbra {
                         // Its own rows too: near its top or bottom edge, it scrolls.
                         .on_drag_move::<sidebar::DraggedView>(cx.listener(
                             |this, event: &gpui::DragMoveEvent<sidebar::DraggedView>, _, cx| {
-                                let view = event.drag(cx).view;
-                                this.dragged_label =
-                                    matches!(view.base(), View::Label(_)).then_some(view);
+                                this.dragged_label = (event.drag(cx).row.view())
+                                    .filter(|view| matches!(view.base(), View::Label(_)));
                                 this.drag_over_sidebar(event, true, cx);
                             },
                         ))
@@ -7343,6 +7517,7 @@ impl Nimbra {
                 .when(self.sidebar_grab.is_some(), |d| {
                     d.child(self.sidebar_drag(cx))
                 })
+                .when(self.pull > 0., |d| d.child(self.pull_release(cx)))
                 // Deferred: painted after the panes, which would cover its right half.
                 .child(gpui::deferred(
                     div()

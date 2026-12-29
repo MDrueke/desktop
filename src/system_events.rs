@@ -142,8 +142,10 @@ pub(super) struct MenuState {
     pub answer: bool,
     /// Mark Done, in a mailbox where Done means something.
     pub done: bool,
-    /// The open or picked threads: read or unread, star, trash, snooze.
+    /// The open or picked threads: star, trash, move.
     pub targets: bool,
+    /// Those outside Drafts: read or unread, snooze.
+    pub received: bool,
     /// Report Spam: the targets, where it reports them (in Spam the key says Not spam).
     pub spam: bool,
     pub undo: bool,
@@ -231,6 +233,7 @@ impl Nimbra {
             answer: open && !self.palette,
             done: targets && self.done_change().is_some(),
             targets,
+            received: targets && !self.in_drafts(),
             spam: targets && self.spam_change() == Some(mail::Change::Spam),
             undo: !modal && self.can_undo(),
             original: open
@@ -597,6 +600,7 @@ impl Nimbra {
                 account,
                 window,
             } => self.open_web_link(link, account, window, cx),
+            Event::MailImage { image, act } => self.image_picked(image, act, cx),
             Event::Mailto {
                 link,
                 account,
@@ -640,6 +644,11 @@ impl Nimbra {
             Event::Appearance => self.apply_theme(cx),
             // Settings says when macOS has turned these off.
             Event::BadgeSetting => {
+                // The Dock may have ignored the same count before authorization.
+                #[cfg(target_os = "macos")]
+                {
+                    self.badge = None;
+                }
                 self.update_badge();
                 cx.notify();
             }
@@ -654,6 +663,8 @@ impl Nimbra {
                     |id| self.new_protection(id),
                     |id| self.leaving_later(id),
                     |id| self.db_of(id),
+                    |id| self.account_color(id).map(String::from),
+                    |id| (self.waiting_from(id).to_vec(), self.sender_warnings(id)),
                 );
                 let _ = answer.send(linked);
             }
@@ -663,7 +674,7 @@ impl Nimbra {
             Event::McpPair { client, answer } => {
                 // One question at a time: while another sheet is up, this one waits its
                 // turn (the assistant waits too, up to its limit).
-                if self.confirm.is_some() {
+                if self.asking(cx) {
                     cx.spawn(async move |_, cx| {
                         cx.background_executor()
                             .timer(std::time::Duration::from_secs(1))
@@ -675,7 +686,7 @@ impl Nimbra {
                     .detach();
                     return;
                 }
-                self.confirm = Some(Ask::AllowAssistant(client, Answer::new(answer)));
+                self.ask_in_sheet(Ask::AllowAssistant(client, Answer::new(answer)));
                 // Nimbra may be in the background (the helper starts it that way), or
                 // Settings in front of the window the sheet is in.
                 cx.activate(true);
@@ -683,7 +694,16 @@ impl Nimbra {
                 cx.notify();
             }
             Event::McpSend(asked) => self.ask_to_send_for_assistant(*asked, cx),
+            Event::McpOpenDraft(asked) => self.open_draft_for_assistant(*asked, cx),
+            Event::McpOpen(account) => self.open_for_assistant(account, cx),
+            Event::McpPreview(asked) => {
+                self.preview_file_of(asked.account, asked.name, asked.bytes, cx);
+                // Nimbra may be behind the assistant's window, and the file with it.
+                cx.activate(true);
+            }
             Event::McpFilter(asked) => self.ask_about_filter_for_assistant(*asked, cx),
+            Event::McpChoice(asked) => self.ask_about_mail_for_assistant(*asked, cx),
+            Event::McpSnooze(asked) => self.snooze_for_assistant(*asked, cx),
             Event::McpConnected { client, on } => {
                 if on {
                     self.assistants_connected.push(client);
@@ -2160,6 +2180,93 @@ mod window_tests {
     }
 
     #[test]
+    fn an_assistants_snooze_is_kept_as_the_users_own_until_it_cancels_it() {
+        use crate::mcp::show::{SnoozeAsked, SnoozeChange};
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
+        let mut row =
+            nimbra_core::listing::Row::from_summary(Fake::thread("t9", &["INBOX"], 1_000));
+        row.account = Some(account.clone());
+        let until = chrono::Utc::now().timestamp_millis() + 3_600_000;
+        let mut ask = |change| {
+            let (answer, mut answered) = futures::channel::oneshot::channel();
+            let asked = SnoozeAsked {
+                account: account.clone(),
+                change,
+                answer,
+            };
+            event(&nimbra, cx, Event::McpSnooze(Box::new(asked)));
+            let Ok(Some(Ok(before))) = answered.try_recv() else {
+                panic!("not kept");
+            };
+            let kept = nimbra.read_with(cx, |n, _| {
+                let kept = n.snoozed.iter().map(|s| (s.thread_id.clone(), s.until_ms));
+                kept.collect::<Vec<_>>()
+            });
+            (before, kept)
+        };
+        // Asked twice, it is kept once, with the last time.
+        let (before, _) = ask(SnoozeChange::Put(vec![row.clone()], until));
+        assert!(before.is_empty());
+        let (before, kept) = ask(SnoozeChange::Put(vec![row], until + 1));
+        assert_eq!(kept, [("t9".to_string(), until + 1)]);
+        // Put back as it was before.
+        let (_, kept) = ask(SnoozeChange::Back(before));
+        assert_eq!(kept, [("t9".to_string(), until)]);
+        let (_, kept) = ask(SnoozeChange::Forget(vec!["t9".into()]));
+        assert!(kept.is_empty());
+    }
+
+    #[test]
+    fn opened_from_the_conversation_nimbra_is_on_the_inbox_shown_there() {
+        let mut app = gpui::TestAppContext::single();
+        let servers = [Fake::new("me@work.example"), Fake::new("me@home.example")];
+        let (_one, ids, nimbra, cx) = crate::app::app_tests::launched_with(&mut app, &servers);
+        let open = |cx: &mut gpui::VisualTestContext, account: Option<&String>| {
+            event(&nimbra, cx, Event::McpOpen(account.cloned()));
+            cx.run_until_parked();
+            nimbra.read_with(cx, |n, _| (n.account_id.clone(), n.mailbox))
+        };
+        assert_eq!(open(cx, Some(&ids[1])), (ids[1].clone(), View::Inbox));
+        // Without one, or with one that is gone, it is left as it was.
+        nimbra.update(cx, |n, cx| n.select_mailbox(View::Sent, cx));
+        cx.run_until_parked();
+        assert_eq!(open(cx, None), (ids[1].clone(), View::Sent));
+        assert_eq!(open(cx, Some(&"gone".into())), (ids[1].clone(), View::Sent));
+        assert_eq!(open(cx, Some(&ids[1])), (ids[1].clone(), View::Inbox));
+    }
+
+    #[test]
+    fn a_draft_opened_from_the_conversation_is_in_the_composer() {
+        use nimbra_core::mail::Provider as _;
+        let mut app = gpui::TestAppContext::single();
+        let mail = Fake::new("me@example.com");
+        let (_one, nimbra, cx) = signed_in(&mut app, mail.clone());
+        let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
+        let out = nimbra_core::mail::Outgoing {
+            to: "ana@example.com".into(),
+            subject: "Lunch".into(),
+            body: "Friday?".into(),
+            ..Default::default()
+        };
+        let id = mail.save_draft(None, &out).unwrap().id;
+        let (answer, mut answered) = futures::channel::oneshot::channel();
+        let asked = crate::mcp::OpenAsked {
+            account,
+            draft: mail.draft(&id).unwrap(),
+            edited: false,
+            answer,
+        };
+        event(&nimbra, cx, Event::McpOpenDraft(Box::new(asked)));
+        assert_eq!(answered.try_recv(), Ok(Some(Ok(()))));
+        nimbra.read_with(cx, |n, cx| {
+            let composer = n.compose.as_ref().expect("the composer");
+            assert_eq!(composer.subject.read(cx).text(), "Lunch");
+        });
+    }
+
+    #[test]
     fn an_assistant_hears_which_drafts_the_user_scheduled() {
         let mut app = gpui::TestAppContext::single();
         let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
@@ -2321,6 +2428,7 @@ mod window_tests {
                 },
                 delete,
                 labels: Vec::new(),
+                until: std::time::Instant::now() + crate::mcp::SEND_WAIT,
                 answer,
             };
             (Event::McpFilter(Box::new(asked)), answered)
@@ -2362,5 +2470,18 @@ mod window_tests {
         event(&nimbra, cx, third);
         nimbra.update(cx, |n, _| n.confirm = None);
         assert!(closed.try_recv().is_err());
+        // Nobody waits any more: the sheet goes, and one asked too late never opens.
+        let (fourth, gone) = ask(true);
+        event(&nimbra, cx, fourth);
+        assert!(asking(&nimbra, cx));
+        drop(gone);
+        cx.run_until_parked();
+        assert!(!asking(&nimbra, cx));
+        let (Event::McpFilter(mut late), _late) = ask(true) else {
+            unreachable!();
+        };
+        late.until = std::time::Instant::now();
+        event(&nimbra, cx, Event::McpFilter(late));
+        assert!(!asking(&nimbra, cx));
     }
 }

@@ -6,7 +6,6 @@ subscriptions-title = Abonnementen
 subscriptions-manage = Beheer abonnementen
 subscriptions-reading = Je mail wordt doorzocht…
 subscriptions-none = Geen nieuwsbrieven in de mail die op deze computer wordt bewaard.
-subscriptions-counted-since = Telt wat je sinds { $date } in Nimbra op deze computer opent. Een e-mail die ongeopend als gelezen is gemarkeerd, telt niet mee.
 
 ## The page's parts
 
@@ -15,31 +14,26 @@ subscriptions-waiting = Bezig
 subscriptions-left = Afgemeld
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } van { $n }
-subscriptions-still = Nog geabonneerd
 subscriptions-left-before = Eerder afgemeld
-subscriptions-senders =
-    { $n ->
-        [one] { $n } afzender
-       *[other] { $n } afzenders
-    }
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Nooit geopend
+subscriptions-part-others = Andere
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Getoond postvak
 
 ## The senders, to tick
 
-subscriptions-pick = Vink aan voor wie je je wilt afmelden.
 subscriptions-picked = { $n } geselecteerd
 subscriptions-pick-none = Vink alles uit
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = Vink de { $n } aan die hier niet zijn geopend
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row =
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails =
     { $n ->
-        [one] { $n } e-mail · { $account }
-       *[other] { $n } e-mails · { $account }
+        [one] { $n } e-mail
+       *[other] { $n } e-mails
     }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Nooit geopend
-subscriptions-some = { $opened } van { $n }
-subscriptions-not-counted = Nog niet geteld
+subscriptions-opened = { $opened } van { $n } geopend
+subscriptions-marked-read = { $read } van { $n } als gelezen gemarkeerd
 subscriptions-keep = Behouden
 subscriptions-kept = Behouden
 
@@ -49,6 +43,14 @@ subscriptions-picked-senders =
     { $n ->
         [one] { $n } afzender geselecteerd
        *[other] { $n } afzenders geselecteerd
+    }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $n } in { $account }
+subscriptions-in-mailboxes =
+    { $n ->
+        [one] in { $n } postvak
+       *[other] in { $n } postvakken
     }
 subscriptions-ask =
     { $n ->

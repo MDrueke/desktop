@@ -6,7 +6,6 @@ subscriptions-title = Feliratkozások
 subscriptions-manage = Feliratkozások kezelése
 subscriptions-reading = Levelek átnézése…
 subscriptions-none = Az ezen a számítógépen tárolt levelek között nincs hírlevél.
-subscriptions-counted-since = Azt számolja, amit ezen a számítógépen a Nimbrában megnyitsz, ettől kezdve: { $date }. A megnyitás nélkül olvasottnak jelölt levél nem számít.
 
 ## The page's parts
 
@@ -15,29 +14,32 @@ subscriptions-waiting = Folyamatban
 subscriptions-left = Leiratkozva
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } / { $n }
-subscriptions-still = Még feliratkozva
 subscriptions-left-before = Korábban leiratkozva
-subscriptions-senders = { $n } feladó
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Soha meg nem nyitott
+subscriptions-part-others = Többi
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Megjelenített postafiók
 
 ## The senders, to tick
 
-subscriptions-pick = Jelöld be, amelyikről le szeretnél iratkozni.
 subscriptions-picked = { $n } kijelölve
 subscriptions-pick-none = Jelölések törlése
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = { $n } itt meg nem nyitott bejelölése
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = { $n } levél · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Soha nem nyitottad meg
-subscriptions-some = { $opened } / { $n }
-subscriptions-not-counted = Még nincs számolva
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n } e-mail
+subscriptions-opened = { $n }/{ $opened } megnyitva
+subscriptions-marked-read = { $n }/{ $read } olvasottnak jelölve
 subscriptions-keep = Megtartás
 subscriptions-kept = Megtartva
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = { $n } feladó kijelölve
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes = { $n } postafiókban
 subscriptions-ask = Leiratkozol { $n } feladóról?
 subscriptions-ask-now = { $n } kérés azonnal elmegy.
 # Those that only take it on their website or by email.

@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Sdílenou schránku takto může otevřít
 errors-shared-mailbox-too-many = Účet může otevřít nejvýše { $most } sdílených schránek.
 errors-shared-mailbox-no-id = Nimbra ji nemohla přidat. Zkus to znovu.
 errors-may-have-arrived = Odpověď od Gmailu nedorazila. Zkontroluj připojení.
+errors-too-large = Tato konverzace je příliš velká, Nimbra ji nemůže otevřít.
 errors-draft-gone = Tento koncept už v Gmailu není.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

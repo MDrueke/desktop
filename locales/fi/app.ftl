@@ -95,8 +95,19 @@ app-assistant-send-cc = Kopio
 app-assistant-send-bcc = Piilokopio
 app-assistant-send-subject = Aihe
 app-assistant-send-files = Tiedostot
+app-assistant-delete-title = Poistetaanko tämä luonnos?
+app-assistant-send-unknown = Et ole koskaan kirjoittanut osoitteeseen { $people }.
+app-assistant-send-in = Lähetetään { $n } s kuluttua
 app-assistant-sending = Lähetetään { $name } -avustajan viestiä…
 app-assistant-unsent = Ei lähetetty. Luonnos on yhä Luonnoksissa.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Viimeistele tai sulje ensin se, mikä Nimbrassa on auki, ja muokkaa sitten tätä viestiä.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Tätä luonnosta on sillä välin muutettu. Tässä se on nykyisellään, ilman keskustelussa tekemiäsi muutoksia.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Vastaa avustajan kysymykseen
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } vastaanottajaa
 app-assistant-filter-title = Saako { $name } lisätä suodattimen?
 app-assistant-filter-body = { $name } haluaa lisätä tämän suodattimen tilille { $account }. Se lajittelee siellä uudet viestit tästä lähtien. Voit muuttaa sitä kohdassa Asetukset › Suodattimet.
 app-assistant-filter-delete-title = Saako { $name } poistaa suodattimen?

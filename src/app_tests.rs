@@ -3007,6 +3007,39 @@ fn a_mailbox_s_error_goes_once_it_loads_though_a_refused_change_said_the_same() 
     });
 }
 
+/// A conversation that cannot be read says why in its own place: the mailbox did load, so
+/// nothing is said over it. One too large is not asked for again at each listing.
+#[test]
+fn a_conversation_too_large_is_said_in_its_place_and_not_asked_for_again() {
+    let fake = inbox();
+    fake.fail_thread("t1", nimbra_core::testing::Failure::TooLarge, usize::MAX);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let asked = || {
+        let read = fake.threads_read();
+        read.iter().filter(|(id, _)| id == "t1").count()
+    };
+    nimbra.update(cx, |n, cx| {
+        let row = n.row_of("t1", &n.account_id.clone()).expect("t1 is listed");
+        n.selected = row;
+        n.open_selected(cx);
+        n.load_selected(cx);
+    });
+    cx.run_until_parked();
+    let before = asked();
+    assert!(before > 0, "it was asked for");
+    nimbra.read_with(cx, |n, _| {
+        let key = ("t1".to_string(), n.account_id.clone());
+        assert!(n.body_failed.contains(&key));
+        assert_eq!(n.body_why.get(&key), Some(&mailbox::BodyFailure::TooLarge));
+    });
+    assert_eq!(notice(&nimbra, cx), None, "the mailbox did load");
+    nimbra.update(cx, |n, cx| n.refresh(cx));
+    cx.run_until_parked();
+    assert_eq!(asked(), before, "not asked for again");
+    assert_eq!(notice(&nimbra, cx), None);
+}
+
 #[test]
 fn retry_sends_again_threads_no_longer_in_the_list_shown() {
     let fake = inbox();
@@ -3534,7 +3567,7 @@ fn a_folder_can_be_dropped_past_the_sidebars_bottom() {
     let scroll = nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_scroll.clone());
     let (view, none) = (scroll.bounds(), Modifiers::none());
     // The folders in view, with many more below.
-    scroll.set_offset(point(px(0.), px(-500.)));
+    scroll.set_offset(point(px(0.), px(-530.)));
     nimbra.update(cx, |_, cx| cx.notify());
     cx.run_until_parked();
     let (x, end) = (view.center().x, scroll.max_offset().y);

@@ -594,6 +594,7 @@ mod tests {
                 );
             }
         }
-        assert!(narrowest < 200., "tried narrow enough: {narrowest}");
+        // The reader at its narrowest: a sliding pane lays it out as wide as it ends up.
+        assert!(narrowest < 240., "tried narrow enough: {narrowest}");
     }
 }

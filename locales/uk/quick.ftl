@@ -108,3 +108,9 @@ quick-sum-move = Перемістити до { $folder }
 quick-sheet-more = Решта: Параметри › Скорочення
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Редагувати швидкі дії…
+
+quick-step-copy = Також копіювати до
+quick-copy-detail = Друга копія, куди б не потрапила сама розмова.
+quick-no-copy = Без копії
+quick-sum-copy = Копіювати до { $folder }
+quick-one-folder = на { $accounts } лист може бути лише в одній папці, тож копія перемістила б його

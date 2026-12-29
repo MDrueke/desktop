@@ -242,6 +242,8 @@ pub struct HtmlView {
     loads: Rc<Cell<u32>>,
     /// The account of the mail shown, for the `mailto:` links in it.
     account: Rc<RefCell<Option<String>>>,
+    /// Whether the mail shown may load its remote images, for its pictures' menu.
+    images: Rc<Cell<bool>>,
     /// Whether the keyboard is in the view (WebView2 says when it comes and goes).
     keyboard: Rc<Cell<bool>>,
     /// The zoom last applied (`set_zoom`), shared with the scroll handler.
@@ -292,6 +294,7 @@ impl HtmlView {
         let mark = mark();
         let pressed = Rc::new(pressed);
         let account = Rc::new(RefCell::new(None::<String>));
+        let images = Rc::new(Cell::new(false));
         let keyboard = Rc::new(Cell::new(false));
         let zoom = Rc::new(Cell::new(1f32));
         // The app's window, which the page's scrolling goes to (set once the view is made).
@@ -339,6 +342,7 @@ impl HtmlView {
             // Without the check there is no view at all (the reader shows the mail instead).
             let loads = click::watch(&view, account.clone(), from)?;
             events::watch(&view, keyboard.clone(), ended, hovered, move || pressed());
+            picture::watch(&view, images.clone(), account.clone(), from);
             Some((view, loads))
         })?;
         // SAFETY: the live window wry made, a child of the app's.
@@ -351,6 +355,7 @@ impl HtmlView {
             view,
             loads,
             account,
+            images,
             keyboard,
             zoom,
             mark,
@@ -401,6 +406,7 @@ impl HtmlView {
     /// Loads a mail of `account` (its id; `None` for a page that is not one).
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
         self.account.replace(account.map(str::to_string));
+        self.images.set(images);
         self.load(&document_with(
             body,
             images,
@@ -412,6 +418,7 @@ impl HtmlView {
     /// page (`print::document`).
     pub fn show_page(&self, page: &str) {
         self.account.replace(None);
+        self.images.set(false);
         self.load(page);
     }
 
@@ -899,6 +906,200 @@ mod events {
                 let _ = webview.add_StatusBarTextChanged(&status, &mut token);
             }
         }
+    }
+}
+
+/// The items WebView2's own menu has for a picture. Its Save image as does nothing here (the
+/// view downloads nothing), so Nimbra's Save image as…, Copy image and Open image
+/// (`image_menu`) take the place of its own two; the rest of its menu stays.
+mod picture {
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND, COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND,
+        COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE, ICoreWebView2, ICoreWebView2_11,
+        ICoreWebView2ContextMenuRequestedEventArgs, ICoreWebView2Environment9,
+    };
+    use webview2_com::{
+        ContextMenuRequestedEventHandler, CustomItemSelectedEventHandler,
+        ExecuteScriptCompletedHandler,
+    };
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::System::Com::IStream;
+    use windows::core::{BOOL, HSTRING, Interface as _, PWSTR};
+    use wry::{WebView, WebViewExtWindows as _};
+
+    use crate::app::image_menu::{ImageAct, MailImage, offered};
+
+    /// WebView2's names for the items Nimbra's stand in for.
+    const REPLACED: [&str; 2] = ["saveImageAs", "copyImage"];
+
+    /// Which picture a menu is for.
+    #[derive(Clone)]
+    enum Under {
+        /// The one with this address.
+        At(String),
+        /// The one here (the view's pixels): WebView2 leaves out an address over 2 MB, which
+        /// a large picture in the mail itself has. The page is asked once an item is picked.
+        Place(POINT),
+    }
+
+    /// The mail a menu's picture is in.
+    #[derive(Clone)]
+    struct Page {
+        images: Rc<Cell<bool>>,
+        account: Rc<RefCell<Option<String>>>,
+        window: gpui::AnyWindowHandle,
+    }
+
+    impl Page {
+        fn picked(&self, src: Option<&str>, act: ImageAct) {
+            if let Some(src) = offered(src, self.images.get()) {
+                let image = MailImage {
+                    src,
+                    alt: String::new(),
+                    account: self.account.borrow().clone(),
+                    window: self.window,
+                };
+                crate::integration::image_from_mail(image, act);
+            }
+        }
+    }
+
+    /// The address of the picture at `at`, asked of the page: one of Nimbra's own scripts,
+    /// with two numbers in it and nothing of the mail's.
+    fn address_at(at: POINT) -> String {
+        format!(
+            "(()=>{{const r=window.devicePixelRatio||1,\
+             e=document.elementFromPoint({}/r,{}/r);\
+             return e&&e.tagName==='IMG'?(e.currentSrc||e.src):'';}})()",
+            at.x, at.y
+        )
+    }
+
+    /// A string WebView2 hands over, which is freed.
+    ///
+    /// # Safety
+    /// `read` fills in a string of WebView2's allocation, or fails.
+    unsafe fn read(
+        read: impl FnOnce(*mut PWSTR) -> windows::core::Result<()>,
+    ) -> windows::core::Result<String> {
+        let mut text = PWSTR::null();
+        read(&mut text)?;
+        Ok(webview2_com::take_pwstr(text))
+    }
+
+    /// The picture the menu is for; `None` when it is not for one that shows.
+    ///
+    /// # Safety
+    /// The UI thread, with live arguments.
+    unsafe fn under(
+        args: &ICoreWebView2ContextMenuRequestedEventArgs,
+        images: bool,
+    ) -> windows::core::Result<Option<Under>> {
+        // SAFETY: as the caller promises.
+        unsafe {
+            let target = args.ContextMenuTarget()?;
+            let mut kind = COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND::default();
+            target.Kind(&mut kind)?;
+            if kind != COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE {
+                return Ok(None);
+            }
+            let mut has = BOOL::default();
+            target.HasSourceUri(&mut has)?;
+            let src = if has.as_bool() {
+                read(|text| target.SourceUri(text))?
+            } else {
+                String::new()
+            };
+            if src.is_empty() {
+                let mut at = POINT::default();
+                args.Location(&mut at)?;
+                return Ok(Some(Under::Place(at)));
+            }
+            Ok(offered(Some(&src), images).map(Under::At))
+        }
+    }
+
+    /// Does what an item says.
+    fn pick(webview: &ICoreWebView2, page: &Page, under: &Under, act: ImageAct) {
+        let at = match under {
+            Under::At(src) => return page.picked(Some(src), act),
+            Under::Place(at) => *at,
+        };
+        let page = page.clone();
+        let answered = ExecuteScriptCompletedHandler::create(Box::new(move |result, answer| {
+            result?;
+            let src = serde_json::from_str::<String>(&answer).unwrap_or_default();
+            page.picked(Some(&src), act);
+            Ok(())
+        }));
+        // SAFETY: the UI thread, with the live webview the menu was opened in.
+        let _ = unsafe { webview.ExecuteScript(&HSTRING::from(address_at(at)), &answered) };
+    }
+
+    pub(super) fn watch(
+        view: &WebView,
+        images: Rc<Cell<bool>>,
+        account: Rc<RefCell<Option<String>>>,
+        window: gpui::AnyWindowHandle,
+    ) {
+        // Older than these, WebView2's menu stays as it is.
+        let (Ok(webview), Ok(environment)) = (
+            view.webview().cast::<ICoreWebView2_11>(),
+            view.environment().cast::<ICoreWebView2Environment9>(),
+        ) else {
+            return;
+        };
+        let page = Page {
+            images,
+            account,
+            window,
+        };
+        let asked = ContextMenuRequestedEventHandler::create(Box::new(move |sender, args| {
+            let (Some(sender), Some(args)) = (sender, args) else {
+                return Ok(());
+            };
+            // SAFETY: WebView2 calls this on the UI thread with live arguments.
+            unsafe {
+                let Some(under) = under(&args, page.images.get())? else {
+                    return Ok(());
+                };
+                let items = args.MenuItems()?;
+                let mut count = 0;
+                items.Count(&mut count)?;
+                // Nimbra's go where the first of WebView2's own was, else on top.
+                let mut first = 0;
+                for at in (0..count).rev() {
+                    let item = items.GetValueAtIndex(at)?;
+                    let name = read(|text| item.Name(text))?;
+                    if REPLACED.contains(&name.as_str()) {
+                        items.RemoveValueAtIndex(at)?;
+                        first = at;
+                    }
+                }
+                for (after, act) in (0..).zip(ImageAct::ALL) {
+                    let item = environment.CreateContextMenuItem(
+                        &HSTRING::from(act.label().as_ref()),
+                        None::<&IStream>,
+                        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
+                    )?;
+                    let (sender, page, under) = (sender.clone(), page.clone(), under.clone());
+                    let chosen = CustomItemSelectedEventHandler::create(Box::new(move |_, _| {
+                        pick(&sender, &page, &under, act);
+                        Ok(())
+                    }));
+                    let mut token = 0i64;
+                    item.add_CustomItemSelected(&chosen, &mut token)?;
+                    items.InsertValueAtIndex(first + after, &item)?;
+                }
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        // SAFETY: on the UI thread, with the live webview wry has just built.
+        let _ = unsafe { webview.add_ContextMenuRequested(&asked, &mut token) };
     }
 }
 

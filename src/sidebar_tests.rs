@@ -173,7 +173,7 @@ fn a_wheel_brings_labels_into_view_ready_to_open() {
     for _ in 0..12 {
         cx.simulate_event(ScrollEvent {
             position: view.center(),
-            delta: ScrollDelta::Pixels(point(px(0.), px(-97.))),
+            delta: ScrollDelta::Pixels(point(px(0.), px(-113.))),
             ..Default::default()
         });
         // Each step's own frame has its rows, one under the other with no gap.

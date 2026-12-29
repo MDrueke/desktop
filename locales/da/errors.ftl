@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Kun en Microsoft-konto kan åbne en delt p
 errors-shared-mailbox-too-many = En konto kan højst åbne { $most } delte postkasser.
 errors-shared-mailbox-no-id = Nimbra kunne ikke tilføje den. Prøv igen.
 errors-may-have-arrived = Gmails svar kom ikke frem. Tjek din forbindelse.
+errors-too-large = Denne samtale er for stor til at blive åbnet i Nimbra.
 errors-draft-gone = Den kladde findes ikke længere i Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

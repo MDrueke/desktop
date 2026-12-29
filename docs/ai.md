@@ -63,8 +63,12 @@ on the whole message when nothing is selected. Your signature and the quoted mes
 left alone.
 
 - **Write** an email, or a reply, from a few words of what you want to say.
-- **Reply** to the conversation, with what you want to say if you like ("yes, but after
-  2pm").
+- **Reply** to the conversation. It is written at once, with nothing to type first. What only
+  you know (a yes or no, a date, a price) is left blank in square brackets, for you to fill in.
+  Under it are up to three other directions taken from the email itself ("Yes for Thursday",
+  "Another day"): click one and the reply is written again that way; click it once more for the
+  first. **What should change?** takes anything else in your words. To say what you want before
+  anything is written, use Write.
 - **Improve**, **Fix grammar**, **Shorten** and **Expand**.
 - **Change the tone**: friendlier, more formal, more direct, more confident.
 - **Translate** into any language.

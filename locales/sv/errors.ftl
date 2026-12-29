@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Bara ett Microsoft-konto kan öppna en gem
 errors-shared-mailbox-too-many = Ett konto kan öppna högst { $most } gemensamma brevlådor.
 errors-shared-mailbox-no-id = Nimbra kunde inte lägga till den. Försök igen.
 errors-may-have-arrived = Gmails svar kom inte fram. Kontrollera anslutningen.
+errors-too-large = Den här konversationen är för stor för att öppnas i Nimbra.
 errors-draft-gone = Utkastet finns inte längre i Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

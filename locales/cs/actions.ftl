@@ -61,6 +61,9 @@ actions-menu-nowhere = Zatím to není kam přesunout.
 actions-menu-copy = Kopírovat
 actions-menu-open-link = Otevřít odkaz
 actions-menu-copy-link = Kopírovat odkaz
+actions-menu-save-image = Uložit obrázek jako…
+actions-menu-copy-image = Kopírovat obrázek
+actions-menu-open-image = Otevřít obrázek
 actions-menu-copy-nimbra-link = Kopírovat odkaz Nimbra
 actions-link-copied = Odkaz zkopírován
 actions-address-copied = Adresa zkopírována
@@ -95,6 +98,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Obnovit pořadí kategorií doručené pošty
         [labels] Obnovit pořadí štítků
+        [folders] Obnovit pořadí složek
        *[other] Obnovit pořadí schránek
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -251,6 +255,7 @@ actions-menu-conversation-a11y = Akce konverzace
 actions-menu-mailbox-a11y = Akce schránky
 actions-menu-account-a11y = Akce účtu
 actions-menu-label-a11y = Akce štítku
+actions-menu-image-a11y = Akce obrázku
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Předchozí měsíc
 actions-snooze-next-month-a11y = Další měsíc

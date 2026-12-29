@@ -142,8 +142,8 @@ enum Event {
     Cursor(u64, String),
     /// A clicked link to open (already checked: `navigation`).
     Open(u64, String),
-    /// A right-click in the page: the link under it, and the glue's flags.
-    Menu(u64, Option<String>, i32),
+    /// A right-click in the page: the link and the picture under it, and the glue's flags.
+    Menu(u64, Option<String>, Option<String>, i32),
     /// Text the page copied, and before it its HTML, when it has one.
     Copied(String),
     CopiedHtml(String),
@@ -202,21 +202,7 @@ fn installed() -> bool {
     EVENTS.get().is_some()
 }
 
-/// Whether an open menu has the keys (`set_menu_keys`).
-type MenuKeys = Box<dyn Fn(&gpui::Window, &gpui::App) -> bool>;
-
-thread_local! {
-    static MENU_KEYS: RefCell<Option<MenuKeys>> = RefCell::default();
-}
-
-/// Who says whether an open menu has the keys pressed in a window: the app.
-pub fn set_menu_keys(open: impl Fn(&gpui::Window, &gpui::App) -> bool + 'static) {
-    MENU_KEYS.with(|keys| keys.replace(Some(Box::new(open))));
-}
-
-pub(crate) fn menu_has_keys(window: &gpui::Window, cx: &gpui::App) -> bool {
-    MENU_KEYS.with_borrow(|open| open.as_ref().is_some_and(|open| open(window, cx)))
-}
+pub(crate) use super::menu::menu_has_keys;
 
 fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
     let mut redraw: Vec<gpui::AnyWindowHandle> = Vec::new();
@@ -269,9 +255,9 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
                     super::follow_link(&link, account, view.window);
                 }
             }
-            Event::Menu(id, link, flags) => {
+            Event::Menu(id, link, image, flags) => {
                 if let Some(view) = shared(id) {
-                    open_menu(view.menu(link, flags), cx);
+                    open_menu(view.menu(link, image, flags), cx);
                 }
             }
             Event::CopiedHtml(html) => copied_html = Some(html),
@@ -502,10 +488,10 @@ extern "C" fn on_decide(
     }
 }
 
-extern "C" fn on_menu(ctx: *mut c_void, link: *const c_char, flags: c_int) {
+extern "C" fn on_menu(ctx: *mut c_void, link: *const c_char, image: *const c_char, flags: c_int) {
     // SAFETY: the glue's ctx.
     if let Some(sink) = unsafe { sink(ctx) } {
-        tell(Event::Menu(sink.id, text(link), flags));
+        tell(Event::Menu(sink.id, text(link), text(image), flags));
     }
 }
 

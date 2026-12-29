@@ -115,7 +115,6 @@ ai-review-go = Nis
 
 ai-compose-tip = Ndihmë në shkrim
 ai-menu-write = Shkruaj…
-ai-menu-reply = Përgjigju…
 ai-menu-tone = Ndrysho tonin…
 ai-menu-ask = Kërko…
 ai-menu-back = Prapa
@@ -132,12 +131,7 @@ ai-tone-more-direct = Më i drejtpërdrejtë
 ai-tone-more-confident = Më i sigurt
 ai-card-title = Ndihmë në shkrim
 ai-ask-write = Çfarë duhet të thotë?
-ai-ask-reply = Çfarë duhet të thotë përgjigjja? (opsionale)
 ai-ask-ask = Çfarë duhet të ndryshojë?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Prano
-ai-chip-decline = Refuzo me mirësjellje
-ai-chip-more-time = Kërko më shumë kohë
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Kjo e dërgon atë që shkruat, dhe bisedën të cilës i përgjigjeni, te { $provider }, sipas kushteve të tij. Do t’ju pyesim vetëm një herë.
 # The same, with Settings › AI › Write like me on.

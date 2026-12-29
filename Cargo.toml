@@ -2,7 +2,7 @@
 name = "nimbra"
 # `src/bin/nimbra-mcp.rs` is the assistants' helper; `cargo run` runs the app.
 default-run = "nimbra"
-version = "0.1.89"
+version = "0.1.90"
 edition = "2024"
 # GPUI 0.3 follows the latest stable Rust.
 rust-version = "1.100"
@@ -283,4 +283,4 @@ cosmic-text = { path = "third_party/gpui/cosmic-text" }
 # than 32 levels deep refused, from nimbra-core (its vendor/imap-proto/NIMBRA.md). Keep its
 # rev on nimbra-core's tag's commit. Drop it once the imap crate uses an imap-proto that
 # does all four.
-imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "06ecd7c0de147eff450207cac0631c7f8dd12076" }
+imap-proto = { git = "https://github.com/nimbra-mail/core", rev = "c39af2bb8017a305965567a85cd6b16207851679" }

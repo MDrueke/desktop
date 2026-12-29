@@ -114,7 +114,6 @@ ai-review-go = 実行
 
 ai-compose-tip = 文章作成サポート
 ai-menu-write = 書く…
-ai-menu-reply = 返信…
 ai-menu-tone = トーンを変える…
 ai-menu-ask = 指示する…
 ai-menu-back = 戻る
@@ -131,12 +130,7 @@ ai-tone-more-direct = より率直に
 ai-tone-more-confident = より自信をもって
 ai-card-title = 文章作成サポート
 ai-ask-write = 何を書きますか？
-ai-ask-reply = 返信の内容は？（省略可）
 ai-ask-ask = どう変えますか？
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = 承諾する
-ai-chip-decline = 丁寧に断る
-ai-chip-more-time = 時間をもらう
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 書いた内容と返信先の会話を{ $provider }に送信します。送信先の利用規約が適用されます。確認は今回だけです。
 # The same, with Settings › AI › Write like me on.

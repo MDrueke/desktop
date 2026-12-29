@@ -984,6 +984,65 @@ fn a_hidden_list_stays_hidden_once_the_panel_is_closed() {
     });
 }
 
+/// Beside an open conversation, it slides away as it was drawn, and back in with the panel
+/// closing.
+#[test]
+fn the_list_slides_away_for_the_panel_and_back() {
+    let server = model(&[]);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, two_threads());
+    let _ai = LocalAi::on(&server);
+    let (width, height) = crate::ui::MIN_WINDOW;
+    cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.open(0);
+        nimbra.open_selected(cx);
+    });
+    cx.run_until_parked();
+    let (beside, gen_before) = nimbra.read_with(cx, |n, _| {
+        assert!(n.list_open && !n.no_split() && n.list_toggled.is_none());
+        (n.list_shown(), n.list_gen)
+    });
+    // As the system animates it: the slide's start is the panel's.
+    let toggle = |cx: &mut gpui::VisualTestContext| {
+        let at = Instant::now() + Duration::from_secs(600);
+        nimbra.update(cx, |n, cx| {
+            n.toggle_ask(cx);
+            n.ask.toggled = Some(at);
+        });
+        cx.run_until_parked();
+        at
+    };
+    let at = toggle(cx);
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.no_split() && !n.list_open);
+        assert_eq!(n.list_toggled, Some(at), "in step with the panel");
+        assert_eq!(n.list_shown(), beside, "no jump as it starts");
+        assert_eq!(n.list_gen, gen_before + 1);
+    });
+    // The conversation is laid out once, as wide as it ends up.
+    let sliding = nimbra.read_with(cx, |n, _| n.reader_w());
+    nimbra.update(cx, |n, _| {
+        let slides = (n.list_toggled.take(), n.sidebar_toggled.take());
+        assert_eq!(n.reader_w(), sliding);
+        assert!(sliding >= list::READER_MIN, "{sliding}");
+        (n.list_toggled, n.sidebar_toggled) = slides;
+    });
+    let at = toggle(cx);
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.list_open && !n.no_split());
+        assert_eq!(n.list_toggled, Some(at));
+        assert_eq!(n.list_shown(), beside);
+    });
+    // With less motion, at once.
+    nimbra.update(cx, |n, cx| {
+        n.toggle_ask(cx);
+        n.ask.toggled = None;
+    });
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| assert!(!n.list_open && n.list_toggled.is_none()));
+}
+
 /// The list opened while the panel is there is not taken away with it.
 #[test]
 fn what_the_panel_found_stays_listed_once_it_is_closed() {

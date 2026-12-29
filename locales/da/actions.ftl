@@ -59,6 +59,9 @@ actions-menu-nowhere = Der er ikke noget sted at flytte dette til endnu.
 actions-menu-copy = Kopiér
 actions-menu-open-link = Åbn link
 actions-menu-copy-link = Kopiér link
+actions-menu-save-image = Gem billede som…
+actions-menu-copy-image = Kopiér billede
+actions-menu-open-image = Åbn billede
 actions-menu-copy-nimbra-link = Kopiér Nimbra-link
 actions-link-copied = Link kopieret
 actions-address-copied = Adresse kopieret
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Nulstil rækkefølgen af indbakkekategorier
         [labels] Nulstil rækkefølgen af etiketter
+        [folders] Nulstil rækkefølgen af mapper
        *[other] Nulstil rækkefølgen af postkasser
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -243,6 +247,7 @@ actions-menu-conversation-a11y = Handlinger for samtale
 actions-menu-mailbox-a11y = Handlinger for postkasse
 actions-menu-account-a11y = Handlinger for konto
 actions-menu-label-a11y = Handlinger for etiket
+actions-menu-image-a11y = Handlinger for billede
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Forrige måned
 actions-snooze-next-month-a11y = Næste måned

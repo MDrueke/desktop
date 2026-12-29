@@ -104,3 +104,9 @@ quick-sum-move = Taşı: { $folder }
 quick-sheet-more = Daha fazlası: Ayarlar › Kısayollar
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = Hızlı eylemleri düzenle…
+
+quick-step-copy = Şuraya da kopyala
+quick-copy-detail = Görüşmenin kendisi nereye giderse gitsin, ikinci bir kopya.
+quick-no-copy = Kopya yok
+quick-sum-copy = { $folder } klasörüne kopyala
+quick-one-folder = { $accounts } hesabında bir e-posta yalnızca bir klasörde olabilir, kopya onu taşırdı

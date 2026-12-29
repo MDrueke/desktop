@@ -32,7 +32,13 @@ fn render(html: &str, title: &str, sheet: Sheet, images: bool) -> Result<Vec<u8>
     };
     let loading = Arc::new(AtomicUsize::new(0));
     let gone = Arc::new(AtomicBool::new(false));
-    let net = Arc::new(MailNet::new(images, gone.clone(), loading.clone()));
+    let net = Arc::new(MailNet::new(
+        images,
+        gone.clone(),
+        loading.clone(),
+        // A page prints a GIF's first frame: none is played.
+        Default::default(),
+    ));
     let mut doc = HtmlDocument::from_html(
         html,
         DocumentConfig {
@@ -157,7 +163,7 @@ fn render(html: &str, title: &str, sheet: Sheet, images: bool) -> Result<Vec<u8>
         let mut bgra = Vec::with_capacity(((end - first) * pixels * 4) as usize);
         for offset in (first..end).step_by(TILE as usize) {
             let rows = TILE.min(end - offset);
-            let scene = record(&mut doc, pixels, rows, offset, scale, Color::WHITE);
+            let scene = record(&mut doc, pixels, rows, offset, scale, Color::WHITE, false);
             bgra.extend(raster(&scene, pixels, rows));
         }
         for p in bgra.as_chunks_mut::<4>().0 {

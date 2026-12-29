@@ -115,7 +115,6 @@ ai-review-go = Start
 
 ai-compose-tip = Skrivehjælp
 ai-menu-write = Skriv…
-ai-menu-reply = Svar…
 ai-menu-tone = Skift tone…
 ai-menu-ask = Spørg…
 ai-menu-back = Tilbage
@@ -132,12 +131,7 @@ ai-tone-more-direct = Mere direkte
 ai-tone-more-confident = Mere selvsikker
 ai-card-title = Skrivehjælp
 ai-ask-write = Hvad skal der stå?
-ai-ask-reply = Hvad skal svaret sige? (valgfrit)
 ai-ask-ask = Hvad skal ændres?
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = Accepter
-ai-chip-decline = Afslå høfligt
-ai-chip-more-time = Bed om mere tid
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = Dette sender det, du har skrevet, og samtalen, du svarer på, til { $provider } på deres vilkår. Du bliver kun spurgt én gang.
 # The same, with Settings › AI › Write like me on.

@@ -59,6 +59,9 @@ actions-menu-nowhere = Nog nergens om dit naartoe te verplaatsen.
 actions-menu-copy = Kopieer
 actions-menu-open-link = Open link
 actions-menu-copy-link = Kopieer link
+actions-menu-save-image = Bewaar afbeelding als…
+actions-menu-copy-image = Kopieer afbeelding
+actions-menu-open-image = Open afbeelding
 actions-menu-copy-nimbra-link = Kopieer Nimbra-link
 actions-link-copied = Link gekopieerd
 actions-address-copied = Adres gekopieerd
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Herstel volgorde van inboxcategorieën
         [labels] Herstel volgorde van labels
+        [folders] Herstel volgorde van mappen
        *[other] Herstel volgorde van postbussen
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -243,6 +247,7 @@ actions-menu-conversation-a11y = Gespreksacties
 actions-menu-mailbox-a11y = Postvakacties
 actions-menu-account-a11y = Accountacties
 actions-menu-label-a11y = Labelacties
+actions-menu-image-a11y = Afbeeldingsacties
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Vorige maand
 actions-snooze-next-month-a11y = Volgende maand

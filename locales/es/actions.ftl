@@ -59,6 +59,9 @@ actions-menu-nowhere = Aún no hay adónde moverlo.
 actions-menu-copy = Copiar
 actions-menu-open-link = Abrir enlace
 actions-menu-copy-link = Copiar enlace
+actions-menu-save-image = Guardar imagen como…
+actions-menu-copy-image = Copiar imagen
+actions-menu-open-image = Abrir imagen
 actions-menu-copy-nimbra-link = Copiar enlace de Nimbra
 actions-link-copied = Enlace copiado
 actions-address-copied = Dirección copiada
@@ -93,6 +96,7 @@ actions-menu-reset-order =
     { $section ->
         [split] Restablecer orden de las categorías de la bandeja de entrada
         [labels] Restablecer orden de Etiquetas
+        [folders] Restablecer orden de Carpetas
        *[other] Restablecer orden de Buzones
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -243,6 +247,7 @@ actions-menu-conversation-a11y = Acciones de la conversación
 actions-menu-mailbox-a11y = Acciones del buzón
 actions-menu-account-a11y = Acciones de la cuenta
 actions-menu-label-a11y = Acciones de la etiqueta
+actions-menu-image-a11y = Acciones de la imagen
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Mes anterior
 actions-snooze-next-month-a11y = Mes siguiente

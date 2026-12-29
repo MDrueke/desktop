@@ -6,7 +6,6 @@ subscriptions-title = 구독
 subscriptions-manage = 구독 관리
 subscriptions-reading = 메일을 살펴보는 중…
 subscriptions-none = 이 컴퓨터에 보관된 메일에 뉴스레터가 없습니다.
-subscriptions-counted-since = { $date }부터 이 컴퓨터의 Nimbra에서 연 메일을 셉니다. 열지 않고 읽음으로 표시한 메일은 세지 않습니다.
 
 ## The page's parts
 
@@ -15,29 +14,32 @@ subscriptions-waiting = 진행 중
 subscriptions-left = 구독 취소됨
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $n }개 중 { $left }개
-subscriptions-still = 구독 중
 subscriptions-left-before = 이전에 구독 취소됨
-subscriptions-senders = 발신자 { $n }명
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = 한 번도 열지 않음
+subscriptions-part-others = 기타
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = 표시된 메일함
 
 ## The senders, to tick
 
-subscriptions-pick = 구독을 취소할 발신자를 선택하세요.
 subscriptions-picked = { $n }개 선택됨
 subscriptions-pick-none = 모두 선택 해제
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = 여기서 열지 않은 { $n }개 선택
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = 메일 { $n }개 · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = 한 번도 열지 않음
-subscriptions-some = { $n }개 중 { $opened }개
-subscriptions-not-counted = 아직 집계되지 않음
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n }통
+subscriptions-opened = { $n }통 중 { $opened }통 열어봄
+subscriptions-marked-read = { $n }통 중 { $read }통 읽음 표시됨
 subscriptions-keep = 유지
 subscriptions-kept = 유지함
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = 발신자 { $n }명 선택됨
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }: { $n }
+subscriptions-in-mailboxes = 메일함 { $n }개
 subscriptions-ask = 발신자 { $n }명의 구독을 취소할까요?
 subscriptions-ask-now = 요청 { $n }개를 바로 보냅니다.
 # Those that only take it on their website or by email.

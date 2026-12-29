@@ -22,6 +22,7 @@ errors-shared-mailbox-not-microsoft = Only a Microsoft account can open a shared
 errors-shared-mailbox-too-many = An account can open at most { $most } shared mailboxes.
 errors-shared-mailbox-no-id = Nimbra could not add it. Try again.
 errors-may-have-arrived = Gmail’s answer did not arrive. Check your connection.
+errors-too-large = This conversation is too large to open in Nimbra.
 errors-draft-gone = That draft is no longer in Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

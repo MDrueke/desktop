@@ -161,6 +161,9 @@ pub(super) struct Composer {
     /// another account has no thread in it (only its reply headers), and has it again when
     /// From changes back.
     pub(super) reply_home: Option<(String, String)>,
+    /// The rows in Drafts it left as its From changed, by thread and account: one is its own
+    /// again when From changes back.
+    pub(super) left_rows: Vec<ThreadKey>,
     /// The Gmail draft being edited, if this message was saved or opened from Drafts.
     pub(super) draft_id: Option<String>,
     /// The user decided to keep this as a draft: opened from Drafts, or saved with Save
@@ -168,6 +171,9 @@ pub(super) struct Composer {
     /// a draft is deleted with its Delete or Discard buttons. A new message that was only
     /// saved in the background (typing paused) has not been decided on, and still asks.
     pub(super) keep_draft: bool,
+    /// Opened from an assistant's conversation: the user may be typing there still, so it
+    /// takes no key before they click or Tab into it.
+    pub(super) for_assistant: bool,
     /// The thread its row has in Drafts, to show its edits there at once when it is saved;
     /// `listed_new`: a row made up for it until Drafts is listed again (a new draft).
     pub(super) listed_as: Option<String>,
@@ -1566,12 +1572,14 @@ impl Nimbra {
             grab: None,
             draft_id: None,
             keep_draft: false,
+            for_assistant: false,
             listed_as: None,
             listed_new: false,
             saved_thread: None,
             saved_messages: Vec::new(),
             past_drafts: Vec::new(),
             past_threads: Vec::new(),
+            left_rows: Vec::new(),
             in_drafts_at: now_ms(),
             checked_at: 0,
             save_failed: false,
@@ -2076,7 +2084,11 @@ impl Nimbra {
         editor.set_visible(true);
     }
 
-    fn editor_event(&mut self, event: crate::editor::EditorEvent, cx: &mut Context<Self>) {
+    pub(super) fn editor_event(
+        &mut self,
+        event: crate::editor::EditorEvent,
+        cx: &mut Context<Self>,
+    ) {
         use crate::editor::EditorEvent;
         match event {
             EditorEvent::Ready => {
@@ -2236,8 +2248,13 @@ impl Nimbra {
             }
             EditorEvent::Paste { session } => self.paste_into_composer(session, cx),
             EditorEvent::SignatureMenu { session, at } => {
-                if self.compose.as_ref().is_some_and(|c| c.serial == session) {
-                    self.open_signature_menu(at, cx);
+                let composer = self.compose.as_ref().filter(|c| c.serial == session);
+                let without = composer.map(|c| c.signature.is_none());
+                match (without, self.signature_to_add()) {
+                    // Add a signature: it is there at once, and its own menu has the others.
+                    (Some(true), Some(id)) => self.set_compose_signature(Some(id), cx),
+                    (Some(_), _) => self.open_signature_menu(at, cx),
+                    (None, _) => {}
                 }
             }
             // Only the signature editor in Settings edits source.
@@ -2258,6 +2275,19 @@ impl Nimbra {
             .default_signature_from(account, from.map(|p| p.address.as_str()))
             .map(|s| (s.id.clone(), s.full_html()))
             .filter(|(_, html)| !html.trim().is_empty())
+    }
+
+    /// The signature Add a signature puts in the message: the default of the address it is
+    /// from, or the only one its account has. `None`: there is a choice to make, or none yet.
+    fn signature_to_add(&self) -> Option<String> {
+        let account = self.compose_from()?;
+        let from = self.compose.as_ref()?.from.as_ref();
+        if let Some((id, _)) = self.default_signature_for(&account, from) {
+            return Some(id);
+        }
+        let mut own = self.settings.signatures_of(&account);
+        let only = own.next().filter(|_| own.next().is_none())?;
+        (!only.full_html().trim().is_empty()).then(|| only.id.clone())
     }
 
     /// Who a new message from `account` is from: the address chosen in Settings, else the
@@ -3185,6 +3215,46 @@ impl Nimbra {
         }
     }
 
+    /// Opens an assistant's draft from its conversation, in the main window: where it is
+    /// listed as its row there opens it, else as a new message. The keyboard stays out of it
+    /// (`Composer::for_assistant`). Whether it opened; never in place of a message being
+    /// written (`draft_room`).
+    pub(super) fn open_assistants_draft(
+        &mut self,
+        draft: mail::Draft,
+        account: String,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let id = draft.id.clone();
+        let thread = draft.thread_id.clone();
+        let listed = !thread.is_empty() && self.row_of(&thread, &account).is_some();
+        self.on_desk(None, cx, |this, cx| {
+            if listed {
+                this.open_fetched_draft(draft, account, thread, false, cx);
+            } else {
+                this.edit_draft(draft, Some(account), cx);
+            }
+        });
+        let opened = |c: &Composer| c.draft_id.as_deref() == Some(id.as_str());
+        let Some(serial) = self.composers().find(|c| opened(c)).map(|c| c.serial) else {
+            return false;
+        };
+        self.on_serial(serial, cx, |this, _| {
+            if let Some(composer) = &mut this.compose {
+                composer.for_assistant = true;
+                composer.focus_body = false;
+            }
+            this.pending_focus = Some(this.focus.clone());
+        });
+        true
+    }
+
+    /// Whether the main window has room to open a draft: nothing being written there, and no
+    /// question or sheet over it.
+    pub(super) fn draft_room(&self) -> bool {
+        !self.desk_busy(None) && !self.palette && !self.modal_open() && !self.compose_ask
+    }
+
     /// A draft was saved: those fetched ahead may be older, the ones on their way too.
     pub(super) fn drafts_saved_over(&mut self) {
         self.drafts_ready.clear();
@@ -4044,14 +4114,13 @@ impl Nimbra {
         composer.signature = signature.map(|html| {
             // Its picture is a `data:` image again: the kept one it was.
             let html = crate::signature::from_message(&html);
-            let id = self
-                .settings
-                .signatures_of(&from)
-                .find(|s| s.full_html() == html)
-                .map(|s| s.id.clone())
-                .or(fallback)
-                .unwrap_or_default();
-            (id, html)
+            // As a saved one is written in Settings, which cleaning may write otherwise. One
+            // of another account's is that one still: From changed under it.
+            let own = self.settings.signatures_of(&from);
+            own.chain(&self.settings.signatures)
+                .map(|s| (s.id.clone(), s.full_html()))
+                .find(|(_, saved)| *saved == html || crate::signature::clean(saved) == html)
+                .unwrap_or_else(|| (fallback.unwrap_or_default(), html))
         });
         composer.show_signature = true;
         composer.load = Some(html);
@@ -4100,6 +4169,15 @@ impl Nimbra {
             .iter_mut()
             .find(|(_, c)| c.serial == serial)
             .map(|(_, c)| c)
+    }
+
+    /// The composer holds words its draft doesn't have yet: they are saved with the user's
+    /// next change, or when it closes.
+    pub(super) fn composer_unsaved(&mut self) {
+        if let Some(composer) = &mut self.compose {
+            composer.edits += 1;
+            composer.saved = false;
+        }
     }
 
     /// Something in the composer changed: save the draft once typing pauses.
@@ -4288,19 +4366,14 @@ impl Nimbra {
         let mut resaved: Option<String> = None;
         let mut moved: Option<(String, String)> = None;
         let mut elsewhere = false;
+        let mut left = None;
         let mut dropped = false;
         let mut waits = None;
         let ok = match result {
             // Its From changed while this was saving: that draft is in the wrong account's
             // Drafts. Delete it there and save again from the account chosen.
             Ok(saved) if now_from != saved_in => {
-                std::thread::spawn(move || {
-                    if let Err(error) = saved_with.delete_draft(&saved.id)
-                        && !mail::is_gone(&error)
-                    {
-                        eprintln!("nimbra: a draft left in the account it was moved from");
-                    }
-                });
+                left = Some(saved.id);
                 elsewhere = true;
                 true
             }
@@ -4390,6 +4463,25 @@ impl Nimbra {
             .clone()
             .zip(composer.draft_id.clone())
             .filter(|_| ok);
+        if let Some(id) = left {
+            self.delete_moved_draft(id, None, saved_in.clone(), saved_with, cx);
+        }
+        // Back in the account it was moved out of, in the same conversation: its row there,
+        // hidden as it left, is this draft's again.
+        if let Some((thread, _)) = &known
+            && matches!(kind, None | Some(Parked::Closing))
+            && let Some(composer) = self.composer_mut(serial)
+        {
+            let key = (thread.clone(), now_from.clone());
+            let before = composer.left_rows.len();
+            composer.left_rows.retain(|left| *left != key);
+            if composer.left_rows.len() < before {
+                self.show_draft_row(Some(key.1), &key.0, true, cx);
+            }
+        }
+        let Some(composer) = self.composer_mut(serial) else {
+            return;
+        };
         // A new draft in a conversation whose last one went: its rows say Draft again.
         if ok && let Some(thread) = composer.draft_thread() {
             let thread = mail::thread_of_row(&thread).to_string();
@@ -5233,6 +5325,16 @@ impl Nimbra {
         for serial in waiting {
             self.save_composer(serial, false, cx);
         }
+    }
+
+    /// Whether row `mail` of Drafts is the draft open in the composer here.
+    pub(super) fn composes_row(&self, mail: &Mail) -> bool {
+        let row = mail.id.as_deref();
+        row.is_some()
+            && self.compose.as_ref().is_some_and(|c| {
+                c.account.as_deref().unwrap_or(&self.account_id) == self.account_of(mail)
+                    && (c.listed_as.as_deref() == row || c.saved_thread.as_deref() == row)
+            })
     }
 
     /// The Discard button: closes the composer and deletes its draft, unless undone.
@@ -6487,9 +6589,20 @@ impl Nimbra {
         composer.saved_as = SavedAs::default();
         let serial = composer.serial;
         let moved = composer.draft_id.take();
+        // So does its row in Drafts: it gets another in the new account's.
+        let thread = composer.saved_thread.take();
+        let made_up = std::mem::take(&mut composer.listed_new);
+        let row = composer.listed_as.take().or(thread);
+        let from = old.unwrap_or_else(|| self.account_id.clone());
+        if let Some(row) = &row {
+            composer.left_rows.push((row.clone(), from.clone()));
+            if made_up {
+                self.pending.forget(View::Drafts, &from, row);
+            }
+            self.show_draft_row(Some(from.clone()), row, false, cx);
+        }
         // A scheduled one keeps its time, in the new account's list once it is saved there.
-        let from = old.as_deref().unwrap_or(&self.account_id);
-        let waiting = moved.as_ref().and_then(|id| self.waiting_for(from, id));
+        let waiting = moved.as_ref().and_then(|id| self.waiting_for(&from, id));
         if let Some(w) = waiting {
             if let Some(composer) = &mut self.compose {
                 composer.moved_time = Some(w.item.at_ms);
@@ -6497,13 +6610,7 @@ impl Nimbra {
             self.drop_schedule(&w, cx);
         }
         if let (Some(draft), Some(client)) = (moved.clone(), old_client) {
-            std::thread::spawn(move || {
-                if let Err(error) = client.delete_draft(&draft)
-                    && !mail::is_gone(&error)
-                {
-                    eprintln!("nimbra: a draft left in the account it was moved from");
-                }
-            });
+            self.delete_moved_draft(draft, row.clone(), from, client, cx);
         }
         let Some(composer) = &mut self.compose else {
             return;
@@ -6512,9 +6619,60 @@ impl Nimbra {
             // Unsaved in the new account: it counts as an edit, so it is saved there.
             composer.edits += 1;
             composer.saved = false;
-            self.save_composer(serial, false, cx);
+            // One listed in Drafts is listed there again at once, as the new account's.
+            self.save_composer(serial, row.is_some(), cx);
         }
         cx.notify();
+    }
+
+    /// Deletes the draft `id` a message left in `account` when its From changed. `row`: its
+    /// row in Drafts, hidden until a listing no longer has it, and shown again when the
+    /// draft could not be deleted.
+    fn delete_moved_draft(
+        &mut self,
+        id: String,
+        row: Option<String>,
+        account: String,
+        client: Arc<mail::Client>,
+        cx: &mut Context<Self>,
+    ) {
+        let working = self.writes.begin();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    let _working = working;
+                    client.delete_draft(&id)
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                this.tally.touch(&account);
+                this.recount_drafts_soon(&account, cx);
+                let key = row.map(|row| (row, account.clone()));
+                match result {
+                    Err(error) if !mail::is_gone(&error) => {
+                        this.say_failure(t!("compose-not-deleted", error = error.to_string()));
+                        if let Some((row, account)) = key
+                            && this
+                                .hidden_drafts
+                                .contains_key(&(row.clone(), account.clone()))
+                        {
+                            this.show_draft_row(Some(account), &row, true, cx);
+                        }
+                    }
+                    _ => {
+                        if let Some(deleted) = key.and_then(|key| this.hidden_drafts.get_mut(&key))
+                        {
+                            *deleted = true;
+                        }
+                    }
+                }
+                this.drafts_changed(&account, cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Who a new message is from: the account on screen, or in a view of every account

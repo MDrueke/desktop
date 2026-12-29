@@ -41,7 +41,8 @@ pub struct Host {
         new_window: c_int,
         clicked: c_int,
     ) -> c_int,
-    pub menu: extern "C" fn(ctx: *mut c_void, link: *const c_char, flags: c_int),
+    pub menu:
+        extern "C" fn(ctx: *mut c_void, link: *const c_char, image: *const c_char, flags: c_int),
     pub copied: extern "C" fn(text: *const c_char),
     // The message editor's (`super::editor`).
     pub ipc: extern "C" fn(ctx: *mut c_void, message: *const c_char),

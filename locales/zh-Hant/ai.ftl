@@ -114,7 +114,6 @@ ai-review-go = 開始
 
 ai-compose-tip = 寫作輔助
 ai-menu-write = 撰寫…
-ai-menu-reply = 回覆…
 ai-menu-tone = 更改語氣…
 ai-menu-ask = 提出要求…
 ai-menu-back = 返回
@@ -131,12 +130,7 @@ ai-tone-more-direct = 更直接
 ai-tone-more-confident = 更有自信
 ai-card-title = 寫作輔助
 ai-ask-write = 要寫些什麼？
-ai-ask-reply = 回覆要說些什麼？（選填）
 ai-ask-ask = 要改些什麼？
-# Quick answers for a reply: each is also what the model is told the reply should say.
-ai-chip-accept = 接受
-ai-chip-decline = 婉拒
-ai-chip-more-time = 請求更多時間
 # { $provider }: a company ("Anthropic") or a service's address.
 ai-review-notice = 這會將你寫的內容以及你回覆的對話傳送給 { $provider }，並適用其條款。只會詢問你一次。
 # The same, with Settings › AI › Write like me on.

@@ -58,6 +58,9 @@ actions-menu-nowhere = 移動先がまだありません。
 actions-menu-copy = コピー
 actions-menu-open-link = リンクを開く
 actions-menu-copy-link = リンクをコピー
+actions-menu-save-image = 画像を別名で保存…
+actions-menu-copy-image = 画像をコピー
+actions-menu-open-image = 画像を開く
 actions-menu-copy-nimbra-link = Nimbraのリンクをコピー
 actions-link-copied = リンクをコピーしました
 actions-address-copied = アドレスをコピーしました
@@ -92,6 +95,7 @@ actions-menu-reset-order =
     { $section ->
         [split] 受信ボックスのカテゴリの順序をリセット
         [labels] ラベルの順序をリセット
+        [folders] フォルダの順序をリセット
        *[other] メールボックスの順序をリセット
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -239,6 +243,7 @@ actions-menu-conversation-a11y = 会話の操作
 actions-menu-mailbox-a11y = メールボックスのアクション
 actions-menu-account-a11y = アカウントのアクション
 actions-menu-label-a11y = ラベルのアクション
+actions-menu-image-a11y = 画像の操作
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 前の月
 actions-snooze-next-month-a11y = 次の月

@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = 이 방법으로는 Microsoft 계정만 �
 errors-shared-mailbox-too-many = 계정 하나로 공유 메일함을 최대 { $most }개까지 열 수 있습니다.
 errors-shared-mailbox-no-id = Nimbra에서 추가하지 못했습니다. 다시 시도하십시오.
 errors-may-have-arrived = Gmail의 응답이 도착하지 않았습니다. 연결 상태를 확인하십시오.
+errors-too-large = 이 대화는 너무 커서 Nimbra에서 열 수 없습니다.
 errors-draft-gone = 해당 임시 저장 메일이 더 이상 Gmail에 없습니다.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

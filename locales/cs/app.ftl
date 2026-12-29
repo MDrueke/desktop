@@ -105,8 +105,25 @@ app-assistant-send-cc = Kopie
 app-assistant-send-bcc = Skrytá kopie
 app-assistant-send-subject = Předmět
 app-assistant-send-files = Soubory
+app-assistant-delete-title = Smazat tento koncept?
+app-assistant-send-unknown = Na adresu { $people } jsi nikdy nepsal(a).
+app-assistant-send-in = Odeslání za { $n } s
 app-assistant-sending = Odesílání zprávy od asistenta { $name }…
 app-assistant-unsent = Neodesláno. Koncept zůstává v Konceptech.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Nejdřív dokonči nebo zavři, co je otevřené v Nimbře, a pak uprav tuto zprávu.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Tento koncept se mezitím změnil. Tady je v aktuální podobě, bez tvých úprav z konverzace.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Odpovědět na otázku asistenta
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people =
+    { $n ->
+        [one] { $n } příjemce
+        [few] { $n } příjemci
+        [many] { $n } příjemce
+       *[other] { $n } příjemců
+    }
 app-assistant-filter-title = Povolit asistentovi { $name } přidat filtr?
 app-assistant-filter-body = { $name } chce k účtu { $account } přidat tento filtr. Odteď tam bude třídit novou poštu. Změnit ho můžeš v Nastavení › Filtry.
 app-assistant-filter-delete-title = Povolit asistentovi { $name } smazat filtr?

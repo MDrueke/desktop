@@ -357,6 +357,8 @@ impl Nimbra {
                 && self.labels_of(&account).is_empty()
             {
                 Err(Left::NotListed)
+            } else if action.copy_to.is_some() && self.one_folder(&account) {
+                Err(Left::OneFolder)
             } else {
                 plan(action, &self.quick_places(&account, mail), now)
             };
@@ -395,6 +397,15 @@ impl Nimbra {
             self.notice = why;
         }
         cx.notify();
+    }
+
+    /// Whether the server of `account` keeps each email in one folder, where a copy would
+    /// move it: as it says, or is seen to do, and Proton Mail Bridge with its folders.
+    fn one_folder(&self, account: &str) -> bool {
+        crate::keyboard::on_bridge(self.labels_of(account))
+            || self
+                .client_for(Some(account))
+                .is_some_and(|client| client.folders_only())
     }
 
     /// Whether `mail` is a draft, or in Spam or Trash, listed elsewhere (a search, Starred).
@@ -471,6 +482,9 @@ impl Nimbra {
                     Left::NotListed => {
                         t!("quick-not-listed", accounts = accounts, count = count)
                     }
+                    Left::OneFolder => {
+                        t!("quick-one-folder", accounts = accounts, count = count)
+                    }
                     Left::NoReminders => t!("quick-no-reminders"),
                     Left::PutAway => t!("quick-put-away"),
                 };
@@ -480,8 +494,8 @@ impl Nimbra {
         (!lines.is_empty()).then(|| lines.join(" ").into())
     }
 
-    /// Does what was planned, in the order the steps have: read, star, tags, then the move,
-    /// as a moved conversation leaves the list. `said` is what the Undo pill says.
+    /// Does what was planned, in the order the steps have: read, star, tags, then the copy
+    /// and the move, as a moved conversation leaves the list. `said` is what the Undo pill says.
     fn do_quick(
         &mut self,
         action: &QuickAction,
@@ -542,18 +556,37 @@ impl Nimbra {
                 .as_ref()
                 .filter(|_| !from_inbox)
                 .and_then(|folder| self.folder_it_leaves(row, folder));
-            let tagged = self.mails[row].labels.clone();
-            if let Some(folder) = &plan.folder {
-                let into = match before.contains(folder) {
-                    true => self.rest_into(row, folder),
-                    false => self.relabel_row(row, std::slice::from_ref(folder), &[], cx),
-                };
-                moving.extend(into.map(|into| Relabelling {
-                    leaves: plan.archive,
-                    folder: true,
-                    ..into
-                }));
+            let mut tagged = self.mails[row].labels.clone();
+            // The copy with the folder: refused, the other steps are taken back too. Off the
+            // list or not, Undo takes the copy away by itself, once the mail is back.
+            tagged.extend(plan.copy.iter().cloned());
+            let mut into: Vec<Relabelling> = Vec::new();
+            match &plan.folder {
+                Some(folder) if before.contains(folder) => {
+                    let copy = plan.copy.as_slice();
+                    into.extend(self.relabel_row(row, copy, &[], cx));
+                    into.extend(self.rest_into(row, folder));
+                }
+                _ => {
+                    let new: Vec<String> = plan.copy.iter().chain(&plan.folder).cloned().collect();
+                    into.extend(self.relabel_row(row, &new, &[], cx));
+                }
             }
+            // Out of the inbox, IMAP mail that is in another folder too is only gone from the
+            // inbox: beside its copy, it is put in Archive here.
+            if plan.copy.is_some()
+                && plan.archive
+                && plan.folder.is_none()
+                && self.has_folders(&changed.account)
+                && let Some(first) = into.first_mut()
+            {
+                first.add.push("ARCHIVE".into());
+            }
+            moving.extend(into.into_iter().map(|into| Relabelling {
+                leaves: plan.archive,
+                folder: true,
+                ..into
+            }));
             let leaves = left.is_some() || (plan.archive && from_inbox);
             // Off the list, its folder is taken back with its row (`undo_one`).
             let now = if leaves {
@@ -767,17 +800,7 @@ impl Nimbra {
     pub(super) fn snooze_of(&self, mail: &Mail) -> Option<Snooze> {
         let account = self.account_of(mail);
         let thread = mail::thread_of_row(mail.id.as_deref()?);
-        let away = self
-            .snoozed_away
-            .iter()
-            .map(|(keeper, (_, list))| (keeper.as_str(), list));
-        std::iter::once((self.account_id.as_str(), &self.snoozed))
-            .chain(away)
-            .find_map(|(keeper, list)| {
-                list.iter()
-                    .find(|s| super::threads::is_snooze_of(s, keeper, account, thread))
-                    .cloned()
-            })
+        self.kept_snooze(account, thread)
     }
 
     /// Takes back the snoozes a quick action set: those before it are there again.

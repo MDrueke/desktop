@@ -88,3 +88,9 @@ quick-sum-remove = { $tags } entfernen
 quick-sum-move = Nach { $folder } verschieben
 quick-sheet-more = Mehr in Einstellungen › Kurzbefehle
 quick-menu-edit = Schnellaktionen bearbeiten …
+
+quick-step-copy = Zusätzlich kopieren nach
+quick-copy-detail = Eine zweite Kopie, egal wohin die Konversation selbst geht.
+quick-no-copy = Keine Kopie
+quick-sum-copy = Nach { $folder } kopieren
+quick-one-folder = bei { $accounts } kann eine E-Mail nur in einem Ordner liegen, eine Kopie würde sie verschieben

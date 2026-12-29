@@ -19,6 +19,7 @@ use super::scam_card::{self, shield_face};
 use super::{Nimbra, inbox_like, short};
 use crate::a11y::Accessible as _;
 use crate::data::{Mail, Row};
+use crate::mcp::choices::ChoiceWarning;
 use crate::theme::Theme;
 use crate::ui::{ButtonKind, OwnPress as _, Press as _, button, dp, icon, tip};
 
@@ -83,6 +84,15 @@ fn warning(verdict: &Verdict) -> (SharedString, String) {
     };
     let reasons: Vec<_> = verdict.signs.iter().map(scam_card::reason).collect();
     (title, reasons.join(" "))
+}
+
+/// The same, for a question about letting them in (`mcp::choices`).
+fn choice_warning(verdict: &Verdict) -> ChoiceWarning {
+    let (title, reasons) = warning(verdict);
+    ChoiceWarning {
+        strong: verdict.level == Level::Strong,
+        why: format!("{title}\n{reasons}"),
+    }
 }
 
 impl Nimbra {
@@ -208,6 +218,72 @@ impl Nimbra {
                     .borrow_mut()
                     .insert(key, (now, looks, Some(kept)));
                 cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// The people waiting in `account` whose mail is warned about, by address: for the
+    /// assistants' cards. From what is read of it already, as this answers every question
+    /// they ask (`with_sender_warning` reads the rest).
+    pub(super) fn sender_warnings(&self, account: &str) -> Vec<(String, ChoiceWarning)> {
+        let mut found: Vec<(String, ChoiceWarning)> = Vec::new();
+        for row in self.waiting_from(account) {
+            let address = mail::address_of(&row.sender_address).trim().to_lowercase();
+            let mut mail = Mail::from(row.clone());
+            mail.account = Some(account.to_string());
+            let Some(warning) = self.scam_verdict(&mail).as_ref().map(choice_warning) else {
+                continue;
+            };
+            match found.iter_mut().find(|(a, _)| *a == address) {
+                Some((_, kept)) if warning.strong && !kept.strong => *kept = warning,
+                Some(_) => {}
+                None => found.push((address, warning)),
+            }
+        }
+        found
+    }
+
+    /// Calls `then` with what the scam checks find in the mail waiting in `account` from
+    /// `address`: from its messages kept on this computer, read first, as the reader would.
+    pub(super) fn with_sender_warning(
+        &self,
+        account: &str,
+        address: &str,
+        then: impl FnOnce(&mut Self, Option<ChoiceWarning>, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let address = mail::address_of(address).trim().to_lowercase();
+        let from = |row: &&Row| {
+            let theirs = mail::address_of(&row.sender_address);
+            theirs.trim().eq_ignore_ascii_case(&address)
+        };
+        let rows: Vec<Row> = self
+            .waiting_from(account)
+            .iter()
+            .filter(from)
+            .cloned()
+            .collect();
+        let (db, account) = (self.db_of(account), account.to_string());
+        cx.spawn(async move |this, cx| {
+            let read = cx
+                .background_spawn(async move {
+                    let kept = |row: Row| {
+                        let kept = super::mailbox::read_kept(db.as_deref(), &row);
+                        kept.map_or(row, |kept| *kept)
+                    };
+                    rows.into_iter().map(kept).collect::<Vec<Row>>()
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                let warnings = read.into_iter().filter_map(|row| {
+                    let mut mail = Mail::from(row);
+                    mail.account = Some(account.clone());
+                    this.scam_verdict(&mail).as_ref().map(choice_warning)
+                });
+                let worst = warnings.max_by_key(|w| w.strong);
+                then(this, worst, cx);
             })
             .ok();
         })

@@ -95,8 +95,19 @@ app-assistant-send-cc = Másolat
 app-assistant-send-bcc = Titkos másolat
 app-assistant-send-subject = Tárgy
 app-assistant-send-files = Fájlok
+app-assistant-delete-title = Törli ezt a piszkozatot?
+app-assistant-send-unknown = Erre a címre még soha nem írt: { $people }.
+app-assistant-send-in = Küldés { $n } mp múlva
 app-assistant-sending = Küldés { $name } nevében…
 app-assistant-unsent = Nincs elküldve. A piszkozat továbbra is a Piszkozatok között van.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Előbb fejezze be vagy zárja be, ami a Nimbrában meg van nyitva, majd szerkessze ezt az üzenetet.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Ez a piszkozat időközben megváltozott. Itt a jelenlegi állapotában látható, a beszélgetésben végzett módosításai nélkül.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Válasz az asszisztens kérdésére
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } címzett
 app-assistant-filter-title = { $name } hozzáadhat egy szűrőt?
 app-assistant-filter-body = { $name } hozzá szeretné adni ezt a szűrőt ehhez a fiókhoz: { $account }. Mostantól rendezi ott az új leveleket. A Beállítások › Szűrők részben módosíthatja.
 app-assistant-filter-delete-title = { $name } törölhet egy szűrőt?

@@ -58,6 +58,9 @@ actions-menu-nowhere = 目前沒有可移動到的位置。
 actions-menu-copy = 拷貝
 actions-menu-open-link = 打開連結
 actions-menu-copy-link = 拷貝連結
+actions-menu-save-image = 將圖片儲存為…
+actions-menu-copy-image = 拷貝圖片
+actions-menu-open-image = 打開圖片
 actions-menu-copy-nimbra-link = 拷貝 Nimbra 連結
 actions-link-copied = 已拷貝連結
 actions-address-copied = 已拷貝地址
@@ -92,6 +95,7 @@ actions-menu-reset-order =
     { $section ->
         [split] 重置收件匣類別順序
         [labels] 重置標籤順序
+        [folders] 重置資料夾順序
        *[other] 重置信箱順序
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -240,6 +244,7 @@ actions-menu-conversation-a11y = 對話動作
 actions-menu-mailbox-a11y = 信箱動作
 actions-menu-account-a11y = 帳號動作
 actions-menu-label-a11y = 標籤動作
+actions-menu-image-a11y = 圖片動作
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 上個月
 actions-snooze-next-month-a11y = 下個月

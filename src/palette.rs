@@ -36,6 +36,8 @@ pub(super) enum PaletteRun {
     Quick(String),
     /// New Space (`space_sheet.rs`).
     NewSpace,
+    /// Gives an assistant's question the keyboard (`send_window`).
+    AnswerQuestion,
     /// The sample's next new mail, now (`sample_spaces.rs`): only in the sample with Spaces.
     DeliverSample,
     Move(MoveTarget),
@@ -387,6 +389,14 @@ impl Nimbra {
             .filter(|(_, _, conversation)| open || !conversation)
             // Where the mail is in folders, a label would only move it, as Move to does.
             .filter(|(id, _, _)| !(folders && *id == "label"))
+            // For mail received, not for a draft.
+            .filter(|(id, _, _)| {
+                !(self.in_drafts()
+                    && matches!(
+                        *id,
+                        "mark-done" | "snooze" | "mark-unread" | "report-spam" | "unread-only"
+                    ))
+            })
             // Only with someone or a subject to go by.
             .filter(|(id, _, _)| {
                 let related = match *id {
@@ -579,7 +589,9 @@ impl Nimbra {
                     };
                     (icon, title.to_string(), hint)
                 }
+                // Subscriptions has a command of its own.
                 SidebarRow::Search
+                | SidebarRow::Subscriptions
                 | SidebarRow::Spaces
                 | SidebarRow::Settings
                 | SidebarRow::Section(_) => continue,
@@ -608,6 +620,16 @@ impl Nimbra {
                 PaletteRun::Notice(action),
             )
         });
+        // Before it, an assistant's question that waits.
+        let question = self.question_waits().then(|| {
+            row(
+                "bell",
+                t!("app-assistant-answer").to_string(),
+                SharedString::default(),
+                PaletteRun::AnswerQuestion,
+            )
+        });
+        let notice = question.into_iter().chain(notice);
         let quick: Vec<PaletteRow> = match open && self.quick_ready() {
             true => crate::quick_actions::current(),
             false => Vec::new(),
@@ -632,7 +654,7 @@ impl Nimbra {
             rows.extend(headed(strip(app), t!("palette-head-commands")));
             rows.extend(headed(go, t!("palette-head-go-to")));
         } else {
-            let mut commands: Vec<PaletteRow> = notice.into_iter().collect();
+            let mut commands: Vec<PaletteRow> = notice.collect();
             commands.extend(quick);
             commands.extend(strip(this));
             commands.extend(strip(app));
@@ -818,6 +840,7 @@ impl Nimbra {
             PaletteRun::Go(sidebar_row) => self.go_to_row(sidebar_row, cx),
             PaletteRun::GoSpace(id) => self.switch_space(&id, cx),
             PaletteRun::NewSpace => self.open_space_sheet(None, cx),
+            PaletteRun::AnswerQuestion => self.answer_question(cx),
             PaletteRun::DeliverSample => {
                 self.deliver_sample_mail(cx);
             }

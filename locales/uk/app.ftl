@@ -97,8 +97,25 @@ app-assistant-send-cc = Копія
 app-assistant-send-bcc = Прихована копія
 app-assistant-send-subject = Тема
 app-assistant-send-files = Файли
+app-assistant-delete-title = Видалити цю чернетку?
+app-assistant-send-unknown = Ви ще ніколи не писали на { $people }.
+app-assistant-send-in = Надсилання через { $n } с
 app-assistant-sending = Надсилання листа від асистента { $name }…
 app-assistant-unsent = Не надіслано. Чернетка залишилася в «Чернетках».
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Спершу завершіть або закрийте те, що відкрито в Nimbra, а потім відредагуйте цей лист.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Тим часом цю чернетку змінено. Тут її поточна версія, без змін, які ви внесли в розмові.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Відповісти на запитання асистента
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people =
+    { $n ->
+        [one] { $n } одержувач
+        [few] { $n } одержувачі
+        [many] { $n } одержувачів
+       *[other] { $n } одержувача
+    }
 app-assistant-filter-title = Дозволити асистенту { $name } додати фільтр?
 app-assistant-filter-body = Асистент { $name } хоче додати цей фільтр до облікового запису { $account }. Відтепер він сортуватиме там нову пошту. Змінити його можна в розділі «Параметри › Фільтри».
 app-assistant-filter-delete-title = Дозволити асистенту { $name } видалити фільтр?

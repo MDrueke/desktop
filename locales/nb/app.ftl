@@ -95,8 +95,19 @@ app-assistant-send-cc = Kopi
 app-assistant-send-bcc = Blindkopi
 app-assistant-send-subject = Emne
 app-assistant-send-files = Filer
+app-assistant-delete-title = Slette dette utkastet?
+app-assistant-send-unknown = Du har aldri skrevet til { $people }.
+app-assistant-send-in = Sendes om { $n } s
 app-assistant-sending = Sender for { $name }…
 app-assistant-unsent = Ikke sendt. Utkastet ligger fortsatt i Utkast.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Fullfør eller lukk først det som er åpent i Nimbra, og rediger så denne meldingen.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Dette utkastet er endret i mellomtiden. Her er det slik det er nå, uten endringene du gjorde i samtalen.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Svar på spørsmålet fra assistenten
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } mottakere
 app-assistant-filter-title = La { $name } legge til et filter?
 app-assistant-filter-body = { $name } vil legge til dette filteret i { $account }. Det sorterer ny e-post der fra nå av. Du kan endre det i Innstillinger › Filtre.
 app-assistant-filter-delete-title = La { $name } slette et filter?

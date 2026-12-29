@@ -255,24 +255,25 @@ impl Nimbra {
     ) -> bool {
         let held = held(&self.nest_holding, onto, Instant::now());
         self.nest_holding.set(None);
-        if !self.still_dragged(dragged) {
+        let Some(label) = self.still_dragged(dragged) else {
             return false;
-        }
-        let can = self.label_onto(dragged.view, onto, open);
+        };
+        let can = self.label_onto(label, onto, open);
         let can = if held { can } else { can.not_inside() };
         match can.place(y, row) {
             Some(Place::Inside) => self.nest_label(dragged, Some(onto), cx),
             Some(place) => {
-                self.place_label(dragged.view, onto, place == Place::Below, cx);
+                self.place_label(label, onto, place == Place::Below, cx);
                 true
             }
             None => false,
         }
     }
 
-    /// Whether the label at `dragged`'s place is still the one that was picked up.
-    fn still_dragged(&self, dragged: &sidebar::DraggedView) -> bool {
-        dragged.name.is_some() && self.label_name_of(dragged.view) == dragged.name.as_deref()
+    /// The label at `dragged`'s place, if it is still the one that was picked up.
+    fn still_dragged(&self, dragged: &sidebar::DraggedView) -> Option<View> {
+        let (label, name) = (dragged.row.view()?, dragged.name.as_deref()?);
+        (self.label_name_of(label) == Some(name)).then_some(label)
     }
 
     /// Puts the label `dragged` inside `parent`, or back at the top, on the server: it and
@@ -284,10 +285,7 @@ impl Nimbra {
         parent: Option<View>,
         cx: &mut Context<Self>,
     ) -> bool {
-        if !self.still_dragged(dragged) {
-            return false;
-        }
-        self.nest_view(dragged.view, parent, cx)
+        (self.still_dragged(dragged)).is_some_and(|label| self.nest_view(label, parent, cx))
     }
 
     /// Puts the label `dragged` inside `parent`, or back at the top (`nest_label`, and ⌥→

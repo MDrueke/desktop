@@ -61,13 +61,18 @@ Nimbra must be running; the helper starts it in the background when it isn't.
 
 ## Sending
 
-`send_draft` never sends by itself. Nimbra comes forward with the whole message: who it's
-from and to (anyone the account has never written with is marked **new**), the subject,
-the text and the files. Only **Send** there sends it, after your undo delay
-(**Settings › Composing**), and **Undo** or `Z` keeps it in Drafts. **Edit** opens it in
-the composer instead, to change and send yourself; the assistant hears it wasn't sent. If
-you don't answer within five minutes, nothing is sent. A message that can't be sent stays
-in Drafts.
+`send_draft` never sends by itself. Nimbra shows you the whole message: its subject, who
+it's to and from, the files and the text, with a warning for anyone you have never written
+to as far as Nimbra knows. Only **Send** there sends it. **Edit** opens it in the composer
+instead, to change and send yourself; the assistant hears it wasn't sent. If you don't
+answer within five minutes, nothing is sent. A message that can't be sent stays in Drafts.
+
+On a Mac this is a small window over the app you are in, also in full screen: Nimbra's own
+window doesn't come forward. It takes the keyboard only when you have just pressed
+**Send** in the conversation: Esc cancels, and Tab goes to a button for Return to press, so a
+Return you were typing elsewhere never sends. After a yes it counts down your undo delay
+(**Settings › Composing**), and **Undo send** there, or `Z` in Nimbra, keeps the message in
+Drafts. On Windows and Linux Nimbra comes forward and asks in its main window.
 
 ## The tools
 
@@ -87,17 +92,85 @@ Accounts are named by their email address.
 | `search_files`     | Read   | Files you've sent and received, by name, kind and sender, from the mail kept on this computer. |
 | `search_notes`     | Read   | Your private notes on conversations, by words or all of them.   |
 | `list_filters`     | Read   | The account's filters (Settings › Filters): each a search and what it does to new mail. |
+| `show_mail`        | Read   | Shows emails in the conversation, grouped as your request needs ([Emails in the conversation](#emails-in-the-conversation)). |
 | `change_threads`   | Triage | Archive, unarchive, trash, untrash, star, unstar, read, unread. |
 | `change_messages`  | Triage | Trash, untrash, star, unstar, read or unread single messages of a thread. |
 | `label_threads`    | Triage | Adds one of the account's labels to threads, or removes it ([Labels](#labels)). |
+| `snooze_threads`   | Triage | Snoozes threads until a time, or one of Nimbra's own (`tomorrow_morning`…), or cancels their snooze and puts them back in the inbox. |
 | `set_note`         | Triage | Writes your private note on a conversation, or removes it.      |
 | `create_filter`    | Triage | Makes a filter for new mail from now on: archive, mark read, star, add a label, move to a folder, or trash. Asks you first. |
 | `delete_filter`    | Triage | Deletes one of the account's filters. Asks you first.           |
 | `set_sender_category` | Triage | Puts a sender's mail in an inbox category from now on, or back to automatic. On a Gmail account, only with **Sort on Gmail too** turned on. |
 | `create_draft`     | Drafts | A new message, reply, reply-all or forward, as the composer makes it, with files ([Files](#files)). |
+| `read_draft`       | Drafts | A draft it wrote, as it is now: you may have changed it since. Says when it is scheduled or gone. |
 | `update_draft`     | Drafts | Changes a draft it wrote, and adds or takes off its files.      |
 | `delete_draft`     | Drafts | Deletes a draft it wrote.                                       |
 | `send_draft`       | Send   | Asks you to send a draft it wrote.                              |
+
+The two views below have tools of their own, for their buttons. Nimbra lists them only to
+apps that show views, marked as the view's, and refuses them to any other. Keeping them from
+the assistant is then up to that app: what protects you is that they only show something, or
+open Nimbra's question, which you alone answer.
+
+| Tool               | Level  | What it does                                                    |
+| ------------------ | ------ | --------------------------------------------------------------- |
+| `open_file`        | Read   | Opens a file with Quick Look (on a Mac only).                   |
+| `open_nimbra`      | Read   | Brings Nimbra in front (**Open Nimbra**).                       |
+| `ask_to_change`, `change_answer` | Triage | Opens Nimbra's question about emails (on a Mac only), then says what you answered. |
+| `find_lists`       | Triage | Which emails are from a list Nimbra can take you off.           |
+| `open_draft`       | Drafts | Opens the draft in Nimbra's composer, with your changes.        |
+| `ask_to_delete`    | Drafts | Opens Nimbra's question about deleting the draft.               |
+| `ask_to_send`      | Send   | Opens Nimbra's question about sending the draft.                |
+| `send_answer`      | Drafts | What you answered to the last two, and what became of the message. |
+
+## Emails in the conversation
+
+Ask an assistant what matters in your mail, for your energy invoices of this autumn or where
+a contract stands. In apps that show views
+([MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)), the answer is a list
+in the conversation: the emails, in groups that suit what you asked, each with the note or
+the figure that matters. Open one to read it, or, on a Mac, its file to see it with Quick
+Look. Archive or snooze it, each with an Undo. **Reply** asks the assistant for a draft. Elsewhere, the
+assistant tells you the same in words.
+
+A blue dot marks unread mail. With several accounts, **All** shows them together, each email
+with the name and the color of its mailbox in Nimbra, and a tab shows one alone. The last
+line names who the rest is from (newsletters, notifications): click it to see each email,
+archive it, or **Unsubscribe** where the list takes you off without a page to open. When
+people who write to you for the first time wait in Gatekeeper, they have a section of their own with
+**Accept** and **Block**, and Nimbra's warning when their mail looks like a scam.
+
+Unsubscribe, Accept and Block ask you in Nimbra's small window, so an assistant can't do
+them for you. In T3 Code, Archive and Snooze ask there too, in place of that app's own
+question. That window is there only on a Mac for now: on Windows and Linux the list has no
+Unsubscribe, Accept, Block or button to open a file (do those in Nimbra), and Archive and
+Snooze work at once, with their Undo, in every app.
+
+The views speak Nimbra's language (**Settings › General › Language**).
+
+The assistant chooses the emails and writes the titles, notes and figures: check a figure
+that matters in the email or its file, a click away. Nimbra takes the senders, dates and
+file names from the mail itself. Nimbra must be running to bring snoozed mail back.
+
+## The draft
+
+In the same apps, a draft an assistant writes shows in the conversation as a message you can
+change there: the people it goes to, its subject and its text. What you change stays
+in the conversation until you send or open it, and the assistant is told. If the draft changed elsewhere in the
+meantime, you choose which version to keep. **Nimbra's icon** goes on in Nimbra's composer with
+your changes. **Send** is there on accounts at the Send level: it shows the message as you
+changed it in Nimbra, which asks you as for any send ([Sending](#sending)). Until your yes
+nothing is saved or sent. After it, the draft shows as on its way until your undo delay is
+over; press Undo in Nimbra and it is a draft to change again. **Discard draft** asks in
+Nimbra the same way.
+
+On a phone (T3 Code driving your computer, for one), both views are only read: the emails and
+the draft show, with nothing to press that would act on the computer or ask there. Send the
+draft from Nimbra on your computer.
+
+The two views (`src/mcp/mail.html`, `src/mcp/draft.html`) load nothing from the network and
+can do only what the account's level allows. `scripts/assistant-demo.sh` is the same server
+on a made-up mailbox, to try them in an assistant without any real mail.
 
 ## Labels
 

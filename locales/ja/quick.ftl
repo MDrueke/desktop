@@ -98,3 +98,9 @@ quick-sum-move = { $folder }に移動
 quick-sheet-more = 続きは設定 › ショートカットで
 # Last in the quick actions menu of the toolbar: opens Settings › Shortcuts.
 quick-menu-edit = クイックアクションを編集…
+
+quick-step-copy = コピー先
+quick-copy-detail = スレッド自体の移動先とは別に、もう 1 つコピーを入れます。
+quick-no-copy = コピーしない
+quick-sum-copy = { $folder } にコピー
+quick-one-folder = { $accounts } ではメールを 1 つのフォルダにしか置けず、コピーすると移動になるため

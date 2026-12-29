@@ -33,6 +33,11 @@ pub enum Event {
         account: Option<String>,
         window: gpui::AnyWindowHandle,
     },
+    /// An item of a picture's menu, picked in an email's web view (`image_menu`).
+    MailImage {
+        image: crate::app::image_menu::MailImage,
+        act: crate::app::image_menu::ImageAct,
+    },
     /// An answer to a notification. No account: the one shown (older notifications).
     Notification {
         account: Option<String>,
@@ -84,9 +89,20 @@ pub enum Event {
     },
     /// An assistant asks to send one of its drafts: Nimbra shows it and asks the user.
     McpSend(Box<crate::mcp::SendAsked>),
+    /// The user opens an assistant's draft, shown in the conversation, in Nimbra.
+    McpOpenDraft(Box<crate::mcp::OpenAsked>),
+    /// The user opens Nimbra from the conversation, on this account's inbox if there is one.
+    McpOpen(Option<String>),
     /// An assistant asks to make or delete a filter: Nimbra shows it and asks the user.
     #[cfg_attr(test, allow(dead_code))]
     McpFilter(Box<crate::mcp::FilterAsked>),
+    /// An assistant snoozes threads, or cancels their snooze: the snoozed list is the app's.
+    #[cfg_attr(test, allow(dead_code))]
+    McpSnooze(Box<crate::mcp::show::SnoozeAsked>),
+    /// The user presses something in the emails shown in the conversation: Nimbra asks first.
+    McpChoice(Box<crate::mcp::choices::ChoiceAsked>),
+    /// The user opens a file shown in the conversation: Quick Look has it.
+    McpPreview(Box<crate::mcp::PreviewAsked>),
     /// An assistant connected, or its connection ended.
     McpConnected {
         client: String,
@@ -181,6 +197,15 @@ pub fn web_link_from_mail(
         window,
     });
     true
+}
+
+/// Hands what was picked in the menu of a picture in an email's web view to the app
+/// (`Event::MailImage`).
+pub fn image_from_mail(
+    image: crate::app::image_menu::MailImage,
+    act: crate::app::image_menu::ImageAct,
+) {
+    post(Event::MailImage { image, act });
 }
 
 pub struct Listener(mpsc::UnboundedReceiver<Event>);

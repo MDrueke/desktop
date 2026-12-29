@@ -95,8 +95,19 @@ app-assistant-send-cc = Κοιν.
 app-assistant-send-bcc = Κρυφή κοιν.
 app-assistant-send-subject = Θέμα
 app-assistant-send-files = Αρχεία
+app-assistant-delete-title = Διαγραφή αυτού του πρόχειρου;
+app-assistant-send-unknown = Δεν έχετε γράψει ποτέ στη διεύθυνση { $people }.
+app-assistant-send-in = Αποστολή σε { $n } δ
 app-assistant-sending = Αποστολή για το { $name }…
 app-assistant-unsent = Δεν στάλθηκε. Το πρόχειρο είναι ακόμη στα Πρόχειρα.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Ολοκληρώστε ή κλείστε πρώτα ό,τι είναι ανοιχτό στο Nimbra και μετά επεξεργαστείτε αυτό το μήνυμα.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Αυτό το πρόχειρο άλλαξε στο μεταξύ. Εδώ είναι όπως έχει τώρα, χωρίς τις αλλαγές που κάνατε στη συζήτηση.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Απάντηση στην ερώτηση του βοηθού
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } παραλήπτες
 app-assistant-filter-title = Να επιτραπεί στο { $name } να προσθέσει ένα φίλτρο;
 app-assistant-filter-body = Το { $name } θέλει να προσθέσει αυτό το φίλτρο στον λογαριασμό { $account }. Από εδώ και πέρα θα ταξινομεί εκεί τα νέα μηνύματα. Μπορείτε να το αλλάξετε στις Ρυθμίσεις › Φίλτρα.
 app-assistant-filter-delete-title = Να επιτραπεί στο { $name } να διαγράψει ένα φίλτρο;

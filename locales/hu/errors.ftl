@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Megosztott postafiókot így csak Microsof
 errors-shared-mailbox-too-many = Egy fiók legfeljebb { $most } megosztott postafiókot nyithat meg.
 errors-shared-mailbox-no-id = A Nimbra nem tudta hozzáadni. Próbálja újra.
 errors-may-have-arrived = A Gmail válasza nem érkezett meg. Ellenőrizze a kapcsolatot.
+errors-too-large = Ez a beszélgetés túl nagy ahhoz, hogy a Nimbra megnyissa.
 errors-draft-gone = Ez a piszkozat már nincs a Gmailben.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

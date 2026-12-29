@@ -27,30 +27,34 @@ impl Access {
     }
 }
 
-/// A settings read started before the user answered the prompt may finish last.
+/// Keep the newest completed read. A pending refresh must not leave the
+/// startup authorization check with Checking instead of NotAsked.
 #[derive(Default)]
 pub(super) struct Snapshot {
-    revision: u64,
+    started: u64,
+    completed: u64,
     pub access: Access,
 }
 
 impl Snapshot {
     pub const fn new() -> Self {
         Self {
-            revision: 0,
+            started: 0,
+            completed: 0,
             access: Access::Checking,
         }
     }
 
     pub fn begin(&mut self) -> u64 {
-        self.revision += 1;
-        self.revision
+        self.started += 1;
+        self.started
     }
 
     pub fn accept(&mut self, revision: u64, access: Access) -> bool {
-        if self.revision != revision {
+        if revision <= self.completed {
             return false;
         }
+        self.completed = revision;
         self.access = access;
         true
     }
@@ -70,6 +74,20 @@ mod tests {
         assert_eq!(Access::from_settings(2, 2, Some(1)), Access::Ready);
         assert_eq!(Access::from_settings(4, 2, None), Access::Ready);
         assert_eq!(Access::from_settings(99, 2, None), Access::Failed);
+    }
+
+    #[test]
+    fn a_pending_refresh_does_not_hide_the_first_permission_prompt() {
+        let mut current = Snapshot::new();
+        let startup = current.begin();
+        let activation = current.begin();
+        current.accept(startup, Access::NotAsked);
+        assert_eq!(current.access, Access::NotAsked);
+
+        let after_prompt = current.begin();
+        assert!(current.accept(after_prompt, Access::Ready));
+        assert!(!current.accept(activation, Access::NotAsked));
+        assert_eq!(current.access, Access::Ready);
     }
 
     #[test]

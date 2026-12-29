@@ -101,8 +101,21 @@ app-assistant-send-cc = Cc
 app-assistant-send-bcc = Bcc
 app-assistant-send-subject = Subject
 app-assistant-send-files = Files
+app-assistant-delete-title = Delete this draft?
+# { $people }: the addresses, with commas between them.
+app-assistant-send-unknown = You have never written to { $people }.
+# Counts down to the message going, beside Undo send. { $n } is the seconds left.
+app-assistant-send-in = Sending in { $n } s
 app-assistant-sending = Sending for { $name }…
 app-assistant-unsent = Not sent. The draft is still in Drafts.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Finish or close what is open in Nimbra first, then edit this message.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = This draft changed in the meantime. Here it is as it is now, without the changes you made in the conversation.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Answer the assistant’s question
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people = { $n } recipients
 # An assistant asks to make or delete a filter, which is shown below. { $name } is the
 # assistant, { $account } the address.
 app-assistant-filter-title = Let { $name } add a filter?

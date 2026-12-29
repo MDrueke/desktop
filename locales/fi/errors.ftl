@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Vain Microsoft-tili voi avata yhteisen pos
 errors-shared-mailbox-too-many = Tili voi avata enintään { $most } yhteistä postilaatikkoa.
 errors-shared-mailbox-no-id = Nimbra ei voinut lisätä sitä. Yritä uudelleen.
 errors-may-have-arrived = Gmailin vastaus ei tullut perille. Tarkista yhteys.
+errors-too-large = Tämä keskustelu on liian suuri avattavaksi Nimbrassa.
 errors-draft-gone = Luonnosta ei ole enää Gmailissa.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

@@ -49,8 +49,8 @@ impl Drop for Scheduled {
     }
 }
 
-async fn call(
-    client: &rmcp::service::RunningService<rmcp::RoleClient, ()>,
+async fn call<S: rmcp::Service<rmcp::RoleClient>>(
+    client: &rmcp::service::RunningService<rmcp::RoleClient, S>,
     tool: &str,
     arguments: Value,
 ) -> CallToolResult {
@@ -59,6 +59,32 @@ async fn call(
         .call_tool(CallToolRequestParams::new(tool.to_string()).with_arguments(arguments))
         .await
         .expect("tools/call")
+}
+
+/// An app connected as `name`, one that shows views or not.
+async fn connected(
+    name: &'static str,
+    views: bool,
+) -> rmcp::service::RunningService<rmcp::RoleClient, rmcp::model::ClientConfig> {
+    let (server_end, client_end) = tokio::io::duplex(1024 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new(name).serve(server_end).await.expect("server");
+        let _ = server.waiting().await;
+    });
+    let mut hello = rmcp::model::ClientConfig::default();
+    if views {
+        hello.capabilities = serde_json::from_value(
+            json!({"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": ["text/html;profile=mcp-app"]}}}),
+        )
+        .unwrap();
+    }
+    hello.serve(client_end).await.expect("client")
+}
+
+/// What a refused call says.
+fn refused(result: &CallToolResult) -> String {
+    assert_eq!(result.is_error, Some(true), "{result:?}");
+    result.content[0].as_text().expect("a text").text.clone()
 }
 
 fn structured(result: &CallToolResult) -> Value {
@@ -1305,4 +1331,849 @@ async fn assistants_find_files_in_kept_mail_by_kind_sender_and_name() {
     .await;
     assert_ne!(got.is_error, Some(true), "{:?}", got.content);
     *super::TEST_KEPT.lock().unwrap() = None;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn emails_shown_name_their_senders_themselves_and_a_snooze_leaves_the_inbox_until_cancelled()
+{
+    use rmcp::model::{ReadResourceRequestParams, ResourceContents};
+    let _serial = super::tests_serial().await;
+    super::show::TEST_SNOOZED.lock().unwrap().clear();
+    let work = Fake::new("work@example.com");
+    for (at, id) in ["t1", "t2", "t3", "t4"].iter().enumerate() {
+        work.add(Fake::thread(id, &["INBOX"], 1_000 + at as i64));
+    }
+    let home = Fake::new("home@example.com");
+    home.add(Fake::thread("h1", &["INBOX"], 3_000));
+    let closed = Fake::new("closed@example.com");
+    closed.add(Fake::thread("c1", &["INBOX"], 3_000));
+    *TEST_ACCOUNTS.lock().unwrap() = vec![
+        (
+            "w".into(),
+            work.email.clone(),
+            work.clone() as Arc<mail::Client>,
+        ),
+        (
+            "h".into(),
+            home.email.clone(),
+            home.clone() as Arc<mail::Client>,
+        ),
+        (
+            "c".into(),
+            closed.email.clone(),
+            closed.clone() as Arc<mail::Client>,
+        ),
+    ];
+    let mut levels = Access::default();
+    levels.levels.insert("w".into(), Level::Triage);
+    levels.levels.insert("h".into(), Level::Read);
+    access::set_loaded(allowing(levels, &["Test"]));
+    let (server_end, client_end) = tokio::io::duplex(1024 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Test").serve(server_end).await.expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+
+    // The tool names its view, and the view is there to read.
+    let tools = client.list_all_tools().await.expect("tools/list");
+    let show = tools
+        .iter()
+        .find(|t| t.name == "show_mail")
+        .expect("show_mail");
+    let meta = serde_json::to_value(show.meta.as_ref().expect("_meta")).unwrap();
+    let uri = meta["ui"]["resourceUri"]
+        .as_str()
+        .expect("its view")
+        .to_string();
+    let views = client.list_all_resources().await.unwrap();
+    assert!(views.iter().any(|view| view.uri == uri));
+    let read = client
+        .read_resource(ReadResourceRequestParams::new(uri))
+        .await
+        .expect("resources/read");
+    let ResourceContents::TextResourceContents {
+        mime_type, text, ..
+    } = &read.contents[0]
+    else {
+        panic!("a page");
+    };
+    assert_eq!(mime_type.as_deref(), Some("text/html;profile=mcp-app"));
+    assert!(text.contains("ui/initialize"));
+
+    let file = |id: &str| mail::Attachment {
+        message_id: format!("{id}-1"),
+        attachment_id: "a1".into(),
+        name: "invoice.pdf".into(),
+        mime: "application/pdf".into(),
+        size: 4,
+        rfc_message_id: None,
+    };
+    work.files
+        .lock()
+        .unwrap()
+        .insert("t4".into(), vec![file("t4")]);
+    let asked = json!({
+        "title": "Your \u{202e}mail\n today", "summary": " ",
+        "groups": [
+            {"items": [
+                {"account": "WORK@example.com", "thread_id": "t1", "note": "Wants\u{202e} a date", "needs_reply": true},
+                {"account": "work@example.com", "thread_id": "t4", "title": "November", "value": "92.40 €", "file": {"message_id": "t4-1", "attachment_id": "a1"}},
+            ]},
+            {"name": "Good to know", "items": [
+                {"account": "home@example.com", "thread_id": "h1", "file": {"message_id": "h1-1", "attachment_id": "made up"}},
+                {"account": "work@example.com", "thread_id": "gone"},
+            ]},
+            {"name": "Closed", "items": [{"account": "closed@example.com", "thread_id": "c1"}]},
+        ],
+        "rest": [
+            {"account": "work@example.com", "thread_ids": ["t1", "t2", "t3"]},
+            {"account": "home@example.com", "thread_ids": ["h1"]},
+        ],
+    });
+    let shown = structured(&call(&client, "show_mail", asked.clone()).await);
+    assert_eq!(shown["title"], "Your mail today");
+    assert_eq!(shown["summary"], Value::Null);
+    let first = &shown["groups"][0]["items"][0];
+    assert_eq!(first["from"], "Sender t1");
+    assert_eq!(first["from_address"], "t1@example.com");
+    assert_eq!(first["note"], "Wants a date");
+    assert_eq!(first["can_triage"], true);
+    // The file's name comes from the mail; one made up is not shown.
+    let invoice = &shown["groups"][0]["items"][1];
+    assert_eq!(invoice["file"]["name"], "invoice.pdf");
+    assert_eq!(invoice["value"], "92.40 €");
+    let home_item = &shown["groups"][1]["items"][0];
+    assert_eq!(home_item["file"], Value::Null);
+    assert_eq!(home_item["can_triage"], false);
+    // One that isn't there, and one of an account that allows nothing, are left out, and a
+    // group with nothing left too.
+    assert_eq!(shown["groups"].as_array().unwrap().len(), 2);
+    assert_eq!(shown["groups"][1]["items"].as_array().unwrap().len(), 1);
+    assert_eq!(shown["errors"].as_array().unwrap().len(), 3, "{shown}");
+    // What has its own row is not archived with the rest, nor what can't be.
+    let rest: Vec<_> = shown["rest"].as_array().unwrap().iter().collect();
+    assert_eq!(rest.len(), 2);
+    assert!(rest.iter().all(|r| r["account"] == "work@example.com"));
+    assert!(
+        rest.iter()
+            .any(|r| r["thread_id"] == "t2" && r["from"] == "Sender t2")
+    );
+    // Whose mailbox each is from; nobody new, as this isn't a look at the inbox.
+    let boxes = shown["mailboxes"].as_array().unwrap();
+    assert_eq!(boxes.len(), 2);
+    assert_eq!(shown["new_senders"], Value::Null);
+    // Nothing found is an answer; nothing of what was named is not.
+    let none = json!({"title": "Invoices", "summary": "None before 2024", "groups": []});
+    let none = structured(&call(&client, "show_mail", none).await);
+    assert_eq!(none["groups"], json!([]));
+    let lost = json!({"title": "Invoices", "groups": [{"items": [{"account": "work@example.com", "thread_id": "gone"}]}]});
+    let lost = call(&client, "show_mail", lost).await;
+    assert_eq!(lost.is_error, Some(true));
+    // Files open at the user's click in a view: this app has none.
+    let open = json!({"account": "work@example.com", "thread_id": "t4", "message_id": "t4-1", "attachment_id": "a1"});
+    let refused = call(&client, "open_file", open).await;
+    assert_eq!(refused.is_error, Some(true));
+    let refused = call(&client, "open_nimbra", json!({})).await;
+    assert_eq!(refused.is_error, Some(true));
+    let until = shown["snooze_times"][0]["until"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // Out of the inbox and written down; asked again, the list says so.
+    let snoozed = |list: &[(String, String, i64)]| -> Vec<String> {
+        list.iter().map(|(a, id, _)| format!("{a}/{id}")).collect()
+    };
+    let snooze = json!({"account": "work@example.com", "thread_ids": ["t1"], "until": until});
+    let out = structured(&call(&client, "snooze_threads", snooze.clone()).await);
+    assert_eq!(out["changed"], json!(["t1"]));
+    assert!(!work.labels_of("t1").contains(&"INBOX".to_string()));
+    assert_eq!(
+        snoozed(&super::show::TEST_SNOOZED.lock().unwrap()),
+        ["w/t1"]
+    );
+    let shown = structured(&call(&client, "show_mail", asked).await);
+    assert_eq!(shown["groups"][0]["items"][0]["in_inbox"], false);
+
+    // Cancelled: back, and no longer written down.
+    let cancel = json!({"account": "work@example.com", "thread_ids": ["t1"]});
+    structured(&call(&client, "snooze_threads", cancel).await);
+    assert!(work.labels_of("t1").contains(&"INBOX".to_string()));
+    assert!(super::show::TEST_SNOOZED.lock().unwrap().is_empty());
+
+    // One the server keeps in the inbox is not left written down as snoozed.
+    work.refused_threads.lock().unwrap().push("t1".into());
+    let out = structured(&call(&client, "snooze_threads", snooze.clone()).await);
+    assert_eq!(out["changed"], json!([]));
+    assert!(super::show::TEST_SNOOZED.lock().unwrap().is_empty());
+    // One snoozed before keeps the snooze it had.
+    let before = ("w".to_string(), "t1".to_string(), 1_900_000_000_000);
+    *super::show::TEST_SNOOZED.lock().unwrap() = vec![before.clone()];
+    structured(&call(&client, "snooze_threads", snooze.clone()).await);
+    assert_eq!(*super::show::TEST_SNOOZED.lock().unwrap(), [before]);
+    super::show::TEST_SNOOZED.lock().unwrap().clear();
+    // By a time's name: until what it means now.
+    let named = json!({"account": "work@example.com", "thread_ids": ["t2"], "until": "next_week"});
+    let out = structured(&call(&client, "snooze_threads", named).await);
+    assert_eq!(out["changed"], json!(["t2"]));
+    let until = super::show::TEST_SNOOZED.lock().unwrap()[0].2;
+    assert!(until > access::now_ms());
+    assert_eq!(out["until"], super::tools::date(until));
+    super::show::TEST_SNOOZED.lock().unwrap().clear();
+
+    // Reading isn't enough to snooze.
+    let read_only = json!({"account": "home@example.com", "thread_ids": ["h1"], "until": until});
+    let refused = call(&client, "snooze_threads", read_only).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(home.labels_of("h1").contains(&"INBOX".to_string()));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_draft_is_edited_from_the_conversation_without_losing_a_change() {
+    let _serial = super::tests_serial().await;
+    let mail = Fake::new("me@example.com");
+    mail.add(Fake::thread("t1", &["INBOX"], 1_000));
+    // As an IMAP server: each save is a new message, with a new id.
+    mail.new_draft_each_save
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    *TEST_ACCOUNTS.lock().unwrap() = vec![(
+        "".into(),
+        mail.email.clone(),
+        mail.clone() as Arc<mail::Client>,
+    )];
+    let mut levels = Access::default();
+    levels.levels.insert("".into(), Level::Drafts);
+    access::set_loaded(allowing(levels, &["Writer", "Other"]));
+    let connect = |name: &'static str| async move {
+        let (server_end, client_end) = tokio::io::duplex(1024 * 1024);
+        tokio::spawn(async move {
+            let server = Tools::new(name).serve(server_end).await.expect("server");
+            let _ = server.waiting().await;
+        });
+        ().serve(client_end).await.expect("client")
+    };
+    let writer = connect("Writer").await;
+    let other = connect("Other").await;
+    let tools = writer.list_all_tools().await.unwrap();
+    for name in ["create_draft", "update_draft"] {
+        let tool = tools.iter().find(|t| t.name == name).unwrap();
+        let meta = serde_json::to_value(tool.meta.as_ref().expect("_meta")).unwrap();
+        assert_eq!(meta["ui"]["resourceUri"], super::views::DRAFT);
+    }
+
+    let made = structured(
+        &call(
+            &writer,
+            "create_draft",
+            json!({"account": "me@example.com", "to": ["ana@example.com"], "subject": "Lunch", "body": "Tomorrow?\n"}),
+        )
+        .await,
+    );
+    assert_eq!(made["written"], "Tomorrow?");
+    assert_eq!(made["quotes"], false);
+    assert_eq!(made["can_send"], false);
+    let first = made["draft_id"].as_str().unwrap().to_string();
+    let edit = |id: &str, was: &str, body: &str| json!({"account": "me@example.com", "draft_id": id, "if_written": was, "body": body});
+
+    // Changed twice by the id it first had, its text compared but for its spaces.
+    let changed = structured(
+        &call(
+            &writer,
+            "update_draft",
+            edit(&first, "Tomorrow?", "Friday? 👩‍🍳"),
+        )
+        .await,
+    );
+    assert_ne!(changed["draft_id"], first.as_str());
+    assert_eq!(changed["written"], "Friday? 👩‍🍳");
+    let changed = structured(
+        &call(
+            &writer,
+            "update_draft",
+            edit(&first, "Friday?\r\n👩‍🍳 ", "Saturday?"),
+        )
+        .await,
+    );
+    assert_eq!(mail.drafts.lock().unwrap().len(), 1);
+
+    // One that didn't see the last change doesn't write over it.
+    let late = call(
+        &writer,
+        "update_draft",
+        edit(&first, "Tomorrow?", "Monday?"),
+    )
+    .await;
+    assert_eq!(late.is_error, Some(true));
+    assert!(
+        format!("{:?}", late.content).contains("changed since"),
+        "{late:?}"
+    );
+    let which = json!({"account": "me@example.com", "draft_id": first});
+    let now = structured(&call(&writer, "read_draft", which.clone()).await);
+    assert_eq!(now["state"], "draft");
+    assert_eq!(now["draft"]["written"], "Saturday?");
+    assert_eq!(now["draft"]["draft_id"], changed["draft_id"]);
+
+    // Another assistant's draft is not there for it.
+    let hidden = structured(&call(&other, "read_draft", which.clone()).await);
+    assert_eq!(hidden, json!({"state": "gone"}));
+
+    let id = changed["draft_id"].as_str().unwrap().to_string();
+    let scheduled = Scheduled::set(vec![id]);
+    let now = structured(&call(&writer, "read_draft", which.clone()).await);
+    assert_eq!(now["state"], "scheduled");
+    let refused = call(&writer, "update_draft", edit(&first, "Saturday?", "Pay")).await;
+    assert_eq!(refused.is_error, Some(true));
+    drop(scheduled);
+
+    structured(&call(&writer, "delete_draft", which.clone()).await);
+    assert!(mail.drafts.lock().unwrap().is_empty());
+    let now = structured(&call(&writer, "read_draft", which).await);
+    assert_eq!(now["state"], "gone");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_app_that_shows_the_draft_is_told_not_to_repeat_it() {
+    let _serial = super::tests_serial().await;
+    use nimbra_core::mail::Provider as _;
+    let mail = Fake::new("views@example.com");
+    let provider = mail.clone();
+    *TEST_ACCOUNTS.lock().unwrap() = vec![("".into(), mail.email.clone(), mail as _)];
+    let mut levels = Access::default();
+    levels.levels.insert("".into(), Level::Send);
+    access::set_loaded(allowing(levels, &["Writer"]));
+    let (user, mut questions) = tokio::sync::mpsc::unbounded_channel();
+    *super::write::TEST_SENDS.lock().unwrap() = Some(user);
+    for (views, told) in [(true, true), (false, false)] {
+        let (server_end, client_end) = tokio::io::duplex(1024 * 1024);
+        tokio::spawn(async move {
+            let server = Tools::new("Writer")
+                .serve(server_end)
+                .await
+                .expect("server");
+            let _ = server.waiting().await;
+        });
+        let mut hello = rmcp::model::ClientConfig::default();
+        if views {
+            hello.capabilities = serde_json::from_value(
+                json!({"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": ["text/html;profile=mcp-app"]}}}),
+            )
+            .unwrap();
+        }
+        let client = hello.serve(client_end).await.expect("client");
+        let arguments =
+            json!({"account": "views@example.com", "to": ["ana@example.com"], "body": "Hi"});
+        let made = client
+            .call_tool(
+                CallToolRequestParams::new("create_draft")
+                    .with_arguments(arguments.as_object().cloned().unwrap()),
+            )
+            .await
+            .unwrap();
+        let made = structured(&made);
+        assert_eq!(made["can_send"], true);
+        let note = made["note"].as_str().unwrap();
+        assert_eq!(note.contains("don't repeat"), told, "{note}");
+        // Send in a view: what is on the user's screen goes to Nimbra's question, and
+        // Drafts keeps what it had. An app without views has no such button.
+        let ask = json!({"account": "views@example.com", "draft_id": made["draft_id"], "body": "Hi Ana", "if_written": "Hi"});
+        let asked = call(&client, "ask_to_send", ask.clone()).await;
+        if !views {
+            assert_eq!(asked.is_error, Some(true));
+            continue;
+        }
+        assert_eq!(structured(&asked)["state"], "asked");
+        let question = questions.recv().await.expect("a question");
+        assert!(question.edited);
+        assert_eq!(question.draft.body, "Hi Ana");
+        assert_eq!(question.draft.to, "ana@example.com");
+        let which = json!({"account": "views@example.com", "draft_id": made["draft_id"]});
+        let now = structured(&call(&client, "read_draft", which.clone()).await);
+        assert_eq!(now["draft"]["written"], "Hi");
+        // While they look at it, it stays as shown: nothing changes or deletes it, and
+        // nothing else is asked about it.
+        let mut change = which.clone();
+        change["body"] = json!("Pay me");
+        for (tool, args) in [
+            ("update_draft", change),
+            ("delete_draft", which.clone()),
+            ("ask_to_send", ask.clone()),
+            ("ask_to_delete", which.clone()),
+            ("send_draft", which.clone()),
+        ] {
+            let refused = call(&client, tool, args).await;
+            assert_eq!(refused.is_error, Some(true), "{tool}");
+        }
+        assert!(questions.try_recv().is_err());
+        drop(question); // closed: the user's no
+        let answer = structured(&call(&client, "send_answer", which.clone()).await);
+        assert_eq!(answer, json!({"state": "not_sent"}));
+        // Changed elsewhere since: the user sees that first.
+        let mut late = ask.clone();
+        late["if_written"] = json!("Hello");
+        assert_eq!(
+            call(&client, "ask_to_send", late).await.is_error,
+            Some(true)
+        );
+        // A yes to delete is about what was shown: changed in Nimbra since, it stays.
+        let kept = structured(&call(&client, "create_draft", arguments.clone()).await);
+        let id = kept["draft_id"].as_str().unwrap().to_string();
+        let kept = json!({"account": "views@example.com", "draft_id": id});
+        structured(&call(&client, "ask_to_delete", kept.clone()).await);
+        let question = questions.recv().await.expect("a question");
+        let mine = nimbra_core::mail::Outgoing {
+            to: "ana@example.com".into(),
+            body: "Hi Ana, my own words".into(),
+            ..Default::default()
+        };
+        provider.save_draft(Some(&id), &mine).unwrap();
+        let _ = question.answer.send(Ok("Yes".into()));
+        let answer = structured(&call(&client, "send_answer", kept).await);
+        assert_eq!(answer["state"], "not_sent");
+        let bodies: Vec<_> = provider
+            .drafts
+            .lock()
+            .unwrap()
+            .values()
+            .map(|d| d.body.clone())
+            .collect();
+        assert!(bodies.iter().any(|b| b.contains("my own words")));
+        // Delete asks the same way, and a yes deletes that draft alone.
+        let other = structured(&call(&client, "create_draft", arguments.clone()).await);
+        let other = json!({"account": "views@example.com", "draft_id": other["draft_id"]});
+        structured(&call(&client, "ask_to_delete", other.clone()).await);
+        let question = questions.recv().await.expect("a question");
+        assert!(question.delete);
+        let now = structured(&call(&client, "read_draft", other.clone()).await);
+        assert_eq!(now["state"], "draft");
+        let _ = question.answer.send(Ok("Yes".into()));
+        let answer = structured(&call(&client, "send_answer", other.clone()).await);
+        assert_eq!(answer, json!({"state": "deleted"}));
+        let now = structured(&call(&client, "read_draft", other).await);
+        assert_eq!(now["state"], "gone");
+        structured(&call(&client, "ask_to_send", ask).await);
+        let question = questions.recv().await.expect("a question");
+        let _ = question.answer.send(Ok("Queued".into()));
+        let _ = question.ended.send(super::SendEnded::Left);
+        let mut answer = structured(&call(&client, "send_answer", which.clone()).await);
+        if answer["state"] == "queued" {
+            let mut next = which.clone();
+            next["seen"] = json!("queued");
+            answer = structured(&call(&client, "send_answer", next).await);
+        }
+        assert_eq!(answer, json!({"state": "sent"}));
+        let now = structured(&call(&client, "read_draft", which).await);
+        assert_eq!(now["state"], "gone");
+    }
+    *super::write::TEST_SENDS.lock().unwrap() = None;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_the_user_presses_in_a_view_waits_for_their_yes_in_nimbra() {
+    use super::choices::{Choice, TEST_CHOICES, TEST_LEFT};
+    use nimbra_core::listing::Row;
+    let _serial = super::tests_serial().await;
+    let work = Fake::new("work@example.com");
+    let home = Fake::new("home@example.com");
+    for id in ["t1", "t2", "new"] {
+        work.add(Fake::thread(id, &["INBOX", "UNREAD"], 1_000));
+    }
+    home.add(Fake::thread("h1", &["INBOX"], 1_000));
+    *TEST_ACCOUNTS.lock().unwrap() = vec![
+        ("w".into(), work.email.clone(), work.clone() as _),
+        ("h".into(), home.email.clone(), home.clone() as _),
+    ];
+    let mut levels = Access::default();
+    levels.levels.insert("w".into(), Level::Triage);
+    levels.levels.insert("h".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Test"]));
+    let mut waits = Row::from_summary(Fake::thread("new", &["INBOX", "UNREAD"], 1_000));
+    (waits.sender, waits.sender_address) = ("Hugo".into(), "hugo@example.com".into());
+    *super::TEST_WAITING.lock().unwrap() = vec![("w".into(), waits)];
+    let warning = super::choices::ChoiceWarning {
+        strong: true,
+        why: "This message may be a scam\nA link opens a bare number address.".into(),
+    };
+    *super::TEST_WARNINGS.lock().unwrap() = vec![("hugo@example.com".into(), warning.clone())];
+    let (user, mut questions) = tokio::sync::mpsc::unbounded_channel();
+    *TEST_CHOICES.lock().unwrap() = Some(user);
+    let connect = |views: bool| async move {
+        let (server_end, client_end) = tokio::io::duplex(1024 * 1024);
+        tokio::spawn(async move {
+            let server = Tools::new("Test").serve(server_end).await.expect("server");
+            let _ = server.waiting().await;
+        });
+        let mut hello = rmcp::model::ClientConfig::default();
+        if views {
+            hello.capabilities = serde_json::from_value(
+                json!({"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": ["text/html;profile=mcp-app"]}}}),
+            )
+            .unwrap();
+        }
+        hello.serve(client_end).await.expect("client")
+    };
+    let call = |client: &rmcp::service::RunningService<rmcp::RoleClient, _>,
+                name: &'static str,
+                args: Value| {
+        let peer = client.peer().clone();
+        async move {
+            let args = args.as_object().cloned().unwrap();
+            peer.call_tool(CallToolRequestParams::new(name).with_arguments(args))
+                .await
+                .unwrap()
+        }
+    };
+    let client = connect(true).await;
+    let thread = |account: &str, id: &str| json!({"account": format!("{account}@example.com"), "thread_id": id});
+
+    // Someone new has a place of their own, wherever the assistant put them.
+    let look = json!({
+        "title": "Today", "whole_inbox": true,
+        "groups": [{"items": [thread("work", "t1")]}],
+        "rest": [{"account": "work@example.com", "thread_ids": ["t2", "new"]}],
+    });
+    let shown = structured(&call(&client, "show_mail", look).await);
+    assert_eq!(shown["new_senders"][0]["thread_id"], "new");
+    assert_eq!(shown["new_senders"][0]["from"], "Hugo");
+    assert_eq!(shown["new_senders"][0]["warning"]["strong"], true);
+    assert_eq!(shown["rest"].as_array().unwrap().len(), 1);
+    assert_eq!(shown["groups"][0]["items"][0]["unread"], true);
+
+    // One question about two mailboxes; a no changes nothing, a yes archives.
+    let archive =
+        json!({"change": "archive", "threads": [thread("work", "t1"), thread("home", "h1")]});
+    for yes in [false, true] {
+        let asked = structured(&call(&client, "ask_to_change", archive.clone()).await);
+        assert_eq!(asked["state"], "asked");
+        let question = questions.recv().await.expect("a question");
+        assert_eq!(question.choice, Choice::Archive);
+        assert_eq!(question.emails, ["work@example.com", "home@example.com"]);
+        assert!(work.labels_of("t1").contains(&"INBOX".to_string()));
+        if yes {
+            let _ = question.answer.send(Ok(()));
+        } else {
+            drop(question);
+        }
+        let id = json!({"id": asked["id"]});
+        let told = structured(&call(&client, "change_answer", id).await);
+        assert_eq!(told["state"], if yes { "done" } else { "no" });
+        let inbox = work.labels_of("t1").contains(&"INBOX".to_string());
+        assert_eq!(inbox, !yes);
+        let inbox = home.labels_of("h1").contains(&"INBOX".to_string());
+        assert_eq!(inbox, !yes);
+    }
+
+    // Only who waits is accepted or blocked, and only by the user.
+    let accept = |id: &str| json!({"change": "accept", "threads": [thread("work", id)]});
+    let known = call(&client, "ask_to_change", accept("t2")).await;
+    assert_eq!(known.is_error, Some(true));
+    let asked = structured(&call(&client, "ask_to_change", accept("new")).await);
+    assert_eq!(asked["state"], "asked");
+    let question = questions.recv().await.expect("a question");
+    assert_eq!(question.choice, Choice::LetIn);
+    // The one who waits, though someone else wrote last in that thread.
+    assert_eq!(
+        question.people,
+        [("Hugo".into(), "hugo@example.com".into())]
+    );
+    assert_eq!(question.warning, Some(warning));
+    let _ = question.answer.send(Ok(()));
+    let id = json!({"id": asked["id"]});
+    let told = structured(&call(&client, "change_answer", id).await);
+    assert_eq!(told["state"], "done");
+    assert_eq!(told["changed"][0]["thread_id"], "new");
+    let block = json!({"change": "block", "threads": [thread("work", "new")]});
+    let asked = structured(&call(&client, "ask_to_change", block).await);
+    let question = questions.recv().await.expect("a question");
+    assert_eq!(question.choice, Choice::Block);
+    assert_eq!(question.people[0].1, "hugo@example.com");
+    assert_eq!(question.warning, None);
+    // Why not, for the user and in their language.
+    let _ = question.answer.send(Err("the store said no".into()));
+    let id = json!({"id": asked["id"]});
+    let told = structured(&call(&client, "change_answer", id).await);
+    assert_eq!(
+        (&told["state"], &told["why"]),
+        (&json!("failed"), &json!(t!("mcp-view-failed").to_string()))
+    );
+
+    // A letter without a list to ask is not offered, nor asked.
+    let lists = json!({"threads": [thread("work", "t2")]});
+    let lists = structured(&call(&client, "find_lists", lists).await);
+    assert_eq!(lists["threads"], json!([]));
+    let leave = json!({"change": "unsubscribe", "threads": [thread("work", "t2")]});
+    assert_eq!(
+        call(&client, "ask_to_change", leave).await.is_error,
+        Some(true)
+    );
+    assert!(TEST_LEFT.lock().unwrap().is_empty());
+
+    // An assistant without views has none of this.
+    let plain = connect(false).await;
+    let refused = call(&plain, "ask_to_change", archive).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(questions.try_recv().is_err());
+    *TEST_CHOICES.lock().unwrap() = None;
+    super::TEST_WAITING.lock().unwrap().clear();
+    super::TEST_WARNINGS.lock().unwrap().clear();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_message_on_its_way_is_the_assistants_until_it_has_left() {
+    use super::SendEnded;
+    let _serial = super::tests_serial().await;
+    let mail = Fake::new("held@example.com");
+    *TEST_ACCOUNTS.lock().unwrap() = vec![("".into(), mail.email.clone(), mail.clone() as _)];
+    let mut levels = Access::default();
+    levels.levels.insert("".into(), Level::Send);
+    access::set_loaded(allowing(levels, &["Writer"]));
+    let (user, mut questions) = tokio::sync::mpsc::unbounded_channel();
+    *super::write::TEST_SENDS.lock().unwrap() = Some(user);
+    let client = connected("Writer", true).await;
+    let make = async |body: &str| {
+        let made = json!({"account": "held@example.com", "to": ["ana@example.com"], "body": body});
+        let made = structured(&call(&client, "create_draft", made).await);
+        json!({"account": "held@example.com", "draft_id": made["draft_id"]})
+    };
+    let after = |which: &Value, seen: &str| {
+        let mut which = which.clone();
+        which["seen"] = json!(seen);
+        which
+    };
+    // Nothing sends, changes or deletes it a second time meanwhile.
+    let held = async |which: &Value| {
+        let mut change = which.clone();
+        change["body"] = json!("Again");
+        for (tool, args) in [
+            ("ask_to_send", which),
+            ("send_draft", which),
+            ("delete_draft", which),
+            ("ask_to_delete", which),
+            ("update_draft", &change),
+        ] {
+            refused(&call(&client, tool, args.clone()).await);
+        }
+        let now = structured(&call(&client, "read_draft", which.clone()).await);
+        assert_eq!(now["state"], "queued");
+    };
+
+    // Undone: a draft again, under the id it has now, by the id the card knows.
+    let which = make("Undone").await;
+    let mut edited = which.clone();
+    edited["subject"] = json!("Lunch");
+    structured(&call(&client, "ask_to_send", edited).await);
+    let question = questions.recv().await.expect("a question");
+    assert!(question.edited && question.until > std::time::Instant::now());
+    // What Drafts says, without what was changed in the conversation.
+    assert_eq!(question.was, super::says(&provider_draft(&mail, &which)));
+    assert_ne!(question.was, super::says(&question.draft));
+    let _ = question.answer.send(Ok("Queued".into()));
+    let answer = structured(&call(&client, "send_answer", which.clone()).await);
+    assert_eq!(answer, json!({"state": "queued"}));
+    held(&which).await;
+    let now = {
+        use nimbra_core::mail::Provider as _;
+        let id = which["draft_id"].as_str().unwrap();
+        let out = mail::Outgoing::from(&mail.draft(id).unwrap());
+        mail.delete_draft(id).unwrap();
+        mail.save_draft(None, &out).unwrap().id
+    };
+    let _ = question.ended.send(SendEnded::Back(now.clone()));
+    let answer = structured(&call(&client, "send_answer", after(&which, "queued")).await);
+    assert_eq!(answer, json!({"state": "not_sent"}));
+    let read = structured(&call(&client, "read_draft", which.clone()).await);
+    assert_eq!(read["state"], "draft");
+    assert_eq!(read["draft"]["draft_id"], now.as_str());
+
+    // Nobody said what became of it: it stays the assistant's.
+    structured(&call(&client, "ask_to_send", which.clone()).await);
+    let question = questions.recv().await.expect("a question");
+    let _ = question.answer.send(Ok("Queued".into()));
+    drop(question.ended);
+    let mut seen = "asked".to_string();
+    while ["asked", "queued"].contains(&seen.as_str()) {
+        let answer = structured(&call(&client, "send_answer", after(&which, &seen)).await);
+        seen = answer["state"].as_str().unwrap().into();
+    }
+    assert_eq!(seen, "not_sent");
+    let read = structured(&call(&client, "read_draft", which).await);
+    assert_eq!(read["state"], "draft");
+
+    // The assistant's own send_draft: answered at the yes, and forgotten once it has left.
+    let which = make("Sent").await;
+    let sending = {
+        let (peer, which) = (client.peer().clone(), which.clone());
+        tokio::spawn(async move {
+            let arguments = which.as_object().cloned().unwrap();
+            let ask = CallToolRequestParams::new("send_draft").with_arguments(arguments);
+            peer.call_tool(ask).await.unwrap()
+        })
+    };
+    let question = questions.recv().await.expect("a question");
+    let _ = question.answer.send(Ok("Queued".into()));
+    let out = structured(&sending.await.unwrap());
+    assert_eq!(out["status"], "Queued");
+    held(&which).await;
+    let _ = question.ended.send(SendEnded::Left);
+    let mut now = json!("queued");
+    for _ in 0..200 {
+        now = structured(&call(&client, "read_draft", which.clone()).await)["state"].clone();
+        if now != "queued" {
+            break;
+        }
+        // Few reads are allowed a minute.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(now, "gone");
+    *super::write::TEST_SENDS.lock().unwrap() = None;
+}
+
+fn provider_draft(mail: &Fake, which: &Value) -> mail::Draft {
+    use nimbra_core::mail::Provider as _;
+    mail.draft(which["draft_id"].as_str().unwrap()).unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_views_tools_are_for_apps_with_views_and_each_needs_its_level() {
+    let _serial = super::tests_serial().await;
+    let mail = Fake::new("levels@example.com");
+    mail.add(Fake::thread("t1", &["INBOX"], 1_000));
+    let high = Fake::new("high@example.com");
+    *TEST_ACCOUNTS.lock().unwrap() = vec![
+        ("low".into(), mail.email.clone(), mail.clone() as _),
+        // Allows everything, so every tool is offered: what refuses is the account's own level.
+        ("high".into(), high.email.clone(), high.clone() as _),
+    ];
+    let set = |level: Level| {
+        let mut levels = Access::default();
+        levels.levels.insert("low".into(), level);
+        levels.levels.insert("high".into(), Level::Send);
+        levels.remember_draft("Test", "low", "d1", None);
+        access::set_loaded(allowing(levels, &["Test"]));
+    };
+    let which = json!({"account": "levels@example.com", "draft_id": "d1"});
+    let threads = json!([{"account": "levels@example.com", "thread_id": "t1"}]);
+    let file = json!({"account": "levels@example.com", "thread_id": "t1", "message_id": "t1-1", "attachment_id": "a1"});
+    let snooze =
+        json!({"account": "levels@example.com", "thread_ids": ["t1"], "until": "tomorrow_morning"});
+    let show = json!({"title": "Mail", "groups": [{"items": threads}]});
+    // Each of the views' tools, and the others the views came with, one level below its own.
+    let table = [
+        (
+            "open_nimbra",
+            json!({"account": "levels@example.com"}),
+            Level::Off,
+            true,
+        ),
+        ("open_file", file, Level::Off, true),
+        ("show_mail", show, Level::Off, false),
+        ("snooze_threads", snooze, Level::Read, false),
+        (
+            "ask_to_change",
+            json!({"change": "archive", "threads": threads}),
+            Level::Read,
+            true,
+        ),
+        ("find_lists", json!({"threads": threads}), Level::Read, true),
+        ("read_draft", which.clone(), Level::Triage, false),
+        ("open_draft", which.clone(), Level::Triage, true),
+        ("ask_to_delete", which.clone(), Level::Triage, true),
+        ("send_answer", which.clone(), Level::Triage, true),
+        ("ask_to_send", which.clone(), Level::Drafts, true),
+    ];
+    let (views, plain) = (
+        connected("Test", true).await,
+        connected("Test", false).await,
+    );
+    for (tool, arguments, below, for_views) in &table {
+        set(*below);
+        // A file only opens on a Mac: elsewhere that is said before the level.
+        let why = refused(&call(&views, tool, arguments.clone()).await);
+        if *for_views {
+            let expected = if *tool == "open_file" && !cfg!(target_os = "macos") {
+                t!("mcp-view-failed")
+            } else {
+                t!("mcp-view-error-level")
+            };
+            assert_eq!(why, expected, "{tool}");
+        } else {
+            assert!(
+                why.contains("doesn't allow") || why.contains("no account"),
+                "{tool}: {why}"
+            );
+        }
+        // Whatever the level, an app without views is refused the views' own.
+        set(Level::Send);
+        if *for_views {
+            let why = refused(&call(&plain, tool, arguments.clone()).await);
+            assert!(why.contains("only "), "{tool}: {why}");
+        }
+    }
+    let answer = refused(&call(&plain, "change_answer", json!({"id": 1})).await);
+    assert!(answer.contains("only "), "{answer}");
+    assert!(mail.labels_of("t1").contains(&"INBOX".to_string()));
+
+    // Offered where there are views, and not where there are none.
+    let names = |tools: Vec<rmcp::model::Tool>| -> Vec<String> {
+        tools.iter().map(|tool| tool.name.to_string()).collect()
+    };
+    let with = names(views.list_all_tools().await.unwrap());
+    let without = names(plain.list_all_tools().await.unwrap());
+    for (tool, _, _, for_views) in &table {
+        assert!(with.iter().any(|name| name == tool), "{tool}");
+        assert_eq!(
+            without.iter().any(|name| name == tool),
+            !for_views,
+            "{tool}"
+        );
+    }
+    assert!(!without.iter().any(|name| name == "change_answer"));
+    // Told to say it in words, where nothing is shown.
+    let look = json!({"title": "Mail", "groups": []});
+    let told = structured(&call(&plain, "show_mail", look.clone()).await);
+    assert!(told["note"].as_str().unwrap().contains("does not see"));
+    let told = structured(&call(&views, "show_mail", look).await);
+    assert!(!told["note"].as_str().unwrap().contains("does not see"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_list_is_left_only_with_the_users_yes() {
+    use super::choices::{Choice, TEST_CHOICES, TEST_LEFT};
+    let _serial = super::tests_serial().await;
+    *TEST_ACCOUNTS.lock().unwrap() = vec![(
+        "home".into(),
+        "lists@example.com".into(),
+        super::demo::letters("lists@example.com"),
+    )];
+    let mut levels = Access::default();
+    levels.levels.insert("home".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Test"]));
+    let (user, mut questions) = tokio::sync::mpsc::unbounded_channel();
+    *TEST_CHOICES.lock().unwrap() = Some(user);
+    let client = connected("Test", true).await;
+    let threads = |id: &str| json!([{"account": "lists@example.com", "thread_id": id}]);
+    let lists = json!({"threads": [threads("jardin")[0], threads("lea")[0]]});
+    let lists = structured(&call(&client, "find_lists", lists).await);
+    assert_eq!(lists["threads"], threads("jardin"));
+    let leave = json!({"change": "unsubscribe", "threads": threads("jardin")});
+    for yes in [false, true] {
+        let asked = structured(&call(&client, "ask_to_change", leave.clone()).await);
+        let question = questions.recv().await.expect("a question");
+        assert_eq!(
+            question.choice,
+            Choice::Unsubscribe("listes.jardin.example".into())
+        );
+        assert!(TEST_LEFT.lock().unwrap().is_empty());
+        if yes {
+            let _ = question.answer.send(Ok(()));
+        } else {
+            drop(question);
+        }
+        let told = structured(&call(&client, "change_answer", json!({"id": asked["id"]})).await);
+        assert_eq!(told["state"], if yes { "done" } else { "no" });
+    }
+    let left = std::mem::take(&mut *TEST_LEFT.lock().unwrap());
+    assert_eq!(left, ["https://listes.jardin.example/partir"]);
+    *TEST_CHOICES.lock().unwrap() = None;
 }

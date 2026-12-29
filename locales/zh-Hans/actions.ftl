@@ -58,6 +58,9 @@ actions-menu-nowhere = 暂时没有可移到的位置。
 actions-menu-copy = 拷贝
 actions-menu-open-link = 打开链接
 actions-menu-copy-link = 拷贝链接
+actions-menu-save-image = 将图片存储为…
+actions-menu-copy-image = 拷贝图片
+actions-menu-open-image = 打开图片
 actions-menu-copy-nimbra-link = 拷贝 Nimbra 链接
 actions-link-copied = 已拷贝链接
 actions-address-copied = 已拷贝地址
@@ -92,6 +95,7 @@ actions-menu-reset-order =
     { $section ->
         [split] 重置收件箱类别顺序
         [labels] 重置标签顺序
+        [folders] 重置文件夹顺序
        *[other] 重置邮箱顺序
     }
 # Deletes everything in Trash or Spam for good. { $bin } is "spam" or "trash".
@@ -239,6 +243,7 @@ actions-menu-conversation-a11y = 对话操作
 actions-menu-mailbox-a11y = 邮箱操作
 actions-menu-account-a11y = 账户操作
 actions-menu-label-a11y = 标签操作
+actions-menu-image-a11y = 图片操作
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 上个月
 actions-snooze-next-month-a11y = 下个月

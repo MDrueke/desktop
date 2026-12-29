@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = Відкрити спільну пошто
 errors-shared-mailbox-too-many = Обліковий запис може відкрити не більше { $most } спільних поштових скриньок.
 errors-shared-mailbox-no-id = Nimbra не вдалося її додати. Спробуйте ще раз.
 errors-may-have-arrived = Відповідь від Gmail не надійшла. Перевірте з’єднання.
+errors-too-large = Ця розмова завелика, щоб відкрити її в Nimbra.
 errors-draft-gone = Цієї чернетки вже немає в Gmail.
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

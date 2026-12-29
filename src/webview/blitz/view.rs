@@ -626,7 +626,10 @@ impl Shared {
             }
             EmailMenuItem::Copy => run_on(self.id, |doc| doc.copy()),
             EmailMenuItem::SelectAll => run_on(self.id, |doc| doc.select_all()),
-            EmailMenuItem::Guess(..) | EmailMenuItem::Cut | EmailMenuItem::Paste => {}
+            EmailMenuItem::Image(..)
+            | EmailMenuItem::Guess(..)
+            | EmailMenuItem::Cut
+            | EmailMenuItem::Paste => {}
         }
     }
 }

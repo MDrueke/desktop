@@ -18,6 +18,7 @@ errors-shared-mailbox-not-microsoft = この方法で共有メールボックス
 errors-shared-mailbox-too-many = 1 つのアカウントで開ける共有メールボックスは最大 { $most } 個です。
 errors-shared-mailbox-no-id = Nimbra は追加できませんでした。もう一度お試しください。
 errors-may-have-arrived = Gmailからの応答が届きませんでした。接続を確認してください。
+errors-too-large = この会話は大きすぎるため、Nimbraで開けません。
 errors-draft-gone = その下書きはGmailにもうありません。
 # A password was refused where the provider takes only an app password. { $provider } is
 # "apple" (iCloud) or "other"; { $name } is the provider’s name (Google, Yahoo, AOL).

@@ -6,7 +6,6 @@ subscriptions-title = 订阅
 subscriptions-manage = 管理订阅
 subscriptions-reading = 正在查看你的邮件…
 subscriptions-none = 保存在这台电脑上的邮件中没有新闻通讯。
-subscriptions-counted-since = 统计自 { $date } 起你在这台电脑的 Nimbra 中打开的邮件。未打开就标为已读的邮件不计入。
 
 ## The page's parts
 
@@ -15,29 +14,32 @@ subscriptions-waiting = 进行中
 subscriptions-left = 已退订
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } / { $n }
-subscriptions-still = 仍在订阅
 subscriptions-left-before = 之前已退订
-subscriptions-senders = { $n } 个发件人
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = 从未打开
+subscriptions-part-others = 其他
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = 显示的邮箱
 
 ## The senders, to tick
 
-subscriptions-pick = 勾选你想退订的发件人。
 subscriptions-picked = 已选择 { $n } 个
 subscriptions-pick-none = 全部取消勾选
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened = 勾选未在此处打开的 { $n } 个
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row = { $n } 封邮件 · { $account }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = 从未打开
-subscriptions-some = { $opened } / { $n }
-subscriptions-not-counted = 尚未统计
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails = { $n } 封邮件
+subscriptions-opened = 已打开 { $opened }/{ $n }
+subscriptions-marked-read = 已标为已读 { $read }/{ $n }
 subscriptions-keep = 保留
 subscriptions-kept = 已保留
 
 ## The bar at the bottom
 
 subscriptions-picked-senders = 已选择 { $n } 个发件人
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $account }：{ $n }
+subscriptions-in-mailboxes = 在 { $n } 个邮箱中
 subscriptions-ask = 要退订 { $n } 个发件人吗？
 subscriptions-ask-now = { $n } 个请求会立即发出。
 # Those that only take it on their website or by email.

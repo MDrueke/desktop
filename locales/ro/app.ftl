@@ -96,8 +96,20 @@ app-assistant-send-cc = Cc
 app-assistant-send-bcc = Bcc
 app-assistant-send-subject = Subiect
 app-assistant-send-files = Fișiere
+app-assistant-delete-title = Ștergeți această ciornă?
+app-assistant-send-unknown = Nu ați scris niciodată la { $people }.
+app-assistant-send-in = Se trimite în { $n } s
 app-assistant-sending = Se trimite pentru { $name }…
 app-assistant-unsent = Nu a fost trimis. Ciorna este încă în Ciorne.
+app-assistant-edit-busy = Terminați sau închideți mai întâi ce este deschis în Nimbra, apoi editați acest mesaj.
+app-assistant-edit-changed = Între timp, această ciornă s-a modificat. Iat-o așa cum este acum, fără modificările făcute de dvs. în conversație.
+app-assistant-answer = Răspunde la întrebarea asistentului
+app-assistant-send-people =
+    { $n ->
+        [one] { $n } destinatar
+        [few] { $n } destinatari
+       *[other] { $n } de destinatari
+    }
 app-assistant-filter-title = Permiteți ca { $name } să adauge un filtru?
 app-assistant-filter-body = { $name } vrea să adauge acest filtru la { $account }. De acum înainte va sorta acolo e-mailurile noi. Îl puteți modifica în Setări › Filtre.
 app-assistant-filter-delete-title = Permiteți ca { $name } să șteargă un filtru?

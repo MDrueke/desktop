@@ -97,8 +97,25 @@ app-assistant-send-cc = DW
 app-assistant-send-bcc = UDW
 app-assistant-send-subject = Temat
 app-assistant-send-files = Pliki
+app-assistant-delete-title = Usunąć tę wersję roboczą?
+app-assistant-send-unknown = Nigdy nie pisano na adres { $people }.
+app-assistant-send-in = Wysyłka za { $n } s
 app-assistant-sending = Wysyłanie wiadomości od asystenta { $name }…
 app-assistant-unsent = Nie wysłano. Wersja robocza nadal jest w Wersjach roboczych.
+# Edit was pressed on an assistant's message while another one is being written in Nimbra.
+app-assistant-edit-busy = Najpierw dokończ lub zamknij to, co jest otwarte w Nimbrze, a potem edytuj tę wiadomość.
+# Edit was pressed on it, but its draft had been changed meanwhile: the composer shows that one.
+app-assistant-edit-changed = Ta wersja robocza zmieniła się w międzyczasie. Oto jej obecna treść, bez zmian wprowadzonych przez ciebie w rozmowie.
+# In the command palette, while an assistant's question waits in its own window: goes to it.
+app-assistant-answer = Odpowiedz na pytanie asystenta
+# How many people a message goes to, over a list too long to show whole. { $n } is 4 or more.
+app-assistant-send-people =
+    { $n ->
+        [one] { $n } odbiorca
+        [few] { $n } odbiorców
+        [many] { $n } odbiorców
+       *[other] { $n } odbiorcy
+    }
 app-assistant-filter-title = Pozwolić asystentowi { $name } dodać filtr?
 app-assistant-filter-body = { $name } chce dodać ten filtr do konta { $account }. Od teraz będzie tam porządkować nową pocztę. Możesz go zmienić w Ustawienia › Filtry.
 app-assistant-filter-delete-title = Pozwolić asystentowi { $name } usunąć filtr?

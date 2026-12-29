@@ -152,7 +152,8 @@ struct Button {
 
 /// The buttons for `mail`, swiped through `actions` (from the row out) in the mailbox
 /// `base`. Only what does something there: Done where the thread can be done (`can_done`)
-/// or moved back to the inbox, none in Scheduled (its messages are not threads).
+/// or moved back to the inbox, none in Scheduled (its messages are not threads), and in
+/// Drafts only Discard and Star, the others being for mail received.
 fn buttons_for(
     t: &Theme,
     actions: Vec<SwipeAction>,
@@ -168,9 +169,11 @@ fn buttons_for(
         View::Done | View::Spam | View::Trash | View::Snoozed | View::Reminders
     );
     let in_trash = base == View::Trash;
+    let in_drafts = base == View::Drafts;
     actions
         .into_iter()
         .filter(|a| *a != SwipeAction::Done || can_done)
+        .filter(|a| !in_drafts || matches!(a, SwipeAction::Trash | SwipeAction::Star))
         .map(|action| match action {
             SwipeAction::Done if back_to_inbox => Button {
                 action,
@@ -201,6 +204,14 @@ fn buttons_for(
                 icon: "trash",
                 label: t!("actions-swipe-button-delete"),
                 name: t!("actions-swipe-button-delete-tip"),
+                shortcut: "trash",
+                color: t.rose,
+            },
+            SwipeAction::Trash if in_drafts => Button {
+                action,
+                icon: "trash",
+                label: t!("compose-discard"),
+                name: t!("reading-discard-draft"),
                 shortcut: "trash",
                 color: t.rose,
             },
@@ -328,7 +339,7 @@ impl Nimbra {
         let phase = match event.touch_phase {
             gpui::TouchPhase::Started => Phase::Started,
             gpui::TouchPhase::Moved => Phase::Moved,
-            // Fingers the system took away count as lifted.
+            // Fingers the system took away end the gesture too, but run nothing (below).
             gpui::TouchPhase::Ended | gpui::TouchPhase::Cancelled => Phase::Ended,
         };
         let (dx, dy) = (from_screen(delta.x), from_screen(delta.y));
@@ -374,6 +385,12 @@ impl Nimbra {
             Step::Track(dx) => {
                 let hint = self.swiping.under.map_or(0, |(hint, _)| hint);
                 self.track_held(hint, dx, event.position, now, cx);
+                true
+            }
+            Step::End if event.touch_phase == gpui::TouchPhase::Cancelled => {
+                // Nobody let go: whatever its length, the row goes back.
+                self.spring_swipe(0.);
+                cx.notify();
                 true
             }
             Step::End => {
@@ -1280,6 +1297,21 @@ mod tests {
         let mail = Mail::default();
         let actions = [SwipeAction::Done, SwipeAction::Snooze, SwipeAction::Trash];
         assert!(buttons(&actions, View::Scheduled, true, &mail).is_empty());
+    }
+
+    #[test]
+    fn drafts_are_only_discarded_or_starred() {
+        let mail = Mail::default();
+        let actions = [
+            SwipeAction::Done,
+            SwipeAction::Snooze,
+            SwipeAction::Read,
+            SwipeAction::Star,
+            SwipeAction::Trash,
+        ];
+        let row = buttons(&actions, View::Drafts, true, &mail);
+        assert_eq!(icons(&row), ["star", "trash"]);
+        assert_eq!(row[1].name, t!("reading-discard-draft"));
     }
 
     #[test]

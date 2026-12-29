@@ -6,7 +6,6 @@ subscriptions-title = Subscrições
 subscriptions-manage = Gerir subscrições
 subscriptions-reading = A percorrer o seu correio…
 subscriptions-none = Nenhuma newsletter no correio guardado neste computador.
-subscriptions-counted-since = Conta o que abre no Nimbra neste computador desde { $date }. Um e-mail marcado como lido sem ser aberto não conta.
 
 ## The page's parts
 
@@ -15,39 +14,38 @@ subscriptions-waiting = Em curso
 subscriptions-left = Subscrições canceladas
 # How many of those asked to stop have, beside the heading above.
 subscriptions-left-count = { $left } de { $n }
-subscriptions-still = Ainda subscrito
 subscriptions-left-before = Canceladas antes
-subscriptions-senders =
-    { $n ->
-        [one] { $n } remetente
-       *[other] { $n } remetentes
-    }
+# Those with none of their last few emails opened. The others are under the next one.
+subscriptions-part-never = Nunca abertos
+subscriptions-part-others = Os outros
+# For a screen reader: the button that picks which mailbox the page is about.
+subscriptions-mailbox-a11y = Caixa mostrada
 
 ## The senders, to tick
 
-subscriptions-pick = Assinale os que quer deixar.
 subscriptions-picked =
     { $n ->
         [one] { $n } selecionado
        *[other] { $n } selecionados
     }
 subscriptions-pick-none = Desmarcar tudo
-# A button: ticks every sender with no email opened in Nimbra on this computer.
-subscriptions-pick-unopened =
+# Beside a sender: how many emails it sent, how many of them were opened, or how many were
+# already read when Nimbra began to count.
+subscriptions-emails =
     { $n ->
-        [one] Assinalar o { $n } não aberto aqui
-       *[other] Assinalar os { $n } não abertos aqui
+        [one] { $n } e-mail
+       *[other] { $n } e-mails
     }
-# Under a sender's name: how many emails, and the account they come to.
-subscriptions-row =
-    { $n ->
-        [one] { $n } e-mail · { $account }
-       *[other] { $n } e-mails · { $account }
+subscriptions-opened =
+    { $opened ->
+        [one] { $opened } aberto de { $n }
+       *[other] { $opened } abertos de { $n }
     }
-# How many of a sender's emails were opened, under a bar.
-subscriptions-never = Nunca aberto
-subscriptions-some = { $opened } de { $n }
-subscriptions-not-counted = Ainda não contado
+subscriptions-marked-read =
+    { $read ->
+        [one] { $read } marcado como lido de { $n }
+       *[other] { $read } marcados como lidos de { $n }
+    }
 subscriptions-keep = Manter
 subscriptions-kept = Mantido
 
@@ -57,6 +55,14 @@ subscriptions-picked-senders =
     { $n ->
         [one] { $n } remetente selecionado
        *[other] { $n } remetentes selecionados
+    }
+# Under the one above: how many of them write to a mailbox ("2 in Work"), or to how many
+# mailboxes.
+subscriptions-in = { $n } em { $account }
+subscriptions-in-mailboxes =
+    { $n ->
+        [one] em { $n } caixa
+       *[other] em { $n } caixas
     }
 subscriptions-ask =
     { $n ->
