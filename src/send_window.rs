@@ -374,6 +374,8 @@ impl SendWindow {
     /// The user's answer, long enough after the window opened.
     #[cfg(test)]
     pub(super) fn answer(&mut self, did: Did, cx: &mut Context<Self>) {
+        // As if just opened: a test that typed first may have taken longer than `SETTLE`.
+        self.opened = Instant::now();
         self.did(Did::Send, cx); // too soon: nothing
         self.settle();
         self.did(did, cx);
