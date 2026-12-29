@@ -621,6 +621,27 @@ impl Editor {
         }
     }
 
+    /// Puts `blocks` in the place of as many from `first` on, with the selection `after`: as
+    /// one step to undo, or (`step` false) for a look, put back the same way before anything
+    /// else changes.
+    pub(super) fn put_blocks(
+        &mut self,
+        first: usize,
+        blocks: Vec<Block>,
+        after: Selection,
+        step: bool,
+    ) {
+        let range = first..first + blocks.len();
+        if step {
+            self.replace_blocks(range, blocks, after, false);
+        } else {
+            self.doc.blocks.splice(range, blocks);
+            self.sel = after;
+            self.revision += 1;
+        }
+        self.pending = None;
+    }
+
     /// Puts `step`'s blocks back and returns the step that undoes that.
     fn apply(&mut self, step: Step) -> Step {
         let count = step.removed.len();

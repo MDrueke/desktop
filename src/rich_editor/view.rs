@@ -30,6 +30,7 @@ use super::quote::Quote;
 use super::spelling;
 
 mod access;
+mod fix;
 use crate::editor::EditorEvent;
 use crate::webview::menu;
 
@@ -104,6 +105,13 @@ struct Theme {
     accent: Hsla,
     link: Hsla,
     line: Hsla,
+    shadow: Hsla,
+    /// What a proofread corrected, and what it was.
+    mint: Hsla,
+    rose: Hsla,
+    /// The main button's colours, from left to right, and its words'.
+    primary: (Hsla, Hsla),
+    on_primary: Hsla,
     /// The widest the column goes.
     max: Option<f32>,
     pad: f32,
@@ -149,6 +157,11 @@ impl Default for Theme {
                 a: 1.,
             },
             line: grey(0.3),
+            shadow: gpui::black().opacity(0.3),
+            mint: grey(0.6),
+            rose: grey(0.6),
+            primary: (grey(0.3), grey(0.3)),
+            on_primary: grey(1.),
             max: None,
             pad: 14.,
             side: 20.,
@@ -188,6 +201,22 @@ impl Theme {
         take("--accent", &mut theme.accent);
         take("--link", &mut theme.link);
         take("--line", &mut theme.line);
+        take("--shadow", &mut theme.shadow);
+        // Without colours of their own (Settings' signature editor), the accent.
+        let accent = theme.accent;
+        (theme.mint, theme.rose, theme.primary) = (accent, theme.dim, (accent, accent));
+        take("--mint", &mut theme.mint);
+        take("--rose", &mut theme.rose);
+        take("--onprimary", &mut theme.on_primary);
+        if let Some(gradient) = vars["--primary"].as_str() {
+            let mut stops = gradient
+                .split('#')
+                .skip(1)
+                .filter_map(|c| css_hsla(&format!("#{}", c.get(..6)?).into()));
+            if let (Some(from), Some(to)) = (stops.next(), stops.next()) {
+                theme.primary = (from, to);
+            }
+        }
         theme.max = css_px(&vars["--max"]);
         theme.pad = css_px(&vars["--pad"]).unwrap_or(theme.pad);
         theme.side = css_px(&vars["--side"]).unwrap_or(theme.side);
@@ -374,6 +403,8 @@ struct State {
     body_caret: Option<Selection>,
     /// Escape put the picture's or the link's bar away, until the caret moves.
     bar_closed: bool,
+    /// Writing help's Fix grammar at work on the message.
+    fix: Option<fix::Fix>,
 }
 
 /// What a key does while a popup is open (`popup_key`).
@@ -475,6 +506,7 @@ pub struct Shared {
 
 impl State {
     fn reset_session(&mut self) {
+        self.fix = None;
         self.popup = None;
         self.pinned = None;
         self.pressed = None;
@@ -542,6 +574,7 @@ impl State {
             original: None,
             body_caret: None,
             bar_closed: false,
+            fix: None,
         }
     }
 
@@ -764,6 +797,7 @@ impl Shared {
         let html = s.message_html();
         if edited {
             s.keep_body_caret();
+            s.follow_fix();
         }
         let blocks = &s.ed.doc.blocks[..boundary];
         self.trace(format_args!(
@@ -1165,6 +1199,9 @@ impl Shared {
                 PopupKey::Typing => {}
             }
         }
+        if !app_only && self.fix_key(s, k, shift_held) {
+            return true;
+        }
         // The app's own shortcuts.
         let c = &s.chords;
         let plain = |e: EditorEvent| Some(e);
@@ -1196,6 +1233,10 @@ impl Shared {
         if app_only {
             return false;
         }
+        if self.fix_holds(s, k, shift_held) {
+            return true;
+        }
+        let c = &s.chords;
         if any_chord(&c.link, k, shift_held) {
             self.exec_in(s, "link");
             return true;
@@ -1552,6 +1593,9 @@ impl Shared {
     ) {
         use crate::webview::menu::EmailMenuItem;
         let mut s = self.state.borrow_mut();
+        if !matches!(item, EmailMenuItem::Copy | EmailMenuItem::SelectAll) {
+            s.leave_original();
+        }
         match item {
             EmailMenuItem::Guess(_, guess) => {
                 if let Some((block, range, word)) = target {
@@ -1612,6 +1656,7 @@ impl Shared {
             }
             return;
         }
+        self.text_pressed(s);
         // A corner of a picture: dragged to resize it.
         if let (Some(placed), false) = (s.placed, s.ed.read_only) {
             let origin = placed.origin - point(px(0.), s.scroll);
@@ -1624,6 +1669,7 @@ impl Shared {
                     .map(|(_, sx, sy)| (i, *sx, *sy, picture))
             });
             if let Some((block, sx, sy, picture)) = found {
+                s.leave_original();
                 let w0 = f32::from(picture.size.width);
                 let h0 = f32::from(picture.size.height);
                 s.resize = Some(Resize {
@@ -1660,6 +1706,7 @@ impl Shared {
                 .position(|b| b.picture.is_some_and(|p| p.contains(&at)))
         {
             self.trace(format_args!("down {:?} on picture {block}", event.position));
+            s.leave_original();
             s.moving = Some(Moving {
                 block,
                 from: event.position,
@@ -1720,6 +1767,9 @@ impl Shared {
         };
         s.selecting = true;
         self.set_selection(s, selection, false);
+        if count == 1 && !event.modifiers.shift {
+            self.click_mark(s, at);
+        }
     }
 
     /// Lets go of a picture being moved or resized once the document changed under it (an
@@ -2350,6 +2400,7 @@ impl Shared {
                 }
                 window.focus(focus, cx);
             }
+            self.tend_fix(&mut s, focused, window, cx);
             let width = placed.size.width;
             // Another theme: the quote is made again for it.
             if s.quote.is_some() && s.quote_look != quote_look(&s.theme) {
@@ -2437,7 +2488,7 @@ impl Shared {
             }
             // Keep the cursor in view after what moved it.
             let viewport = placed.size.height;
-            let max_scroll = (s.layout.height - viewport).max(px(0.));
+            let max_scroll = (s.layout.height + s.fix_room() - viewport).max(px(0.));
             if s.reveal {
                 s.reveal = false;
                 if let Some((at, height)) = s.layout.caret(s.ed.sel.head) {
@@ -2619,6 +2670,7 @@ impl Shared {
             let empty = body == 1
                 && s.ed.doc.blocks[0].text.is_empty()
                 && !matches!(s.ed.doc.blocks[0].kind, Kind::Image(_) | Kind::Item { .. });
+            self.draw_marks(s, origin, window);
             for (index, block) in s.layout.blocks.iter().enumerate() {
                 let top = origin.y + block.top;
                 if top > placed.bottom() || top + block.height < placed.top() {
@@ -2794,6 +2846,7 @@ impl Shared {
                     line_top += line.size(block.line_height).height;
                 }
             }
+            self.draw_light(s, origin, window);
             if empty && !s.placeholder.is_empty() {
                 let style = window.text_style();
                 let run = TextRun {
@@ -2826,6 +2879,7 @@ impl Shared {
             if focused
                 && self.front.get()
                 && s.ed.sel.is_caret()
+                && !s.fix_waits()
                 && blink_on
                 && let Some((at, height)) = s.layout.caret(s.ed.sel.head)
             {
@@ -3005,7 +3059,7 @@ impl Shared {
             }
             let mut s = me.state.borrow_mut();
             let viewport = s.placed.map_or(px(0.), |b| b.size.height);
-            let max = (s.layout.height - viewport).max(px(0.));
+            let max = (s.layout.height + s.fix_room() - viewport).max(px(0.));
             let wanted = s.scroll - dy;
             if wanted < px(0.) && s.scroll <= px(0.) || wanted > max && s.scroll >= max {
                 // No room to scroll: what holds the editor does.
@@ -3051,6 +3105,9 @@ fn shape(
 
 impl Shared {
     fn act(&self, s: &mut State, action: Action) {
+        if let Action::Fix(act) = &action {
+            return self.fix_act(s, act);
+        }
         let keep = matches!(
             action,
             Action::Keep
@@ -3060,7 +3117,15 @@ impl Shared {
                 | Action::ToggleQuote
                 | Action::PictureAlt
         );
+        if !matches!(
+            action,
+            Action::Keep | Action::ToggleQuote | Action::LinkGo(_)
+        ) {
+            self.settle_fix(s);
+        }
         match action {
+            // Done above.
+            Action::Fix(_) => {}
             Action::Font(family) => s.ed.each_block(&|b| b.family = Some(family)),
             Action::Size(size) => s.ed.each_block(&|b| b.size = size),
             Action::Align(align) => s.ed.each_block(&|b| b.align = align),
@@ -3546,6 +3611,7 @@ impl Shared {
         window.with_content_mask(Some(ContentMask { bounds: placed }), |window| {
             self.draw_signature_controls(s, placed, focused, mouse, &base, &mut hits, window, cx);
             self.draw_quote_bar(s, placed, mouse, &base, &mut hits, window, cx);
+            self.draw_fix(s, placed, focused, &base, &mut hits, window, cx);
         });
         hits.retain(|(b, _)| placed.intersects(b));
         let (family, size_now, align_now, marks) = self.current(s);
@@ -4225,6 +4291,7 @@ impl gpui::InputHandler for Input {
         if s.refuses_text() {
             return;
         }
+        s.leave_original();
         let block = s.ed.sel.head.block;
         let replace = range
             .map(|r| {
@@ -4329,6 +4396,7 @@ impl gpui::InputHandler for Input {
         if s.refuses_text() {
             return;
         }
+        s.leave_original();
         let block = s.ed.sel.head.block;
         let replace = range
             .map(|r| {
@@ -4564,6 +4632,18 @@ impl NativeEditor {
         self.with(|_, s| s.placeholder = text.to_string());
     }
 
+    /// Starts a proofread in the message, as the page does: of what was selected when
+    /// writing help's menu opened, or of the whole message; `again`, of the same.
+    pub fn proofread(&self, again: bool) {
+        self.with(|sh, s| sh.start_fix(s, again));
+    }
+    pub fn proofread_done(&self, changes: &[crate::ai::changes::Change], counts: Vec<String>) {
+        self.with(|sh, s| sh.finish_fix(s, changes, counts));
+    }
+    pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
+        self.with(|sh, s| sh.say_fix(s, text, buttons));
+    }
+
     pub fn pin_selection(&self) {
         self.with(|_, s| {
             s.pinned = Some((s.ed.sel, s.ed.selected_body_text()));
@@ -4571,6 +4651,7 @@ impl NativeEditor {
     }
     pub fn replace_selection(&self, html: &str) {
         self.with(|sh, s| {
+            sh.settle_fix(s);
             // The text writing help worked on, where it was or where edits since have moved
             // it to; nothing changes if it is gone, or was never there.
             let Some(sel) = s
@@ -4593,6 +4674,7 @@ impl NativeEditor {
     }
     pub fn replace_body(&self, html: &str) {
         self.with(|sh, s| {
+            sh.settle_fix(s);
             let known = |id: &str| s.images.contains_key(id);
             let options = html::Options {
                 known_image: &known,
@@ -4608,6 +4690,7 @@ impl NativeEditor {
     /// on a line of its own after text (never in the signature).
     pub fn insert_template(&self, html: &str) {
         self.with(|sh, s| {
+            sh.settle_fix(s);
             if s.put_template(html) {
                 sh.changed(s, true);
             }
@@ -4616,6 +4699,7 @@ impl NativeEditor {
 
     pub fn insert_plain(&self, text: &str) {
         self.with(|sh, s| {
+            sh.settle_fix(s);
             s.ed.insert_text(text);
             sh.changed(s, true);
         });
@@ -4647,6 +4731,7 @@ impl NativeEditor {
         name: Option<&str>,
     ) {
         self.with(|sh, s| {
+            sh.settle_fix(s);
             put_image(s, id, data_uri);
             if let Some((x, y)) = at
                 && let Some(content) = sh.content_point(s, point(px(x), px(y)))
@@ -4692,6 +4777,7 @@ impl NativeEditor {
     pub fn exec(&self, command: &str) {
         self.with(|sh, s| {
             s.want_focus = true;
+            sh.settle_fix(s);
             sh.exec_in(s, command)
         });
     }

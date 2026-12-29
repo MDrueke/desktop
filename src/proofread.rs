@@ -1,6 +1,7 @@
 //! Writing help's Fix grammar, in the message itself: the page holds the message still under
 //! a passing light while the model reads it, then only the words that changed are changed
-//! there, marked, to accept or reject (`editor.html`). Its bold, links and pictures stay, as
+//! there, marked, to accept or reject (`editor.html`, and `rich_editor/view/fix.rs` in the
+//! app's own editor). Its bold, links and pictures stay, as
 //! the model's text never takes the message's place. Without the web editor it is on the
 //! card, as the other actions are (`ai_compose.rs`).
 
@@ -46,8 +47,7 @@ fn outcome(text: &str, answer: &str) -> Ended {
 }
 
 impl Nimbra {
-    /// Starts one in the message, in place of the card. False where there is no web editor,
-    /// or the app's own one writes.
+    /// Starts one in the message, in place of the card. False where there is no web editor.
     pub(super) fn proofread(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(composer) = self.compose.as_mut().filter(|c| c.rich) else {
             return false;
@@ -55,11 +55,6 @@ impl Nimbra {
         let Some(editor) = &self.editor else {
             return false;
         };
-        // The app's own editor marks no changes in the text: the card shows the answer.
-        #[cfg(target_os = "linux")]
-        if !editor.proofreads() {
-            return false;
-        }
         composer.ai.card = None;
         composer.ai.proofread = None;
         editor.proofread(false);

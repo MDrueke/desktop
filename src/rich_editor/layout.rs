@@ -200,6 +200,40 @@ impl Layout {
         }
     }
 
+    /// The boxes `range` of `block`'s text is drawn in, one a row.
+    pub fn boxes(&self, block: usize, range: Range<usize>) -> Vec<Bounds<Pixels>> {
+        let Some(block) = self.blocks.get(block) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (i, (start, line)) in block.lines.iter().enumerate() {
+            let top = block.top + block.line_top(i);
+            for (r, row) in rows(line).into_iter().enumerate() {
+                let from = range.start.max(start + row.start);
+                let to = range.end.min(start + row.end);
+                if from >= to {
+                    continue;
+                }
+                let x_of = |at: usize| {
+                    if at <= row.start {
+                        return px(0.);
+                    }
+                    line.position_for_index(at, block.line_height)
+                        .map_or(px(0.), |p| p.x)
+                };
+                let (left, right) = (x_of(from - start), x_of(to - start));
+                out.push(Bounds::new(
+                    point(
+                        block.left + block.row_offset(line, r) + left,
+                        top + block.line_height * r,
+                    ),
+                    gpui::size((right - left).max(px(0.)), block.line_height),
+                ));
+            }
+        }
+        out
+    }
+
     /// The start and end, in the block's text, of the row holding `pos`.
     pub fn row_span(&self, pos: Pos) -> Option<Range<usize>> {
         let block = self.blocks.get(pos.block)?;

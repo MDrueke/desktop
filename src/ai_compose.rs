@@ -1526,26 +1526,35 @@ mod window_tests {
         }));
     }
 
-    /// Nimbra's own editor marks no corrections in the text: they come on the card, and the
-    /// message is held by nothing meanwhile.
     #[cfg(target_os = "linux")]
     #[test]
-    fn grammar_is_fixed_on_the_card_with_nimbras_own_editor() {
-        let server = Loopback::start(|_| Answer::Stream(vec!["Hello there.".into()]));
+    fn grammar_is_fixed_in_the_message_with_nimbras_own_editor() {
+        let server = Loopback::start(|_| Answer::Stream(vec!["Hello".into(), " there.".into()]));
         let mut app = gpui::TestAppContext::single();
         let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let _ai = LocalAi::on(&server);
         write_new(cx, "mira@example.com", "Lunch", "helo there");
-        cx.run_until_parked();
         assert!(nimbra.read_with(cx, |nimbra, _| {
-            nimbra.compose.as_ref().unwrap().rich
-                && nimbra.editor.as_ref().is_some_and(|e| e.is_native())
+            nimbra.editor.as_ref().is_some_and(|e| e.is_native())
         }));
         review(&nimbra, cx, Action::FixGrammar);
-        let answer = card_when(&nimbra, cx, |state, _| matches!(state, ReviewState::Done));
-        assert_eq!(answer, "Hello there.");
-        nimbra.update(cx, |nimbra, cx| nimbra.review_apply(cx));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while typed(&nimbra, cx) != "Hello there." {
+            assert!(std::time::Instant::now() < deadline, "never corrected");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(server.asked()[0].body.contains("helo there"));
+        assert!(nimbra.read_with(cx, |nimbra, _| {
+            nimbra.compose.as_ref().unwrap().ai.card.is_none()
+        }));
+        // Drawn with its bar, whose main button has the keys: Return accepts, and adds no line.
+        cx.simulate_keystrokes("enter");
         assert_eq!(typed(&nimbra, cx), "Hello there.");
+        cx.simulate_input("!");
+        assert!(typed(&nimbra, cx).contains('!'));
+        // Escape instead takes them back: here, of the message as it is now.
+        cx.simulate_keystrokes("ctrl-z ctrl-z");
+        assert_eq!(typed(&nimbra, cx), "helo there");
     }
 
     #[test]

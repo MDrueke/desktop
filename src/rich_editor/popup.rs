@@ -46,6 +46,25 @@ pub enum Popup {
     },
 }
 
+/// What a button of a proofread's bar does (`view/fix.rs`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FixAct {
+    Stop,
+    Close,
+    Previous,
+    Next,
+    /// Shows the text as it was, and the corrections again.
+    Original,
+    Reject,
+    Accept,
+    Undo,
+    /// Puts back the word shown, or corrects it again.
+    Swap,
+    /// Asked of the app: the same again, or its settings.
+    Again,
+    Settings,
+}
+
 /// What a click on something in a popup does.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
@@ -54,6 +73,8 @@ pub enum Action {
     Align(Align),
     Text(Option<Rgba>),
     Highlight(Option<Rgba>),
+    /// A proofread's.
+    Fix(FixAct),
     LinkGo(String),
     LinkChange,
     LinkRemove,

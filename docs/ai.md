@@ -89,9 +89,7 @@ reads it, then the words it corrected are changed in place and marked. Your bold
 links and pictures stay. Click a marked word (or use the arrows in the bar) to see what it
 was and put it back; **Original** shows your text as it was; **Accept** (`↵`) keeps the
 corrections and **Reject** (`esc`) takes them all back, as Undo does. You can keep writing or
-send meanwhile: what you see is what goes. Line breaks are never changed. With Nimbra's own
-editor (**Settings › Composing › Message editor**, on Linux), the corrected text shows on the
-card above the message, as the other actions' does.
+send meanwhile: what you see is what goes. Line breaks are never changed.
 
 For the others, the answer appears above what you're writing as it's written. **Replace** (or **Insert**)
 puts it in, as one step that Undo takes back; **Try again** asks once more; **Discard**

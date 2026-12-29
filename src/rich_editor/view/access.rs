@@ -113,6 +113,17 @@ impl NativeEditor {
         if s.layout.blocks.len() != blocks.len() {
             return;
         }
+        // A proofread's bar, said as it changes, and the button the keys are on.
+        if let Some(fix) = &s.fix {
+            let (says, button) = fix.spoken();
+            for (i, words) in [Some(says), button].into_iter().flatten().enumerate() {
+                let mut node = Node::new(Role::Status);
+                node.set_live(gpui::accesskit::Live::Polite);
+                node.set_label(words.clone());
+                node.set_value(words);
+                tree.push_child(tree.synthetic_node_id(("fix", i)), node);
+            }
+        }
         let origin = placed.origin - point(px(0.), s.scroll);
         let mut table: Vec<Row> = Vec::new();
         for (i, block) in blocks.iter().enumerate() {

@@ -1361,25 +1361,14 @@ mod drawn {
                 e.label(text);
             }
         }
-        /// Whether a proofread is made in the message itself (`proofread`): only the page
-        /// marks its changes there.
-        pub fn proofreads(&self) -> bool {
-            matches!(self, EditorView::Wpe(_))
-        }
         pub fn proofread(&self, again: bool) {
-            if let EditorView::Wpe(e) = self {
-                e.proofread(again);
-            }
+            each!(self, e => e.proofread(again))
         }
         pub fn proofread_done(&self, changes: &[crate::ai::changes::Change], counts: Vec<String>) {
-            if let EditorView::Wpe(e) = self {
-                e.proofread_done(changes, counts);
-            }
+            each!(self, e => e.proofread_done(changes, counts))
         }
         pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
-            if let EditorView::Wpe(e) = self {
-                e.proofread_says(text, buttons);
-            }
+            each!(self, e => e.proofread_says(text, buttons))
         }
         pub fn pin_selection(&self) {
             each!(self, e => e.pin_selection())
