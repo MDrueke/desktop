@@ -35,7 +35,9 @@ app-view-other = Інше
 app-view-starred = Із зірочкою
 app-view-snoozed = Відкладені
 app-view-reminders = Нагадування
+app-view-screener = Gatekeeper
 app-view-scheduled = Заплановані
+app-view-files = Файли
 app-view-drafts = Чернетки
 app-view-sent = Надіслані
 app-view-done = Готові
@@ -47,6 +49,7 @@ app-view-trash = Кошик
 app-view-search = Пошук
 # A label whose name is not known yet.
 app-view-label = Мітка
+app-view-blocked = Заблоковані
 
 ## Search fields.
 
@@ -96,6 +99,10 @@ app-assistant-send-subject = Тема
 app-assistant-send-files = Файли
 app-assistant-sending = Надсилання листа від асистента { $name }…
 app-assistant-unsent = Не надіслано. Чернетка залишилася в «Чернетках».
+app-assistant-filter-title = Дозволити асистенту { $name } додати фільтр?
+app-assistant-filter-body = Асистент { $name } хоче додати цей фільтр до облікового запису { $account }. Відтепер він сортуватиме там нову пошту. Змінити його можна в розділі «Параметри › Фільтри».
+app-assistant-filter-delete-title = Дозволити асистенту { $name } видалити фільтр?
+app-assistant-filter-delete-body = Асистент { $name } хоче видалити цей фільтр з облікового запису { $account }. Уже відсортована пошта залишиться на місці.
 app-full-access-title = Ще один дозвіл
 app-full-access-body = Для остаточного видалення потрібен повний доступ до пошти Google, який Nimbra не запитує, доки він не знадобиться. Google відкриється у вашому браузері, щоб ви могли його надати; нічого не буде видалено, доки ви цього не зробите.
 app-full-access-continue = Продовжити в браузері
@@ -123,6 +130,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Видалити «{ $name }»?
 app-delete-folder-body = Це папка на сервері цього облікового запису: її буде видалено разом із поштою в ній.
 app-delete-label-body = Мітку буде вилучено з Gmail. Листи з нею залишаться там, де є.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Мітку буде вилучено з вашого поштового сервера. Листи, які є лише в ній, перемістяться в «Готові», решта залишиться там, де є.
 app-delete-proton-label-body = Мітку буде вилучено з Proton Mail. Листи з нею залишаться там, де є.
 app-delete-proton-folder-body = Папку буде вилучено з Proton Mail. Листи в ній залишаться в «Усій пошті».
 # A tag of an IMAP account (a keyword on its messages).
@@ -183,12 +192,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Відповіді ще немає
 app-mailbox-back-from-snooze = Повернулося з відкладених
-app-mailbox-not-checked = { $n ->
-        [one] Не вдалося перевірити { $n } обліковий запис; показано решту.
-        [few] Не вдалося перевірити { $n } облікові записи; показано решту.
-        [many] Не вдалося перевірити { $n } облікових записів; показано решту.
-       *[other] Не вдалося перевірити { $n } облікового запису; показано решту.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: останнє оновлення { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: не вдалося перевірити нову пошту
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Чернетку не видалено: { $error }
 app-mailbox-account-offline = Цей обліковий запис офлайн. Зміну буде внесено, коли він повернеться.
@@ -268,13 +276,14 @@ app-loading-slow = Поштовий сервер довго відповідає
 app-loading-rate-limited = Поштова служба попросила Nimbra на мить пригальмувати. Вона сама продовжує спроби; від вас нічого не потрібно.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Синхронізацію { $account } призупинено: досягнуто ліміту поштової служби
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Досягнуто ліміту поштової служби: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Повтор через { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Повторна спроба…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Синхронізацію призупинено
 app-cooldown-body = { $account } досяг ліміту своєї поштової служби. Nimbra сама повторить спробу через { $time }.
 
@@ -282,3 +291,4 @@ app-cooldown-body = { $account } досяг ліміту своєї поштов
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Розмови
+app-file-window-failed = Не вдалося відкрити вікно вибору файлів: { $error }

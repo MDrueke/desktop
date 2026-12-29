@@ -30,8 +30,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Herstart
 actions-menu-update = Werk bij
 actions-menu-updating = Bijwerken naar Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Nimbra { $version } controleren…
 
 # Notices and the Undo pill.
@@ -81,6 +79,8 @@ actions-menu-delete-label = Verwijder label…
 actions-menu-delete-tag = Verwijder tag…
 actions-menu-move-up = Omhoog
 actions-menu-move-down = Omlaag
+actions-menu-mute-notifications = Meldingen dempen
+actions-menu-unmute-notifications = Meldingen niet meer dempen
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Toon in navigatiekolom
@@ -111,6 +111,7 @@ actions-menu-print = Druk af
 actions-menu-avatar-color = Avatarkleur
 actions-menu-always-show-in = Altijd tonen in…
 actions-menu-category-automatic = Automatisch
+actions-menu-filter-like-this = Berichten zoals dit filteren
 actions-menu-block-name = Blokkeer { $name }
 actions-menu-unblock-name = Deblokkeer { $name }
 actions-menu-delete-message = Verwijder dit bericht
@@ -171,11 +172,19 @@ actions-snooze-next-week = Volgende week
 actions-snooze-no-reply-three-days = Herinner me bij geen antwoord binnen 3 dagen
 actions-snooze-no-reply-week = Herinner me bij geen antwoord binnen een week
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
-actions-snoozed-reminder = Ik breng het terug op { $when } als niemand antwoordt
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
+actions-snoozed-reminder = Ik breng het { $when } terug als niemand antwoordt
 actions-snoozed-until = Uitgesteld tot { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] “{ $subject }” kon niet worden gewijzigd en staat weer in de lijst: { $error }
+       *[no] “{ $subject }” kon niet worden gewijzigd: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Nog geen antwoord
@@ -232,6 +241,7 @@ actions-menu-appearance = Uiterlijk
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Gespreksacties
 actions-menu-mailbox-a11y = Postvakacties
+actions-menu-account-a11y = Accountacties
 actions-menu-label-a11y = Labelacties
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Vorige maand

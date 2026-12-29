@@ -52,7 +52,7 @@ keyboard-zoom = Розмір тексту листів (додайте { $os ->
         [macos] ⌥
        *[other] Alt
     }, щоб масштабувати все)
-keyboard-full-view = Читати на весь екран / назад до списку
+keyboard-full-view = Читати на все вікно / назад до списку
 keyboard-settings = Параметри / ці скорочення
 keyboard-close = Закрити вікно / вийти
 keyboard-minimise = Згорнути / сховати Nimbra
@@ -61,3 +61,15 @@ keyboard-then = потім
 # An action with no key set.
 keyboard-no-key = без клавіші
 keyboard-right-click = Клік правою кнопкою
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Shift
+keyboard-key-enter = Enter
+keyboard-key-backspace = Backspace
+keyboard-key-delete = Del
+keyboard-key-insert = Ins
+keyboard-key-home = Home
+keyboard-key-end = End
+keyboard-key-page-up = PgUp
+keyboard-key-page-down = PgDn
+keyboard-key-space = Пробіл
+keyboard-key-escape = Esc

@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = 在你的瀏覽器中打開郵件清單的頁�
 reading-unsubscribe-prepares = 為你準備一封取消訂閱的郵件以便寄出
 reading-unsubscribe-invalid = 此郵件清單的取消訂閱地址無效。
 reading-unsubscribe-busy = 請先完成或關閉你正在撰寫的內容，然後再按一次「取消訂閱」。
+reading-unsubscribe-asks = 請求 { $host } 為你取消訂閱，無需打開其頁面
+reading-unsubscribed = 已取消訂閱
+reading-unsubscribe-sent = 已請求 { $host } 為你取消訂閱。
+reading-unsubscribe-refused = { $host } 未接受請求。再按一次「取消訂閱」即可打開其頁面。
 reading-expand-all = 全部展開
 reading-collapse-all = 全部收合
 # The button on a reply's quoted history.
@@ -168,6 +172,7 @@ reading-images-failed = 此郵件未通過其寄件者的驗證，因此其圖�
 reading-image-alt = 圖片：{ $alt }
 reading-no-content = 沒有內容
 reading-load-failed = 無法載入此郵件。
+reading-message-gone = 此郵件已不在伺服器上。
 reading-show-failed = 無法顯示此郵件。
 reading-try-again = 再試一次
 # The AI summary over a thread, and how many messages it sums up.
@@ -275,3 +280,62 @@ reading-more-files-a11y =
 reading-labels-a11y = 標籤
 
 reading-also-in = 同時位於 { $accounts }
+
+screener-ask = { $name } 第一次寫信給你。要接受其郵件嗎？
+screener-yes = 接受
+screener-no = 封鎖
+screener-yes-tip = 接受：其郵件今後會進入收件匣
+screener-no-tip = 封鎖：其郵件今後會進入「已封鎖」
+screener-let-in = { $name } 現在可以寫信給你了
+screener-offline = 你已離線。封鎖寄件人需要網路連線。
+screener-not-saved = 無法更改此設定。
+scam-careful = 請小心這封郵件。
+scam-title = 此郵件可能是詐騙
+scam-title-company = 此郵件可能並非來自 { $company }
+scam-look-alike = 此郵件來自 { $domain }，看起來像 { $like }，但並不是同一個網站。
+scam-name-in-domain = 此郵件來自 { $domain }，使用了 { $like } 的名稱，但並不是同一個網站。
+scam-other-ending = 此郵件來自 { $domain }，而不是 { $like }。
+scam-claims-company = 寄件者名稱是「{ $name }」，但郵件來自 { $domain }。
+scam-personal-mailbox = 寄件者名稱是「{ $name }」，但郵件來自個人信箱 { $address }。
+scam-unreadable-sender = 寄件者名稱是「{ $name }」，但其地址無法讀取。
+scam-hosted-page = 有連結指向 { $opens }，任何人都可以在該服務上建立網頁。
+scam-link-mismatch = 有連結顯示為 { $shown }，但實際打開 { $opens }。
+scam-link-look-alike = 有連結顯示為 { $shown }，但實際打開 { $opens }，後者只是看起來像同一個網站。
+scam-opens-look-alike = 有連結打開 { $opens }，該網站被做成類似 { $like } 的樣子。
+scam-number-link = 有連結打開純數字地址 { $opens }。
+scam-known-name = { $name } 通常使用 { $usual } 寄信，而不是 { $address }。
+scam-failed-checks = 此郵件聲稱來自 { $domain }，但未通過可證明這一點的檢查。
+scam-address-in-name = 寄件者名稱中顯示了不屬於其本人的電子郵件地址：{ $name }。
+scam-risky-file = 檔案 { $name } 可能會損害你的電腦。
+scam-replies-elsewhere = 回覆會傳送到另一個地址 { $address }。
+scam-first-from-domain = 你通常不會收到來自 { $domain } 的郵件。
+scam-nameless = 此郵件來自 { $domain }，但其中的連結指向 { $opens }，而內文對兩者都沒有提及。
+scam-hidden-text = 此郵件隱藏了大量文字，這是繞過垃圾郵件過濾器的伎倆。
+scam-impossible-address = 寄件者地址 { $address } 不可能是真實地址。
+scam-odd-letters = 「{ $text }」中隱藏了看不見或形似的字元。
+scam-your-name = 寄件者名稱顯示為你的名字 { $name }，但郵件來自別處。
+scam-mailbox-notice = 此郵件與你的信箱有關，但沒有跡象顯示它由你的郵件服務供應商寄出。
+scam-greets-by-address = 此郵件用你的電子郵件地址而不是名字稱呼你。
+scam-only-picture = 此郵件只有一張圖片，無法證明是誰寄的。
+scam-to-spam = 移到垃圾郵件
+scam-trust = 信任此寄件者
+scam-link-title = 此連結會前往別處
+scam-link-detail = 文字顯示為 { $shown }，但連結打開的是 { $opens }。
+scam-link-stay = 不打開
+scam-link-open = 仍然打開
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = 與 { $name } 的往來記錄
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = 全部顯示
+reading-person-none = 沒有其他對話
+reading-person-about = 關於寄件人
+reading-person-count =
+    { $n ->
+       *[other] 另外 { $n } 個對話
+    }
+reading-person-count-over = 另外超過 { $n } 個對話
+reading-person-show-in = 一律顯示於
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }：{ $text }

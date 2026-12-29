@@ -8,8 +8,8 @@ Usage: scripts/gpui-patch.sh <command>
 
 Cargo builds the GPUI crates Nimbra patches from third_party/gpui/<crate> ([patch.crates-io]
 in Cargo.toml). That folder is not in the repo: it is the published crates (versions and
-checksums below: GPUI's and AccessKit's AT-SPI crates) with patches/gpui.patch applied, made
-by this script.
+checksums below: GPUI's, AccessKit's AT-SPI crates and cosmic-text) with patches/gpui.patch
+applied, made by this script.
 
   sync    make third_party/gpui from the crates and the patch; does nothing when it is current
   write   regenerate patches/gpui.patch from an edited third_party/gpui, keeping its header
@@ -20,8 +20,8 @@ EOF
 root=$(git rev-parse --show-toplevel)
 # The crates the patch changes: name, version and the checksum crates.io (and Cargo.lock,
 # before the patch) gives for it. Every one needs a [patch.crates-io] line in Cargo.toml.
-# GPUI 0.3.0's, and accesskit_unix and accesskit_atspi_common, the AT-SPI adapter GPUI's Linux
-# platform uses.
+# GPUI 0.3.0's, accesskit_unix and accesskit_atspi_common, the AT-SPI adapter GPUI's Linux
+# platform uses, and cosmic-text, which lays out its text there.
 crates=(
   "gpui 0.3.0 92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c"
   "gpui_platform_apple 0.3.0 40c66e5c761edd470af0006b280667165bc660767e4baf1f426eed6315ee7c52"
@@ -32,6 +32,7 @@ crates=(
   "gpui_renderer_wgpu 0.3.0 4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60"
   "accesskit_unix 0.22.1 03e156ed3802e35eefe894ef2671bc6c889303d8a7e110b5e1b48f504b91362f"
   "accesskit_atspi_common 0.19.1 023da0e5097f46df7092d5280b02efb9bbf8d93298daeced42652463e357d636"
+  "cosmic-text 0.19.0 be17b688510d934ce13f48a2beba700e11583e281e0fda99c22bb256a14eda73"
 )
 patch="$root/patches/gpui.patch"
 tree="$root/third_party/gpui"

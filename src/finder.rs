@@ -91,8 +91,20 @@ pub(super) const SEARCH_TIPS: &[(&str, &str)] = &[
     (crate::notes::HAS_NOTE, "search-tip-note"),
     ("is:unread", "search-tip-unread"),
     ("after:", "search-tip-after"),
-    ("-word  a OR b", "search-tip-combine"),
+    ("", COMBINE_TIP),
 ];
+
+/// The tip whose words are only an example, so they are the language's own ("-mot  a OR b").
+pub(super) const COMBINE_TIP: &str = "search-tip-combine";
+
+/// What a tip shows to type, its message `what`.
+pub(super) fn tip_words(typed: &'static str, what: &str) -> SharedString {
+    if what == COMBINE_TIP {
+        t!("search-tip-combine-words")
+    } else {
+        typed.into()
+    }
+}
 
 /// A place a search looks in, as a search word (`in:sent`, `in:"Work/Clients"`,
 /// `is:starred`), and how it is shown: the chip before the field (`place_here`), or one
@@ -134,7 +146,7 @@ fn finished(typed: &str, start: usize, word: &str) -> String {
 }
 
 /// A search word for a label or folder by name (`in:"Work/Clients"`).
-fn in_word(name: &str) -> String {
+pub(super) fn in_word(name: &str) -> String {
     use nimbra_core::query::{Group, Place, Term, What};
     Query {
         groups: vec![Group(vec![Term {
@@ -319,10 +331,11 @@ async fn count_search(
 }
 
 /// The last row's words: "See all results for “q”", with how many when the accounts said:
-/// "about" when any of them could only estimate.
+/// "about" when any of them could only estimate. "No results for “q”" when they have none.
 fn see_all_label(query: &str, count: Option<(usize, bool)>) -> String {
     let query = short(query, 40);
     match count {
+        Some((0, true)) => t!("search-no-results", query = query),
         Some((1, true)) => t!("search-see-one", query = query),
         Some((n, true)) => t!(
             "search-see-count",
@@ -330,6 +343,8 @@ fn see_all_label(query: &str, count: Option<(usize, bool)>) -> String {
             count = crate::i18n::number(n as u64),
             query = query
         ),
+        // Guessed at none: not a number to give.
+        Some((0, false)) => t!("search-see-all", query = query),
         Some((n, false)) => t!(
             "search-see-about",
             n = n,
@@ -634,8 +649,11 @@ pub(super) fn lit(t: &Theme, text: impl Into<SharedString>, words: &[String]) ->
     if ranges.is_empty() {
         return text.into_any_element();
     }
+    // The brightest ink, whatever the line's own: its grey would not read on the amber.
+    let (ink, amber) = t.found();
     let style = gpui::HighlightStyle {
-        background_color: Some(t.amber.opacity(0.4)),
+        color: Some(ink),
+        background_color: Some(amber),
         ..Default::default()
     };
     StyledText::new(text)
@@ -643,8 +661,11 @@ pub(super) fn lit(t: &Theme, text: impl Into<SharedString>, words: &[String]) ->
         .into_any_element()
 }
 
-/// The key of the search panel's Trash and Spam switch, as shown (`input::AltTab`).
-const ANYWHERE_KEY: &str = "⌥⇥";
+/// `typed` with its dates read in the language shown, and its words as every account reads
+/// them.
+fn as_read(typed: &str) -> String {
+    read_query(typed).map_or_else(|| typed.to_string(), |q| q.to_string())
+}
 
 /// The search the accounts are asked for `typed`: with `in:anywhere` added when it looks in
 /// Trash and Spam too (unless typed already).
@@ -719,7 +740,7 @@ impl Nimbra {
 
     /// The accounts a search started here looks in: the search's own, every account's
     /// from All inboxes (and every account's other mailboxes), or the account shown.
-    fn search_scope_here(&self) -> Scope {
+    pub(super) fn search_scope_here(&self) -> Scope {
         if !self.several_accounts() {
             Scope::Account(self.account_id.clone())
         } else if self.mailbox.base() == View::Search {
@@ -1055,6 +1076,7 @@ impl Nimbra {
     /// Lets go of the panel's search: answers still on their way are no longer wanted.
     fn reset_finder_search(&mut self) {
         self.finder_gen += 1;
+        std::mem::take(&mut self.finder_stop).store(true, std::sync::atomic::Ordering::SeqCst);
         self.finder_coming = Coming::default();
         self.finder_held = None;
         self.finder_more = false;
@@ -1135,6 +1157,7 @@ impl Nimbra {
             return;
         }
         let asked = self.searched_clients();
+        let kept_count = self.kept_count(&query, &asked);
         let messages = self.messages_in(View::Search);
         let here = self.account_id.clone();
         cx.spawn(async move |this, cx| {
@@ -1237,7 +1260,10 @@ impl Nimbra {
             // Then how many results each account has in all, asked once every page is in so
             // that counting never holds the results back (an IMAP account answers from the
             // search it has just run). The row's words change once, with every count in.
-            let total = count_search(&executor, asked, &query).await;
+            let total = match kept_count {
+                Some(counting) => executor.spawn(counting).await,
+                None => count_search(&executor, asked, &query).await,
+            };
             this.update(cx, |this, cx| {
                 if this.finder_gen == generation {
                     this.finder_count = total;
@@ -1823,8 +1849,8 @@ impl Nimbra {
                 self.finder
                     .update(cx, |input, cx| input.set(text, usize::MAX, cx));
                 self.finder_changed(cx);
-            } else if let Some((tip, _)) = SEARCH_TIPS.get(self.finder_sel - recent.len()) {
-                self.use_tip(tip, cx);
+            } else if let Some((tip, what)) = SEARCH_TIPS.get(self.finder_sel - recent.len()) {
+                self.use_tip(&tip_words(tip, what), cx);
             }
             return;
         }
@@ -1901,15 +1927,25 @@ impl Nimbra {
     /// Runs a search: the results list, opening `open` in it if given. `open` is shown at
     /// once, and stays in the list even if Gmail's results do not include it.
     pub(super) fn search_for(&mut self, query: &str, open: Option<Mail>, cx: &mut Context<Self>) {
-        let open_mail = open;
-        let open = open_mail.as_ref().and_then(|m| m.id.clone());
-        // Opened afresh for this search (`open_found`), even if it was open before it.
-        self.opened = None;
         let recent = &mut self.settings.recent_searches;
         recent.retain(|q| !q.eq_ignore_ascii_case(query));
         recent.insert(0, query.to_string());
         recent.truncate(6);
         self.save_settings(cx);
+        self.search_unkept(query, open, cx);
+    }
+
+    /// `search_for`, without keeping it among the recent searches.
+    pub(super) fn search_unkept(
+        &mut self,
+        query: &str,
+        open: Option<Mail>,
+        cx: &mut Context<Self>,
+    ) {
+        let open_mail = open;
+        let open = open_mail.as_ref().and_then(|m| m.id.clone());
+        // Opened afresh for this search (`open_found`), even if it was open before it.
+        self.opened = None;
         self.close_finder(cx);
         let text = query.to_string();
         self.search
@@ -1918,8 +1954,14 @@ impl Nimbra {
         if let Some(id) = &open
             && self.mailbox.base() == View::Search
             && self.query == sent_query(query, self.search_anywhere)
-            && let Some(index) = self.mails.iter().position(|m| m.id.as_ref() == Some(id))
+            && self.search_scope == self.scope()
+            && let Some(wanted) = &open_mail
+            && let Some(index) = self.mails.iter().position(|m| {
+                // Two accounts can have the same id for a conversation of each.
+                m.id.as_ref() == Some(id) && self.account_of(m) == self.account_of(wanted)
+            })
         {
+            self.finder_scope = None;
             self.open(index);
             self.open_selected(cx);
             self.show_list(false, cx);
@@ -1976,9 +2018,16 @@ impl Nimbra {
             t!("search-count-a11y", n = self.finder_hits.len())
         } else if self.finder_coming.any() {
             t!("search-searching")
+        } else if self.found_none() {
+            see_all_label(&self.finder_query, self.finder_count).into()
         } else {
             t!("search-nothing-yet")
         }
+    }
+
+    /// The accounts said that nothing has what was typed: the first row says so.
+    fn found_none(&self) -> bool {
+        self.finder_count == Some((0, true)) && self.finder_complete.is_none()
     }
 
     /// The search panel.
@@ -2105,6 +2154,7 @@ impl Nimbra {
                 // What it does on one line, cut with "…" to what the row leaves it (the
                 // panel less its border and padding, the row's padding, the icon, the tip
                 // and their gaps); the whole of it in the tooltip when cut.
+                let typed = tip_words(typed, what);
                 let what = crate::i18n::lookup(what, None);
                 let room = panel_w
                     - 2.
@@ -2112,12 +2162,12 @@ impl Nimbra {
                     - 2. * ROW_PAD
                     - 15.
                     - 2. * ROW_GAP
-                    - text_width(typed, 12.5, crate::theme::MONO, cx);
+                    - text_width(&typed, 12.5, crate::theme::MONO, cx);
                 let shown = super::sidebar::fit_at(&what, room, 13., cx);
                 let cut = shown != what;
                 rows.push(
                     row_base(i, self.finder_sel == i)
-                        .aria_label(*typed)
+                        .aria_label(typed.clone())
                         .aria_description(what.clone())
                         .child(icon("zap", 15., t.text3))
                         .child(
@@ -2125,7 +2175,7 @@ impl Nimbra {
                                 .flex_none()
                                 .font_family(crate::theme::MONO)
                                 .text_size(dp(12.5))
-                                .child(*typed),
+                                .child(typed.clone()),
                         )
                         .child(
                             div()
@@ -2137,7 +2187,7 @@ impl Nimbra {
                                 .child(shown),
                         )
                         .when(cut, |d| d.tooltip(tip(t.dark, what.clone(), "")))
-                        .on_click(cx.listener(move |this, _, _, cx| this.use_tip(typed, cx)))
+                        .on_click(cx.listener(move |this, _, _, cx| this.use_tip(&typed, cx)))
                         .into_any_element(),
                 );
             }
@@ -2377,7 +2427,7 @@ impl Nimbra {
                                                 .chain(second.map(|(index, label)| {
                                                     let name =
                                                         self.label_shown(account, &label.name);
-                                                    (short(name, 18), tint(index))
+                                                    (short(&name, 18), tint(index))
                                                 }))
                                                 .map(|(label, tint)| pill(t, &label, tint)),
                                             )
@@ -2519,7 +2569,11 @@ impl Nimbra {
                         .into_any_element(),
                 );
             }
-            if self.finder_hits.is_empty() && people == 0 && !self.finder_coming.any() {
+            if self.finder_hits.is_empty()
+                && people == 0
+                && !self.finder_coming.any()
+                && !self.found_none()
+            {
                 rows.push(
                     div()
                         .px(dp(12.))
@@ -2595,6 +2649,10 @@ impl Nimbra {
             .child(
                 panel(t, panel_w)
                     .id("finder")
+                    .key_context(crate::shortcuts::FINDER)
+                    .on_action(
+                        cx.listener(|this, _: &SearchAnywhere, _, cx| this.toggle_anywhere(cx)),
+                    )
                     .role(gpui::Role::Dialog)
                     .aria_label(t!("search-a11y"))
                     .own_press()
@@ -2701,7 +2759,7 @@ impl Nimbra {
                             .children(rows),
                     )
                     .child({
-                        let anywhere = crate::shortcuts::shown(ANYWHERE_KEY);
+                        let anywhere = crate::shortcuts::label("search-anywhere");
                         let (navigate, open, account, trash, close) = (
                             t!("search-hint-navigate"),
                             t!("search-hint-open"),
@@ -2714,12 +2772,20 @@ impl Nimbra {
                         if several {
                             hints.push((&["tab"], &account));
                         }
-                        let anywhere = [anywhere.as_str()];
-                        hints.push((&anywhere, &trash));
+                        let anywhere = [anywhere.as_ref()];
+                        // Taken away in Settings, it has no key to show.
+                        if !anywhere[0].is_empty() {
+                            hints.push((&anywhere, &trash));
+                        }
                         hints.push((&["esc"], &close));
                         panel_footer(t, panel_w, &hints, cx)
                     }),
             )
+    }
+
+    /// What `query` is while the search for it is shown.
+    pub(super) fn asked_for(&self, typed: &str) -> String {
+        sent_query(&as_read(typed), self.search_anywhere)
     }
 
     /// Runs the typed query: against Gmail (its full search syntax works), or locally
@@ -2730,8 +2796,8 @@ impl Nimbra {
             self.clear_search(cx);
             return;
         }
-        // Dates read in the language shown, the words as every account reads them.
-        let query = read_query(&typed).map_or(typed, |q| q.to_string());
+        self.leave_subscriptions();
+        let query = as_read(&typed);
         if matches!(self.status, Status::SignedOut | Status::SigningIn) || self.in_empty_space() {
             return;
         }
@@ -2756,7 +2822,9 @@ impl Nimbra {
             self.more_failed.remove(&search);
         }
         self.search_words = read_query(&query).map_or_else(Vec::new, |q| found_words(&q));
-        self.query = sent_query(&query, self.search_anywhere);
+        self.query = self.asked_for(&typed);
+        // Before the list goes, as on the way to a mailbox (`enter_mailbox`).
+        self.keep_undo_away();
         self.mailbox = view;
         self.back.clear();
         self.forward.clear();
@@ -2768,8 +2836,7 @@ impl Nimbra {
         } else {
             self.mails.clear();
             self.done.clear();
-            self.history.clear();
-            self.history_groups.clear();
+            self.forget_undo();
             self.selected = 0;
             // A result clicked in the search panel is listed (and opened) straight away, so
             // only the reading pane loads instead of the whole window.
@@ -2781,9 +2848,13 @@ impl Nimbra {
             // How many there are in all, for the list's header: an IMAP account answers
             // from the search just run, once it is done.
             let query = self.query.clone();
+            let kept_count = self.kept_count(&query, &asked);
             cx.spawn(async move |this, cx| {
                 let executor = cx.background_executor().clone();
-                let total = count_search(&executor, asked, &query).await;
+                let total = match kept_count {
+                    Some(counting) => executor.spawn(counting).await,
+                    None => count_search(&executor, asked, &query).await,
+                };
                 this.update(cx, |this, cx| {
                     if let Some(total) = total.filter(|_| this.query == query) {
                         this.search_total = Some((query, total));
@@ -2852,15 +2923,19 @@ impl Nimbra {
         } else {
             gpui::Toggled::False
         })
-        .labelled_tip(t.dark, t!("search-trash-and-spam-tip"), ANYWHERE_KEY)
+        .labelled_tip(
+            t.dark,
+            t!("search-trash-and-spam-tip"),
+            crate::shortcuts::label("search-anywhere"),
+        )
         .on_click(cx.listener(|this, _, _, cx| {
             this.toggle_anywhere(cx);
             this.pending_focus = Some(this.finder.read(cx).focus_handle(cx));
         }))
     }
 
-    /// Turns the search panel's Trash and Spam switch on or off (a click, or Option-Tab
-    /// in the panel's field), and searches again.
+    /// Turns the search panel's Trash and Spam switch on or off (a click, or its
+    /// shortcut, `search-anywhere`), and searches again.
     pub(super) fn toggle_anywhere(&mut self, cx: &mut Context<Self>) {
         self.search_anywhere = !self.search_anywhere;
         // The mail in memory is looked through again, with or without them.
@@ -3476,6 +3551,14 @@ mod tests {
             "See all 37 results for “vercel”"
         );
         assert_eq!(
+            see_all_label("vercel", Some((0, true))),
+            "No results for “vercel”"
+        );
+        assert_eq!(
+            see_all_label("vercel", Some((0, false))),
+            "See all results for “vercel”"
+        );
+        assert_eq!(
             see_all_label("vercel", Some((4120, false))),
             "See all about 4,120 results for “vercel”"
         );
@@ -3515,6 +3598,8 @@ mod tests {
             subject: String::new(),
             snippet: String::new(),
             timestamp_ms,
+            received_ms: None,
+            arrived_ms: None,
             message_count: 1,
             unread: false,
             starred: false,

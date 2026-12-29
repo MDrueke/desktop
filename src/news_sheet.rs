@@ -210,12 +210,11 @@ impl Nimbra {
             .flex_col()
             .gap(dp(8.))
             .child(overline(
-                if done {
+                crate::i18n::upper(&if done {
                     t!("news-done-overline")
                 } else {
                     t!("news-overline")
-                }
-                .to_uppercase(),
+                }),
                 t.text3,
             ))
             .child(

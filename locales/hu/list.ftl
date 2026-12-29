@@ -35,6 +35,8 @@ list-trash = Kuka
 list-select = Kijelölés
 list-deselect = Kijelölés megszüntetése
 list-saving-to-drafts = Mentés a Piszkozatokba
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Helyben mentve, szinkronizálásra vár
 list-scheduled-to-send = Küldésre ütemezve
 list-remind-if-no-reply = Emlékeztessen, ha 3 napig nincs válasz
 
@@ -63,6 +65,7 @@ list-empty-search-title = Nincs találat
 # { $query } is what was searched for.
 list-empty-search-line = Semmi sem felel meg ennek: „{ $query }”.
 list-search-for = Találatok a következőre: „{ $query }”
+list-create-filter = Szűrő létrehozása
 list-search-count =
     { $n ->
         [one] { $count } találat
@@ -78,6 +81,9 @@ list-empty-unlisted-line = A többit nem sikerült ellenőrizni. Töltse újra a
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Nincs semmi itt: { $mailbox }
 list-empty-snoozed-line = Nyomja meg a H billentyűt egy beszélgetésen, hogy későbbre félretegye.
+new-senders-show-all = Összes megjelenítése ({ $n })
+list-empty-screener-title = Senki sem vár
+list-empty-screener-line = Az ismeretlenek levelei itt várják a válaszát.
 list-empty-scheduled-line = A Küldés később funkcióval küldött üzenetek itt várnak, amíg el nem mennek.
 list-empty-reminders-line = Nyomja meg a H billentyűt, és válassza az „Emlékeztessen, ha nincs válasz” lehetőséget, hogy szóljunk, ha senki sem válaszol.
 list-empty-line = A beszélgetések itt jelennek meg.
@@ -118,6 +124,7 @@ list-mailbox-done = Kész
 
 ## The list's sections
 
+list-section-senders = ÚJ FELADÓK
 list-section-starred = CSILLAGOZOTT
 list-section-rest = MINDEN MÁS
 
@@ -154,3 +161,42 @@ list-loading-a11y = Levelek betöltése
 list-loading-more-a11y = További beszélgetések betöltése
 
 list-duplicate-also-in = Itt is: { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Minden fájl
+files-kind-image = Képek
+files-kind-pdf = PDF-ek
+files-kind-document = Dokumentumok
+files-kind-sheet = Táblázatok
+files-kind-slides = Bemutatók
+files-kind-video = Videók
+files-kind-audio = Hang
+files-kind-archive = ZIP-fájlok
+files-kind-invite = Meghívók
+files-kind-code = Kód
+files-kind-other = Egyéb fájlok
+files-anyone = Bárki
+files-you = Én
+files-find = Fájl keresése
+files-kinds-a11y = Fájltípus
+files-senders-a11y = Küldő
+files-since = Fájlok { $date } óta
+files-everything = Minden fájl
+files-kept = Fájlok az egyes fiókok megőrzött leveleiből
+files-keep-more = Régebbi levelek megtartása
+files-downloading = A régebbi levelek még töltődnek.
+files-empty = Még nincsenek fájlok
+files-empty-line = Az elküldött és kapott fájlok.
+files-empty-match = Nincs egyező fájl
+files-show-all = Minden fájl mutatása
+files-save-all = Összes mentése
+files-clear = Törlés
+files-picked = { $n ->
+    [one] 1 fájl kiválasztva
+   *[other] { $n } fájl kiválasztva
+}
+files-saved = { $n ->
+    [one] 1 fájl mentve ide: { $folder }.
+   *[other] { $n } fájl mentve ide: { $folder }.
+}

@@ -125,11 +125,17 @@ fn too_large() -> String {
 
 /// Nimbra's script in every page, before the mail: up and down scrolling goes to the app
 /// (the email is as tall as its page, so it has nothing to scroll), sideways scrolling stays
-/// with the email. Only says how far; the app checks what it is told (`wheel`).
+/// with the email. Only says how far; the app checks what it is told (`wheel`). And a press
+/// of the main button (`PRESS`), which the view tells of only when it takes the keyboard.
 const PAGE_SCRIPT: &str = "(()=>{'use strict';const v=window.chrome&&window.chrome.webview;\
 if(!v)return;const post=v.postMessage.bind(v);\
 window.addEventListener('wheel',(e)=>{if(Math.abs(e.deltaY)<Math.abs(e.deltaX))return;\
-e.preventDefault();post('wheel '+e.deltaY+' '+e.deltaMode);},{capture:true,passive:false});})();";
+e.preventDefault();post('wheel '+e.deltaY+' '+e.deltaMode);},{capture:true,passive:false});\
+window.addEventListener('mousedown',(e)=>{if(e.button===0)post('press');},\
+{capture:true,passive:true});})();";
+
+/// What `PAGE_SCRIPT` says of a press.
+const PRESS: &str = "press";
 
 /// A scroll the page hands over (`PAGE_SCRIPT`) as wheel units, Windows' 120 a notch, as
 /// the system sent it: WebView2 makes a notch `lines` × 100/3 CSS pixels at zoom 1. Up is
@@ -222,6 +228,14 @@ fn placement(frame: Bounds, seen: Option<Bounds>, hole: Option<Bounds>, scale: f
     (at, Shown::Part(part, hole))
 }
 
+/// Whether the view window is put at `at`, having last been put at `last`. Hidden, it is
+/// not moved until something of it shows again, but it is still sized: its page is
+/// measured and pictured at the window's size, which is 200 by 200 as it is made.
+fn moves(last: Option<At>, at: At, shown: Shown) -> bool {
+    let sized = last.is_some_and(|last| (last.2, last.3) == (at.2, at.3));
+    last != Some(at) && (shown != Shown::Nothing || !sized)
+}
+
 pub struct HtmlView {
     view: WebView,
     /// Documents handed over that have not started loading (see `navigation`).
@@ -276,6 +290,7 @@ impl HtmlView {
         pressed: impl Fn() + 'static,
     ) -> Option<Self> {
         let mark = mark();
+        let pressed = Rc::new(pressed);
         let account = Rc::new(RefCell::new(None::<String>));
         let keyboard = Rc::new(Cell::new(false));
         let zoom = Rc::new(Cell::new(1f32));
@@ -302,8 +317,14 @@ impl HtmlView {
                 move |_, request: Request<Vec<u8>>| serve(&served, request.uri().path())
             })
             .with_ipc_handler({
-                let (zoom, host) = (zoom.clone(), host.clone());
-                move |request| wheel(request.body(), zoom.get(), host.get())
+                let (zoom, host, pressed) = (zoom.clone(), host.clone(), pressed.clone());
+                move |request| {
+                    if request.body() == PRESS {
+                        pressed();
+                    } else {
+                        wheel(request.body(), zoom.get(), host.get());
+                    }
+                }
             })
             .with_on_page_load_handler(move |event, _| {
                 if matches!(event, wry::PageLoadEvent::Finished) {
@@ -317,7 +338,7 @@ impl HtmlView {
             let view = builder.build_as_child(window).ok()?;
             // Without the check there is no view at all (the reader shows the mail instead).
             let loads = click::watch(&view, account.clone(), from)?;
-            events::watch(&view, keyboard.clone(), ended, hovered, pressed);
+            events::watch(&view, keyboard.clone(), ended, hovered, move || pressed());
             Some((view, loads))
         })?;
         // SAFETY: the live window wry made, a child of the app's.
@@ -493,8 +514,7 @@ impl HtmlView {
         let scale = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) } as f32 / 96.;
         let scale = if scale > 0. { scale } else { 1. };
         let (at, shown) = placement(frame, seen, hole, scale);
-        // Hidden where it is: it is not moved until something of it shows again.
-        let moves = shown != Shown::Nothing && self.at.get() != Some(at);
+        let moves = moves(self.at.get(), at, shown);
         if self.region.replace(Some(shown)) != Some(shown) {
             // Not redrawn for itself when the window moves too: the move redraws it all.
             // SAFETY: the live window wry made.
@@ -559,6 +579,29 @@ impl HtmlView {
         if asked.is_err() {
             answer(None);
         }
+    }
+
+    /// Where the pointer is in `window`, while a button is held down. Asked of Windows: a
+    /// press in the page is WebView2's, and GPUI is not told of its moves.
+    pub fn held_at(&self, window: &gpui::Window) -> Option<gpui::Point<gpui::Pixels>> {
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::Graphics::Gdi::ScreenToClient;
+        use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetParent};
+        if !crate::blur::mouse_down() {
+            return None;
+        }
+        let mut at = POINT::default();
+        // SAFETY: the live window wry made, a child of the app's; the calls fill `at`.
+        unsafe {
+            GetCursorPos(&mut at).ok()?;
+            let host = GetParent(self.view.hwnd()).ok()?;
+            ScreenToClient(host, &mut at).ok().ok()?;
+        }
+        let scale = window.scale_factor().max(0.01);
+        Some(gpui::point(
+            gpui::px(at.x as f32 / scale),
+            gpui::px(at.y as f32 / scale),
+        ))
     }
 
     /// Runs one of the app's own fixed scripts in the page (`LINKS`, `mark_link`); `answer`
@@ -1026,6 +1069,18 @@ mod tests {
         }
         // Huge ones are held to what a message can carry.
         assert_eq!(wheel_units("wheel -1e12 0", 1., 3), Some(i16::MAX));
+    }
+
+    #[test]
+    fn a_hidden_view_is_sized_but_not_moved() {
+        let at = (0, 900, 800, 600);
+        // Never put anywhere, or at another size: put there, though nothing of it shows.
+        assert!(moves(None, at, Shown::Nothing));
+        assert!(moves(Some((0, 0, 250, 250)), at, Shown::Nothing));
+        // The same size elsewhere: left until it shows.
+        assert!(!moves(Some((0, 700, 800, 600)), at, Shown::Nothing));
+        assert!(moves(Some((0, 700, 800, 600)), at, Shown::All));
+        assert!(!moves(Some(at), at, Shown::All));
     }
 
     #[test]

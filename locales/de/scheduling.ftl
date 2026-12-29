@@ -16,11 +16,6 @@ scheduling-sent = Geplante Nachricht gesendet: { $subject }
 scheduling-sent-now = Gesendet: { $subject }
 scheduling-gone = „{ $subject }“ ist nicht mehr in den Entwürfen: Sieh unter „Gesendet“ nach, ob sie rausging.
 scheduling-not-sent = „{ $subject }“ wurde nicht gesendet. Sie bleibt geplant und wird zur geplanten Zeit erneut versucht.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Eine geplante Nachricht wurde eventuell schon gesendet: Sieh unter „Gesendet“ nach, bevor du sie erneut sendest. Sie liegt in den Entwürfen.
-       *[other] { $n } geplante Nachrichten wurden eventuell schon gesendet: Sieh unter „Gesendet“ nach, bevor du sie erneut sendest. Sie liegen in den Entwürfen.
-    }
 scheduling-not-saved = Die Planung konnte nicht gespeichert werden.
 scheduling-not-cancelled = Die Planung konnte nicht aufgehoben werden.
 scheduling-cancelled = Planung aufgehoben. Die Nachricht liegt in den Entwürfen.

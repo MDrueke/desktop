@@ -20,12 +20,12 @@ thread_local! {
             objc2::rc::Retained::retain(store).expect("WebKit's in-memory store")
         }
     };
-    /// The email view made last, while it lives (`configuration`).
-    static LAST: std::cell::RefCell<Option<objc2::rc::Weak<objc2::runtime::AnyObject>>> = const { std::cell::RefCell::new(None) };
+    /// The emails' views, while they live, the one made last at the end (`configuration`).
+    static VIEWS: std::cell::RefCell<Vec<objc2::rc::Weak<objc2::runtime::AnyObject>>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// A new view's configuration: the shared in-memory store, and the web process of the
-/// view made last, while it lives, so one process draws every email instead of one each.
+/// A new view's configuration: the shared in-memory store, and the web process of a view
+/// that lives, the one made last, so one process draws every email instead of one each.
 /// (WebKit shares a process only with a view named as related, which it has no public
 /// setting for; without it each view gets its own process, as before.)
 fn configuration() -> objc2::rc::Retained<objc2_web_kit::WKWebViewConfiguration> {
@@ -37,7 +37,11 @@ fn configuration() -> objc2::rc::Retained<objc2_web_kit::WKWebViewConfiguration>
         let config: *mut AnyObject = msg_send![class!(WKWebViewConfiguration), new];
         let store = STORE.with(|store| objc2::rc::Retained::as_ptr(store).cast_mut());
         let _: () = msg_send![config, setWebsiteDataStore: store];
-        let related = LAST.with(|last| last.borrow().as_ref().and_then(|weak| weak.load()));
+        let related = VIEWS.with(|views| {
+            let mut views = views.borrow_mut();
+            views.retain(|view| view.load().is_some());
+            views.last().and_then(|view| view.load())
+        });
         if let Some(related) = related {
             let shares: bool = msg_send![config, respondsToSelector: sel!(_setRelatedWebView:)];
             if shares {
@@ -134,7 +138,8 @@ impl HtmlView {
             }
         };
         let builder = builder
-            .with_html(document("", false))
+            // Not `document`: its height would be taken for the email's (`super::MEASURE`).
+            .with_html("<!doctype html>")
             .with_navigation_handler({
                 let follow = follow.clone();
                 move |link| {
@@ -171,7 +176,8 @@ impl HtmlView {
             unsafe { hover::watch(webview, std::rc::Rc::new(hovered)) };
             press::watch(webview, std::rc::Rc::new(pressed));
             // SAFETY: a live object; the pointer is weak and reads as nil once it is gone.
-            LAST.with(|last| last.replace(Some(objc2::rc::Weak::new(unsafe { &*webview }))));
+            let weak = objc2::rc::Weak::new(unsafe { &*webview });
+            VIEWS.with(|views| views.borrow_mut().push(weak));
             // SAFETY: main thread, a live WKWebView.
             unsafe { crate::appkit::name_for_a11y(webview, "email") }
         };
@@ -395,6 +401,25 @@ impl HtmlView {
             let _: () = msg_send![config, setRect: rect];
             take_snapshot(webview, config, answer);
         }
+    }
+
+    /// Where the pointer is in `window`, while a button is held down. Asked of AppKit: a
+    /// press in the page is WebKit's, and GPUI is not told of its moves.
+    pub fn held_at(&self, window: &gpui::Window) -> Option<gpui::Point<gpui::Pixels>> {
+        use objc2::msg_send;
+        if !crate::blur::mouse_down() {
+            return None;
+        }
+        let ns_window = crate::appkit::ns_window(window)?;
+        // SAFETY: main thread; a live NSWindow, which only says where the pointer is.
+        let at: crate::appkit::NSPoint =
+            unsafe { msg_send![ns_window, mouseLocationOutsideOfEventStream] };
+        // From the window's bottom-left corner; GPUI's points are from its top-left.
+        let height = window.viewport_size().height;
+        Some(gpui::point(
+            gpui::px(at.x as f32),
+            height - gpui::px(at.y as f32),
+        ))
     }
 
     /// Runs one of the app's own fixed scripts in the page (`LINKS`, `mark_link`); `answer`

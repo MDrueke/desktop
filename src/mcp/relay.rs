@@ -83,25 +83,60 @@ fn shut_writing(stream: &Stream) {
     let _ = stream.shutdown(std::net::Shutdown::Write);
 }
 
-/// Connects, starting Nimbra first if nothing listens.
+/// Connects, starting Nimbra first if it isn't running.
 fn connect(path: &std::path::Path) -> Result<Stream, String> {
+    connect_or_start(path, is_running, start_nimbra, STARTING)
+}
+
+/// `connect`, with how to tell whether Nimbra runs, how to start it and how long to wait.
+/// One that runs without listening (assistants are off, or it is only starting up) is
+/// waited for, never started again: that would bring its window forward.
+pub(super) fn connect_or_start(
+    path: &std::path::Path,
+    is_running: impl FnOnce() -> bool,
+    start: impl FnOnce() -> Result<(), String>,
+    wait: Duration,
+) -> Result<Stream, String> {
     if let Ok(stream) = open(path) {
         return Ok(stream);
     }
-    start_nimbra()?;
+    if !is_running() {
+        start()?;
+    }
     let started = Instant::now();
     loop {
         std::thread::sleep(Duration::from_millis(250));
         if let Ok(stream) = open(path) {
             return Ok(stream);
         }
-        if started.elapsed() > STARTING {
+        if started.elapsed() > wait {
             return Err(
                 "Nimbra isn't listening: open Nimbra and turn assistants on in Settings › Assistants MCP"
                     .into(),
             );
         }
     }
+}
+
+/// Whether Nimbra is running, as Launch Services knows it. Asked because `open -g` on a
+/// running app counts as a click on its Dock icon: with its window closed, Nimbra would show
+/// it and come to the front. If it can't be told, no.
+#[cfg(target_os = "macos")]
+fn is_running() -> bool {
+    std::process::Command::new("/usr/bin/lsappinfo")
+        .args(["find", "bundleid=com.riangle.nimbra"])
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .output()
+        // It prints the app's serial number ("ASN:0x0-0x1234-"Nimbra":"), or an empty line.
+        .is_ok_and(|found| String::from_utf8_lossy(&found.stdout).contains("ASN:"))
+}
+
+/// Not told apart here: Nimbra is started, and one already running takes it from there
+/// (`one_instance`).
+#[cfg(not(target_os = "macos"))]
+fn is_running() -> bool {
+    false
 }
 
 #[cfg(unix)]

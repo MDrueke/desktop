@@ -8,7 +8,7 @@ spaces-new = Neuer Bereich
 spaces-home = Start
 spaces-home-a11y = Start, alle Konten
 spaces-hide-switcher = Bereichsumschalter ausblenden
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Privat
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Bereich { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Jeder Bereich hat seinen eigenen Posteingang, sein
 settings-spaces-switcher = Bereichsumschalter zeigen
 settings-spaces-switcher-detail = Erscheint unten in der Seitenleiste, schon bevor du einen Bereich erstellst.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Ab zwei Bereichen wird er immer angezeigt. Ist die Option aus, wird er ausgeblendet, solange es keine gibt.
+settings-spaces-switcher-detail-on = Sobald es einen Bereich gibt, wird er immer angezeigt. Ist die Option aus, wird er ausgeblendet, solange es keine gibt.
 settings-spaces-count =
     { $n ->
         [0] Keine Konten

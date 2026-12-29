@@ -137,6 +137,10 @@ pub fn can_open_at_login() -> bool {
 pub fn opens_at_login() -> bool {
     use objc2::msg_send;
     use objc2::runtime::{AnyClass, AnyObject};
+    // Tests never read the Mac's own login items.
+    if cfg!(test) {
+        return false;
+    }
     let Some(class) = AnyClass::get(c"SMAppService") else {
         return false;
     };
@@ -284,7 +288,7 @@ pub fn set_open_at_login(_on: bool) -> Result<(), String> {
 /// browser with the AppImage's GTK, and needs a helper the AppImage doesn't carry.
 #[cfg(target_os = "linux")]
 pub fn open_link(link: &str) {
-    if std::env::var_os("NIMBRA_APPIMAGE_ENV").is_some() {
+    if std::env::var_os("NIMBRA_HOST_PWD").is_some() {
         let mut command = std::process::Command::new("xdg-open");
         command
             .arg(link)
@@ -299,7 +303,14 @@ pub fn open_link(link: &str) {
         }
         return;
     }
-    if let Err(error) = gio::AppInfo::launch_default_for_uri(link, None::<&gio::AppLaunchContext>) {
+    // Without what is set for WebKit's processes (`memory::shape_heap`).
+    use gio::prelude::AppLaunchContextExt as _;
+    let context = gio::AppLaunchContext::new();
+    let own = std::env::var("NIMBRA_APPIMAGE_ENV").unwrap_or_default();
+    for name in own.split_whitespace().chain(["NIMBRA_APPIMAGE_ENV"]) {
+        context.unsetenv(name);
+    }
+    if let Err(error) = gio::AppInfo::launch_default_for_uri(link, Some(&context)) {
         eprintln!("nimbra: could not open a link ({error})");
     }
 }

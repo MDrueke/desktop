@@ -47,7 +47,7 @@ queue-put-back = Put back
 queue-sum-moved = { $n } moved
 queue-sum-done = { $n } done
 queue-sum-waiting = { $n } waiting
-queue-sum-cancelled = { $n } cancelled
+queue-sum-cancelled = { $n } canceled
 # Under an action's conversations: what Cancel and Undo do; { $n } is how many conversations.
 queue-footer-cancel = Cancel stops what’s left.
 queue-footer-undo = Undo reverses all { $n }.

@@ -15,6 +15,9 @@ sending-choose-sent = Zgjidh dosjen Të dërguarat
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Bashkëngjitjet ende po zhvendosen te llogaria që zgjodhët. Provoni përsëri pas pak.
 sending-empty = Shkruani fillimisht një subjekt ose një mesazh.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = “{ $address }” nuk është adresë emaili e vlefshme.
+sending-no-recipient = Shtoni të paktën një marrës.
 sending-too-large = Bashkëngjitjet mund të jenë gjithsej deri në 25 MB.
 sending-sample-mode = Modalitet shembull: mesazhi nuk u dërgua askund.
 sending-not-connected = Ajo llogari nuk është e lidhur. Provoni përsëri pas pak.
@@ -25,7 +28,6 @@ sending-not-sent-error = Nuk u dërgua: { $error }
 sending-offline-queued = Jeni jashtë linje. Mesazhi do të dërgohet kur të kthehet lidhja.
 sending-offline-not-kept = Jeni jashtë linje dhe mesazhi nuk mund të ruhet në këtë { -device }. Mos e mbyllni Nimbra-n derisa të dërgohet.
 sending-busy-queued = Serveri i postës është i zënë. Mesazhi do të dërgohet pas pak.
-sending-when-account-opens = “{ $subject }” do të dërgohet herën tjetër që hapni llogarinë e tij.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -58,9 +60,20 @@ sending-forwarded-gone = “{ $subject }” nuk u dërgua: mesazhi që përcille
 sending-why-in-drafts = { $why } Është te Skicat.
 sending-why-kept = { $why } Ruhet në këtë { -device }.
 sending-why-lost = { $why } Nuk u ruajt dot askund, ndaj mbyllja e Nimbra-s e humb.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Ajo që po shkruanit do të jetë te Skicat pasi të hyni.
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Mesazhi nuk do të dërgohet. Do të kalojë te Skicat kur të kthehet lidhja.
+       *[other] Mesazhet nuk do të dërgohen. Do të kalojnë te Skicat kur të kthehet lidhja.
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Një mesazh
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = { $what } po shkruhej kur Nimbra u mbyll.
+sending-quit-writing = { $what } mbeti i papërfunduar.
 sending-quit-unscheduled = { $what } nuk u planifikua para se Nimbra të mbyllej.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Është ruajtur lokalisht dhe shkon te Skicat sapo serveri të përgjigjet.

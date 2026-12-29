@@ -6,7 +6,7 @@
 //! and build a multi-line editor out of several of them.
 
 use std::ops::Range;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{
     App, Bounds, ClipboardItem, Context, CursorStyle, ElementId, ElementInputHandler, Entity,
@@ -39,17 +39,23 @@ actions!(
         DeleteWordRight,
         DeleteToStart,
         DeleteToEnd,
+        TextStart,
+        TextEnd,
+        SelectToTextStart,
+        SelectToTextEnd,
+        Undo,
+        Redo,
         ShowCharacterPalette,
         Paste,
         Cut,
         Copy,
         Enter,
+        NewLine,
         Submit,
         Up,
         Down,
         Tab,
         BackTab,
-        AltTab,
     ]
 );
 
@@ -63,9 +69,6 @@ pub enum InputEvent {
     Tab,
     /// Shift-Tab: back to the field before.
     BackTab,
-    /// Option-Tab (Alt-Tab off the Mac): the field's own switch, where it has one (the
-    /// search panel's Trash and Spam).
-    AltTab,
     /// The text was edited by typing, pasting or deleting (not by `set`).
     Changed,
     /// The field lost the keyboard (Tab, a click elsewhere): what was typed is done.
@@ -82,7 +85,7 @@ pub fn bind_keys(cx: &mut App) {
 /// The text fields' keys (`bind_keys`).
 pub fn bindings() -> Vec<KeyBinding> {
     let context = Some("TextInput");
-    crate::shortcuts::unique(vec![
+    let mut bindings = vec![
         KeyBinding::new("backspace", Backspace, context),
         KeyBinding::new("delete", Delete, context),
         KeyBinding::new("left", Left, context),
@@ -92,6 +95,8 @@ pub fn bindings() -> Vec<KeyBinding> {
         crate::shortcuts::fixed("secondary-a", SelectAll, context),
         crate::shortcuts::fixed("secondary-v", Paste, context),
         crate::shortcuts::fixed("secondary-c", Copy, context),
+        crate::shortcuts::fixed("secondary-z", Undo, context),
+        crate::shortcuts::fixed("secondary-shift-z", Redo, context),
         crate::shortcuts::fixed("secondary-x", Cut, context),
         KeyBinding::new("ctrl-a", SelectAll, context),
         KeyBinding::new("ctrl-v", Paste, context),
@@ -99,32 +104,79 @@ pub fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-x", Cut, context),
         KeyBinding::new("home", Home, context),
         KeyBinding::new("end", End, context),
-        crate::shortcuts::fixed("secondary-left", Home, context),
-        crate::shortcuts::fixed("secondary-right", End, context),
         // Emacs' line end, as in every Mac field (⌃A stays Select All).
         KeyBinding::new("ctrl-e", End, context),
-        // By word and to either end, as in every Mac field.
+        // By word and to either end; `line_or_word_keys` has the system's own.
         KeyBinding::new("alt-left", WordLeft, context),
         KeyBinding::new("alt-right", WordRight, context),
         KeyBinding::new("alt-shift-left", SelectWordLeft, context),
         KeyBinding::new("alt-shift-right", SelectWordRight, context),
-        crate::shortcuts::fixed("shift-secondary-left", SelectToStart, context),
-        crate::shortcuts::fixed("shift-secondary-right", SelectToEnd, context),
         KeyBinding::new("shift-home", SelectToStart, context),
         KeyBinding::new("shift-end", SelectToEnd, context),
         KeyBinding::new("alt-backspace", DeleteWordLeft, context),
         KeyBinding::new("alt-delete", DeleteWordRight, context),
-        crate::shortcuts::fixed("secondary-backspace", DeleteToStart, context),
-        crate::shortcuts::fixed("secondary-delete", DeleteToEnd, context),
         crate::shortcuts::fixed("ctrl-secondary-space", ShowCharacterPalette, context),
         KeyBinding::new("enter", Enter, context),
         crate::shortcuts::fixed("secondary-enter", Submit, Some("TextInput && multiline")),
+        KeyBinding::new("shift-enter", NewLine, Some("TextInput && multiline")),
         KeyBinding::new("up", Up, context),
         KeyBinding::new("down", Down, context),
         KeyBinding::new("tab", Tab, context),
         KeyBinding::new("shift-tab", BackTab, context),
-        KeyBinding::new("alt-tab", AltTab, context),
-    ])
+    ];
+    bindings.extend(line_or_word_keys(context));
+    bindings.extend(insert_keys(context));
+    crate::shortcuts::unique(bindings)
+}
+
+/// The older keys for the clipboard, which the fields of Windows and Linux take beside
+/// Ctrl+C, V and X: Ctrl+Insert copies, Shift+Insert pastes, Shift+Delete cuts. A Mac's
+/// keyboard has no Insert, and its fields know none of them.
+fn insert_keys(context: Option<&str>) -> Vec<KeyBinding> {
+    if cfg!(target_os = "macos") {
+        return Vec::new();
+    }
+    vec![
+        KeyBinding::new("ctrl-insert", Copy, context),
+        KeyBinding::new("shift-insert", Paste, context),
+        KeyBinding::new("shift-delete", Cut, context),
+    ]
+}
+
+/// The arrows, Backspace and Delete with the system's main modifier: ⌘ goes by line in a
+/// Mac's fields, Ctrl by word in Linux's and Windows'. So these are not "secondary-" keys.
+/// The whole text's ends are ⌘↑ and ⌘↓ on a Mac, Ctrl+Home and Ctrl+End elsewhere.
+fn line_or_word_keys(context: Option<&str>) -> Vec<KeyBinding> {
+    if cfg!(target_os = "macos") {
+        // In a field of one line ⌘↑ and ⌘↓ stay the parent's.
+        let lines = Some("TextInput && multiline");
+        vec![
+            KeyBinding::new("cmd-up", TextStart, lines),
+            KeyBinding::new("cmd-down", TextEnd, lines),
+            KeyBinding::new("shift-cmd-up", SelectToTextStart, lines),
+            KeyBinding::new("shift-cmd-down", SelectToTextEnd, lines),
+            KeyBinding::new("cmd-left", Home, context),
+            KeyBinding::new("cmd-right", End, context),
+            KeyBinding::new("shift-cmd-left", SelectToStart, context),
+            KeyBinding::new("shift-cmd-right", SelectToEnd, context),
+            KeyBinding::new("cmd-backspace", DeleteToStart, context),
+            KeyBinding::new("cmd-delete", DeleteToEnd, context),
+        ]
+    } else {
+        vec![
+            KeyBinding::new("ctrl-home", TextStart, context),
+            KeyBinding::new("ctrl-end", TextEnd, context),
+            KeyBinding::new("ctrl-shift-home", SelectToTextStart, context),
+            KeyBinding::new("ctrl-shift-end", SelectToTextEnd, context),
+            KeyBinding::new("ctrl-y", Redo, context),
+            KeyBinding::new("ctrl-left", WordLeft, context),
+            KeyBinding::new("ctrl-right", WordRight, context),
+            KeyBinding::new("ctrl-shift-left", SelectWordLeft, context),
+            KeyBinding::new("ctrl-shift-right", SelectWordRight, context),
+            KeyBinding::new("ctrl-backspace", DeleteWordLeft, context),
+            KeyBinding::new("ctrl-delete", DeleteWordRight, context),
+        ]
+    }
 }
 
 const SECRET_DOT: &str = "•";
@@ -141,9 +193,12 @@ pub struct TextInput {
     /// Whether the field's suggestions are open, for a field that offers them
     /// (`set_expanded`): a screen reader then hears it as a combo box.
     expanded: Option<bool>,
-    /// Colours for the placeholder, the cursor and the selection.
+    /// Colours for the placeholder, the cursor and the selection, as they were given: see
+    /// `tones`.
     pub muted: Hsla,
     pub accent: Hsla,
+    /// They are the theme's of when the field was made: light then, or dark.
+    made_dark: Option<bool>,
     selected_range: Range<usize>,
     selection_reversed: bool,
     marked_range: Option<Range<usize>>,
@@ -156,6 +211,11 @@ pub struct TextInput {
     /// whole words from the word it picked (`drag_origin`), or after a triple-click all.
     drag_unit: DragUnit,
     drag_origin: Range<usize>,
+    /// Where the button went down, and the pointer since it left there (`dragged`).
+    pressed_at: Point<Pixels>,
+    dragged_to: Option<Point<Pixels>>,
+    /// The last step of a drag that scrolls the line (`drag_step`).
+    stepped: Option<Instant>,
     /// A password: drawn as dots, and never copied out.
     secret: bool,
     /// The cursor's blink: whether it shows now, which blink is current (a newer one ends
@@ -182,8 +242,100 @@ pub struct TextInput {
     /// Several lines (`multiline`): Return starts a new one, long ones wrap, and the field
     /// grows to fit them. Its layout as last drawn, a wrapped line for each line of text.
     multiline: bool,
+    /// Return is done there too, and Shift-Return starts a new line (`return_submits`).
+    return_submits: bool,
     wrapped: Vec<WrappedLine>,
     line_h: Pixels,
+    /// Home put the caret here, at the start of a row a long line wraps to. The offset is
+    /// also the end of the row above, where the caret is drawn otherwise (`caret_point`).
+    row_start: Option<usize>,
+    /// What ⌘Z takes back, and ⇧⌘Z does again (`undo`).
+    history: History,
+}
+
+/// A field's text and selection at one time.
+#[derive(Clone, Debug)]
+struct Snapshot {
+    text: SharedString,
+    selected: Range<usize>,
+    reversed: bool,
+}
+
+/// What an edit is, to tell which ones undo together.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum EditKind {
+    /// One character typed; whether it is a space.
+    Typed { space: bool },
+    /// One character deleted, by Backspace or Delete.
+    Deleted,
+    /// An input method composing: all of it is one step.
+    Composed,
+    /// A paste, a word deleted, a selection replaced: a step of its own.
+    Whole,
+}
+
+/// The edits made in a field by hand, to take back and do again. Never a password's.
+#[derive(Default)]
+struct History {
+    /// The field before each step, the oldest first, and after each step taken back.
+    undo: Vec<Snapshot>,
+    redo: Vec<Snapshot>,
+    /// The last edit, and where it left the caret: the next one joins its step only there.
+    last: Option<(EditKind, usize)>,
+    /// Edited since it got the keyboard: ⌘Z is then the field's alone, with nothing left to
+    /// take back too, and never goes on to undo something done to the mail.
+    touched: bool,
+}
+
+/// The most steps a field keeps.
+const STEPS: usize = 200;
+
+impl History {
+    /// An edit of `kind` is about to change `before`, starting at `from`.
+    fn record(&mut self, kind: EditKind, from: usize, before: Snapshot) {
+        use EditKind::*;
+        self.touched = true;
+        self.redo.clear();
+        let joins = self.last.is_some_and(|(last, at)| {
+            at == from
+                && match (last, kind) {
+                    // A word and the space after it, then the next word.
+                    (Typed { space: was }, Typed { space }) => space || !was,
+                    (Deleted, Deleted) | (Composed, Composed) => true,
+                    _ => false,
+                }
+        });
+        if !joins {
+            if self.undo.len() == STEPS {
+                self.undo.remove(0);
+            }
+            self.undo.push(before);
+        }
+    }
+
+    /// Takes the last step back (or, `again`, does it again), the field being `now`: what
+    /// the field is then.
+    fn step(&mut self, again: bool, now: Snapshot) -> Option<Snapshot> {
+        self.last = None;
+        let (from, to) = if again {
+            (&mut self.redo, &mut self.undo)
+        } else {
+            (&mut self.undo, &mut self.redo)
+        };
+        // A composition given up left the text as it was: no step to see.
+        while let Some(then) = from.pop() {
+            if then.text != now.text {
+                to.push(now);
+                return Some(then);
+            }
+        }
+        None
+    }
+
+    /// Whether ⌘Z and ⇧⌘Z are the field's, rather than the window's.
+    fn takes_keys(&self) -> bool {
+        self.touched || !self.undo.is_empty() || !self.redo.is_empty()
+    }
 }
 
 /// How long the cursor stays on and off as it blinks, and how long it holds still after
@@ -213,6 +365,11 @@ impl TextInput {
             expanded: None,
             muted,
             accent,
+            made_dark: {
+                let dark = crate::theme::shown_dark();
+                let t = crate::theme::Theme::of(dark);
+                ([t.faint, t.text3].contains(&muted) && accent == t.violet).then_some(dark)
+            },
             selected_range: 0..0,
             selection_reversed: false,
             marked_range: None,
@@ -222,6 +379,9 @@ impl TextInput {
             is_selecting: false,
             drag_unit: DragUnit::Character,
             drag_origin: 0..0,
+            pressed_at: Point::default(),
+            dragged_to: None,
+            stepped: None,
             secret: false,
             cursor_shown: true,
             blink_epoch: 0,
@@ -233,8 +393,11 @@ impl TextInput {
             disabled: false,
             fits_text: false,
             multiline: false,
+            return_submits: false,
             wrapped: Vec::new(),
             line_h: px(0.),
+            row_start: None,
+            history: History::default(),
         }
     }
 
@@ -243,6 +406,12 @@ impl TextInput {
     /// out of it, to the parent, past the first and the last).
     pub fn multiline(&mut self) {
         self.multiline = true;
+    }
+
+    /// In a field of several lines, Return is done, as in one of one line, and Shift-Return
+    /// starts a new line: for a question, which mostly has one.
+    pub fn return_submits(&mut self) {
+        self.return_submits = true;
     }
 
     /// Sized by the text around it, as a search field set in a row of text is (Settings'
@@ -320,6 +489,7 @@ impl TextInput {
     /// Makes this a password field: dots on screen, nothing to the clipboard.
     pub fn set_secret(&mut self, secret: bool) {
         self.secret = secret;
+        self.history = History::default();
     }
 
     /// The text as drawn: itself, or a dot for each character of a password.
@@ -370,6 +540,26 @@ impl TextInput {
         let mut input = Self::new(cx, &hint(), muted, accent);
         input.hint = Some(hint);
         input
+    }
+
+    /// The placeholder's colour and the cursor's: a field that was there before the window
+    /// turned light or dark has those it would be made with now.
+    fn tones(&self) -> (Hsla, Hsla) {
+        use crate::theme::Theme;
+        let dark = crate::theme::shown_dark();
+        match self.made_dark {
+            Some(made) if made != dark => {
+                let now = Theme::of(dark);
+                let faint = self.muted == Theme::of(made).faint;
+                (if faint { now.faint } else { now.text3 }, now.violet)
+            }
+            _ => (self.muted, self.accent),
+        }
+    }
+
+    /// Follows Settings › Language from now on, as `translated`: the placeholder is `hint`.
+    pub fn set_hint(&mut self, hint: fn() -> SharedString) {
+        self.hint = Some(hint);
     }
 
     /// What a screen reader calls the field ("To", "Search"), a `t!` message. Without one it
@@ -459,7 +649,16 @@ impl TextInput {
         while !text.is_char_boundary(cursor) {
             cursor -= 1;
         }
+        // Another text than the one typed: its steps no longer fit.
+        if self.content.as_ref() != text {
+            let touched = self.history.touched;
+            self.history = History {
+                touched,
+                ..History::default()
+            };
+        }
         self.content = text.into();
+        self.row_start = None;
         self.selected_range = cursor..cursor;
         self.selection_reversed = false;
         self.marked_range = None;
@@ -468,10 +667,14 @@ impl TextInput {
     }
 
     fn enter(&mut self, _: &Enter, window: &mut Window, cx: &mut Context<Self>) {
-        if self.multiline {
+        if self.multiline && !self.return_submits {
             return self.replace_text_in_range(None, "\n", window, cx);
         }
         cx.emit(InputEvent::Enter);
+    }
+
+    fn new_line(&mut self, _: &NewLine, window: &mut Window, cx: &mut Context<Self>) {
+        self.replace_text_in_range(None, "\n", window, cx);
     }
 
     /// ⌘Return in a field of several lines: done, as Return is in one of one line.
@@ -502,7 +705,7 @@ impl TextInput {
             return false;
         }
         let line_h = window.line_height();
-        let at = wrapped_point(&self.wrapped, line_h, self.cursor_offset());
+        let at = self.caret_point(&self.wrapped, line_h);
         let y = at.y + line_h * by + line_h / 2.;
         let height = self
             .wrapped
@@ -513,6 +716,7 @@ impl TextInput {
             return false;
         }
         let to = wrapped_index(&self.wrapped, line_h, point(at.x, y));
+        self.row_start = (at.x == px(0.)).then_some(to);
         self.selected_range = to..to;
         self.selection_reversed = false;
         true
@@ -534,10 +738,6 @@ impl TextInput {
         } else {
             cx.emit(InputEvent::BackTab);
         }
-    }
-
-    fn alt_tab(&mut self, _: &AltTab, _: &mut Window, cx: &mut Context<Self>) {
-        cx.emit(InputEvent::AltTab);
     }
 
     fn left(&mut self, _: &Left, _: &mut Window, cx: &mut Context<Self>) {
@@ -575,11 +775,126 @@ impl TextInput {
     }
 
     fn home(&mut self, _: &Home, _: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(0, cx);
+        let start = self.row().start;
+        self.row_start = Some(start);
+        self.move_to(start, cx);
     }
 
     fn end(&mut self, _: &End, _: &mut Window, cx: &mut Context<Self>) {
+        let end = self.row().end;
+        self.row_start = None;
+        self.move_to(end, cx);
+    }
+
+    /// The row the caret is on, from its start to its end: the whole text in a field of one
+    /// line, else the line as shown, one of those a long line wraps to.
+    fn row(&self) -> Range<usize> {
+        if !self.multiline {
+            return 0..self.content.len();
+        }
+        let cursor = self.cursor_offset();
+        let drawn: usize = self.wrapped.iter().map(|l| l.len() + 1).sum();
+        if drawn != self.content.len() + 1 {
+            // Edited since it was drawn: the line as written.
+            return line_at(&self.content, cursor);
+        }
+        let y = self.caret_point(&self.wrapped, self.line_h).y + self.line_h / 2.;
+        let at = |x| wrapped_index(&self.wrapped, self.line_h, point(x, y));
+        at(px(0.))..at(px(f32::MAX / 4.))
+    }
+
+    /// Where the caret is in a field of several lines, from its top left.
+    fn caret_point(&self, lines: &[WrappedLine], line_h: Pixels) -> Point<Pixels> {
+        let cursor = self.cursor_offset();
+        let at = wrapped_point(lines, line_h, cursor);
+        // Only where a long line wraps is an offset both a row's end and the next's start.
+        let wraps = at.x > px(0.) && line_at(&self.content, cursor).end > cursor;
+        if self.row_start != Some(cursor) || !wraps {
+            return at;
+        }
+        let below = point(px(0.), at.y + line_h);
+        if wrapped_index(lines, line_h, point(px(0.), below.y + line_h / 2.)) == cursor {
+            below
+        } else {
+            at
+        }
+    }
+
+    fn text_start(&mut self, _: &TextStart, _: &mut Window, cx: &mut Context<Self>) {
+        self.move_to(0, cx);
+    }
+
+    fn text_end(&mut self, _: &TextEnd, _: &mut Window, cx: &mut Context<Self>) {
         self.move_to(self.content.len(), cx);
+    }
+
+    fn undo(&mut self, _: &Undo, _: &mut Window, cx: &mut Context<Self>) {
+        self.step_history(false, cx);
+    }
+
+    fn redo(&mut self, _: &Redo, _: &mut Window, cx: &mut Context<Self>) {
+        self.step_history(true, cx);
+    }
+
+    /// ⌘Z and ⇧⌘Z: the field's last edit, taken back or done again. In a field nothing was
+    /// typed in, the key goes on to the window, which undoes what was done to the mail.
+    fn step_history(&mut self, again: bool, cx: &mut Context<Self>) {
+        // An input method is composing: it has the keys.
+        if self.marked_range.is_some() {
+            return;
+        }
+        if !self.history.takes_keys() {
+            return cx.propagate();
+        }
+        let Some(then) = self.history.step(again, self.snapshot()) else {
+            return;
+        };
+        self.content = then.text;
+        self.row_start = None;
+        self.set_selection(then.selected, then.reversed, cx);
+        cx.emit(InputEvent::Changed);
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            text: self.content.clone(),
+            selected: self.selected_range.clone(),
+            reversed: self.selection_reversed,
+        }
+    }
+
+    /// Notes an edit about to be made, of `range` to `new_text`, for `undo`.
+    fn record(&mut self, range: &Range<usize>, new_text: &str, composing: bool) {
+        self.row_start = None;
+        if self.secret || (range.is_empty() && new_text.is_empty()) {
+            return;
+        }
+        let one = |text: &str| text != "\n" && text.graphemes(true).count() == 1;
+        let kind = if composing || self.marked_range.is_some() {
+            EditKind::Composed
+        } else if range.is_empty() && one(new_text) {
+            EditKind::Typed {
+                space: new_text.trim().is_empty(),
+            }
+        } else if new_text.is_empty()
+            && self.selected_range.is_empty()
+            && one(&self.content[range.clone()])
+        {
+            EditKind::Deleted
+        } else {
+            EditKind::Whole
+        };
+        // Where the edit before must have left the caret, for this one to go on from it.
+        let from = match (&self.marked_range, self.history.last) {
+            // The same composition, wherever its caret is.
+            (Some(_), Some((EditKind::Composed, at))) => at,
+            _ => self.cursor_offset(),
+        };
+        let before = self.snapshot();
+        self.history.record(kind, from, before);
+        // A composition committed or given up is over: the next is a step of its own.
+        let over = kind == EditKind::Composed && (!composing || new_text.is_empty());
+        self.history.last = (!over).then_some((kind, range.start + new_text.len()));
     }
 
     fn backspace(&mut self, _: &Backspace, window: &mut Window, cx: &mut Context<Self>) {
@@ -588,7 +903,8 @@ impl TextInput {
             return;
         }
         if self.selected_range.is_empty() {
-            self.select_to(self.previous_boundary(self.cursor_offset()), cx)
+            let cursor = self.cursor_offset();
+            return self.remove(self.previous_boundary(cursor)..cursor, window, cx);
         }
         self.replace_text_in_range(None, "", window, cx)
     }
@@ -599,15 +915,13 @@ impl TextInput {
             text: &self.content,
             selected: self.selected_range.clone(),
             cursor: self.cursor_offset(),
+            row: self.row(),
             secret: self.secret,
         };
         match caret.edit(motion) {
             Edit::MoveTo(offset) => self.move_to(offset, cx),
             Edit::SelectTo(offset) => self.select_to(offset, cx),
-            Edit::Remove(range) => {
-                let range = self.range_to_utf16(&range);
-                self.replace_text_in_range(Some(range), "", window, cx)
-            }
+            Edit::Remove(range) => self.remove(range, window, cx),
             Edit::AtStart => cx.emit(InputEvent::BackspaceAtStart),
             Edit::Nothing => {}
         }
@@ -615,9 +929,16 @@ impl TextInput {
 
     fn delete(&mut self, _: &Delete, window: &mut Window, cx: &mut Context<Self>) {
         if self.selected_range.is_empty() {
-            self.select_to(self.next_boundary(self.cursor_offset()), cx)
+            let cursor = self.cursor_offset();
+            return self.remove(cursor..self.next_boundary(cursor), window, cx);
         }
         self.replace_text_in_range(None, "", window, cx)
+    }
+
+    /// Deletes `range`, the caret still where it was for `undo` to put back.
+    fn remove(&mut self, range: Range<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        let range = self.range_to_utf16(&range);
+        self.replace_text_in_range(Some(range), "", window, cx)
     }
 
     fn on_mouse_down(
@@ -627,11 +948,20 @@ impl TextInput {
         cx: &mut Context<Self>,
     ) {
         self.is_selecting = true;
+        self.pressed_at = event.position;
+        self.dragged_to = None;
+        self.stepped = None;
         // A double-click picks the word under the pointer, a triple-click everything, as
         // in a Mac's (and Windows') own fields. A password is one word: it is all picked.
         match event.click_count {
             2 if !self.secret => {
-                let word = self.word_under(event.position);
+                // Where the first click put the caret: the line may have moved since
+                // (`reveal_caret`).
+                let word = if self.selected_range.is_empty() {
+                    word_range_at(&self.content, self.cursor_offset())
+                } else {
+                    self.word_under(event.position)
+                };
                 self.drag_unit = DragUnit::Word;
                 self.drag_origin = word.clone();
                 self.set_selection(word, false, cx);
@@ -651,26 +981,112 @@ impl TextInput {
         }
     }
 
-    fn on_mouse_up(&mut self, _: &MouseUpEvent, _window: &mut Window, _: &mut Context<Self>) {
-        self.is_selecting = false;
+    fn on_mouse_up(&mut self, _: &MouseUpEvent, _window: &mut Window, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.is_selecting) {
+            return;
+        }
+        let clicked = self.dragged_to.take().is_none();
+        if clicked && self.drag_unit == DragUnit::Character && self.selected_range.is_empty() {
+            self.reveal_caret(cx);
+        }
     }
 
-    fn on_mouse_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
+    /// The pointer moved with the button held, over the field or out of it.
+    fn dragged(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
         if !self.is_selecting {
             return;
         }
+        // Let go where the field was not told.
+        if event.pressed_button != Some(MouseButton::Left) {
+            self.is_selecting = false;
+            self.dragged_to = None;
+            return;
+        }
+        // A click wavers a little: not a drag yet.
+        let gone = event.position - self.pressed_at;
+        if self.dragged_to.is_none() && gone.x.abs().max(gone.y.abs()) < DRAG_STARTS {
+            return;
+        }
+        self.dragged_to = Some(event.position);
+        self.select_to_pointer(event.position, cx);
+    }
+
+    /// Selects up to the pointer, by what the drag selects by. In a field of one line no
+    /// further than it shows: past its ends the line scrolls instead (`drag_step`).
+    fn select_to_pointer(&mut self, mut at: Point<Pixels>, cx: &mut Context<Self>) {
+        if let Some(bounds) = self.last_bounds.filter(|_| !self.multiline) {
+            at.x = at.x.clamp(bounds.left(), bounds.right());
+        }
         match self.drag_unit {
-            DragUnit::Character => {
-                self.select_to(self.index_for_mouse_position(event.position), cx)
-            }
+            DragUnit::Character => self.select_to(self.index_for_mouse_position(at), cx),
             // Grows by whole words from the one double-clicked, either way.
             DragUnit::Word => {
-                let word = self.word_under(event.position);
+                let word = self.word_under(at);
                 let (range, reversed) = word_drag(self.drag_origin.clone(), word);
                 self.set_selection(range, reversed, cx);
             }
             DragUnit::All => {}
         }
+    }
+
+    /// How far the line can be scrolled left.
+    fn max_scroll(&self) -> Pixels {
+        match (&self.last_layout, &self.last_bounds) {
+            (Some(line), Some(bounds)) if !self.content.is_empty() => {
+                (line.width - bounds.size.width + px(2.)).max(px(0.))
+            }
+            _ => px(0.),
+        }
+    }
+
+    /// How fast the line scrolls under the drag, in pixels a second (to the text's end is
+    /// positive): 0 away from the field's ends, or with no more text past the one it is at.
+    fn drag_speed(&self) -> f32 {
+        let (Some(at), Some(bounds)) = (self.dragged_to, self.last_bounds.as_ref()) else {
+            return 0.;
+        };
+        if !self.is_selecting || self.multiline || self.drag_unit == DragUnit::All {
+            return 0.;
+        }
+        let speed = edge_speed(at.x, bounds);
+        let more = if speed < 0. {
+            self.scroll_x > px(0.)
+        } else {
+            self.scroll_x < self.max_scroll()
+        };
+        if more { speed } else { 0. }
+    }
+
+    /// Scrolls the line for a drag held at an end of the field, or past it, for `dt`, and
+    /// selects what comes in.
+    fn drag_step(&mut self, dt: Duration, cx: &mut Context<Self>) {
+        let speed = self.drag_speed();
+        let Some(at) = self.dragged_to.filter(|_| speed != 0.) else {
+            return;
+        };
+        self.scroll_x = (self.scroll_x + px(speed * dt.min(MAX_DRAG_STEP).as_secs_f32()))
+            .clamp(px(0.), self.max_scroll());
+        self.select_to_pointer(at, cx);
+    }
+
+    /// After a click near an end of the field: some of the text past it comes in, so what
+    /// is around the caret can be read.
+    fn reveal_caret(&mut self, cx: &mut Context<Self>) {
+        let (Some(line), Some(bounds)) = (&self.last_layout, &self.last_bounds) else {
+            return;
+        };
+        if self.multiline || self.content.is_empty() {
+            return;
+        }
+        let caret = line.x_for_index(self.shown_offset(self.cursor_offset()));
+        let width = bounds.size.width;
+        let room = (bounds.size.height * REVEALED).min(width / 3.);
+        self.scroll_x = self
+            .scroll_x
+            .max(caret - width + room)
+            .min(caret - room)
+            .clamp(px(0.), self.max_scroll());
+        cx.notify();
     }
 
     fn show_character_palette(
@@ -738,12 +1154,6 @@ impl TextInput {
         else {
             return 0;
         };
-        if position.y < bounds.top() {
-            return 0;
-        }
-        if position.y > bounds.bottom() {
-            return self.content.len();
-        }
         self.text_offset(line.closest_index_for_x(position.x - bounds.left() + self.scroll_x))
     }
 
@@ -847,6 +1257,7 @@ impl EntityInputHandler for TextInput {
 
     fn unmark_text(&mut self, _window: &mut Window, _cx: &mut Context<Self>) {
         self.marked_range = None;
+        self.history.last = None;
     }
 
     fn replace_text_in_range(
@@ -862,6 +1273,7 @@ impl EntityInputHandler for TextInput {
             .or(self.marked_range.clone())
             .unwrap_or(self.selected_range.clone());
         let range = clamp_range(&self.content, range);
+        self.record(&range, new_text, false);
 
         self.content =
             (self.content[0..range.start].to_owned() + new_text + &self.content[range.end..])
@@ -887,6 +1299,8 @@ impl EntityInputHandler for TextInput {
             .map(|range_utf16| self.range_from_utf16(range_utf16))
             .or(self.marked_range.clone())
             .unwrap_or(self.selected_range.clone());
+        let range = clamp_range(&self.content, range);
+        self.record(&range, new_text, true);
 
         let (updated, marked, selected) = apply_marked_replace(
             &self.content,
@@ -1099,7 +1513,7 @@ impl WrapElement {
                 input
                     .hint
                     .map_or_else(|| input.placeholder.clone(), |hint| hint()),
-                input.muted,
+                input.tones().0,
             )
         } else {
             (input.content.clone(), style.color)
@@ -1179,10 +1593,10 @@ impl Element for WrapElement {
         let (disabled, shown, accent, empty) = (
             input.disabled,
             input.cursor_shown,
-            input.accent,
+            input.tones().1,
             input.content.is_empty(),
         );
-        let (selected, cursor) = (input.selected_range.clone(), input.cursor_offset());
+        let selected = input.selected_range.clone();
         if !disabled {
             window.handle_input(
                 &focus_handle,
@@ -1231,7 +1645,7 @@ impl Element for WrapElement {
             let at = if empty {
                 point(px(0.), px(0.))
             } else {
-                wrapped_point(&lines, line_h, cursor)
+                self.input.read(cx).caret_point(&lines, line_h)
             };
             window.paint_quad(fill(Bounds::new(origin + at, size(px(2.), line_h)), accent));
         }
@@ -1240,6 +1654,9 @@ impl Element for WrapElement {
             input.line_h = line_h;
             input.last_bounds = Some(bounds);
         });
+        if !disabled {
+            follow_drag(&self.input, window, cx);
+        }
     }
 }
 
@@ -1301,7 +1718,7 @@ impl Element for TextElement {
                 input
                     .hint
                     .map_or_else(|| input.placeholder.clone(), |hint| hint()),
-                input.muted,
+                input.tones().0,
             )
         } else {
             (content, style.color)
@@ -1349,7 +1766,7 @@ impl Element for TextElement {
                             size(px(2.), h),
                         )
                     },
-                    input.accent,
+                    input.tones().1,
                 )),
             )
         } else {
@@ -1359,7 +1776,7 @@ impl Element for TextElement {
                         point(left + line.x_for_index(selected_range.start), bounds.top()),
                         point(left + line.x_for_index(selected_range.end), bounds.bottom()),
                     ),
-                    input.accent.opacity(0.25),
+                    input.tones().1.opacity(0.25),
                 )),
                 None,
             )
@@ -1423,6 +1840,9 @@ impl Element for TextElement {
             input.last_bounds = Some(bounds);
             input.scroll_x = scroll_x;
         });
+        if !disabled {
+            follow_drag(&self.input, window, cx);
+        }
     }
 }
 
@@ -1432,7 +1852,11 @@ impl Render for TextInput {
         self.focused = self.focus_handle.is_focused(window);
         if self.blur.is_none() {
             let focus = self.focus_handle.clone();
-            self.blur = Some(cx.on_blur(&focus, window, |_, _, cx| cx.emit(InputEvent::Blur)));
+            self.blur = Some(cx.on_blur(&focus, window, |this, _, cx| {
+                this.history.touched = false;
+                this.history.last = None;
+                cx.emit(InputEvent::Blur)
+            }));
         }
         if self.disabled {
             // Its cursor's blink ends (`hold_cursor`), and starts again once it is on.
@@ -1505,6 +1929,14 @@ impl Render for TextInput {
             .on_action(cx.listener(|this, _: &DeleteToEnd, window, cx| {
                 this.apply(Motion::DeleteToEnd, window, cx)
             }))
+            .on_action(cx.listener(|this, _: &SelectToTextStart, _, cx| this.select_to(0, cx)))
+            .on_action(cx.listener(|this, _: &SelectToTextEnd, _, cx| {
+                this.select_to(this.content.len(), cx)
+            }))
+            .on_action(cx.listener(Self::text_start))
+            .on_action(cx.listener(Self::text_end))
+            .on_action(cx.listener(Self::undo))
+            .on_action(cx.listener(Self::redo))
             .on_action(cx.listener(Self::show_character_palette))
             .on_action(cx.listener(Self::paste))
             .on_action(cx.listener(Self::cut))
@@ -1512,14 +1944,13 @@ impl Render for TextInput {
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
-            .on_mouse_move(cx.listener(Self::on_mouse_move))
             .on_action(cx.listener(Self::enter))
+            .on_action(cx.listener(Self::new_line))
             .on_action(cx.listener(Self::submit))
             .on_action(cx.listener(Self::up))
             .on_action(cx.listener(Self::down))
             .on_action(cx.listener(Self::tab))
             .on_action(cx.listener(Self::back_tab))
-            .on_action(cx.listener(Self::alt_tab))
             .w_full()
             .when(self.multiline, |d| {
                 d.child(WrapElement { input: cx.entity() })
@@ -1550,6 +1981,57 @@ fn extend(range: Range<usize>, reversed: bool, offset: usize) -> (Range<usize>, 
         (offset..anchor, true)
     } else {
         (anchor..offset, false)
+    }
+}
+
+/// How far the pointer goes with the button held before it drags.
+const DRAG_STARTS: Pixels = px(3.);
+/// The longest step a drag scrolls at once: a slow frame doesn't make the text jump.
+const MAX_DRAG_STEP: Duration = Duration::from_millis(50);
+/// How much text a click near an end brings in (`reveal_caret`), in heights of the line.
+const REVEALED: f32 = 1.5;
+
+/// How fast a line scrolls with a drag at `x` in a field at `bounds`, in pixels a second:
+/// from half its height inside an end, faster the further past it, and 0 between them.
+fn edge_speed(x: Pixels, bounds: &Bounds<Pixels>) -> f32 {
+    let height = bounds.size.height;
+    // Never more than a third of a narrow field at either end: the middle holds still.
+    let zone = (height * 0.5).min(bounds.size.width / 3.);
+    let before = f32::from(bounds.left() + zone - x).max(0.);
+    let after = f32::from(x - bounds.right() + zone).max(0.);
+    let fastest = f32::from(height) * 40.;
+    ((after - before) * 10.).clamp(-fastest, fastest)
+}
+
+/// Tells the field where a drag goes, out of it too, and scrolls its line on a frame at a
+/// time while the drag is held at an end.
+fn follow_drag(input: &Entity<TextInput>, window: &mut Window, cx: &mut App) {
+    let field = input.downgrade();
+    window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+        if phase.bubble() {
+            field.update(cx, |input, cx| input.dragged(event, cx)).ok();
+        }
+    });
+    let scrolls = input.update(cx, |input, _| {
+        let scrolls = input.drag_speed() != 0.;
+        if !scrolls {
+            input.stepped = None;
+        }
+        scrolls
+    });
+    if scrolls {
+        let field = input.downgrade();
+        window.on_next_frame(move |_, cx| {
+            field
+                .update(cx, |input, cx| {
+                    let now = Instant::now();
+                    let last = input.stepped.replace(now).unwrap_or(now);
+                    input.drag_step(now - last, cx);
+                    // The first step only starts the clock.
+                    cx.notify();
+                })
+                .ok();
+        });
     }
 }
 
@@ -1661,6 +2143,8 @@ struct Caret<'a> {
     text: &'a str,
     selected: Range<usize>,
     cursor: usize,
+    /// The row the caret is on (`TextInput::row`): what the line keys go by.
+    row: Range<usize>,
     /// A password is one word, as on the Mac: word keys never show how it is made up.
     secret: bool,
 }
@@ -1690,16 +2174,25 @@ impl Caret<'_> {
             }
             Motion::SelectWordLeft => Edit::SelectTo(self.word_start(self.cursor)),
             Motion::SelectWordRight => Edit::SelectTo(self.word_end(self.cursor)),
-            Motion::SelectToStart => Edit::SelectTo(0),
-            Motion::SelectToEnd => Edit::SelectTo(len),
+            Motion::SelectToStart => Edit::SelectTo(self.row.start),
+            Motion::SelectToEnd => Edit::SelectTo(self.row.end),
             // Deleting with a selection takes just the selection.
             _ if selected => Edit::Remove(self.selected.clone()),
             Motion::DeleteWordLeft | Motion::DeleteToStart if self.cursor == 0 => Edit::AtStart,
             Motion::DeleteWordRight | Motion::DeleteToEnd if self.cursor == len => Edit::Nothing,
             Motion::DeleteWordLeft => Edit::Remove(self.word_start(self.cursor)..self.cursor),
             Motion::DeleteWordRight => Edit::Remove(self.cursor..self.word_end(self.cursor)),
-            Motion::DeleteToStart => Edit::Remove(0..self.cursor),
-            Motion::DeleteToEnd => Edit::Remove(self.cursor..len),
+            // At a row's end already, the line break there goes, as on the Mac.
+            Motion::DeleteToStart => {
+                let before = self.text[..self.cursor].grapheme_indices(true).next_back();
+                let one = before.map_or(0, |(at, _)| at);
+                Edit::Remove(self.row.start.min(one)..self.cursor)
+            }
+            Motion::DeleteToEnd => {
+                let after = self.text[self.cursor..].graphemes(true).next();
+                let one = self.cursor + after.map_or(0, str::len);
+                Edit::Remove(self.cursor..self.row.end.max(one))
+            }
         }
     }
 
@@ -1714,10 +2207,34 @@ impl Caret<'_> {
     fn word_end(&self, offset: usize) -> usize {
         if self.secret {
             self.text.len()
+        } else if cfg!(windows) {
+            next_word(self.text, offset)
         } else {
             word_end(self.text, offset)
         }
     }
+}
+
+/// The line of `text` that `offset` is on, without its line break.
+fn line_at(text: &str, offset: usize) -> Range<usize> {
+    let start = text[..offset].rfind('\n').map_or(0, |at| at + 1);
+    let end = text[offset..]
+        .find('\n')
+        .map_or(text.len(), |at| offset + at);
+    start..end
+}
+
+/// The start of the word after `offset`, where Windows' own fields stop going right.
+fn next_word(text: &str, offset: usize) -> usize {
+    let words = word_map(text);
+    let mut i = words.iter().take_while(|(at, _)| *at < offset).count();
+    while i < words.len() && words[i].1 {
+        i += 1;
+    }
+    while i < words.len() && !words[i].1 {
+        i += 1;
+    }
+    words.get(i).map_or(text.len(), |(at, _)| *at)
 }
 
 /// The start of the word at or before `offset`: back over spaces and punctuation, then
@@ -1926,6 +2443,200 @@ fn is_punctuation(c: char) -> bool {
 mod tests {
     use super::*;
 
+    /// Off a Mac, Ctrl with Backspace, Delete and the arrows goes by word, in fields of one
+    /// line and of several: Ctrl+Backspace once emptied the field, as ⌘⌫ does on a Mac.
+    #[cfg(not(target_os = "macos"))]
+    #[gpui::test]
+    fn ctrl_goes_by_word(cx: &mut gpui::TestAppContext) {
+        cx.update(bind_keys);
+        // Ctrl+Delete takes the space after the word too on Windows (`next_word`).
+        let (cut, rest) = if cfg!(windows) {
+            ("mira ", "")
+        } else {
+            (" mira ", " ")
+        };
+        for several in [false, true] {
+            let (input, cx) = cx.add_window_view(|window, cx| {
+                let mut input = TextInput::new(cx, "", gpui::black(), gpui::black());
+                if several {
+                    input.multiline();
+                }
+                input.focus_handle(cx).focus(window, cx);
+                input
+            });
+            cx.simulate_input("tell mira about lunch");
+            for (keys, left) in [
+                ("ctrl-backspace", "tell mira about "),
+                ("ctrl-backspace", "tell mira "),
+                ("ctrl-left ctrl-left ctrl-delete", cut),
+                ("end ctrl-shift-left delete", rest),
+            ] {
+                cx.simulate_keystrokes(keys);
+                let text = input.read_with(cx, |input, _| input.content.to_string());
+                assert_eq!(text, left, "{keys}, several lines: {several}");
+            }
+        }
+    }
+
+    /// A field with the keyboard, in a window as wide as `add_window_view` makes one.
+    fn focused(
+        cx: &mut gpui::TestAppContext,
+        several: bool,
+    ) -> (Entity<TextInput>, &mut gpui::VisualTestContext) {
+        cx.update(bind_keys);
+        cx.add_window_view(|window, cx| {
+            let mut input = TextInput::new(cx, "", gpui::black(), gpui::black());
+            if several {
+                input.multiline();
+            }
+            input.focus_handle(cx).focus(window, cx);
+            input
+        })
+    }
+
+    fn content(input: &Entity<TextInput>, cx: &gpui::VisualTestContext) -> String {
+        input.read_with(cx, |input, _| input.content.to_string())
+    }
+
+    /// Off a Mac, Ctrl+Insert copies, Shift+Insert pastes and Shift+Delete cuts, as Ctrl+C,
+    /// V and X do.
+    #[cfg(not(target_os = "macos"))]
+    #[gpui::test]
+    fn the_insert_keys_copy_paste_and_cut(cx: &mut gpui::TestAppContext) {
+        let clipboard = |cx: &mut gpui::VisualTestContext| {
+            cx.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()))
+        };
+        let (input, cx) = focused(cx, false);
+        cx.simulate_input("lunch");
+        cx.simulate_keystrokes("secondary-a ctrl-insert");
+        assert_eq!(clipboard(cx).as_deref(), Some("lunch"));
+        assert_eq!(content(&input, cx), "lunch");
+        cx.simulate_keystrokes("end shift-insert");
+        assert_eq!(content(&input, cx), "lunchlunch");
+        cx.simulate_keystrokes("secondary-a shift-delete");
+        assert_eq!(content(&input, cx), "");
+        assert_eq!(clipboard(cx).as_deref(), Some("lunchlunch"));
+        cx.simulate_keystrokes("shift-insert");
+        assert_eq!(content(&input, cx), "lunchlunch");
+    }
+
+    #[gpui::test]
+    fn undo_takes_back_words_and_redo_does_them_again(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = focused(cx, false);
+        cx.simulate_input("tell mira about");
+        // A word deleted is a step of its own, then the words as typed.
+        cx.simulate_keystrokes("alt-backspace");
+        for left in ["tell mira about", "tell mira ", "tell ", "", ""] {
+            cx.simulate_keystrokes("secondary-z");
+            assert_eq!(content(&input, cx), left);
+        }
+        for left in ["tell ", "tell mira ", "tell mira about", "tell mira "] {
+            cx.simulate_keystrokes("secondary-shift-z");
+            assert_eq!(content(&input, cx), left);
+        }
+        // Backspaces in a row are one step, and typing ends what could be done again.
+        cx.simulate_keystrokes("secondary-z backspace backspace backspace");
+        assert_eq!(content(&input, cx), "tell mira ab");
+        cx.simulate_keystrokes("secondary-z");
+        assert_eq!(content(&input, cx), "tell mira about");
+        assert_eq!(input.read_with(cx, |i, _| i.selected_range.clone()), 15..15);
+        cx.simulate_input("!");
+        cx.simulate_keystrokes("secondary-shift-z");
+        assert_eq!(content(&input, cx), "tell mira about!");
+        // A selection typed over comes back selected.
+        cx.simulate_keystrokes("secondary-a x secondary-z");
+        assert_eq!(content(&input, cx), "tell mira about!");
+        assert_eq!(input.read_with(cx, |i, _| i.selected_range.clone()), 0..16);
+    }
+
+    #[gpui::test]
+    fn a_composition_undoes_as_one_step(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = focused(cx, false);
+        for (typed, word) in [(["n", "ni"], "你"), (["h", "ha"], "好")] {
+            input.update_in(cx, |input, window, cx| {
+                for part in typed {
+                    input.replace_and_mark_text_in_range(None, part, None, window, cx);
+                }
+                input.replace_text_in_range(None, word, window, cx);
+            });
+        }
+        for left in ["你", ""] {
+            cx.simulate_keystrokes("secondary-z");
+            assert_eq!(content(&input, cx), left);
+        }
+    }
+
+    #[gpui::test]
+    fn a_password_keeps_no_history(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = focused(cx, false);
+        cx.simulate_input("before");
+        input.update(cx, |input, _| input.set_secret(true));
+        cx.simulate_input("hunter2");
+        cx.simulate_keystrokes("alt-backspace secondary-z");
+        assert_eq!(content(&input, cx), "");
+        input.read_with(cx, |input, _| {
+            assert!(input.history.undo.is_empty() && input.history.redo.is_empty())
+        });
+    }
+
+    #[gpui::test]
+    fn undo_in_a_field_not_typed_in_is_the_windows(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = focused(cx, false);
+        input.update(cx, |input, cx| input.set("a query".into(), 7, cx));
+        assert!(!input.read_with(cx, |input, _| input.history.takes_keys()));
+        cx.simulate_input("x");
+        cx.simulate_keystrokes("secondary-z secondary-z secondary-z");
+        assert_eq!(content(&input, cx), "a query");
+        // Nothing is left to take back, and the key still goes no further.
+        assert!(input.read_with(cx, |input, _| input.history.takes_keys()));
+    }
+
+    #[gpui::test]
+    fn home_and_end_go_by_the_line_shown(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = focused(cx, true);
+        let long = "word ".repeat(400);
+        let text = format!("first\n{long}\nlast");
+        input.update(cx, |input, cx| input.set(text.clone(), 3, cx));
+        cx.run_until_parked();
+        let at = |cx: &gpui::VisualTestContext| input.read_with(cx, |i, _| i.cursor_offset());
+        cx.simulate_keystrokes("end");
+        assert_eq!(at(cx), 5);
+        cx.simulate_keystrokes("home");
+        assert_eq!(at(cx), 0);
+        // The long line wraps: its second row has a start and an end of its own, and the
+        // caret stays on that row.
+        cx.simulate_keystrokes("down down end");
+        let end = at(cx);
+        cx.simulate_keystrokes("home");
+        let start = at(cx);
+        assert!(
+            6 < start && start < end && end < 6 + long.len(),
+            "{start}..{end}"
+        );
+        cx.simulate_keystrokes("home");
+        assert_eq!(at(cx), start);
+        cx.simulate_keystrokes("end");
+        assert_eq!(at(cx), end);
+        let (first, last) = if cfg!(target_os = "macos") {
+            ("cmd-up", "cmd-down")
+        } else {
+            ("ctrl-home", "ctrl-end")
+        };
+        cx.simulate_keystrokes(last);
+        assert_eq!(at(cx), text.len());
+        cx.simulate_keystrokes("shift-home delete");
+        assert!(content(&input, cx).ends_with(" \n"));
+        cx.simulate_keystrokes(first);
+        assert_eq!(at(cx), 0);
+    }
+
+    #[test]
+    fn windows_goes_on_to_the_next_word() {
+        assert_eq!(next_word("tell mira, now", 0), 5);
+        assert_eq!(next_word("tell mira, now", 5), 11);
+        assert_eq!(next_word("tell mira, now", 11), 14);
+    }
+
     /// The stops ⌥→ makes from the start, and ⌥← from the end.
     fn stops(text: &str) -> (Vec<&str>, Vec<&str>) {
         let mut right = Vec::new();
@@ -2131,11 +2842,18 @@ mod tests {
         assert_eq!(word_end("", 0), 0);
     }
 
+    /// Where a key that goes right by word stops: at the next word's start on Windows
+    /// (`next_word`), at the word's end elsewhere.
+    fn stop(windows: usize, elsewhere: usize) -> usize {
+        if cfg!(windows) { windows } else { elsewhere }
+    }
+
     fn caret(text: &str, selected: Range<usize>, cursor: usize) -> Caret<'_> {
         Caret {
             text,
             selected,
             cursor,
+            row: 0..text.len(),
             secret: false,
         }
     }
@@ -2147,11 +2865,14 @@ mod tests {
         assert_eq!(at(7).edit(Motion::WordLeft), Edit::MoveTo(6));
         assert_eq!(at(6).edit(Motion::WordLeft), Edit::MoveTo(0));
         assert_eq!(at(0).edit(Motion::WordLeft), Edit::MoveTo(0));
-        assert_eq!(at(7).edit(Motion::WordRight), Edit::MoveTo(8));
-        assert_eq!(at(8).edit(Motion::WordRight), Edit::MoveTo(15));
+        assert_eq!(at(7).edit(Motion::WordRight), Edit::MoveTo(stop(9, 8)));
+        assert_eq!(at(8).edit(Motion::WordRight), Edit::MoveTo(stop(9, 15)));
         assert_eq!(at(15).edit(Motion::WordRight), Edit::MoveTo(15));
         assert_eq!(at(7).edit(Motion::SelectWordLeft), Edit::SelectTo(6));
-        assert_eq!(at(7).edit(Motion::SelectWordRight), Edit::SelectTo(8));
+        assert_eq!(
+            at(7).edit(Motion::SelectWordRight),
+            Edit::SelectTo(stop(9, 8))
+        );
         assert_eq!(at(7).edit(Motion::SelectToStart), Edit::SelectTo(0));
         assert_eq!(at(7).edit(Motion::SelectToEnd), Edit::SelectTo(15));
     }
@@ -2163,7 +2884,7 @@ mod tests {
         for cursor in [6, 8] {
             let c = caret(text, 6..8, cursor);
             assert_eq!(c.edit(Motion::WordLeft), Edit::MoveTo(0));
-            assert_eq!(c.edit(Motion::WordRight), Edit::MoveTo(15));
+            assert_eq!(c.edit(Motion::WordRight), Edit::MoveTo(stop(9, 15)));
             // Deleting takes the selection, nothing more.
             for motion in [
                 Motion::DeleteWordLeft,
@@ -2174,10 +2895,10 @@ mod tests {
                 assert_eq!(c.edit(motion), Edit::Remove(6..8));
             }
         }
-        // Inside a word, ⌥← and ⌥→ go to its own ends.
+        // Inside a word, ⌥← and ⌥→ go to its own ends (on Windows, right to the next word).
         let c = caret(text, 1..3, 3);
         assert_eq!(c.edit(Motion::WordLeft), Edit::MoveTo(0));
-        assert_eq!(c.edit(Motion::WordRight), Edit::MoveTo(5));
+        assert_eq!(c.edit(Motion::WordRight), Edit::MoveTo(stop(6, 5)));
     }
 
     #[test]
@@ -2186,8 +2907,14 @@ mod tests {
         let at = |cursor| caret(text, cursor..cursor, cursor);
         assert_eq!(at(16).edit(Motion::DeleteWordLeft), Edit::Remove(11..16));
         assert_eq!(at(11).edit(Motion::DeleteWordLeft), Edit::Remove(5..11));
-        assert_eq!(at(0).edit(Motion::DeleteWordRight), Edit::Remove(0..4));
-        assert_eq!(at(4).edit(Motion::DeleteWordRight), Edit::Remove(4..10));
+        assert_eq!(
+            at(0).edit(Motion::DeleteWordRight),
+            Edit::Remove(0..stop(5, 4))
+        );
+        assert_eq!(
+            at(4).edit(Motion::DeleteWordRight),
+            Edit::Remove(4..stop(5, 10))
+        );
         assert_eq!(at(10).edit(Motion::DeleteToStart), Edit::Remove(0..10));
         assert_eq!(at(10).edit(Motion::DeleteToEnd), Edit::Remove(10..16));
         // At the end, nothing to delete forward.
@@ -2218,6 +2945,7 @@ mod tests {
             text,
             selected: cursor..cursor,
             cursor,
+            row: 0..text.len(),
             secret: true,
         };
         assert_eq!(at(10).edit(Motion::WordLeft), Edit::MoveTo(0));
@@ -2349,6 +3077,117 @@ mod tests {
             input.character_index_for_point(inside, window, cx)
         });
         assert_eq!(cleared_after_paint, None);
+    }
+
+    /// A field in the middle of its window, 200 wide, with more text than it shows.
+    struct Narrow(Entity<TextInput>);
+
+    impl Render for Narrow {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .p(px(100.))
+                .child(div().w(px(200.)).child(self.0.clone()))
+        }
+    }
+
+    const LONG: &str = "one two three four five six seven eight nine ten eleven twelve \
+                        thirteen fourteen fifteen sixteen seventeen eighteen nineteen";
+
+    fn narrow(
+        app: &mut gpui::TestAppContext,
+    ) -> (
+        Entity<TextInput>,
+        Bounds<Pixels>,
+        &mut gpui::VisualTestContext,
+    ) {
+        let (view, cx) = app.add_window_view(|_, cx| {
+            let grey = gpui::hsla(0., 0., 0.5, 1.);
+            Narrow(cx.new(|cx| {
+                let mut input = TextInput::new(cx, "Search", grey, grey);
+                input.set(LONG.into(), 0, cx);
+                input
+            }))
+        });
+        cx.run_until_parked();
+        let input = view.read_with(cx, |view, _| view.0.clone());
+        let bounds = input.read_with(cx, |i, _| i.last_bounds).expect("drawn");
+        (input, bounds, cx)
+    }
+
+    #[test]
+    fn a_drag_held_past_an_end_scrolls_the_line_and_selects_what_comes_in() {
+        let mut app = gpui::TestAppContext::single();
+        let (input, bounds, cx) = narrow(&mut app);
+        let none = gpui::Modifiers::none();
+        let now = |cx: &mut gpui::VisualTestContext| {
+            input.read_with(cx, |i, _| (i.selected_range.clone(), i.scroll_x))
+        };
+        let hold = |cx: &mut gpui::VisualTestContext| {
+            for _ in 0..400 {
+                input.update(cx, |i, cx| i.drag_step(MAX_DRAG_STEP, cx));
+                cx.run_until_parked();
+            }
+        };
+        cx.simulate_mouse_down(bounds.center(), MouseButton::Left, none);
+        let from = now(cx).0.start;
+        assert!(from > 0);
+        // Out of the field, and a little below it.
+        let past = point(bounds.right() + px(40.), bounds.bottom() + px(30.));
+        cx.simulate_mouse_move(past, MouseButton::Left, none);
+        let (selected, _) = now(cx);
+        assert_eq!(selected.start, from);
+        assert!(
+            from < selected.end && selected.end < LONG.len(),
+            "{selected:?}"
+        );
+        hold(cx);
+        assert_eq!(now(cx).0, from..LONG.len());
+        assert!(now(cx).1 > px(0.));
+        assert_eq!(input.read_with(cx, |i, _| i.drag_speed()), 0., "the end");
+        // Back past the other end, to the start.
+        let before = point(bounds.left() - px(40.), bounds.top());
+        cx.simulate_mouse_move(before, MouseButton::Left, none);
+        hold(cx);
+        assert_eq!(now(cx), (0..from, px(0.)));
+        // Let go out of the field: moving on selects nothing more.
+        cx.simulate_mouse_up(before, MouseButton::Left, none);
+        cx.simulate_mouse_move(bounds.center(), None, none);
+        assert_eq!(now(cx).0, 0..from);
+    }
+
+    #[test]
+    fn a_click_near_an_end_brings_in_the_text_past_it() {
+        let mut app = gpui::TestAppContext::single();
+        let (input, bounds, cx) = narrow(&mut app);
+        let none = gpui::Modifiers::none();
+        let scroll = |cx: &mut gpui::VisualTestContext| input.read_with(cx, |i, _| i.scroll_x);
+        cx.simulate_click(bounds.center(), none);
+        assert_eq!(scroll(cx), px(0.), "in the middle it holds still");
+        let edge = point(bounds.right() - px(2.), bounds.center().y);
+        cx.simulate_mouse_down(edge, MouseButton::Left, none);
+        // A click wavers.
+        cx.simulate_mouse_move(edge + point(px(1.), px(1.)), MouseButton::Left, none);
+        cx.simulate_mouse_up(edge, MouseButton::Left, none);
+        let shown = scroll(cx);
+        assert!(shown > px(10.), "{shown:?}");
+        // A second click there picks the word of the first one, not what moved under it.
+        let at = input.read_with(cx, |i, _| i.cursor_offset());
+        cx.simulate_event(MouseDownEvent {
+            position: edge,
+            modifiers: none,
+            button: MouseButton::Left,
+            click_count: 2,
+            first_mouse: false,
+        });
+        let picked = input.read_with(cx, |i, _| i.selected_range.clone());
+        assert_eq!(picked, word_range_at(LONG, at));
+        cx.simulate_mouse_up(edge, MouseButton::Left, none);
+        // And back at the start.
+        let start = point(bounds.left() + px(1.), bounds.center().y);
+        for _ in 0..40 {
+            cx.simulate_click(start, none);
+        }
+        assert_eq!(scroll(cx), px(0.));
     }
 
     /// A focused field blinks its cursor while its window is in front, and stops (no timer

@@ -4,6 +4,7 @@
 use super::{Field, Suggest};
 use crate::app::a11y_tests::{A11yTree, launched_accessible, press, redraw};
 use crate::app::app_tests::write_new;
+use gpui::Focusable as _;
 
 /// Opens a new message in the app's window, as `c` does.
 fn compose(cx: &mut gpui::VisualTestContext) -> A11yTree {
@@ -117,6 +118,43 @@ fn cc_and_bcc_open_as_named_fields() {
     tree.expect("TextInput", &t!("compose-bcc"));
     tree.expect("Button", &t!("compose-hide-cc-bcc"));
     assert!(tree.find("Button", &t!("compose-add-cc-bcc")).is_none());
+}
+
+#[test]
+fn an_address_typed_in_to_becomes_a_recipient_as_cc_and_bcc_open() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    compose(cx);
+    cx.simulate_input("mira@example.com");
+    nimbra.update(cx, |n, cx| n.open_cc(cx));
+    redraw(cx);
+    nimbra.read_with(cx, |n, cx| {
+        let composer = n.compose.as_ref().expect("open");
+        assert_eq!(composer.chips[0], ["mira@example.com"]);
+        assert_eq!(composer.to.read(cx).text(), "");
+    });
+}
+
+#[test]
+fn an_address_typed_in_to_becomes_a_recipient_as_another_field_is_clicked() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    cx.update(|window, _| window.activate_window());
+    compose(cx);
+    cx.simulate_input("mira@example.com");
+    redraw(cx);
+    // Focus moves as a click in Subject moves it, with neither Tab nor Return.
+    let subject = nimbra.read_with(cx, |n, _| n.compose.as_ref().expect("open").subject.clone());
+    cx.update(|window, cx| {
+        let focus = subject.read(cx).focus_handle(cx);
+        window.focus(&focus, cx);
+    });
+    redraw(cx);
+    nimbra.read_with(cx, |n, cx| {
+        let composer = n.compose.as_ref().expect("open");
+        assert_eq!(composer.chips[0], ["mira@example.com"]);
+        assert_eq!(composer.to.read(cx).text(), "");
+    });
 }
 
 #[test]

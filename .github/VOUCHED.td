@@ -11,9 +11,12 @@
 alkank
 chrisonline
 cmer
+codefriar
 corentinclichy
+cvcvka5
 edmilsonrobson
 huwan
+jaychauhan2
 kua8
 kurrat
 kwinchester531
@@ -24,9 +27,11 @@ nils-fl
 overvault-64
 phamleduy04
 pincetgore
+plusky
 quan-ah
 reazndev
 slukedev
+tashimotor
 tsopic
 wbonis
 zwsn

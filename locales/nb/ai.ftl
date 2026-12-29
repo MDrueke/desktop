@@ -19,7 +19,7 @@ ai-source-local = På denne { -device }
 
 settings-tab-ai = KI
 settings-ai-on = Skrivehjelp
-settings-ai-on-detail = Sammendrag, oversettelser og redigeringer fra en modell du velger. Nimbra har ingen egen tjener: forespørsler går bare dit du velger nedenfor.
+settings-ai-on-detail = Sammendrag, oversettelser og redigeringer fra en modell du velger. Nimbra har ingen egen tjener: forespørsler går bare dit du velger.
 settings-ai-missing-model = Velg en modell nedenfor. Inntil da er Skrivehjelp skjult i e-posten din.
 settings-ai-missing-key = Legg til API-nøkkelen din nedenfor. Inntil da er Skrivehjelp skjult i e-posten din.
 settings-ai-missing-program = Programmet er ikke installert der Nimbra leter. Installer det og logg på, eller velg en annen leverandør. Inntil da er Skrivehjelp skjult i e-posten din.
@@ -28,7 +28,7 @@ settings-ai-provider = Hvor forespørsler går
 settings-ai-provider-label = Leverandør
 settings-ai-stays-local = Blir på denne { -device }: e-posten din sendes ingen steder.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Sender e-posten du spør om til { $provider }, på deres vilkår.
+settings-ai-sends-to = Sender e-posten du spør om, og e-postene Nimbra finner for å svare på spørsmålene dine, til { $provider }, på deres vilkår.
 settings-ai-voice = Skriv som meg
 settings-ai-voice-detail-local = Viser modellen opptil 10 e-poster du har sendt, så det den skriver, høres ut som deg. De blir på denne { -device }.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -81,7 +81,7 @@ settings-ai-try-worked = Det fungerer: «{ $answer }»
 settings-ai-facts = Slik fungerer det
 settings-ai-fact-server = Nimbra har ingen KI-tjeneste og ingen tjener imellom: den snakker direkte med leverandøren du velger, med din egen nøkkel eller pålogging.
 settings-ai-fact-review = Ingenting sendes, flyttes eller endres av en modell. Du ser hvert svar først og velger hva du vil beholde.
-settings-ai-fact-tools = Modeller får teksten du spør om og ingenting annet: ingen verktøy, ingen filer, ingen annen e-post.
+settings-ai-fact-tools = Modeller får teksten du spør om, eller e-postene Nimbra finner for å svare på spørsmålet ditt, og ingenting annet: ingen verktøy, ingen filer.
 
 ## The reader's card
 
@@ -142,7 +142,7 @@ ai-chip-more-time = Be om mer tid
 ai-review-notice = Dette sender det du har skrevet, og samtalen du svarer på, til { $provider }, på deres vilkår. Du blir bare spurt én gang.
 # The same, with Settings › AI › Write like me on.
 ai-review-notice-voice = Dette sender det du har skrevet, samtalen du svarer på, og opptil 10 e-poster du har sendt før, som eksempler på hvordan du skriver, til { $provider }, på deres vilkår. Du blir bare spurt én gang.
-ai-review-nothing = Skriv noe først, eller merk teksten som skal endres.
+ai-review-nothing = Skriv noe først, eller marker teksten som skal endres.
 ai-review-replace = Erstatt
 ai-review-insert = Sett inn
 ai-review-apply-tip = Sett det inn i meldingen
@@ -173,3 +173,68 @@ ai-error-cancelled = Stoppet.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = Svaret nådde grensen på { $limit } tokens og stoppet før det var ferdig.
 ai-limit-change = Endre grense
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Spør
+ask-placeholder = En e-post å finne, et spørsmål…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Presiser, eller spør om noe annet…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = Om «{ $subject }»
+# Over questions about every email.
+ask-about-all = I all e-posten din
+ask-new = Ny samtale
+ask-send = Spør
+ask-stopped = Stoppet.
+ask-suggest-find = Finn fakturaene fra forrige måned
+ask-suggest-week = Hva har kommet denne uken som er viktig?
+ask-suggest-todo = Hva må jeg gjøre?
+ask-suggest-reply = Lag et utkast til svar
+ask-needs-model = Velg modellen som svarer, i Innstillinger › KI.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Spørsmålene dine sendes til { $provider } på deres vilkår. Når e-poster må leses for å svare, sendes de også dit. Du blir bare spurt én gang.
+ask-replying = Svaret er åpent. Den foreslåtte teksten skrives der: les den før du sender.
+ask-reply-busy = Skriv først ferdig meldingen du holder på med, eller lukk den.
+# The model's answer could not be used.
+ask-unclear = Modellen forsto det ikke. Prøv igjen, eller si det på en annen måte.
+ask-looking = Søker…
+ask-found = { $n ->
+    [one] { $count } e-post funnet. Den er i listen.
+   *[other] { $count } e-poster funnet. De er i listen.
+}
+ask-found-about = Omtrent { $count } e-poster funnet. De er i listen.
+ask-found-none = Ingen e-post funnet.
+ask-wider-dates = Søk på alle datoer
+ask-wider-words = Søk uten ordene
+ask-read = { $count ->
+    [0] Ingen e-post lest av KI-en
+    [one] { $count } e-post lest av KI-en
+   *[other] { $count } e-poster lest av KI-en
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Lest av KI-en: { $count } av { $found } e-poster funnet
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Lest av KI-en: { $count } av mer enn { $found } e-poster funnet
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Les { $count } til
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Svar { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] Én e-post som ble funnet, er kryptert og ble ikke sendt til { $provider }. Svaret kan være ufullstendig.
+   *[other] { $count } e-poster som ble funnet, er kryptert og ble ikke sendt til { $provider }. Svaret kan være ufullstendig.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Søk: { $what }
+ask-step-read = Leser «{ $subject }»
+ask-with-word = «{ $word }»
+ask-with-from = fra { $who }
+ask-with-to = til { $who }
+ask-with-person = med { $who }
+ask-with-subject = emne «{ $word }»
+ask-with-attachment = med et vedlegg
+ask-with-since = siden { $day }
+ask-with-before = før { $day }
+ask-with-not = ikke { $what }
+ask-with-or = eller

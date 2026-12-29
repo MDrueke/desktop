@@ -19,6 +19,9 @@ sending-choose-sent = Choose Sent folder
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = The attachments are still moving to the account you picked. Try again in a moment.
 sending-empty = Write a subject or a message first.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = “{ $address }” is not a valid email address.
+sending-no-recipient = Add at least one recipient.
 sending-too-large = Attachments can be 25 MB in total.
 sending-sample-mode = Sample mode: the message was not sent anywhere.
 sending-not-connected = That account is not connected. Try again in a moment.
@@ -30,7 +33,6 @@ sending-offline-queued = You’re offline. The message will be sent when the con
 sending-offline-not-kept = You’re offline, and the message can’t be kept on this { -device }. Don’t quit until it has been sent.
 # The server had no room to take the message now; nothing went out, and the app sends it again by itself.
 sending-busy-queued = The mail server is busy. The message will be sent in a moment.
-sending-when-account-opens = “{ $subject }” will be sent when you next open its account.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -64,9 +66,20 @@ sending-forwarded-gone = “{ $subject }” was not sent: the forwarded message 
 sending-why-in-drafts = { $why } It is in Drafts.
 sending-why-kept = { $why } It is kept on this { -device }.
 sending-why-lost = { $why } It could not be saved anywhere, so quitting loses it.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } What you were writing will be in Drafts once you sign in.
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] The message won’t be sent. It goes to Drafts when the connection is back.
+       *[other] The messages won’t be sent. They go to Drafts when the connection is back.
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = A message
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = { $what } was being written when Nimbra quit.
+sending-quit-writing = { $what } was left unfinished.
 sending-quit-unscheduled = { $what } was not scheduled before Nimbra quit.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } It is saved locally and goes to Drafts once the server answers.

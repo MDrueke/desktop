@@ -68,6 +68,8 @@ system-notification-trash = Löschen
 system-notification-mark-read-failed = Die Nachricht konnte nicht als gelesen markiert werden.
 system-notification-archive-failed = Die Nachricht konnte nicht archiviert werden.
 system-notification-trash-failed = Die Nachricht konnte nicht gelöscht werden.
+system-notification-code-copied = Bestätigungscode kopiert
+system-notification-code-failed = Der Code konnte nicht kopiert werden.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = Der Mailserver hat zu lange nicht geantwortet. Neu la
 tray-open = Nimbra öffnen
 tray-check = Nach neuen E-Mails sehen
 tray-quit = Nimbra beenden
+tray-still-running = Nimbra läuft weiter
+tray-still-running-detail = Nimbra sieht nach neuen E-Mails und benachrichtigt dich. Öffne Nimbra erneut, um das Fenster zurückzuholen, oder drücke darin { -mod }Q, um Nimbra zu beenden.

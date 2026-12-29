@@ -60,16 +60,33 @@ mod settling {
 ///   of its own thread's blocks. One heap would make threads that allocate together wait on
 ///   each other's lock.
 ///
+/// WebKit's processes get the same two limits from the environment they inherit: one draws
+/// every email read, and kept most of what each email drawn on the GPU had freed. A limit
+/// the user set stays. Those set here are named in `NIMBRA_APPIMAGE_ENV`, so the programs
+/// Nimbra opens don't get them (`gpui::restore_host_environment`).
+///
 /// Call it first in `main`, before other threads allocate.
 pub fn shape_heap() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    // SAFETY: mallopt only sets glibc's own parameters, under its own lock.
+    // SAFETY: mallopt only sets glibc's own parameters, under its own lock; the environment
+    // is changed before any other thread exists.
     unsafe {
         if libc::mallopt(libc::M_MMAP_THRESHOLD, 512 * 1024) == 0 {
             eprintln!("nimbra: the heap's mmap threshold could not be set");
         }
         if libc::mallopt(libc::M_ARENA_MAX, 2) == 0 {
             eprintln!("nimbra: the heap's arena count could not be set");
+        }
+        for (name, limit) in [
+            ("MALLOC_MMAP_THRESHOLD_", "524288"),
+            ("MALLOC_ARENA_MAX", "2"),
+        ] {
+            // The same value came from the Nimbra that opened this one (after an update).
+            if std::env::var_os(name).is_none_or(|set| set == limit) {
+                std::env::set_var(name, limit);
+                let own = std::env::var("NIMBRA_APPIMAGE_ENV").unwrap_or_default();
+                std::env::set_var("NIMBRA_APPIMAGE_ENV", format!("{own} {name}"));
+            }
         }
     }
 }
@@ -82,10 +99,18 @@ pub fn install() {
         .spawn(settling::run);
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often this thread called `settle`, for the tests: each has a thread of its own.
+    pub static ASKED_HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Memory was let go (an email's picture decoded, a conversation closed, a mailbox listed,
-/// the app sent to the background): it is handed back once things are quiet. Cheap: call
-/// it as often as it happens.
+/// an account's mail downloaded, the app sent to the background): it is handed back once
+/// things are quiet. Cheap: call it as often as it happens.
 pub fn settle() {
+    #[cfg(test)]
+    ASKED_HERE.set(ASKED_HERE.get() + 1);
     #[cfg(any(target_os = "macos", all(target_os = "linux", target_env = "gnu")))]
     settling::settle();
 }

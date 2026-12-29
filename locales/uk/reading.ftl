@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Відкриває сторінку розси�
 reading-unsubscribe-prepares = Готує лист для відписки, який ви надішлете
 reading-unsubscribe-invalid = Адреса для відписки від цієї розсилки недійсна.
 reading-unsubscribe-busy = Завершіть або закрийте те, що пишете, а потім знову натисніть «Відписатися».
+reading-unsubscribe-asks = Просить { $host } відписати вас, не відкриваючи сторінку
+reading-unsubscribed = Вас відписано
+reading-unsubscribe-sent = Запит на відписку надіслано на { $host }.
+reading-unsubscribe-refused = { $host } не приймає запит. Знову натисніть «Відписатися», щоб відкрити сторінку.
 reading-expand-all = Розгорнути все
 reading-collapse-all = Згорнути все
 # The button on a reply's quoted history.
@@ -189,6 +193,7 @@ reading-images-failed = Цей лист не пройшов перевірку �
 reading-image-alt = Зображення: { $alt }
 reading-no-content = Немає вмісту
 reading-load-failed = Не вдалося завантажити цей лист.
+reading-message-gone = Цього листа більше немає на сервері.
 reading-show-failed = Не вдалося показати цей лист.
 reading-try-again = Спробувати ще раз
 # The AI summary over a thread, and how many messages it sums up.
@@ -305,3 +310,64 @@ reading-more-files-a11y =
 reading-labels-a11y = Мітки
 
 reading-also-in = Також у { $accounts }
+
+screener-ask = { $name } пише вам уперше. Приймати листи від цього відправника?
+screener-yes = Прийняти
+screener-no = Заблокувати
+screener-yes-tip = Прийняти: листи цього відправника надходитимуть у «Вхідні»
+screener-no-tip = Заблокувати: листи цього відправника потраплятимуть до «Заблоковані»
+screener-let-in = { $name } тепер може вам писати
+screener-offline = Немає з’єднання. Щоб заблокувати відправника, потрібне з’єднання.
+screener-not-saved = Не вдалося змінити це налаштування.
+scam-careful = Будьте обережні з цим листом.
+scam-title = Цей лист може бути шахрайським
+scam-title-company = Можливо, цей лист не від { $company }
+scam-look-alike = Лист надійшов із { $domain }. Це схоже на { $like }, але це інший сайт.
+scam-name-in-domain = Лист надійшов із { $domain }. Тут використано назву { $like }, але це інший сайт.
+scam-other-ending = Лист надійшов із { $domain }, а не з { $like }.
+scam-claims-company = Ім’я відправника: «{ $name }», але лист надійшов із { $domain }.
+scam-personal-mailbox = Ім’я відправника: «{ $name }», але лист надійшов з особистої скриньки { $address }.
+scam-unreadable-sender = Ім’я відправника: «{ $name }», але його адресу неможливо прочитати.
+scam-hosted-page = Посилання веде на { $opens }, сервіс, де сторінку може створити будь-хто.
+scam-link-mismatch = У посиланні вказано { $shown }, але воно відкриває { $opens }.
+scam-link-look-alike = У посиланні вказано { $shown }, але воно відкриває { $opens }, який лише схожий на той самий сайт.
+scam-opens-look-alike = Посилання відкриває { $opens }, зроблений схожим на { $like }.
+scam-number-link = Посилання відкриває адресу із самих цифр, { $opens }.
+scam-known-name = { $name } зазвичай пише з { $usual }, а не з { $address }.
+scam-failed-checks = У листі вказано, що він із { $domain }, але він не пройшов перевірок, які б це підтвердили.
+scam-address-in-name = В імені відправника вказано чужу адресу електронної пошти: { $name }.
+scam-risky-file = Файл { $name } може зашкодити вашому комп’ютеру.
+scam-replies-elsewhere = Відповіді надходять на іншу адресу, { $address }.
+scam-first-from-domain = Зазвичай ви не отримуєте листів із { $domain }.
+scam-nameless = Лист надійшов із { $domain }, але його посилання ведуть на { $opens }, а в тексті не згадано ні того, ні іншого.
+scam-hidden-text = У листі приховано багато тексту, це хитрість для обходу спам-фільтрів.
+scam-impossible-address = Адреса відправника { $address } не може бути справжньою.
+scam-odd-letters = У «{ $text }» приховано невидимі або схожі на інші літери.
+scam-your-name = В імені відправника вказано ваше ім’я, { $name }, але лист надійшов не з вашої адреси.
+scam-mailbox-notice = Лист стосується вашої поштової скриньки, але ніщо не вказує на те, що його надіслав ваш поштовий провайдер.
+scam-greets-by-address = У листі до вас звертаються за адресою пошти, а не на ім’я.
+scam-only-picture = Лист складається лише із зображення, і ніщо не підтверджує, хто його надіслав.
+scam-to-spam = Перемістити до спаму
+scam-trust = Довіряти відправнику
+scam-link-title = Це посилання веде в інше місце
+scam-link-detail = У тексті вказано { $shown }, але посилання відкриває { $opens }.
+scam-link-stay = Не відкривати
+scam-link-open = Усе одно відкрити
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Історія листування: { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Показати всі
+reading-person-none = Інших розмов немає
+reading-person-about = Про відправника
+reading-person-count =
+    { $n ->
+        [one] { $n } інша розмова
+        [few] { $n } інші розмови
+       *[other] { $n } інших розмов
+    }
+reading-person-count-over = Понад { $n } інших розмов
+reading-person-show-in = Завжди показувати в
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

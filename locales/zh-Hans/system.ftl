@@ -68,6 +68,8 @@ system-notification-trash = 删除
 system-notification-mark-read-failed = 无法将邮件标记为已读。
 system-notification-archive-failed = 无法归档邮件。
 system-notification-trash-failed = 无法删除邮件。
+system-notification-code-copied = 已拷贝验证码
+system-notification-code-failed = 无法拷贝验证码。
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = 邮件服务器响应时间过长。请重新载入�
 tray-open = 打开 Nimbra
 tray-check = 收取邮件
 tray-quit = 退出 Nimbra
+tray-still-running = Nimbra 仍在运行
+tray-still-running-detail = 它会收取邮件并通知你。再次打开 Nimbra 可恢复窗口，在窗口中按 { -mod }Q 可退出。

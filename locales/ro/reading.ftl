@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Deschide pagina listei în browser pentru dezab
 reading-unsubscribe-prepares = Pregătește un e-mail de dezabonare pe care să-l trimiteți
 reading-unsubscribe-invalid = Adresa de dezabonare a acestei liste nu este validă.
 reading-unsubscribe-busy = Terminați sau închideți ce scrieți, apoi faceți din nou clic pe Dezabonare.
+reading-unsubscribe-asks = Cere către { $host } să vă dezaboneze, fără a deschide pagina
+reading-unsubscribed = Dezabonat
+reading-unsubscribe-sent = Cererea de dezabonare a fost trimisă către { $host }.
+reading-unsubscribe-refused = { $host } nu a acceptat cererea. Faceți din nou clic pe Dezabonare pentru a deschide pagina.
 reading-expand-all = Extinde tot
 reading-collapse-all = Restrânge tot
 # The button on a reply's quoted history.
@@ -182,6 +186,7 @@ reading-images-failed = Acest e-mail nu a trecut verificarea expeditorului, așa
 reading-image-alt = Imagine: { $alt }
 reading-no-content = Fără conținut
 reading-load-failed = Mesajul nu a putut fi încărcat.
+reading-message-gone = Mesajul nu mai este pe server.
 reading-show-failed = Mesajul nu a putut fi afișat.
 reading-try-again = Încearcă din nou
 # The AI summary over a thread, and how many messages it sums up.
@@ -268,13 +273,13 @@ reading-source-save-eml = Salvează sursa
 reading-source-loading = Se încarcă sursa…
 reading-source-unavailable = Sursa nu este disponibilă pentru acest mesaj.
 reading-source-failed = Nu s-a putut încărca sursa: { $error }
-reading-source-truncated = Se afișează primii 256 KB pentru a păstra vizualizarea rapidă. Folosește Copiază sursa sau Salvează sursa pentru mesajul complet.
-reading-source-too-large = Acest mesaj depășește 10 MB, așa că nu a fost copiat în clipboard. Folosește Salvează sursa.
+reading-source-truncated = Se afișează primii 256 KB pentru a păstra vizualizarea rapidă. Folosiți Copiază sursa sau Salvează sursa pentru mesajul complet.
+reading-source-too-large = Acest mesaj depășește 10 MB, așa că nu a fost copiat în clipboard. Folosiți Salvează sursa.
 reading-source-copied = Sursa a fost copiată
 reading-source-saved = Salvat: { $name }
 notes-add = Adaugă o notă
 notes-edit = Editează nota
-notes-placeholder = Scrie-ți o notă…
+notes-placeholder = Scrieți-vă o notă…
 notes-save = Salvează nota
 notes-delete = Șterge nota
 notes-deleted = Notă ștearsă
@@ -295,3 +300,64 @@ reading-more-files-a11y =
 reading-labels-a11y = Etichete
 
 reading-also-in = Și în { $accounts }
+
+screener-ask = { $name } vă scrie pentru prima dată. Acceptați mesajele?
+screener-yes = Acceptă
+screener-no = Blochează
+screener-yes-tip = Acceptă: mesajele ajung de acum în Inbox
+screener-no-tip = Blochează: mesajele ajung de acum la Blocați
+screener-let-in = { $name } vă poate scrie acum
+screener-offline = Sunteți offline. Blocarea unui expeditor necesită o conexiune.
+screener-not-saved = Această setare nu a putut fi modificată.
+scam-careful = Aveți grijă cu acest e-mail.
+scam-title = Acest mesaj poate fi o înșelătorie
+scam-title-company = Este posibil ca mesajul să nu fie de la { $company }
+scam-look-alike = Mesajul a venit de la { $domain }, care seamănă cu { $like }, dar este alt site.
+scam-name-in-domain = Mesajul a venit de la { $domain }, care folosește numele { $like }, dar este alt site.
+scam-other-ending = Mesajul a venit de la { $domain }, nu de la { $like }.
+scam-claims-company = Numele expeditorului este „{ $name }”, dar mesajul a venit de la { $domain }.
+scam-personal-mailbox = Numele expeditorului este „{ $name }”, dar mesajul a venit dintr-o căsuță personală, { $address }.
+scam-unreadable-sender = Numele expeditorului este „{ $name }”, dar adresa lui nu poate fi citită.
+scam-hosted-page = Un link duce la { $opens }, un serviciu unde oricine poate crea o pagină.
+scam-link-mismatch = Un link arată { $shown }, dar deschide { $opens }.
+scam-link-look-alike = Un link arată { $shown }, dar deschide { $opens }, care doar pare același site.
+scam-opens-look-alike = Un link deschide { $opens }, făcut să semene cu { $like }.
+scam-number-link = Un link deschide o adresă formată doar din numere, { $opens }.
+scam-known-name = { $name } scrie de obicei de la { $usual }, nu de la { $address }.
+scam-failed-checks = Mesajul pretinde că este de la { $domain }, dar nu a trecut verificările care ar dovedi acest lucru.
+scam-address-in-name = Numele expeditorului arată o adresă de e-mail care nu este a lui: { $name }.
+scam-risky-file = Fișierul { $name } poate dăuna computerului.
+scam-replies-elsewhere = Răspunsurile ajung la altă adresă, { $address }.
+scam-first-from-domain = De obicei nu primiți e-mailuri de la { $domain }.
+scam-nameless = Mesajul a venit de la { $domain }, dar linkurile lui duc la { $opens }, iar textul nu pomenește niciunul dintre ele.
+scam-hidden-text = Mesajul ascunde mult text, un truc pentru a trece de filtrele de spam.
+scam-impossible-address = Adresa expeditorului, { $address }, nu poate fi reală.
+scam-odd-letters = În „{ $text }” sunt ascunse litere invizibile sau asemănătoare cu altele.
+scam-your-name = Numele expeditorului este { $name }, adică al dvs., dar mesajul a venit din altă parte.
+scam-mailbox-notice = Mesajul este despre căsuța dvs. poștală, dar nimic nu arată că l-a trimis furnizorul dvs. de e-mail.
+scam-greets-by-address = Mesajul vi se adresează cu adresa de e-mail, nu cu numele.
+scam-only-picture = Mesajul este doar o imagine și nimic nu dovedește cine l-a trimis.
+scam-to-spam = Mută în Spam
+scam-trust = Acordă încredere expeditorului
+scam-link-title = Acest link duce în altă parte
+scam-link-detail = Textul spune { $shown }, dar linkul deschide { $opens }.
+scam-link-stay = Nu deschide
+scam-link-open = Deschide oricum
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Istoric cu { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Afișează tot
+reading-person-none = Nicio altă conversație
+reading-person-about = Despre expeditor
+reading-person-count =
+    { $n ->
+        [one] { $n } altă conversație
+        [few] { $n } alte conversații
+       *[other] { $n } de alte conversații
+    }
+reading-person-count-over = Peste { $n } de alte conversații
+reading-person-show-in = Afișează mereu în
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

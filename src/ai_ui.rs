@@ -1,5 +1,5 @@
 //! Writing help in the reader: a summary of the open conversation, or its newest message in
-//! the app's language, on a card under the subject where the Brief sits (`reading.rs`), in
+//! the app's language, on a card over the latest message's text (`reading.rs`), in
 //! the main window or in a message window of its own (`message_window.rs`), whichever asked.
 //! The request runs on the AI's own thread (`crate::ai`); its text comes back here as it
 //! streams. A card is the thread's while its newest message stays the same: another
@@ -9,6 +9,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use super::reader_keys::AsStop as _;
 use super::*;
 use crate::ai::{
     self, StopOnDrop, Update,
@@ -76,7 +77,53 @@ impl Nimbra {
         from: Option<gpui::AnyWindowHandle>,
         cx: &mut Context<Self>,
     ) {
+        // The sample mail has a summary of its own, with no writing help set up.
+        if self.is_demo() && !ai_settings::load().ready() {
+            self.brief_shown = !self.brief_shown;
+            cx.notify();
+            return;
+        }
         self.toggle_ai_card(CardKind::Summary, host_of(from), cx);
+    }
+
+    /// Whether `mail`'s latest message offers Summarize beside its answers.
+    pub(super) fn summarizes(&self, mail: &Mail) -> bool {
+        if ai_settings::load().ready() {
+            return mail.loaded && !mail.header.draft && !crate::eml_files::is_file_mail(mail);
+        }
+        self.is_demo() && !mail.brief.is_empty()
+    }
+
+    /// Summarize, in the header of the conversation's latest message at `place`: its summary
+    /// over that message's text, or closes the one there, as ⌘J does.
+    pub(super) fn summary_button(
+        &self,
+        t: &Theme,
+        mail: &Mail,
+        place: &selection::Place,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let shown = self
+            .ai_card_in(mail, place, None)
+            .is_some_and(|card| matches!(card.kind, CardKind::Summary))
+            || (self.brief_shown && self.is_demo());
+        icon_button(t, "sparkles")
+            .id("message-summary")
+            .reader_stop(self.key_stop("message-summary", cx), 8., t.violet)
+            .press(t)
+            .role(gpui::Role::Button)
+            .labelled_tip(
+                t.dark,
+                t!("ai-menu-summarize"),
+                crate::shortcuts::label("ai-summarize"),
+            )
+            .aria_expanded(shown)
+            .when(shown, |d| d.bg(t.selected))
+            .on_click(cx.listener(|this, _, window, cx| {
+                // Not a click on the header row, which folds the message.
+                cx.stop_propagation();
+                this.summarize_from_reader(window, cx)
+            }))
     }
 
     /// The newest message in the language last translated into, or the app's.
@@ -175,6 +222,10 @@ impl Nimbra {
         host: Option<gpui::AnyWindowHandle>,
         cx: &mut Context<Self>,
     ) {
+        // The conversation is under the Subscriptions page (not one in its own window).
+        if host.is_none() && self.subscriptions.is_open() {
+            return;
+        }
         let Some(mail) = self.mails.get(self.selected) else {
             return;
         };
@@ -397,16 +448,6 @@ impl Nimbra {
         })
     }
 
-    /// Whether a card about the whole conversation shows for `m` in `host` (where the
-    /// Brief would be).
-    pub(super) fn ai_thread_card_shows(
-        &self,
-        m: &Mail,
-        host: Option<gpui::AnyWindowHandle>,
-    ) -> bool {
-        self.ai_card_at(m, host, None).is_some()
-    }
-
     /// The card for `m` in `host`, when there is one for the whole conversation there (one
     /// for a message shows in that message: `ai_message_card`).
     pub(super) fn ai_card_view(
@@ -463,7 +504,12 @@ impl Nimbra {
     ) -> Vec<String> {
         self.ai_card_in(m, place, message)
             .filter(|card| matches!(card.state, CardState::Running(_) | CardState::Done))
-            .map_or_else(Vec::new, |card| paragraph_texts(&card.text))
+            .map_or_else(Vec::new, |card| {
+                paragraphs_of(&card.kind, &card.text)
+                    .into_iter()
+                    .map(|p| p.text)
+                    .collect()
+            })
     }
 
     fn ai_card_element(
@@ -475,8 +521,7 @@ impl Nimbra {
     ) -> Option<AnyElement> {
         // Its paragraphs are picked as the reader's text is, at their place there.
         let first = selection::card_block(card.message.map(|at| at * selection::BLOCK_IDS));
-        let paragraphs =
-            |cx: &Context<Self>| self.ai_paragraphs(&card.text, first, selectable, t, cx);
+        let paragraphs = |cx: &Context<Self>| self.ai_paragraphs(card, first, selectable, t, cx);
         let id = card.id;
         let title = match &card.kind {
             CardKind::Summary => t!("ai-card-summary"),
@@ -523,7 +568,7 @@ impl Nimbra {
                     .truncate(),
             );
         if done && !card.text.is_empty() {
-            let (text, key) = (card.text.clone(), format!("ai-card/{id}"));
+            let (text, key) = (copied_text(&card.kind, &card.text), format!("ai-card/{id}"));
             // A check for a moment once copied.
             let copied = self.copied.as_ref().is_some_and(|(k, _)| *k == key);
             let copy = if copied {
@@ -640,7 +685,7 @@ impl Nimbra {
             }
         };
         Some(
-            reading::brief_frame(
+            reading::help_frame(
                 t,
                 div().flex().flex_col().gap(dp(12.)).child(head).child(body),
             )
@@ -775,51 +820,140 @@ thread_local! {
         Default::default();
 }
 
-/// The answer's paragraphs, each line its own.
-fn paragraph_texts(text: &str) -> Vec<String> {
+/// A paragraph of an answer, as the card shows it.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Paragraph {
+    pub(super) text: String,
+    /// The parts of `text` in bold.
+    pub(super) bold: Vec<std::ops::Range<usize>>,
+    /// A point of a list.
+    pub(super) point: bool,
+}
+
+/// The answer's paragraphs. A summary's lines are each their own, with its points and its
+/// bold (`**like this**`) read out of the text; a translation is shown as written.
+fn paragraphs_of(kind: &CardKind, text: &str) -> Vec<Paragraph> {
+    if matches!(kind, CardKind::Summary) {
+        return text
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .map(summary_line)
+            .collect();
+    }
     text.split("\n\n")
         .map(str::trim)
         .filter(|p| !p.is_empty())
-        .map(|p| p.lines().map(str::trim_end).collect::<Vec<_>>().join("\n"))
+        .map(|p| Paragraph {
+            text: p.lines().map(str::trim_end).collect::<Vec<_>>().join("\n"),
+            ..Default::default()
+        })
         .collect()
 }
 
+pub(super) fn summary_line(line: &str) -> Paragraph {
+    let point = ["- ", "* ", "• "]
+        .iter()
+        .find_map(|mark| line.strip_prefix(mark));
+    let mut p = Paragraph {
+        point: point.is_some(),
+        ..Default::default()
+    };
+    let parts: Vec<&str> = point.unwrap_or(line).trim_start().split("**").collect();
+    for (i, part) in parts.iter().enumerate() {
+        let start = p.text.len();
+        p.text.push_str(part);
+        // Between two marks; one still open (the answer is coming in) isn't bold yet.
+        if i % 2 == 1 && i + 1 < parts.len() && !part.is_empty() {
+            p.bold.push(start..p.text.len());
+        }
+    }
+    p
+}
+
+/// The answer as its Copy button gives it: a summary without its marks, its points together.
+fn copied_text(kind: &CardKind, text: &str) -> String {
+    if !matches!(kind, CardKind::Summary) {
+        return text.to_string();
+    }
+    let mut out = String::new();
+    let mut after_point = false;
+    for p in paragraphs_of(kind, text) {
+        if !out.is_empty() {
+            out.push_str(if after_point && p.point { "\n" } else { "\n\n" });
+        }
+        if p.point {
+            out.push_str("• ");
+        }
+        out.push_str(&p.text);
+        after_point = p.point;
+    }
+    out
+}
+
 impl Nimbra {
-    /// The answer as plain text, more room between paragraphs, each paragraph a block of
+    /// The answer of `card`, more room between paragraphs, each paragraph a block of
     /// `selectable` from `first` on. At the reader's text size, as the email under it is.
     fn ai_paragraphs(
         &self,
-        text: &str,
+        card: &AiCard,
         first: usize,
         selectable: &selection::Selectable,
         t: &Theme,
         cx: &Context<Self>,
     ) -> Div {
         let (text_size, line_height) = self.settings.reader_text.metrics();
+        // A summary is short lines to skim, so they sit closer than an email's.
+        let (line_height, gap) = match card.kind {
+            CardKind::Summary => ((text_size * 1.45).round(), 6.),
+            CardKind::Translation(_) => (line_height, 8.),
+        };
         let selection = self.selection_in(&selectable.place);
         div()
             .flex()
             .flex_col()
-            .gap(dp(8.))
+            .gap(dp(gap))
             .text_size(dp(text_size))
             .line_height(dp(line_height))
             .text_color(t.text2)
-            .children(paragraph_texts(text).into_iter().enumerate().map(|(n, p)| {
-                let id = first + n;
-                // Each paragraph's words for a screen reader, in one node.
-                let said = crate::a11y::listening().then(|| p.replace('\n', " "));
-                let selected = selection.and_then(|s| s.in_block(id, p.len()));
-                let styled = StyledText::new(p).with_highlights(selection::with_selection(
-                    Vec::new(),
-                    selected,
-                    t.violet.opacity(0.3),
-                ));
-                self.select_on_press(id, styled.layout().clone(), selectable, cx)
-                    .id(("ai-paragraph", n))
-                    .role(gpui::Role::Paragraph)
-                    .when_some(said, |d, said| d.aria_label(said))
-                    .child(styled)
-            }))
+            .children(
+                paragraphs_of(&card.kind, &card.text)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(n, p)| {
+                        let id = first + n;
+                        // Each paragraph's words for a screen reader, in one node.
+                        let said = crate::a11y::listening().then(|| p.text.replace('\n', " "));
+                        let selected = selection.and_then(|s| s.in_block(id, p.text.len()));
+                        let bold = HighlightStyle {
+                            font_weight: Some(FontWeight::SEMIBOLD),
+                            color: Some(t.text),
+                            ..Default::default()
+                        };
+                        let styled =
+                            StyledText::new(p.text).with_highlights(selection::with_selection(
+                                p.bold.into_iter().map(|range| (range, bold)).collect(),
+                                selected,
+                                t.violet.opacity(0.3),
+                            ));
+                        let text = self
+                            .select_on_press(id, styled.layout().clone(), selectable, cx)
+                            .id(("ai-paragraph", n))
+                            .role(gpui::Role::Paragraph)
+                            .when_some(said, |d, said| d.aria_label(said))
+                            .child(styled);
+                        if !p.point {
+                            return text.into_any_element();
+                        }
+                        // Beside its bullet, so its wrapped lines start under its first.
+                        div()
+                            .flex()
+                            .gap(dp(8.))
+                            .child(div().flex_none().child("•"))
+                            .child(text.flex_1().min_w(dp(0.)))
+                            .into_any_element()
+                    }),
+            )
     }
 }
 
@@ -875,6 +1009,49 @@ mod card_tests {
     use crate::ai::loopback::{Answer, LocalAi, Loopback};
     use crate::app::app_tests::{launched_with, open_the_top};
     use nimbra_core::testing::Fake;
+
+    #[test]
+    fn a_summary_reads_its_points_and_bold() {
+        let text = "Dana sent the quote.\n\nPlease **sign it by Friday**.\n\n- **Pay $20** today\n* Alex agrees\n• An open **mark";
+        let shown = paragraphs_of(&CardKind::Summary, text);
+        let seen: Vec<(&str, bool, Vec<&str>)> = shown
+            .iter()
+            .map(|p| {
+                let bold = p.bold.iter().map(|r| &p.text[r.clone()]).collect();
+                (p.text.as_str(), p.point, bold)
+            })
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                ("Dana sent the quote.", false, vec![]),
+                (
+                    "Please sign it by Friday.",
+                    false,
+                    vec!["sign it by Friday"]
+                ),
+                ("Pay $20 today", true, vec!["Pay $20"]),
+                ("Alex agrees", true, vec![]),
+                ("An open mark", true, vec![]),
+            ]
+        );
+        assert_eq!(
+            copied_text(&CardKind::Summary, text),
+            "Dana sent the quote.\n\nPlease sign it by Friday.\n\n• Pay $20 today\n• Alex agrees\n• An open mark"
+        );
+    }
+
+    #[test]
+    fn a_translation_is_shown_as_written() {
+        let kind = CardKind::Translation("Italiano".into());
+        let text = "Ciao **Ana**,\n\n- uno\n- due";
+        let shown: Vec<String> = paragraphs_of(&kind, text)
+            .into_iter()
+            .map(|p| p.text)
+            .collect();
+        assert_eq!(shown, ["Ciao **Ana**,", "- uno\n- due"]);
+        assert_eq!(copied_text(&kind, text), text);
+    }
 
     /// The main window's cards, as the message each is about and its answer, once every
     /// one has its answer (the provider answers on a thread of its own).

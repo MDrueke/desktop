@@ -35,7 +35,11 @@ app-view-other = Autres
 app-view-starred = Suivis
 app-view-snoozed = Reportés
 app-view-reminders = Rappels
+# Gatekeeper is the feature's name, the same in every language: mail from people the user
+# does not know waits there for an answer.
+app-view-screener = Gatekeeper
 app-view-scheduled = Programmés
+app-view-files = Fichiers
 app-view-drafts = Brouillons
 app-view-sent = Envoyés
 app-view-done = Terminés
@@ -47,6 +51,7 @@ app-view-trash = Corbeille
 app-view-search = Recherche
 # A label whose name is not known yet.
 app-view-label = Libellé
+app-view-blocked = Bloqués
 
 ## Search fields.
 
@@ -94,6 +99,10 @@ app-assistant-send-subject = Objet
 app-assistant-send-files = Fichiers
 app-assistant-sending = Envoi pour { $name }…
 app-assistant-unsent = Non envoyé. Le brouillon est toujours dans Brouillons.
+app-assistant-filter-title = Autoriser { $name } à ajouter un filtre ?
+app-assistant-filter-body = { $name } souhaite ajouter ce filtre à { $account }. Il y triera désormais les nouveaux e-mails. Vous pouvez le modifier dans Réglages › Filtres.
+app-assistant-filter-delete-title = Autoriser { $name } à supprimer un filtre ?
+app-assistant-filter-delete-body = { $name } souhaite supprimer ce filtre de { $account }. Les e-mails déjà triés restent où ils sont.
 app-full-access-title = Une autorisation de plus
 app-full-access-body = La suppression définitive demande l’accès complet de Google à votre courrier, que Nimbra ne demande qu’en cas de besoin. Google s’ouvre dans votre navigateur pour l’autoriser ; rien n’est supprimé avant votre accord.
 app-full-access-continue = Continuer dans le navigateur
@@ -121,6 +130,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Supprimer « { $name } » ?
 app-delete-folder-body = C’est un dossier sur le serveur de ce compte : il est supprimé avec les messages qu’il contient.
 app-delete-label-body = Le libellé est retiré de Gmail. Les messages qui le portaient restent où ils sont.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Le libellé est retiré de votre serveur de messagerie. Les messages qui ne sont que sous ce libellé vont dans Terminés ; les autres restent où ils sont.
 app-delete-proton-label-body = Le libellé est retiré de Proton Mail. Les messages qui le portaient restent où ils sont.
 app-delete-proton-folder-body = Le dossier est retiré de Proton Mail. Les messages qu’il contient restent dans « Tous les messages ».
 # A tag of an IMAP account (a keyword on its messages).
@@ -179,10 +190,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Pas encore de réponse
 app-mailbox-back-from-snooze = De retour après report
-app-mailbox-not-checked = { $n ->
-        [one] { $n } compte n’a pas pu être relevé ; voici les autres.
-       *[other] { $n } comptes n’ont pas pu être relevés ; voici les autres.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account } : dernière mise à jour { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account } : impossible de vérifier les nouveaux e-mails
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Le brouillon n’a pas été supprimé : { $error }
 app-mailbox-account-offline = Ce compte est hors ligne. La modification sera faite à son retour.
@@ -216,7 +228,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Conservé jusqu’en { $date }
+app-kept-through = Conservé depuis { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Décompte du courrier : { $count } conversation pour l’instant
@@ -254,13 +266,14 @@ app-loading-slow = Le serveur de messagerie met du temps à répondre : une gra
 app-loading-rate-limited = Le service de messagerie a demandé à Nimbra de ralentir un instant. Il continue d’essayer de lui-même ; vous n’avez rien à faire.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Synchronisation suspendue pour { $account } : limite du service de messagerie atteinte
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Limite du service de messagerie atteinte : { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Nouvel essai dans { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Nouvel essai…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Synchronisation suspendue
 app-cooldown-body = { $account } a atteint la limite de son service de messagerie. Nimbra réessaie de lui-même dans { $time }.
 
@@ -268,3 +281,4 @@ app-cooldown-body = { $account } a atteint la limite de son service de messageri
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Conversations
+app-file-window-failed = Impossible d’ouvrir la fenêtre de fichiers : { $error }

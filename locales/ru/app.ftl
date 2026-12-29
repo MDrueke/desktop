@@ -35,7 +35,9 @@ app-view-other = Другое
 app-view-starred = Помеченные
 app-view-snoozed = Отложенные
 app-view-reminders = Напоминания
+app-view-screener = Gatekeeper
 app-view-scheduled = Запланированные
+app-view-files = Файлы
 app-view-drafts = Черновики
 app-view-sent = Отправленные
 app-view-done = Готово
@@ -47,6 +49,7 @@ app-view-trash = Корзина
 app-view-search = Поиск
 # A label whose name is not known yet.
 app-view-label = Ярлык
+app-view-blocked = Заблокированные
 
 ## Search fields.
 
@@ -97,6 +100,10 @@ app-assistant-send-subject = Тема
 app-assistant-send-files = Файлы
 app-assistant-sending = Отправка письма от ассистента { $name }…
 app-assistant-unsent = Не отправлено. Черновик остался в «Черновиках».
+app-assistant-filter-title = Разрешить ассистенту { $name } добавить фильтр?
+app-assistant-filter-body = Ассистент { $name } хочет добавить этот фильтр в аккаунт { $account }. С этого момента он будет сортировать там новую почту. Изменить его можно в разделе «Настройки › Фильтры».
+app-assistant-filter-delete-title = Разрешить ассистенту { $name } удалить фильтр?
+app-assistant-filter-delete-body = Ассистент { $name } хочет удалить этот фильтр из аккаунта { $account }. Уже отсортированная почта останется на месте.
 app-full-access-title = Ещё одно разрешение
 app-full-access-body = Для удаления навсегда нужен полный доступ к почте Google, который Nimbra не запрашивает, пока он не понадобится. Google откроется в браузере, чтобы вы его разрешили; ничего не удаляется, пока вы этого не сделаете.
 app-full-access-continue = Продолжить в браузере
@@ -130,6 +137,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Удалить «{ $name }»?
 app-delete-folder-body = Это папка на сервере этого аккаунта: она будет удалена вместе с почтой в ней.
 app-delete-label-body = Ярлык будет удалён из Gmail. Письма с ним останутся на своих местах.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Ярлык будет удалён с вашего почтового сервера. Письма, которые есть только в нём, переместятся в «Готово», остальные останутся на своих местах.
 app-delete-proton-label-body = Ярлык будет удалён из Proton Mail. Письма с ним останутся на своих местах.
 app-delete-proton-folder-body = Папка будет удалена из Proton Mail. Письма в ней останутся во «Всей почте».
 # A tag of an IMAP account (a keyword on its messages).
@@ -193,12 +202,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ответа пока нет
 app-mailbox-back-from-snooze = Вернулось из отложенных
-app-mailbox-not-checked = { $n ->
-        [one] Не удалось проверить { $n } аккаунт; показаны остальные.
-        [few] Не удалось проверить { $n } аккаунта; показаны остальные.
-        [many] Не удалось проверить { $n } аккаунтов; показаны остальные.
-       *[other] Не удалось проверить { $n } аккаунта; показаны остальные.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: последнее обновление { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: не удалось проверить новую почту
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Черновик не удалён: { $error }
 app-mailbox-account-offline = Этот аккаунт не в сети. Изменение будет внесено, когда он вернётся.
@@ -278,13 +286,14 @@ app-loading-slow = Почтовый сервер долго отвечает: б
 app-loading-rate-limited = Почтовый сервис попросил Nimbra ненадолго притормозить. Попытки продолжаются сами, от вас ничего не требуется.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Синхронизация { $account } приостановлена: достигнут лимит почтового сервиса
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Достигнут лимит почтового сервиса: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Повтор через { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Повторная попытка…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Синхронизация приостановлена
 app-cooldown-body = { $account } достиг лимита своего почтового сервиса. Nimbra сама повторит попытку через { $time }.
 
@@ -292,3 +301,4 @@ app-cooldown-body = { $account } достиг лимита своего почт
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Цепочки
+app-file-window-failed = Не удалось открыть окно выбора файлов: { $error }

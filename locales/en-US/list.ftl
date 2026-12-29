@@ -35,6 +35,8 @@ list-trash = Trash
 list-select = Select
 list-deselect = Deselect
 list-saving-to-drafts = Saving to Drafts
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Saved locally, waiting to sync
 list-scheduled-to-send = Scheduled to send
 list-remind-if-no-reply = Remind me if no reply in 3 days
 
@@ -64,6 +66,8 @@ list-empty-search-title = No results
 list-empty-search-line = Nothing matches “{ $query }”.
 # Above the search's results: what was searched for. { $query } is what was typed.
 list-search-for = Results for “{ $query }”
+# Beside it: makes a filter for new mail like what was found (Settings › Filters).
+list-create-filter = Create filter
 # The search heading's count: how many results there are in all. { $count } is already written with
 # thousands separators.
 list-search-count =
@@ -82,6 +86,11 @@ list-empty-unlisted-line = The rest could not be checked. Reload to try again.
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Nothing in { $mailbox }
 list-empty-snoozed-line = Press H on a conversation to put it away until later.
+# Under the first new senders, over the inbox: opens all of them in Gatekeeper. { $n } is how
+# many people wait, 5 or more.
+new-senders-show-all = Show all ({ $n })
+list-empty-screener-title = Nobody is waiting
+list-empty-screener-line = Mail from people you don't know waits here for your answer.
 list-empty-scheduled-line = Messages you Send later wait here until they go.
 list-empty-reminders-line = Press H and pick “Remind me if no reply” to be told when nobody answers.
 list-empty-line = Conversations will show up here.
@@ -123,6 +132,7 @@ list-mailbox-done = Done
 
 ## The list's sections
 
+list-section-senders = NEW SENDERS
 list-section-starred = STARRED
 list-section-rest = EVERYTHING ELSE
 
@@ -174,3 +184,42 @@ list-loading-more-a11y = Loading more conversations
 # The same email came to other accounts too: the tooltip of the row's "+1", and what a screen
 # reader says for it. { $accounts } is their addresses, separated by commas.
 list-duplicate-also-in = Also in { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = All files
+files-kind-image = Images
+files-kind-pdf = PDFs
+files-kind-document = Documents
+files-kind-sheet = Spreadsheets
+files-kind-slides = Presentations
+files-kind-video = Videos
+files-kind-audio = Audio
+files-kind-archive = Zip files
+files-kind-invite = Calendar invites
+files-kind-code = Code
+files-kind-other = Other files
+files-anyone = Anyone
+files-you = You
+files-find = Find a file
+files-kinds-a11y = File type
+files-senders-a11y = Sent by
+files-since = Showing files since { $date }
+files-everything = Showing all files
+files-kept = Showing files from each account’s kept mail
+files-keep-more = Keep older mail
+files-downloading = Older mail is still downloading.
+files-empty = No files yet
+files-empty-line = Files you’ve sent and received.
+files-empty-match = No files match
+files-show-all = Show all files
+files-picked = { $n ->
+    [one] 1 file picked
+   *[other] { $n } files picked
+}
+files-save-all = Save all
+files-clear = Clear
+files-saved = { $n ->
+    [one] Saved 1 file to { $folder }.
+   *[other] Saved { $n } files to { $folder }.
+}

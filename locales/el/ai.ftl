@@ -21,7 +21,7 @@ ai-source-local = Σε αυτόν τον { -device }
 
 settings-tab-ai = AI
 settings-ai-on = Βοήθεια γραφής
-settings-ai-on-detail = Περιλήψεις, μεταφράσεις και διορθώσεις από ένα μοντέλο της επιλογής σας. Το Nimbra δεν έχει δικό του διακομιστή: τα αιτήματα πηγαίνουν μόνο εκεί που επιλέγετε παρακάτω.
+settings-ai-on-detail = Περιλήψεις, μεταφράσεις και διορθώσεις από ένα μοντέλο της επιλογής σας. Το Nimbra δεν έχει δικό του διακομιστή: τα αιτήματα πηγαίνουν μόνο εκεί που επιλέγετε.
 settings-ai-missing-model = Επιλέξτε ένα μοντέλο παρακάτω. Μέχρι τότε, η Βοήθεια γραφής μένει κρυφή στην αλληλογραφία σας.
 settings-ai-missing-key = Προσθέστε το κλειδί API σας παρακάτω. Μέχρι τότε, η Βοήθεια γραφής μένει κρυφή στην αλληλογραφία σας.
 settings-ai-missing-program = Το πρόγραμμα δεν είναι εγκατεστημένο εκεί όπου ψάχνει το Nimbra. Εγκαταστήστε το και συνδεθείτε, ή επιλέξτε άλλον πάροχο. Μέχρι τότε, η Βοήθεια γραφής μένει κρυφή στην αλληλογραφία σας.
@@ -30,7 +30,7 @@ settings-ai-provider = Πού πηγαίνουν τα αιτήματα
 settings-ai-provider-label = Πάροχος
 settings-ai-stays-local = Μένει σε αυτόν τον { -device }: τα μηνύματά σας δεν στέλνονται πουθενά.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Στέλνει τα μηνύματα για τα οποία ρωτάτε στο { $provider }, με τους όρους του.
+settings-ai-sends-to = Στέλνει τα μηνύματα για τα οποία ρωτάτε, και όσα βρίσκει το Nimbra για να απαντηθούν οι ερωτήσεις σας, στο { $provider }, με τους όρους του.
 settings-ai-voice = Γράψιμο σαν εμένα
 settings-ai-voice-detail-local = Δείχνει στο μοντέλο έως 10 μηνύματα που έχετε στείλει, ώστε τα κείμενά του να μοιάζουν δικά σας. Μένουν σε αυτόν τον { -device }.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -95,7 +95,7 @@ settings-ai-try-worked = Λειτουργεί: «{ $answer }»
 settings-ai-facts = Πώς λειτουργεί
 settings-ai-fact-server = Το Nimbra δεν έχει υπηρεσία AI ούτε ενδιάμεσο διακομιστή: μιλά απευθείας με τον πάροχο που επιλέγετε, με το δικό σας κλειδί ή τη σύνδεσή σας.
 settings-ai-fact-review = Κανένα μοντέλο δεν στέλνει, δεν μετακινεί και δεν αλλάζει τίποτα. Βλέπετε πρώτα κάθε απάντηση και επιλέγετε τι θα κρατήσετε.
-settings-ai-fact-tools = Τα μοντέλα παίρνουν μόνο το κείμενο για το οποίο ρωτάτε: κανένα εργαλείο, κανένα αρχείο, κανένα άλλο μήνυμα.
+settings-ai-fact-tools = Τα μοντέλα παίρνουν μόνο το κείμενο για το οποίο ρωτάτε ή τα μηνύματα που βρίσκει το Nimbra για να απαντηθεί η ερώτησή σας: κανένα εργαλείο, κανένα αρχείο.
 
 ## The reader's card
 
@@ -187,3 +187,68 @@ ai-error-cancelled = Διακόπηκε.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = Η απάντηση έφτασε το όριο των { $limit } tokens και σταμάτησε πριν ολοκληρωθεί.
 ai-limit-change = Αλλαγή ορίου
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Ερώτηση
+ask-placeholder = Ένα μήνυμα προς εύρεση, μια ερώτηση…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Διευκρινίστε ή ρωτήστε κάτι άλλο…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = Για το «{ $subject }»
+# Over questions about every email.
+ask-about-all = Σε όλα τα μηνύματά σας
+ask-new = Νέα συζήτηση
+ask-send = Ερώτηση
+ask-stopped = Διακόπηκε.
+ask-suggest-find = Βρες τα τιμολόγια του προηγούμενου μήνα
+ask-suggest-week = Τι σημαντικό ήρθε αυτή την εβδομάδα;
+ask-suggest-todo = Τι πρέπει να κάνω;
+ask-suggest-reply = Ετοίμασε μια απάντηση
+ask-needs-model = Επιλέξτε στις Ρυθμίσεις › AI το μοντέλο που απαντά.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Οι ερωτήσεις σας θα στέλνονται στον πάροχο { $provider }, με τους όρους του. Όταν πρέπει να διαβαστούν μηνύματα για την απάντηση, θα στέλνονται κι αυτά εκεί. Θα ερωτηθείτε μόνο μία φορά.
+ask-replying = Η απάντηση είναι ανοιχτή. Το προτεινόμενο κείμενο γράφεται εκεί: διαβάστε το πριν το στείλετε.
+ask-reply-busy = Ολοκληρώστε ή κλείστε πρώτα το μήνυμα που γράφετε.
+# The model's answer could not be used.
+ask-unclear = Το μοντέλο δεν κατάλαβε. Δοκιμάστε ξανά ή πείτε το αλλιώς.
+ask-looking = Αναζήτηση…
+ask-found = { $n ->
+    [one] Βρέθηκε { $count } μήνυμα. Είναι στη λίστα.
+   *[other] Βρέθηκαν { $count } μηνύματα. Είναι στη λίστα.
+}
+ask-found-about = Βρέθηκαν περίπου { $count } μηνύματα. Είναι στη λίστα.
+ask-found-none = Δεν βρέθηκε μήνυμα.
+ask-wider-dates = Αναζήτηση σε κάθε ημερομηνία
+ask-wider-words = Αναζήτηση χωρίς τις λέξεις
+ask-read = { $count ->
+    [0] Το AI δεν διάβασε κανένα μήνυμα
+    [one] Το AI διάβασε { $count } μήνυμα
+   *[other] Το AI διάβασε { $count } μηνύματα
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Μηνύματα που διάβασε το AI: { $count } από τα { $found } που βρέθηκαν
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Μηνύματα που διάβασε το AI: { $count }, ενώ βρέθηκαν πάνω από { $found }
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Ανάγνωση { $count } ακόμα
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Απάντηση σε { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] Ένα μήνυμα που βρέθηκε είναι κρυπτογραφημένο και δεν στάλθηκε στον πάροχο { $provider }. Η απάντηση μπορεί να είναι ελλιπής.
+   *[other] { $count } μηνύματα που βρέθηκαν είναι κρυπτογραφημένα και δεν στάλθηκαν στον πάροχο { $provider }. Η απάντηση μπορεί να είναι ελλιπής.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Αναζήτηση: { $what }
+ask-step-read = Ανάγνωση του «{ $subject }»
+ask-with-word = «{ $word }»
+ask-with-from = από { $who }
+ask-with-to = προς { $who }
+ask-with-person = με { $who }
+ask-with-subject = θέμα «{ $word }»
+ask-with-attachment = με συνημμένο
+ask-with-since = από { $day }
+ask-with-before = πριν από { $day }
+ask-with-not = όχι { $what }
+ask-with-or = ή

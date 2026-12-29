@@ -10,11 +10,11 @@ app-settings-window = 设置
 
 app-keychain-refused = Nimbra 无法从{ -secrets }读取你的登录信息。没有删除任何内容，你仍处于登录状态。请重试，如果{ $os ->
         [linux]你的桌面
-       *[other] { -os }
+       *[other] {" "}{ -os }{" "}
     }请求访问，请允许。
 app-keychain-waiting = { $os ->
         [linux] 你的桌面
-       *[other] { -os }
+       *[other] { -os }{" "}
     }可能正在请求你的密码或权限，请求窗口也许被其他窗口挡住了。收到回应后，Nimbra 会立即继续。
 app-store-unavailable = Nimbra 无法打开它保存在这台{ -device }上的数据。没有删除任何内容。请允许访问{ $os ->
         [macos]钥匙串
@@ -35,7 +35,9 @@ app-view-other = 其他
 app-view-starred = 已加星标
 app-view-snoozed = 已延后
 app-view-reminders = 提醒
+app-view-screener = Gatekeeper
 app-view-scheduled = 已安排
+app-view-files = 文件
 app-view-drafts = 草稿
 app-view-sent = 已发送
 app-view-done = 已完成
@@ -47,6 +49,7 @@ app-view-trash = 废纸篓
 app-view-search = 搜索
 # A label whose name is not known yet.
 app-view-label = 标签
+app-view-blocked = 已阻止
 
 ## Search fields.
 
@@ -77,7 +80,7 @@ app-delete-forever-body = 它们将从服务器上永久删除。此操作无法
 app-delete-forever = 永久删除
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = 要允许 { $name } 吗？
-app-allow-assistant-body = { $name } 想要使用 Nimbra 的助手工具。它只能访问你在“设置 › 助手 MCP”中打开的账户，并且在发送任何内容之前，Nimbra 都会先询问你。它读取的邮件会发送给该助手的提供商。
+app-allow-assistant-body = { $name } 想要使用 Nimbra 的助手工具。它只能访问你在“设置 › MCP 助手”中打开的账户，并且在发送任何内容之前，Nimbra 都会先询问你。它读取的邮件会发送给该助手的提供商。
 app-allow-assistant = 允许
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = 要代 { $name } 发送吗？
@@ -93,6 +96,10 @@ app-assistant-send-subject = 主题
 app-assistant-send-files = 文件
 app-assistant-sending = 正在代 { $name } 发送…
 app-assistant-unsent = 未发送。草稿仍在“草稿”中。
+app-assistant-filter-title = 允许 { $name } 添加过滤器吗？
+app-assistant-filter-body = { $name } 想为 { $account } 添加这个过滤器。从现在起，它会整理那里的新邮件。你可以在“设置 › 过滤器”中更改。
+app-assistant-filter-delete-title = 允许 { $name } 删除过滤器吗？
+app-assistant-filter-delete-body = { $name } 想从 { $account } 删除这个过滤器。已整理的邮件会留在原处。
 app-full-access-title = 还需要一项权限
 app-full-access-body = 永久删除需要 Google 的完整邮件访问权限，Nimbra 在需要之前不会申请。Google 会在你的浏览器中打开以供你授权；在你授权之前不会删除任何内容。
 app-full-access-continue = 在浏览器中继续
@@ -120,6 +127,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = 要删除“{ $name }”吗？
 app-delete-folder-body = 这是此账户服务器上的文件夹：它将连同其中的邮件一起删除。
 app-delete-label-body = 该标签将从 Gmail 中移除。带有该标签的邮件会保留在原处。
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = 该标签将从你的邮件服务器上移除。仅在该标签下的邮件会移到“已完成”，其余邮件会保留在原处。
 app-delete-proton-label-body = 该标签将从 Proton Mail 中移除。带有该标签的邮件会保留在原处。
 app-delete-proton-folder-body = 该文件夹将从 Proton Mail 中移除。其中的邮件会保留在“所有邮件”中。
 # A tag of an IMAP account (a keyword on its messages).
@@ -177,9 +186,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = 尚无回复
 app-mailbox-back-from-snooze = 延后结束
-app-mailbox-not-checked = { $n ->
-       *[other] 有 { $n } 个账户无法检查；正在显示其余账户。
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }：上次更新 { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }：无法检查新邮件
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = 未删除草稿：{ $error }
 app-mailbox-account-offline = 该账户已离线。恢复连接后会进行更改。
@@ -212,7 +223,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = 已保存至 { $date }
+app-kept-through = 已保存{ $date }以来的邮件
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
        *[other] 正在统计邮件：目前已有 { $count } 个对话
@@ -247,13 +258,14 @@ app-loading-slow = 邮件服务器响应较慢：首次载入大型邮箱可能�
 app-loading-rate-limited = 邮件服务请求 Nimbra 暂时放慢速度。它会自动重试，你无需进行任何操作。
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = { $account } 的同步已暂停：已达到邮件服务的限制
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = 已达到邮件服务的限制：{ $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = { $time } 后重试
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = 正在重试…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = 同步已暂停
 app-cooldown-body = { $account } 已达到其邮件服务的限制。Nimbra 会在 { $time } 后自动重试。
 
@@ -261,3 +273,4 @@ app-cooldown-body = { $account } 已达到其邮件服务的限制。Nimbra 会�
 
 # The list of conversations beside the sidebar.
 app-list-a11y = 对话
+app-file-window-failed = 无法打开文件窗口：{ $error }

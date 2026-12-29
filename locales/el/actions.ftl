@@ -30,8 +30,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Επανεκκίνηση
 actions-menu-update = Ενημέρωση
 actions-menu-updating = Ενημέρωση σε Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Έλεγχος Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -81,6 +79,8 @@ actions-menu-delete-label = Διαγραφή ετικέτας…
 actions-menu-delete-tag = Διαγραφή σήμανσης…
 actions-menu-move-up = Μετακίνηση πάνω
 actions-menu-move-down = Μετακίνηση κάτω
+actions-menu-mute-notifications = Σίγαση ειδοποιήσεων
+actions-menu-unmute-notifications = Κατάργηση σίγασης ειδοποιήσεων
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Εμφάνιση στην πλαϊνή στήλη
@@ -111,6 +111,7 @@ actions-menu-print = Εκτύπωση
 actions-menu-avatar-color = Χρώμα avatar
 actions-menu-always-show-in = Εμφάνιση πάντα σε…
 actions-menu-category-automatic = Αυτόματα
+actions-menu-filter-like-this = Φιλτράρισμα παρόμοιων μηνυμάτων
 actions-menu-block-name = Αποκλεισμός { $name }
 actions-menu-unblock-name = Άρση αποκλεισμού { $name }
 actions-menu-delete-message = Διαγραφή αυτού του μηνύματος
@@ -171,11 +172,19 @@ actions-snooze-next-week = Την επόμενη εβδομάδα
 actions-snooze-no-reply-three-days = Υπενθύμιση αν δεν απαντήσουν σε 3 ημέρες
 actions-snooze-no-reply-week = Υπενθύμιση αν δεν απαντήσουν σε μία εβδομάδα
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
-actions-snoozed-reminder = Θα επανέλθει στις { $when } αν δεν απαντήσει κανείς
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
+actions-snoozed-reminder = Θα επανέλθει { $when } αν δεν απαντήσει κανείς
 actions-snoozed-until = Σε αναβολή έως { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] Δεν ήταν δυνατό να αλλάξει το «{ $subject }» και επέστρεψε στη λίστα: { $error }
+       *[no] Δεν ήταν δυνατό να αλλάξει το «{ $subject }»: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Καμία απάντηση ακόμη
@@ -232,6 +241,7 @@ actions-menu-appearance = Εμφάνιση
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Ενέργειες συζήτησης
 actions-menu-mailbox-a11y = Ενέργειες γραμματοκιβωτίου
+actions-menu-account-a11y = Ενέργειες λογαριασμού
 actions-menu-label-a11y = Ενέργειες ετικέτας
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Προηγούμενος μήνας

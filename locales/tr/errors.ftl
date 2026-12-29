@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = Çevrimdışısınız. Bağlantı geri geldiğinde Nimbra eksikleri tamamlayacak.
+errors-no-answer = { $host } yanıt vermekte çok gecikti. Biraz sonra yeniden deneyin.
 errors-signed-out = Oturumunuzun süresi doldu
 errors-rate-limited = Gmail şu anda meşgul (çok fazla istek). Bir dakika sonra yeniden deneyin.
 errors-busy = Posta sunucusu meşgul. Biraz sonra yeniden deneyin.

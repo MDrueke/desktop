@@ -54,7 +54,11 @@ compose-paste-file-failed = Impossibile leggere un file copiato.
 compose-status-sending = Invio…
 compose-status-saving = Salvataggio…
 compose-status-saved = Salvato in Bozze
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Salvato in locale
 compose-status-sample = Modalità di esempio: non viene inviato nulla.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Accedi di nuovo per inviare.
 compose-status-drop = Trascina qui i file per allegarli.
 compose-discard-draft = Elimina bozza
 compose-send-later = Invia più tardi
@@ -89,9 +93,11 @@ compose-forwarded-gone = Il messaggio inoltrato non è più sul server, quindi i
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Incolla o scrivi l’HTML della firma
 compose-editor-signature-tip = Scegli una firma
+compose-editor-quote-remove = Rimuovi citazione
 compose-editor-signature-add = Aggiungi firma
 compose-editor-signature-edited = Modificata
 compose-editor-quote-tip = Mostra il messaggio citato
+compose-editor-label = Messaggio
 compose-editor-link-placeholder = Incolla o scrivi un link, poi premi Invio
 compose-smime-sign = Firma con il tuo certificato
 compose-smime-signed = Firmato con il tuo certificato
@@ -197,3 +203,32 @@ compose-quoted-a11y = Messaggio citato
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } di { $count }
 compose-suggestion-address-a11y = { $address }, { $position } di { $count }
+
+compose-editor-quote-failed = Anteprima non disponibile. La citazione verrà inviata.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Modelli
+compose-templates-search = Cerca modelli
+compose-templates-none = Nessun modello salvato
+compose-templates-save = Salva come modello…
+compose-templates-manage = Gestisci modelli…
+compose-templates-save-title = Salva come modello
+compose-templates-save-detail = Salva l’oggetto e il messaggio. Destinatari, allegati, la tua firma e il testo citato non sono inclusi.
+compose-templates-name = Nome del modello
+# The name a template gets when none is typed.
+compose-templates-untitled = Senza titolo
+compose-templates-replace = Sostituisci
+compose-templates-do-save = Salva
+compose-templates-replaces = Esiste già un modello con questo nome. Sostituirlo?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Per sostituire un modello esistente, inserisci il suo nome.
+compose-templates-saved = Salvato come modello «{ $name }»
+compose-templates-empty = Scrivi qualcosa nel messaggio per salvarlo come modello.
+compose-templates-too-large = Troppo grande per un modello. Togli un’immagine e riprova.
+compose-templates-full = Puoi avere al massimo { $n } modelli. Eliminane uno in Impostazioni › Scrittura.
+compose-templates-no-room = Non c’è più spazio per i modelli. Eliminane uno in Impostazioni › Scrittura.
+compose-templates-taken = Un altro modello ha già questo nome.
+scam-reply-note = Questo messaggio è stato inviato da { $name } <{ $address }>, ma le risposte vanno a { $reply }, un indirizzo a cui non hai mai scritto.
+scam-reply-warned = L’email a cui rispondi potrebbe essere una truffa. La tua risposta andrebbe a { $reply }, un indirizzo a cui non hai mai scritto, non a { $address }.
+scam-reply-instead = Rispondi invece a { $address }

@@ -68,7 +68,7 @@
 - **Prywatna.** Poczta zostaje na twoim komputerze, zaszyfrowana, też offline.
 - **[Pomoc w pisaniu z AI](https://nimbra.me/ai).** Z wybranym modelem, wyłączona, póki jej nie chcesz.
 - **[Asystenci](https://nimbra.me/assistants).** Claude, Cursor lub dowolna aplikacja MCP, na wskazanych kontach.
-- **Jasny i ciemny motyw,** z e-mailami przyciemnionymi do kompletu.
+- **Jasne i ciemne [motywy](https://nimbra.me/themes),** a do tego [motywy społeczności](https://themes.nimbra.me/).
 - **Mówi twoim językiem,** tym samym co system.
 - **[Dostępny dla wszystkich](https://nimbra.me/accessibility).** Czytniki ekranu i klawiatura, wszędzie.
 
@@ -195,6 +195,8 @@ Dziesięć zestawów kolorów, każdy w wersji jasnej i ciemnej, oraz lista uło
     </td>
   </tr>
 </table>
+
+Chcesz więcej? [Przejrzyj motywy społeczności](https://themes.nimbra.me/) albo udostępnij własny.
 
 ## Konta
 

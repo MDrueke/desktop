@@ -52,7 +52,7 @@ keyboard-zoom = Taille du texte des e-mails (ajoutez { $os ->
         [macos] ⌥
        *[other] Alt
     } pour tout agrandir)
-keyboard-full-view = Lire en plein écran / revenir à la liste
+keyboard-full-view = Lire en affichage complet / revenir à la liste
 keyboard-settings = Réglages / ces raccourcis
 keyboard-close = Fermer la fenêtre / quitter
 keyboard-minimise = Réduire / masquer Nimbra
@@ -61,3 +61,15 @@ keyboard-then = puis
 # An action with no key set.
 keyboard-no-key = aucune touche
 keyboard-right-click = Clic droit
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Maj
+keyboard-key-enter = Entrée
+keyboard-key-backspace = Ret.{"\u00A0"}arr.
+keyboard-key-delete = Suppr
+keyboard-key-insert = Inser
+keyboard-key-home = Début
+keyboard-key-end = Fin
+keyboard-key-page-up = Pg{"\u00A0"}préc
+keyboard-key-page-down = Pg{"\u00A0"}suiv
+keyboard-key-space = Espace
+keyboard-key-escape = Échap

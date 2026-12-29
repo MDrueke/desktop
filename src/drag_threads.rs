@@ -37,6 +37,7 @@ pub(super) struct RowLook {
     snippet: SharedString,
     time: SharedString,
     text: super::list::RowText,
+    pub(super) tint: Option<crate::color_rules::Tint>,
     size: Option<gpui::Size<gpui::Pixels>>,
 }
 
@@ -48,8 +49,10 @@ impl crate::glide::Card for DraggedThreads {
         size: Option<gpui::Size<gpui::Pixels>>,
     ) -> AnyElement {
         use crate::glide::blend;
-        let t = Theme::of(self.dark);
         let look = &self.look;
+        let t = Theme::of(self.dark);
+        // In its row's tint.
+        let t = look.tint.and_then(|tint| t.tinted(tint)).unwrap_or(t);
         let (m, s, lift) = (pose.morph.clamp(0., 1.), pose.scale, pose.lift);
         let text = look.text;
         let (w, h) = size
@@ -289,6 +292,7 @@ impl Nimbra {
             snippet: mail.preview().to_string().into(),
             time: mail.time.clone(),
             text,
+            tint: self.row_tint(mail),
             size,
         };
         let labels = self.labels_of(self.account_of(mail));

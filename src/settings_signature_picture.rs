@@ -102,8 +102,17 @@ impl SettingsWindow {
             prompt: Some(t!("settings-signature-picture-prompt")),
         });
         cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(paths))) = picked.await else {
-                return;
+            let paths = match crate::picker::answer(picked.await) {
+                Ok(Some(paths)) => paths,
+                Ok(None) => return,
+                Err(said) => {
+                    this.update(cx, |this, cx| {
+                        this.sig_picture_note = Some((id, said));
+                        cx.notify();
+                    })
+                    .ok();
+                    return;
+                }
             };
             this.update(cx, |this, cx| {
                 let sources = paths.into_iter().take(1).map(Source::File).collect();

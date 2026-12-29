@@ -115,7 +115,9 @@ impl Nimbra {
             .h_full()
             .bg(t.surface)
             .when(self.list_open, |d| d.child(self.skeleton_list(t, cx)))
-            .when(!self.list_fills(), |d| d.child(self.skeleton_reading(t)))
+            .when(!self.list_fills(), |d| {
+                d.child(self.skeleton_reading(t, cx))
+            })
     }
 
     fn skeleton_list(&self, t: &Theme, cx: &App) -> Div {
@@ -348,10 +350,18 @@ impl Nimbra {
             )
     }
 
-    fn skeleton_reading(&self, t: &Theme) -> Div {
-        let worded = self
-            .frame
-            .is_none_or(|f| from_screen(f.size.width) - self.pane_left() >= 600.);
+    fn skeleton_reading(&self, t: &Theme, cx: &App) -> Div {
+        use super::reading::{action_button, toolbar_rule, trash_word, worded_toolbar};
+        // As the real toolbar (`reading.rs`), so nothing in it moves as the mail comes.
+        let drafts = self.in_drafts();
+        let quick = self.quick_button();
+        let needs = worded_toolbar(false, &t!("reading-done"), cx)
+            + if quick { 32. } else { 0. }
+            + if self.asks() { 32. } else { 0. };
+        let worded = self.frame.is_none_or(|f| {
+            from_screen(f.size.width) - self.pane_left() - self.ask_room() >= needs
+        });
+        let labels = !self.only_folders(&self.account_id);
         let tools = div()
             .flex()
             .items_center()
@@ -359,45 +369,29 @@ impl Nimbra {
             .size_full()
             .overflow_hidden()
             .pl(dp(LIST_RIGHT - 7.))
-            .pr(dp(LIST_RIGHT - 7.))
+            .pr(dp(LIST_RIGHT - 7. + crate::csd::reserve()))
             .opacity(WAITING)
-            // As the real toolbar (`reading.rs`).
             .child(icon_button(t, "list"))
-            .child(super::reading::toolbar_rule(
-                t,
-                7.,
-                if worded { 9. } else { 7. },
-            ))
-            .child(super::reading::action_button(
-                t,
-                "done",
-                &t!("reading-done"),
-                worded,
-            ))
-            .child(super::reading::action_button(
-                t,
-                "clock",
-                &t!("reading-snooze"),
-                worded,
-            ))
-            .child(super::reading::action_button(
-                t,
-                "reply",
-                &t!("compose-answer-reply"),
-                worded,
-            ))
-            .child(super::reading::action_button(
-                t,
-                "forward",
-                &t!("compose-answer-forward"),
-                worded,
-            ))
+            .child(toolbar_rule(t, 7., if worded { 9. } else { 7. }))
+            .child(action_button(t, "done", &t!("reading-done"), worded))
+            .child(action_button(t, "trash", &trash_word(drafts), worded))
+            .child(action_button(t, "clock", &t!("reading-snooze"), worded))
             .child(div().flex_1())
             .children(
-                ["star", "tag", "folder-input", "trash", "more"].map(|name| icon_button(t, name)),
+                [
+                    Some("mail-dot"),
+                    Some("star"),
+                    labels.then_some("tag"),
+                    Some("folder-input"),
+                    quick.then_some("zap"),
+                    Some("more"),
+                ]
+                .into_iter()
+                .flatten()
+                .map(|name| icon_button(t, name)),
             )
             .when(worded, |d| {
-                d.child(super::reading::toolbar_rule(t, 7., 7.))
+                d.child(toolbar_rule(t, 7., 7.))
                     .children(["up", "down"].map(|name| icon_button(t, name)))
             });
 

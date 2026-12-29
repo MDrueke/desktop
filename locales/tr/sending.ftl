@@ -15,6 +15,9 @@ sending-choose-sent = Gönderilenler klasörünü seç
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Ekler hâlâ seçtiğiniz hesaba taşınıyor. Birazdan yeniden deneyin.
 sending-empty = Önce bir konu veya ileti yazın.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = “{ $address }” geçerli bir e-posta adresi değil.
+sending-no-recipient = En az bir alıcı ekleyin.
 sending-too-large = Eklerin toplamı en fazla 25 MB olabilir.
 sending-sample-mode = Örnek mod: ileti hiçbir yere gönderilmedi.
 sending-not-connected = Bu hesap bağlı değil. Birazdan yeniden deneyin.
@@ -25,7 +28,6 @@ sending-not-sent-error = Gönderilmedi: { $error }
 sending-offline-queued = Çevrimdışısınız. İleti, bağlantı geri geldiğinde gönderilecek.
 sending-offline-not-kept = Çevrimdışısınız ve ileti bu { -device } üzerinde tutulamıyor. Gönderilene kadar uygulamadan çıkmayın.
 sending-busy-queued = Posta sunucusu meşgul. İleti biraz sonra gönderilecek.
-sending-when-account-opens = “{ $subject }”, hesabını bir sonraki açışınızda gönderilecek.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -58,9 +60,20 @@ sending-forwarded-gone = “{ $subject }” gönderilmedi: iletilen ileti artık
 sending-why-in-drafts = { $why } Taslaklarda duruyor.
 sending-why-kept = { $why } Bu { -device } üzerinde tutuluyor.
 sending-why-lost = { $why } Hiçbir yere kaydedilemedi; uygulamadan çıkarsanız kaybolur.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Yazmakta olduğunuz ileti, oturum açtığınızda taslaklarda olacak.
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] İleti gönderilmeyecek. Bağlantı geri geldiğinde Taslaklara kaydedilecek.
+       *[other] İletiler gönderilmeyecek. Bağlantı geri geldiğinde Taslaklara kaydedilecek.
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Bir ileti
 sending-quoted-subject = “{ $subject }”
-sending-quit-writing = { $what }, Nimbra kapandığında yazılıyordu.
+sending-quit-writing = { $what } yarım kaldı.
 sending-quit-unscheduled = { $what }, Nimbra kapanmadan önce planlanmadı.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Yerel olarak kaydedildi; sunucu yanıt verince Taslaklar'a gider.

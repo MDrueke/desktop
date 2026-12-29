@@ -52,7 +52,7 @@ keyboard-zoom = 邮件文字大小（加上 { $os ->
         [macos] ⌥
        *[other] Alt
     } 可缩放全部内容）
-keyboard-full-view = 全屏阅读/返回列表
+keyboard-full-view = 以完整视图阅读/返回列表
 keyboard-settings = 设置/快捷键
 keyboard-close = 关闭窗口/退出
 keyboard-minimise = 最小化/隐藏 Nimbra
@@ -61,3 +61,15 @@ keyboard-then = 然后
 # An action with no key set.
 keyboard-no-key = 无按键
 keyboard-right-click = 右键点按
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Shift
+keyboard-key-enter = Enter
+keyboard-key-backspace = Backspace
+keyboard-key-delete = Del
+keyboard-key-insert = Ins
+keyboard-key-home = Home
+keyboard-key-end = End
+keyboard-key-page-up = PgUp
+keyboard-key-page-down = PgDn
+keyboard-key-space = 空格
+keyboard-key-escape = Esc

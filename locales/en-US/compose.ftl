@@ -81,7 +81,11 @@ compose-paste-file-failed = A copied file couldn’t be read.
 compose-status-sending = Sending…
 compose-status-saving = Saving…
 compose-status-saved = Saved to Drafts
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Saved locally
 compose-status-sample = Sample mode: nothing is sent.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Sign in again to send.
 compose-status-drop = Drop files here to attach them.
 compose-discard-draft = Discard draft
 compose-send-later = Send later
@@ -222,3 +226,32 @@ compose-suggestion-a11y = { $name }, { $address }, { $position } of { $count }
 compose-suggestion-address-a11y = { $address }, { $position } of { $count }
 
 compose-editor-quote-failed = Preview unavailable. Quote will be sent.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Templates
+compose-templates-search = Search templates
+compose-templates-none = No saved templates
+compose-templates-save = Save as template…
+compose-templates-manage = Manage templates…
+compose-templates-save-title = Save as template
+compose-templates-save-detail = Saves your subject and message. Recipients, attachments, your signature and quoted text aren’t included.
+compose-templates-name = Template name
+# The name a template gets when none is typed.
+compose-templates-untitled = Untitled
+compose-templates-replace = Replace
+compose-templates-do-save = Save
+compose-templates-replaces = A template with this name already exists. Replace it?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = To replace an existing template, enter its name.
+compose-templates-saved = Saved as template “{ $name }”
+compose-templates-empty = Write something in the message to save it as a template.
+compose-templates-too-large = Too large for a template. Take out a picture and try again.
+compose-templates-full = You can have { $n } templates. Delete one in Settings › Composing.
+# All the templates together are as large as they may be.
+compose-templates-no-room = Your templates have no room left. Delete one in Settings › Composing.
+compose-templates-taken = Another template has this name.
+scam-reply-note = This message was sent from { $name } <{ $address }>, but replies go to { $reply }, an address you've never written to.
+# In place of `scam-reply-note`, when the message answered has a red scam warning.
+scam-reply-warned = The email you're replying to may be a scam. Your reply would go to { $reply }, an address you've never written to, not to { $address }.
+scam-reply-instead = Reply to { $address } instead

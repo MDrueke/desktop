@@ -371,6 +371,7 @@ impl Nimbra {
                     .find(|l| l.label() == language)
                     .map(|l| l.english().to_string())
                     .unwrap_or_default(),
+                note: String::new(),
             })
             .collect()
     }
@@ -518,7 +519,10 @@ impl Nimbra {
             .iter()
             .find(|m| m.loaded && &self.thread_key(m) == key)
         {
-            return Some(Thread::from_row(mail));
+            let thread = Thread::to_answer(mail);
+            if !thread.messages.is_empty() {
+                return Some(thread);
+            }
         }
         let quoted = composer.quoted.as_ref()?;
         Some(Thread {
@@ -717,7 +721,7 @@ impl Nimbra {
 
     /// The keyboard goes back to the message: the editor, which takes it again as it shows,
     /// or the plain composer's last line.
-    fn back_to_message(&mut self, cx: &App) {
+    pub(super) fn back_to_message(&mut self, cx: &App) {
         let Some(composer) = self.compose.as_mut() else {
             return;
         };
@@ -761,7 +765,7 @@ impl Nimbra {
     }
 
     /// The plain composer (no web editor): its lines become `text`'s.
-    fn replace_plain_lines(&mut self, text: &str, cx: &mut Context<Self>) {
+    pub(super) fn replace_plain_lines(&mut self, text: &str, cx: &mut Context<Self>) {
         let lines: Vec<String> = text.lines().take(400).map(str::to_string).collect();
         let mut fields = Vec::new();
         for n in 1..lines.len() {
@@ -1153,7 +1157,7 @@ fn card_source(source: &str, voice: usize) -> SharedString {
     format!("{source} · {}", t!("ai-card-voice", count = voice)).into()
 }
 
-/// The reader card's frame (`reading::brief_frame`), sized for the composer.
+/// The composer's writing help frame.
 fn review_frame(t: &Theme, inner: Div) -> Div {
     div()
         .p(dp(1.))

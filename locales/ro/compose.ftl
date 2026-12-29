@@ -54,7 +54,11 @@ compose-paste-file-failed = Un fișier copiat nu a putut fi citit.
 compose-status-sending = Se trimite…
 compose-status-saving = Se salvează…
 compose-status-saved = Salvat în Ciorne
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Salvat local
 compose-status-sample = Mod demonstrativ: nu se trimite nimic.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Conectați-vă din nou pentru a trimite.
 compose-status-drop = Plasați fișierele aici pentru a le atașa.
 compose-discard-draft = Renunță la ciornă
 compose-send-later = Trimite mai târziu
@@ -89,9 +93,11 @@ compose-forwarded-gone = Mesajul redirecționat nu mai este pe server, așa că 
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Lipiți sau scrieți codul HTML al semnăturii
 compose-editor-signature-tip = Alegeți o semnătură
+compose-editor-quote-remove = Elimină citatul
 compose-editor-signature-add = Adaugă semnătura
 compose-editor-signature-edited = Editată
 compose-editor-quote-tip = Afișează mesajul citat
+compose-editor-label = Mesaj
 compose-editor-link-placeholder = Lipiți sau scrieți un link, apoi apăsați Enter
 compose-smime-sign = Semnează cu certificatul dvs.
 compose-smime-signed = Semnat cu certificatul dvs.
@@ -178,9 +184,9 @@ compose-image-beside = Lângă text
 compose-image-inline = În text
 compose-image-alt = Text alternativ
 compose-image-alt-edit = Editează textul alternativ
-compose-image-alt-placeholder = Descrie imaginea pentru cei care nu o pot vedea
+compose-image-alt-placeholder = Descrieți imaginea pentru cei care nu o pot vedea
 compose-image-remove = Elimină
-compose-forgot-attachment = Ai scris „{ $word }”, dar nu este nimic atașat. Voiai să atașezi fișiere?
+compose-forgot-attachment = Ați scris „{ $word }”, dar nu este nimic atașat. Doreați să atașați fișiere?
 compose-send-anyway = Trimite oricum
 compose-attachment-words = atașat, atașată, atașez, atașament, atașamentul, în atașament
 compose-answer-reply = Răspunde
@@ -203,3 +209,32 @@ compose-quoted-a11y = Mesaj citat
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } din { $count }
 compose-suggestion-address-a11y = { $address }, { $position } din { $count }
+
+compose-editor-quote-failed = Previzualizare indisponibilă. Citatul va fi trimis.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Șabloane
+compose-templates-search = Căutați șabloane
+compose-templates-none = Niciun șablon salvat
+compose-templates-save = Salvați ca șablon…
+compose-templates-manage = Gestionați șabloanele…
+compose-templates-save-title = Salvați ca șablon
+compose-templates-save-detail = Salvează subiectul și mesajul. Destinatarii, atașamentele, semnătura și textul citat nu sunt incluse.
+compose-templates-name = Numele șablonului
+# The name a template gets when none is typed.
+compose-templates-untitled = Fără titlu
+compose-templates-replace = Înlocuiți
+compose-templates-do-save = Salvați
+compose-templates-replaces = Există deja un șablon cu acest nume. Îl înlocuiți?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Pentru a înlocui un șablon existent, introduceți numele lui.
+compose-templates-saved = Salvat ca șablonul „{ $name }”
+compose-templates-empty = Scrieți ceva în mesaj ca să-l salvați ca șablon.
+compose-templates-too-large = Prea mare pentru un șablon. Scoateți o imagine și încercați din nou.
+compose-templates-full = Puteți avea cel mult { $n } șabloane. Ștergeți unul din Setări › Compunere.
+compose-templates-no-room = Nu mai este loc pentru șabloane. Ștergeți unul din Setări › Compunere.
+compose-templates-taken = Alt șablon are deja acest nume.
+scam-reply-note = Acest mesaj a fost trimis de { $name } <{ $address }>, dar răspunsurile ajung la { $reply }, o adresă la care nu ați scris niciodată.
+scam-reply-warned = E-mailul la care răspundeți poate fi o înșelătorie. Răspunsul ar ajunge la { $reply }, o adresă la care nu ați scris niciodată, nu la { $address }.
+scam-reply-instead = Răspunde în schimb la { $address }

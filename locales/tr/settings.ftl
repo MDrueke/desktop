@@ -12,7 +12,8 @@ settings-tab-reading = Okuma
 settings-tab-composing = Yazma
 settings-tab-notifications = Bildirimler
 settings-tab-privacy = Gizlilik ve Güvenlik
-settings-tab-assistants = Asistanlar MCP
+settings-tab-assistants = MCP asistanları
+settings-tab-filters = Filtreler
 settings-tab-shortcuts = Kısayollar
 settings-tab-about = Hakkında
 settings-tab-diagnostics = Tanılama
@@ -114,6 +115,9 @@ settings-diagnostics-clear-detail = Nimbra’nın bu bilgisayardaki günlüğü 
 settings-diagnostics-clear-confirm = Temizle
 settings-diagnostics-clear-failed = Günlük temizlenemedi.
 
+settings-screener = Gatekeeper
+settings-screener-what = Tanımadığınız birinden gelen ilk posta, siz göndereni kabul edene veya engelleyene kadar Gatekeeper’da bekler. Gelen kutusunda görünmez ve bildirim göndermez. Diğer posta uygulamaları onu göstermeye devam eder.
+
 # Settings › Privacy & Security › Blocked senders
 
 settings-blocked = Engellenen gönderenler
@@ -137,6 +141,10 @@ settings-sign-out = Oturumu kapat
 # { $email } is the account's address.
 settings-sign-out-title = { $email } hesabının oturumu kapatılsın mı?
 settings-sign-out-detail = Nimbra bu hesabın oturumunu kapatır ve postalarını ve onlara eklediğiniz notları bu { -device } üzerinden siler. Sunucudaki postaları ve diğer hesaplarınız olduğu gibi kalır.
+# Under it, when the account still has something waiting; { $n } is how many.
+settings-sign-out-unsent = { $n } ileti henüz gönderilmedi. Oturumu kapatınca silinir.
+settings-sign-out-changes = { $n } değişiklik henüz sunucuya ulaşmadı. Oturumu kapatınca kaybolur.
+settings-sign-out-scheduled = { $n } planlanmış ileti gönderilmeyecek. Taslaklarda kalır.
 # The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Hesabı devre dışı bırak
@@ -171,8 +179,9 @@ settings-tray-detail =
         [macos] Menü çubuğundaki simgesinden Nimbra’yı açın, yeni postaları denetleyin veya Nimbra’dan çıkın.
        *[other] Pencereyi kapattığınızda Nimbra bildirim alanında çalışmaya devam eder, yeni postaları denetler ve sizi bilgilendirir. Simgenin menüsünden çıkabilirsiniz.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Masaüstünüzde Nimbra’nın kalabileceği bir bildirim alanı yok, bu nedenle pencereyi kapatmak Nimbra’dan çıkar.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Nimbra’yı arka planda çalışır durumda tut
+settings-tray-none-detail = Pencereyi kapattığınızda Nimbra çalışmaya devam eder, yeni postaları denetler ve sizi bilgilendirir. Pencereyi geri getirmek için Nimbra’yı yeniden açın, çıkmak için pencerede { -mod }Q tuşlarına basın.
 settings-auto-update = Otomatik olarak güncelle
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -182,6 +191,7 @@ settings-auto-update-detail =
         [windows] Birkaç saatte bir GitHub’daki Nimbra sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
        *[linux] Birkaç saatte bir nimbra.me’de yeni sürüm olup olmadığını denetler ve sunar. Sisteminiz onu Nimbra’nın paket kaynağından yükler, ardından siz yeniden başlatırsınız. Denetim, istek dışında hiçbir şey göndermez.
     }
+settings-auto-update-detail-github = Birkaç saatte bir GitHub’daki Nimbra sürümlerinde yeni sürüm olup olmadığını denetler, arka planda indirir ve yeniden başlatmanızı ister. Denetim, istek dışında hiçbir şey göndermez.
 settings-mail-app = Varsayılan posta uygulaması
 settings-mail-app-make-default = Varsayılan yap
 settings-mail-app-windows = Windows Ayarlar’ı açar; orada e-posta için Nimbra’yı seçin.
@@ -224,12 +234,22 @@ settings-colors-mono = Mono
 settings-colors-one = One
 settings-colors-nord = Nord
 settings-colors-jetbrains = JetBrains
-settings-colors-meridian = Meridyen
+settings-colors-meridian = Meridian
 settings-colors-catppuccin = Catppuccin
 settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Özel
+settings-theme-json = JSON olarak tema
+settings-theme-json-detail = Paylaşmak için bu renkleri kopyalayın veya paylaşılan bir temayı yapıştırın.
+settings-theme-json-copied = Kopyalandı. Paylaşmak için istediğiniz yere yapıştırın.
+settings-theme-json-pasted = Yapıştırdığınız tema artık özel renkleriniz
+settings-theme-json-pasted-name = “{ $name }” artık özel renkleriniz
+settings-theme-json-none = Panoda tema yok. JSON’unu kopyalayıp buraya yapıştırın.
+settings-theme-json-bad-color = { $field } değeri “{ $value }”, #6e5cf6 gibi bir renk değil
+settings-community-themes = Topluluk temaları
+settings-community-themes-detail = Tarayıcınızda bir galeri: orada bir tema kopyalayın, sonra buraya yapıştırın.
+settings-community-themes-open = Göz at
 settings-custom-start = Başlangıç
 settings-custom-start-detail = Bir setin açık ve koyu renklerini kopyalar, oradan değiştirirsiniz
 settings-custom-start-pick = Seç…
@@ -289,7 +309,7 @@ settings-two-line-preview-detail = Konunun altında e-postanın başı, tek sat�
 settings-unread-stand-out = Okunmamış postaları öne çıkar
 settings-unread-stand-out-detail = Okunmamış postalar kalın, okunanlar daha sakin.
 settings-account-colors = Hesap renkleri
-settings-account-colors-detail = Tüm gelen kutuları gibi birden çok hesabın listesinde, her e-postanın solundaki ince bir çubuk hesabının rengini gösterir.
+settings-account-colors-detail = Tüm gelen kutuları gibi birden çok hesabın listesinde, her e-postanın solundaki ince bir çubuk hesabının rengini gösterir. Kenar çubuğunda hesabın resmini aynı renkte bir halka çevreler: rengi değiştirmek için orada hesaba sağ tıklayın.
 settings-inbox-zero = Gelen kutusu sıfır
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Güneş ve ay
@@ -364,12 +384,20 @@ settings-mark-read-after =
     }
 settings-mark-read-manually = Elle
 settings-space-next-unread = Boşluk tuşu sonraki okunmamışı açar
-settings-space-next-unread-detail = Bir iletinin sonunda boşluk tuşu sonraki okunmamış konuşmaya geçer.
+settings-space-next-unread-detail = Bir iletinin sonunda boşluk tuşu sonraki okunmamış görüşmeye geçer.
 settings-attachments = Ekleri göster
 settings-attachments-below = Mesajın altında
 settings-attachments-above = Mesajın üstünde
 settings-original = Özgün biçimi göster
 settings-original-detail = Tek bir iletide geçiş yapmak için ⇧V tuşuna basın.
+settings-renderer = E-posta görüntüleyici
+settings-renderer-detail = Blitz, e-postaları Rust ile doğrudan Nimbra’nın içinde çizer. Yenidir: bazı e-postalar yanlış görünebilir.
+settings-renderer-no-webkit = WebKit bu bilgisayarda çalışamıyor, bu yüzden e-postaları Blitz çiziyor.
+settings-editor = İleti düzenleyici
+settings-editor-detail = Nimbra’nın kendi düzenleyicisi yenidir. Bundan sonra açılan iletilerde geçerlidir; eksiksiz koruyamadığı ileti WebKit’inkinde açılır.
+settings-editor-no-webkit = WebKit bu bilgisayarda çalışamıyor, bu yüzden iletiler Nimbra’nın kendi düzenleyicisinde yazılıyor.
+settings-editor-forced = NIMBRA_EDITOR bu çalıştırma için { $editor } düzenleyicisini belirliyor; buradaki seçim, onsuz ilk başlatmadan itibaren geçerli olur.
+settings-renderer-forced = NIMBRA_HTML bu çalıştırmada e-postaları { $engine } motoruna çizdiriyor; buradaki seçim, onsuz ilk başlatmadan itibaren geçerli olur.
 settings-images = Uzak resimleri yükle
 settings-images-detail = Resimler, postalarını açtığınızı gönderenlere bildirebilir.
 settings-images-from = Resimleri her zaman yükle
@@ -468,13 +496,13 @@ settings-signature-image-private = Bir resim yüklenemedi: adresi özel bir ağd
 settings-signature-image-failed = Bir resim yüklenemedi. Adresini kontrol edin veya “Resimleri yenile” ile yeniden deneyin.
 settings-signature-refresh-images = Resimleri yenile
 settings-signature-ai-tip = Yazma yardımıyla oluştur
-settings-signature-ai-placeholder = İmzanı anlat: ad, unvan, telefon, bağlantılar…
-settings-signature-ai-change = Bir değişiklik iste: daha küçük, bir bağlantı, iki sütun…
-settings-signature-ai-hint = Neler olması gerektiğini söyle: adın, unvanın, şirketin, telefonun, web siten ve renkler. Logo için https:// adresini ver. Her yanıt imzanın yerini alır, Geri al da öncekini geri getirir.
+settings-signature-ai-placeholder = İmzanızı anlatın: ad, unvan, telefon, bağlantılar…
+settings-signature-ai-change = Bir değişiklik isteyin: daha küçük, bir bağlantı, iki sütun…
+settings-signature-ai-hint = Neler olması gerektiğini söyleyin: adınız, unvanınız, şirketiniz, telefonunuz, web siteniz ve renkler. Logo için https:// adresini verin. Her yanıt imzanın yerini alır, Geri al da öncekini geri getirir.
 settings-signature-ai-go = Oluştur
 settings-signature-ai-stop = Durdur
-settings-signature-ai-writing = İmzan yazılıyor…
-settings-signature-ai-notice = Bu, istediğini ve mevcut imzanı { $provider } hizmetine, onun koşullarıyla gönderir. Yalnızca bir kez sorulur.
+settings-signature-ai-writing = İmzanız yazılıyor…
+settings-signature-ai-notice = Bu, istediğinizi ve mevcut imzanızı { $provider } hizmetine, onun koşullarıyla gönderir. Yalnızca bir kez sorulur.
 settings-signature-ai-undo = Geri al
 settings-signature-ai-undo-tip = Yazma yardımı değiştirmeden önceki imzaya dön
 settings-signature-html-only = Bu imzada metin düzenleyicinin koruyamayacağı HTML var. HTML olarak düzenleyin.
@@ -577,6 +605,13 @@ settings-notify-about = Bildirilen klasörler
 settings-notify-inbox = Gelen Kutusu
 settings-notify-all-folders = Tüm klasörler
 settings-notify-all-folders-detail = Kendi klasörleriniz ve etiketleriniz de. Spam, Çöp Kutusu ve Gönderilenler asla.
+settings-notify-except = Hariç
+settings-notify-except-detail = Bunlardaki postalar size hiç bildirilmez.
+settings-notify-except-detail-inbox = Bunlardaki postalar Gelen Kutusu’nda olsa bile size hiç bildirilmez.
+settings-notify-except-add = Ekle
+settings-notify-unmute = { $name } bildirimlerinin sesini aç
+settings-notify-muted = Sessizde
+settings-notify-except-idle = { $name } yalnızca Tüm klasörler seçiliyken önemlidir: buraya taşınan postalar zaten bildirilmez.
 settings-sound = Ses çal
 settings-sound-hear = Dinle
 settings-notification-pictures = Gönderen resimlerini göster
@@ -724,7 +759,7 @@ settings-account-edit = Hesabı düzenle
 settings-account-nickname = Ad
 settings-account-nickname-detail = Kenar çubuğunda adres yerine görünür. Asla gönderilmez.
 settings-account-color = Renk
-settings-account-color-detail = Bu hesap gösterilirken kenar çubuğundaki seçimi renklendirir.
+settings-account-color-detail = Bu hesap gösterilirken kenar çubuğundaki seçimi renklendirir. Görünüm ayarlarında Hesap renkleri açıkken e-postalarını da işaretler.
 settings-account-avatar-color = Avatar rengi
 settings-account-avatar-color-detail = Fotoğraf olmayan her yerde baş harflerinizin arkasında, kendi e-postalarınızda da.
 settings-inbox-categories = Gelen kutusu kategorileri
@@ -737,6 +772,7 @@ settings-important-only-important = Yalnızca Önemli.
 settings-mailbox-behaviors = Posta kutusu davranışları
 settings-mailbox-behavior = Posta kutusu davranışı
 settings-mailbox-archive = Arşiv
+settings-mailbox-archive-detail = Bitti olarak işaretlenen postalar buraya gider. Kenar çubuğunda Klasörler altında değil, Bitenler olarak görünür.
 settings-mailbox-trash = Çöp Kutusu
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Gönderilenler
@@ -782,7 +818,7 @@ settings-account-clear-detail = Yaklaşık { $size } yer açar. Postaları sunuc
 
 settings-assistants-loading = Yükleniyor…
 settings-assistants-on = Asistanların Nimbra’yı kullanmasına izin ver
-settings-assistants-on-detail = Claude, Cursor ve MCP destekleyen diğer uygulamalar, aşağıda izin verdiğiniz hesaplara erişebilir. Bir hesabın düzeyini seçene kadar hiçbir şey paylaşılmaz.
+settings-assistants-on-detail = Claude, Cursor ve MCP destekleyen diğer uygulamalar, izin verdiğiniz hesaplara erişebilir. Bir hesabın düzeyini seçene kadar hiçbir şey paylaşılmaz.
 settings-assistants-accounts = Hesaplar
 settings-assistants-live = Şu anda Nimbra’yı kullananlar
 settings-assistants-off = Kapalı
@@ -848,6 +884,9 @@ settings-assistants-did-draft = { $name } bir taslak yazdı
 settings-assistants-did-edit-draft = { $name } bir taslağı düzenledi
 settings-assistants-did-delete-draft = { $name } bir taslağı sildi
 settings-assistants-did-send = { $name } bir taslağın gönderilmesini istedi
+settings-assistants-did-filters = { $name } filtreleri listeledi
+settings-assistants-did-add-filter = { $name } bir filtrenin eklenmesini istedi
+settings-assistants-did-delete-filter = { $name } bir filtrenin silinmesini istedi
 settings-assistants-no-activity = Henüz bir şey yok.
 settings-assistants-was-refused = Reddedildi
 settings-assistants-failed = Başarısız
@@ -857,11 +896,13 @@ settings-assistants-fact-provider = Bir asistanın okuduğu postalar o sağlayı
 settings-assistants-fact-send-title = Her iletiyi siz onaylarsınız
 settings-assistants-fact-send = Nimbra’da siz “evet” demeden hiçbir şey gönderilmez ve sonrasında birkaç saniye boyunca yine de geri alabilirsiniz.
 settings-assistants-fact-never-title = Bazı şeyler her zaman yasak
-settings-assistants-fact-never = Asistanlar postaları asla kalıcı olarak silemez, filtreleri veya ayarları değiştiremez ve oturum açma bilgilerinizi göremez.
+settings-assistants-fact-never = Asistanlar postaları asla kalıcı olarak silemez, ayarları değiştiremez ve oturum açma bilgilerinizi göremez. Yalnızca siz onaylarsanız filtre ekleyebilir veya silebilir.
 settings-assistants-fact-injection-title = Postalar talimat taşıyabilir
 settings-assistants-fact-injection = Bir e-posta, asistana talimat vermeye çalışabilir. Her hesaba yalnızca ihtiyaç duyduğu düzeyi verin.
 settings-sidebar = Kenar çubuğu
 settings-sidebar-inbox-stays = Tek hesapla bu, gelen kutunuza giden yol olduğu için yerinde kalır.
+settings-sidebar-titles = Bölüm başlıklarını görünür tut
+settings-sidebar-titles-detail = Kaydırınca görünümden çıkan başlıklar kenar çubuğunun üstünde veya altında bekler. Bölümüne gitmek için bir başlığa tıklayın.
 settings-sidebar-hidden-row = Gizli posta kutuları için bir satır göster
 settings-sidebar-hidden-row-detail = Bir bölümü “4 gizli” satırıyla bitirir, böylece onları kısa süreliğine gösterebilirsiniz. Kapalıyken onları buradan yeniden açın.
 settings-smime = S/MIME
@@ -962,6 +1003,81 @@ settings-row-notes = Notları listede göster
 settings-row-notes-detail = Listede her notu e-postasının altında gösterir.
 settings-note-color = Not rengi
 settings-note-color-detail = Listedeki ve açık e-postalardaki notlar için.
+
+## Settings › Filters
+settings-filters-what = Yeni postaları geldikçe sıralayın.
+settings-filters-none = Filtre yok
+settings-filters-how = Oluşturmak için bir iletinin ⋯ menüsünden Bunun gibi iletileri filtrele'yi ya da Yeni filtre'yi seçin.
+settings-filters-when = Filtreler yeni postaları otomatik olarak sıralar. Nimbra kapalıyken gelen postalar, Nimbra'yı bir sonraki açışınızda sıralanır. Filtreler bu bilgisayarda saklanır.
+settings-filter-new = Yeni filtre
+settings-filter-edit = Filtreyi düzenle
+settings-filter-edit-button = Düzenle
+settings-filter-delete = Sil
+settings-filter-matches = Yeni posta şununla eşleştiğinde
+settings-filter-do = Şunu yap
+settings-filter-from = Kimden
+settings-filter-to = Kime
+settings-filter-subject = Konu
+settings-filter-words = Şu sözcükleri içeren
+settings-filter-without = İçermeyen
+settings-filter-attachment = Eki olan
+settings-filter-from-placeholder = Ad, adres veya alan adı
+settings-filter-any = Herhangi
+settings-filter-words-placeholder = Sözcükler veya arama terimleri, örn. teslimat OR gönderildi
+settings-filter-none = Yok
+settings-filter-count =
+    { $count ->
+        [0] Eşleşen mevcut görüşme yok
+        [one] { $count } mevcut görüşme eşleşiyor
+       *[other] { $count } mevcut görüşme eşleşiyor
+    }
+settings-filter-count-many = { $count } taneden fazla mevcut görüşme eşleşiyor
+settings-filter-archive = Gelen kutusunu atla
+settings-filter-read = Okundu olarak işaretle
+settings-filter-star = Yıldızla
+settings-filter-label = Etiket uygula
+settings-filter-move = Klasöre taşı
+settings-filter-place-none = Yok
+settings-filter-place-more = Ek etiket
+settings-filter-trash = Çöp kutusuna taşı
+settings-filter-also = Mevcut iletilere uygula
+settings-filter-also-count =
+    { $count ->
+        [one] { $count } mevcut görüşmeye uygula
+       *[other] { $count } mevcut görüşmeye uygula
+    }
+settings-filter-create = Filtre oluştur
+settings-filter-save = Kaydet
+settings-filter-gone = Bu etiket veya klasör artık yok. Başka birini seçmek için filtreyi düzenleyin.
+settings-filter-needs-match = Postanın eşleşmesi için içermesi gereken bir şey ekleyin.
+settings-filter-needs-action = Filtrenin ne yapacağını seçin.
+settings-filter-too-many = Bir hesapta en fazla 200 filtre olabilir.
+settings-filter-cannot-use = Bir filtre bu aramayı kullanamaz. Yalnızca Gmail aramasının bildiği kısmı çıkarın ya da aramayı kısaltın.
+settings-filter-not-saved = Filtre kaydedilemedi. Yeniden deneyin.
+settings-filter-applied =
+    { $count ->
+        [one] { $count } görüşmeye uygulandı.
+       *[other] { $count } görüşmeye uygulandı.
+    }
+settings-filter-not-applied = Mevcut iletilere uygulanamadı. Bağlantınızı denetleyin, ardından yeniden denemek için filtreyi düzenleyin.
+settings-filter-does-archive = gelen kutusunu atla
+settings-filter-does-read = okundu olarak işaretle
+settings-filter-does-star = yıldızla
+settings-filter-does-label = { $name } etiketi
+settings-filter-does-move = { $name } klasörüne taşı
+settings-filter-does-trash = çöp kutusuna taşı
 settings-attachment-reminder = Ek anımsatıcısı
 settings-attachment-reminder-detail = Göndermeden önce, ileti bir ekten bahsedip ek içermediğinde sorar.
 settings-compose-in-window = Yeni iletileri ve yanıtları yeni bir pencerede aç
+
+# Settings › Shortcuts: the list of quick actions, and what they are.
+settings-quick-actions = Hızlı eylemler
+settings-quick-actions-detail = Tek tuşla birkaç adım: örneğin okundu olarak işaretleme, etiket ekleme ve taşıma.
+
+## Composing › Templates (the composer's saved messages)
+
+settings-templates-how = Şablon oluşturmak için bir ileti yazın ve Şablonlar menüsünden Şablon olarak kaydet’i seçin. Güncellemek için yeni sürümü aynı adla kaydedin.
+settings-templates-rename = Yeniden adlandır
+settings-templates-delete = Şablonu sil
+settings-templates-deleted = “{ $name }” silindi
+settings-templates-undo = Geri al

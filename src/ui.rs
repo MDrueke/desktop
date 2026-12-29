@@ -391,7 +391,9 @@ pub fn search_frame(t: &Theme, on: bool, focused: bool) -> Div {
         .items_center()
         .gap(dp(8.))
         .pl(dp(10.))
-        .pr(dp(8.))
+        // With the edge's 1, the ✕ (`search_end`) has the same room on its right as over
+        // and under it.
+        .pr(dp(7.))
         .rounded(dp(9.))
         .bg(t.hover)
         .border_1()
@@ -542,8 +544,8 @@ pub fn capitals_below_middle(ascent: f32, descent: f32, cap_height: f32, units: 
     (ascent - descent.abs() - cap_height) / 2. / units
 }
 
-/// Reads where Geist SemiBold's capitals sit in their line, for `avatar`. Once, after the
-/// bundled fonts are added.
+/// Reads where Geist SemiBold's capitals sit in their line, for `avatar`. After the bundled
+/// fonts are added, as the main window opens.
 pub fn measure_capitals(cx: &gpui::App) {
     let text = cx.text_system();
     let font = text.resolve_font(&gpui::Font {
@@ -719,6 +721,11 @@ pub fn icon_button_nudged(t: &Theme, name: &str, dx: f32, dy: f32) -> Div {
         t,
         icon(name, 16., t.text2).relative().left(dp(dx)).top(dp(dy)),
     )
+}
+
+/// `icon_button` for the end of a line of small text.
+pub fn icon_button_small(t: &Theme, name: &str) -> Div {
+    icon_button_of(t, icon(name, 14., t.text3)).size(dp(26.))
 }
 
 /// `icon_button` with its glyph turning (`spinning`): while what it started is under way.
@@ -1190,8 +1197,7 @@ pub fn tip(
     label: impl Into<SharedString>,
     key: impl Into<SharedString>,
 ) -> impl Fn(&mut gpui::Window, &mut gpui::App) -> gpui::AnyView + 'static {
-    let (label, key) = (label.into(), key.into());
-    move |window, cx| crate::tooltip::build(dark, label.clone(), key.clone(), window, cx)
+    crate::tooltip::label(dark, label.into(), key.into())
 }
 
 // ------------------------------------------------------------------ loading line
@@ -1526,12 +1532,10 @@ fn callout_as(
 /// ("saving the sign-in to the system keychain: …"). Text that already does, or a script
 /// without capitals, is left as it is.
 pub fn sentence(text: SharedString) -> SharedString {
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) if first.is_lowercase() => {
-            first.to_uppercase().chain(chars).collect::<String>().into()
-        }
-        _ => text,
+    if text.starts_with(char::is_lowercase) {
+        crate::i18n::capitalized(&text).into()
+    } else {
+        text
     }
 }
 

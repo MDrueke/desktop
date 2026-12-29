@@ -21,11 +21,15 @@ search-tip-note = Avec une note
 search-tip-unread = Non lus seulement
 search-tip-after = À partir d’une date : 2026, 2026-03-15, mars 2026
 search-tip-combine = Exclure un mot, ou trouver l’un ou l’autre
+search-tip-combine-words = -mot  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = Tous les résultats pour « { $query } »
 # Tooltip on a person found.
 search-person-tip = Tous les messages échangés avec cette personne
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = Aucun résultat pour « { $query } »
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

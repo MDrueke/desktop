@@ -13,6 +13,12 @@ sidebar-offline = Offline
 # The Offline pill when changes or mail wait to go out; $n is how many.
 sidebar-offline-waiting = Offline · várakozó műveletek: { $n }
 sidebar-offline-detail = A módosítások megmaradnak, és a kapcsolat visszatérésekor mennek el
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } lassan válaszol
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting = Várakozó műveletek: { $n }
+sidebar-waiting-detail = A módosítások megmaradnak, és amint a kiszolgáló válaszol, elmennek
 
 ## Search field
 
@@ -22,7 +28,7 @@ sidebar-tree-a11y = Postafiókok
 
 ## Section titles, drawn in capitals
 
-sidebar-section-split = BEÉRKEZETT KATEGÓRIÁK
+sidebar-section-split = A BEJÖVŐ KATEGÓRIÁI
 sidebar-section-accounts = FIÓKOK
 sidebar-section-mailbox = POSTAFIÓK
 sidebar-section-labels = CÍMKÉK
@@ -74,7 +80,7 @@ sidebar-update-install-detail = A frissítés telepítése
 sidebar-just-updated = Frissítve: Nimbra { $version }
 sidebar-read-changelog = A változásnapló elolvasása
 sidebar-open-release-notes = A kiadási megjegyzések megnyitása
-sidebar-dismiss = Elvetés
+sidebar-dismiss = Bezárás
 
 ## The Settings row at the bottom
 

@@ -21,11 +21,15 @@ search-tip-note = Cu o notă
 search-tip-unread = Doar necitite
 search-tip-after = De la o dată: 2026, 2026-03-15, martie 2026
 search-tip-combine = Excludeți un cuvânt sau găsiți oricare
+search-tip-combine-words = -cuvânt  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = Toate rezultatele pentru „{ $query }”
 # Tooltip on a person found.
 search-person-tip = Toate e-mailurile schimbate cu această persoană
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = Niciun rezultat pentru „{ $query }”
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

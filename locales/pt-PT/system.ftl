@@ -55,7 +55,7 @@ system-update-error-reaching-packagekit = ao contactar o PackageKit
 # A mailto: link opened from another app.
 system-mailto-invalid = Esta ligação de e-mail não é válida.
 system-mailto-busy = Termine ou feche a mensagem que está a escrever e depois abra a ligação de novo.
-system-link-not-found = O Nimbra não encontrou esse email nas suas contas.
+system-link-not-found = O Nimbra não encontrou esse e-mail nas suas contas.
 system-link-not-understood = O Nimbra não consegue abrir essa ligação.
 system-eml-unreadable = O Nimbra não consegue abrir { $name }: não é um e-mail que o Nimbra consiga ler.
 system-eml-too-big = { $name } é demasiado grande para abrir como e-mail.
@@ -68,6 +68,8 @@ system-notification-trash = Eliminar
 system-notification-mark-read-failed = Não foi possível marcar a mensagem como lida.
 system-notification-archive-failed = Não foi possível arquivar a mensagem.
 system-notification-trash-failed = Não foi possível eliminar a mensagem.
+system-notification-code-copied = Código de verificação copiado
+system-notification-code-failed = Não foi possível copiar o código.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -113,3 +115,5 @@ system-checking-too-slow = O servidor de correio demorou demasiado a responder. 
 tray-open = Abrir o Nimbra
 tray-check = Verificar correio
 tray-quit = Sair do Nimbra
+tray-still-running = O Nimbra continua a funcionar
+tray-still-running-detail = Verifica o correio e avisa-o. Abra novamente o Nimbra para recuperar a janela ou prima { -mod }Q na mesma para sair.

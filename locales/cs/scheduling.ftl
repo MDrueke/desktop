@@ -16,13 +16,6 @@ scheduling-sent = Naplánovaná zpráva odeslána: { $subject }
 scheduling-sent-now = Odesláno: { $subject }
 scheduling-gone = „{ $subject }“ už v konceptech není: v Odeslaných zjistíš, jestli odešlo.
 scheduling-not-sent = „{ $subject }“ se neodeslalo. Zůstává naplánované a v daný čas se zkusí znovu.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Naplánovaná zpráva už možná odešla: než ji pošleš znovu, zkontroluj Odeslané. Je v konceptech.
-        [few] { $n } naplánované zprávy už možná odešly: než je pošleš znovu, zkontroluj Odeslané. Jsou v konceptech.
-        [many] { $n } naplánované zprávy už možná odešly: než je pošleš znovu, zkontroluj Odeslané. Jsou v konceptech.
-       *[other] { $n } naplánovaných zpráv už možná odešlo: než je pošleš znovu, zkontroluj Odeslané. Jsou v konceptech.
-    }
 scheduling-not-saved = Plán nešlo uložit.
 scheduling-not-cancelled = Plán nešlo zrušit.
 scheduling-cancelled = Plán zrušen. Zpráva je v konceptech.

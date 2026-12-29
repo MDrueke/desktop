@@ -33,6 +33,8 @@ list-trash = ゴミ箱
 list-select = 選択
 list-deselect = 選択を解除
 list-saving-to-drafts = 下書きに保存中
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = ローカルに保存済み、同期待ち
 list-scheduled-to-send = 送信予定
 list-remind-if-no-reply = 3日以内に返信がなければリマインド
 
@@ -61,6 +63,7 @@ list-empty-search-title = 結果なし
 # { $query } is what was searched for.
 list-empty-search-line = 「{ $query }」に一致するものはありません。
 list-search-for = 「{ $query }」の検索結果
+list-create-filter = フィルタを作成
 list-search-count =
     { $n ->
        *[other] { $count }件の結果
@@ -74,6 +77,9 @@ list-empty-unlisted-line = 残りを確認できませんでした。再読み�
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = { $mailbox }には何もありません
 list-empty-snoozed-line = 会話でHを押すと、あとまで片付けておけます。
+new-senders-show-all = すべて表示 ({ $n })
+list-empty-screener-title = 待っている人はいません
+list-empty-screener-line = 知らない人からのメールは、ここで返答を待ちます。
 list-empty-scheduled-line = 「あとで送信」にしたメッセージは、送信されるまでここで待機します。
 list-empty-reminders-line = Hを押して「返信がなければリマインド」を選ぶと、誰も返信しないときに知らせます。
 list-empty-line = 会話はここに表示されます。
@@ -113,6 +119,7 @@ list-mailbox-done = 完了
 
 ## The list's sections
 
+list-section-senders = 新しい送信者
 list-section-starred = スター付き
 list-section-rest = その他すべて
 
@@ -147,3 +154,40 @@ list-loading-a11y = メールを読み込み中
 list-loading-more-a11y = さらに会話を読み込み中
 
 list-duplicate-also-in = { $accounts } にもあります
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = すべてのファイル
+files-kind-image = 画像
+files-kind-pdf = PDF
+files-kind-document = 書類
+files-kind-sheet = スプレッドシート
+files-kind-slides = プレゼンテーション
+files-kind-video = ビデオ
+files-kind-audio = オーディオ
+files-kind-archive = ZIPファイル
+files-kind-invite = カレンダーの招待
+files-kind-code = コード
+files-kind-other = その他のファイル
+files-anyone = すべての送信者
+files-you = 自分
+files-find = ファイルを検索
+files-kinds-a11y = ファイルの種類
+files-senders-a11y = 送信者
+files-since = { $date } 以降のファイル
+files-everything = すべてのファイル
+files-kept = 各アカウントで保存したメールのファイル
+files-keep-more = 古いメールも保存
+files-downloading = 古いメールはまだダウンロード中です。
+files-empty = ファイルはまだありません
+files-empty-line = 送受信したファイル。
+files-empty-match = 一致するファイルはありません
+files-show-all = すべてのファイルを表示
+files-save-all = すべて保存
+files-clear = 選択解除
+files-picked = { $n ->
+   *[other] { $n }個のファイルを選択
+}
+files-saved = { $n ->
+   *[other] { $n }個のファイルを{ $folder }に保存しました。
+}

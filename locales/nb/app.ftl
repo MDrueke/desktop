@@ -35,7 +35,9 @@ app-view-other = Annet
 app-view-starred = Stjernemerket
 app-view-snoozed = Slumret
 app-view-reminders = Påminnelser
+app-view-screener = Gatekeeper
 app-view-scheduled = Planlagt
+app-view-files = Filer
 app-view-drafts = Utkast
 app-view-sent = Sendt
 app-view-done = Ferdig
@@ -47,6 +49,7 @@ app-view-trash = Papirkurv
 app-view-search = Søk
 # A label whose name is not known yet.
 app-view-label = Etikett
+app-view-blocked = Blokkert
 
 ## Search fields.
 
@@ -78,7 +81,7 @@ app-delete-forever-body = De slettes fra tjeneren for godt. Dette kan ikke angre
 app-delete-forever = Slett permanent
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = Tillat { $name }?
-app-allow-assistant-body = { $name } vil bruke Nimbras assistentverktøy. Den når bare kontoene du slår på i Innstillinger › Assistenter MCP, og Nimbra spør deg før noe sendes. E-post den leser, går til assistentens leverandør.
+app-allow-assistant-body = { $name } vil bruke Nimbras assistentverktøy. Den når bare kontoene du slår på i Innstillinger › MCP-assistenter, og Nimbra spør deg før noe sendes. E-post den leser, går til assistentens leverandør.
 app-allow-assistant = Tillat
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Sende for { $name }?
@@ -94,6 +97,10 @@ app-assistant-send-subject = Emne
 app-assistant-send-files = Filer
 app-assistant-sending = Sender for { $name }…
 app-assistant-unsent = Ikke sendt. Utkastet ligger fortsatt i Utkast.
+app-assistant-filter-title = La { $name } legge til et filter?
+app-assistant-filter-body = { $name } vil legge til dette filteret i { $account }. Det sorterer ny e-post der fra nå av. Du kan endre det i Innstillinger › Filtre.
+app-assistant-filter-delete-title = La { $name } slette et filter?
+app-assistant-filter-delete-body = { $name } vil slette dette filteret fra { $account }. E-post det allerede har sortert, blir der den er.
 app-full-access-title = Én tillatelse til
 app-full-access-body = Permanent sletting krever full e-posttilgang fra Google, som Nimbra ikke ber om før det trengs. Google åpnes i nettleseren slik at du kan gi tillatelse; ingenting slettes før du gjør det.
 app-full-access-continue = Fortsett i nettleseren
@@ -121,6 +128,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Vil du slette «{ $name }»?
 app-delete-folder-body = Det er en mappe på tjeneren til denne kontoen: den slettes sammen med e-posten i den.
 app-delete-label-body = Etiketten fjernes fra Gmail. E-posten den var på, blir der den er.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Etiketten fjernes fra e-posttjeneren din. E-post som bare ligger under den, flyttes til Ferdig; resten blir der den er.
 app-delete-proton-label-body = Etiketten fjernes fra Proton Mail. E-posten den var på, blir der den er.
 app-delete-proton-folder-body = Mappen fjernes fra Proton Mail. E-posten i den blir liggende i «All e-post».
 # A tag of an IMAP account (a keyword on its messages).
@@ -179,10 +188,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ingen svar ennå
 app-mailbox-back-from-snooze = Tilbake fra slumring
-app-mailbox-not-checked = { $n ->
-        [one] { $n } konto kunne ikke sjekkes; viser resten.
-       *[other] { $n } kontoer kunne ikke sjekkes; viser resten.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: sist oppdatert { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: kunne ikke sjekkes for ny e-post
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Utkastet ble ikke slettet: { $error }
 app-mailbox-account-offline = Den kontoen er frakoblet. Endringen gjøres når den er tilbake.
@@ -216,7 +226,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Lagret til og med { $date }
+app-kept-through = Lagret fra og med { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Teller e-post: { $count } samtale så langt
@@ -254,13 +264,14 @@ app-loading-slow = E-posttjeneren bruker litt tid på å svare: en stor postboks
 app-loading-rate-limited = E-posttjenesten ba Nimbra om å roe ned et øyeblikk. Den fortsetter å prøve av seg selv; du trenger ikke gjøre noe.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Synkronisering satt på pause for { $account }: grensen til e-posttjenesten er nådd
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Grensen til e-posttjenesten er nådd: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Prøver igjen om { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Prøver igjen…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Synkronisering satt på pause
 app-cooldown-body = { $account } har nådd grensen til e-posttjenesten sin. Nimbra prøver igjen av seg selv om { $time }.
 
@@ -268,3 +279,4 @@ app-cooldown-body = { $account } har nådd grensen til e-posttjenesten sin. Nimb
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Samtaler
+app-file-window-failed = Kunne ikke åpne filvinduet: { $error }

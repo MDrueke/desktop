@@ -204,6 +204,35 @@ impl Stops {
         self.reveal.set(true);
     }
 
+    /// A layer over a part of the page that holds the control `focus` (whose own look says
+    /// it is focused): the part scrolls into view when the keyboard moves there.
+    pub(super) fn reveal_with(&self, focus: &FocusHandle) -> impl IntoElement + use<> {
+        layer(
+            focus.clone(),
+            self.scroll.clone(),
+            self.reveal.clone(),
+            None,
+        )
+    }
+
+    /// A layer over what has to be seen though the keyboard is elsewhere (why a form was
+    /// refused): it scrolls into view once, when `asked` is set.
+    pub(super) fn reveal_when(&self, asked: &Rc<Cell<bool>>) -> impl IntoElement + use<> {
+        let (scroll, asked) = (self.scroll.clone(), asked.clone());
+        canvas(
+            move |bounds, window: &mut Window, _| {
+                if asked.replace(false) {
+                    bring_into_view(bounds, &scroll, window);
+                }
+            },
+            |_, _, _, _| (),
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
     /// Only the focused control's layout clears the reveal request.
     #[cfg(test)]
     pub(super) fn revealed(&self) -> bool {
@@ -303,6 +332,24 @@ struct Ring {
     overlap: f32,
 }
 
+/// Scrolls `scroll` just enough to show what is at `bounds`, with some room around it.
+fn bring_into_view(bounds: gpui::Bounds<gpui::Pixels>, scroll: &ScrollHandle, window: &Window) {
+    let view = scroll.bounds();
+    let margin = px(24.);
+    let mut offset = scroll.offset();
+    if bounds.top() < view.top() + margin {
+        offset.y += view.top() + margin - bounds.top();
+    } else if bounds.bottom() > view.bottom() - margin {
+        offset.y -= bounds.bottom() - (view.bottom() - margin);
+    } else {
+        return;
+    }
+    offset.y = offset.y.min(px(0.));
+    scroll.set_offset(offset);
+    // A refresh during prepaint is ignored. Draw the new offset next frame.
+    window.request_animation_frame();
+}
+
 /// A layer the size of the control it is laid over: it draws the ring round the control
 /// while it has the focus the keyboard moved to it (outside its edge, so the control's
 /// own look is untouched), and scrolls `scroll` so the control shows whole when the
@@ -320,20 +367,7 @@ fn layer(
                 return;
             }
             reveal.set(false);
-            let view = scroll.bounds();
-            let margin = px(24.);
-            let mut offset = scroll.offset();
-            if bounds.top() < view.top() + margin {
-                offset.y += view.top() + margin - bounds.top();
-            } else if bounds.bottom() > view.bottom() - margin {
-                offset.y -= bounds.bottom() - (view.bottom() - margin);
-            } else {
-                return;
-            }
-            offset.y = offset.y.min(px(0.));
-            scroll.set_offset(offset);
-            // A refresh during prepaint is ignored. Draw the new offset next frame.
-            window.request_animation_frame();
+            bring_into_view(bounds, &scroll, window);
         },
         move |bounds, _, window, _| {
             let Some(ring) = ring else { return };

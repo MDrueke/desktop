@@ -8,7 +8,7 @@ spaces-new = Uusi tila
 spaces-home = Koti
 spaces-home-a11y = Koti, kaikki tilit
 spaces-hide-switcher = Piilota tilojen vaihdin
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Henkilökohtainen
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Tila { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Jokaisella tilalla on oma saapuneet-kansio, haku j
 settings-spaces-switcher = Näytä tilojen vaihdin
 settings-spaces-switcher-detail = Näkyy sivupalkin alareunassa jo ennen kuin luot tilan.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Kun tiloja on kaksi tai enemmän, se näkyy aina. Pois päältä se piiloutuu, kun tiloja ei ole.
+settings-spaces-switcher-detail-on = Kun tiloja on yksi tai enemmän, se näkyy aina. Pois päältä se piiloutuu, kun tiloja ei ole.
 settings-spaces-count =
     { $n ->
         [0] Ei tilejä

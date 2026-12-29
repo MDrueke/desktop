@@ -31,8 +31,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Restart
 actions-menu-update = Update
 actions-menu-updating = Updating to Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Checking Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -88,6 +86,9 @@ actions-menu-delete-label = Delete label…
 actions-menu-delete-tag = Delete tag…
 actions-menu-move-up = Move up
 actions-menu-move-down = Move down
+# New mail with the label, or in the folder, never notifies (Settings › Notifications › Except).
+actions-menu-mute-notifications = Mute notifications
+actions-menu-unmute-notifications = Unmute notifications
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Show in sidebar
@@ -122,6 +123,7 @@ actions-menu-avatar-color = Avatar color
 actions-menu-always-show-in = Always show in…
 # The first of those choices: the category their mail says, as Nimbra sorts it.
 actions-menu-category-automatic = Automatic
+actions-menu-filter-like-this = Filter messages like this
 actions-menu-block-name = Block { $name }
 actions-menu-unblock-name = Unblock { $name }
 actions-menu-delete-message = Delete this message
@@ -182,11 +184,19 @@ actions-snooze-next-week = Next week
 actions-snooze-no-reply-three-days = Remind me if no reply in 3 days
 actions-snooze-no-reply-week = Remind me if no reply in a week
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
-actions-snoozed-reminder = I’ll bring it back on { $when } if nobody replies
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
+actions-snoozed-reminder = I’ll bring it back { $when } if nobody replies
 actions-snoozed-until = Snoozed until { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] “{ $subject }” could not be changed and is back in the list: { $error }
+       *[no] “{ $subject }” could not be changed: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = No reply yet
@@ -243,6 +253,7 @@ actions-menu-appearance = Appearance
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Conversation actions
 actions-menu-mailbox-a11y = Mailbox actions
+actions-menu-account-a11y = Account actions
 actions-menu-label-a11y = Label actions
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Previous month

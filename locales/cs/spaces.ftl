@@ -8,7 +8,7 @@ spaces-new = Nový prostor
 spaces-home = Domů
 spaces-home-a11y = Domů, všechny účty
 spaces-hide-switcher = Skrýt přepínač prostorů
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Osobní
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Prostor { $n }
@@ -146,7 +146,7 @@ settings-spaces-intro-short = Každý prostor má vlastní doručenou poštu, hl
 settings-spaces-switcher = Zobrazit přepínač prostorů
 settings-spaces-switcher-detail = Ukazuje se dole v postranním panelu, ještě než vytvoříš nějaký prostor.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Se dvěma a více prostory se ukazuje vždy. Když je vypnutý, skryje se, dokud žádné nejsou.
+settings-spaces-switcher-detail-on = Když máš nějaký prostor, ukazuje se vždy. Když je vypnutý, skryje se, dokud žádné nejsou.
 settings-spaces-count =
     { $n ->
         [0] Žádné účty

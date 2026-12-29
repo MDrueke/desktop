@@ -32,8 +32,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Перезапустити
 actions-menu-update = Оновити
 actions-menu-updating = Оновлення до Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } МБ
 actions-menu-checking = Перевірка Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -83,6 +81,8 @@ actions-menu-delete-label = Видалити мітку…
 actions-menu-delete-tag = Видалити тег…
 actions-menu-move-up = Перемістити вгору
 actions-menu-move-down = Перемістити вниз
+actions-menu-mute-notifications = Вимкнути сповіщення
+actions-menu-unmute-notifications = Увімкнути сповіщення
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Показувати на бічній панелі
@@ -113,6 +113,7 @@ actions-menu-print = Друкувати
 actions-menu-avatar-color = Колір аватара
 actions-menu-always-show-in = Завжди показувати в…
 actions-menu-category-automatic = Автоматично
+actions-menu-filter-like-this = Фільтрувати схожі листи
 actions-menu-block-name = Заблокувати { $name }
 actions-menu-unblock-name = Розблокувати { $name }
 actions-menu-delete-message = Видалити цей лист
@@ -177,11 +178,19 @@ actions-snooze-next-week = Наступного тижня
 actions-snooze-no-reply-three-days = Нагадати, якщо немає відповіді 3 дні
 actions-snooze-no-reply-week = Нагадати, якщо немає відповіді тиждень
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
 actions-snoozed-reminder = Поверну її { $when }, якщо ніхто не відповість
 actions-snoozed-until = Відкладено до { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] Не вдалося змінити «{ $subject }», лист знову в списку: { $error }
+       *[no] Не вдалося змінити «{ $subject }»: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Відповіді ще немає
@@ -238,6 +247,7 @@ actions-menu-appearance = Оформлення
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Дії з розмовою
 actions-menu-mailbox-a11y = Дії зі скринькою
+actions-menu-account-a11y = Дії з обліковим записом
 actions-menu-label-a11y = Дії з міткою
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Попередній місяць

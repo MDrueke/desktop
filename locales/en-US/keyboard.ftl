@@ -55,9 +55,24 @@ keyboard-zoom = Emails' text size (add { $os ->
 keyboard-full-view = Read in full view / back to the list
 keyboard-settings = Settings / these shortcuts
 keyboard-close = Close the window / quit
-keyboard-minimise = Minimise / hide Nimbra
+keyboard-minimise = Minimize / hide Nimbra
 # Between keys: "G then I".
 keyboard-then = then
 # An action with no key set.
 keyboard-no-key = no key
 keyboard-right-click = Right-click
+# The names of the keys off a Mac, as keyboards sold for the language have them, in a shortcut
+# ("Ctrl+Shift+Enter"). A name of two words has a no-break space: a plain one parts two keys.
+# On a Mac only the ones with no symbol are written (Space, Home).
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Shift
+keyboard-key-enter = Enter
+keyboard-key-backspace = Backspace
+keyboard-key-delete = Del
+keyboard-key-insert = Ins
+keyboard-key-home = Home
+keyboard-key-end = End
+keyboard-key-page-up = PgUp
+keyboard-key-page-down = PgDn
+keyboard-key-space = Space
+keyboard-key-escape = Esc

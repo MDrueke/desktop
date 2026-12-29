@@ -109,6 +109,12 @@ pub fn make_thumbnails(pixels: u32) {
         }
         let source = choice.png.unwrap_or(DEFAULT_LIGHT);
         let bytes = match choice.png {
+            #[cfg(test)]
+            Some(png) => {
+                let from: &[&[u8]] = &[b"icon", &key.1.to_le_bytes(), png];
+                crate::app::flow_tests::flow_text::kept(from, || shrunk(png, key.1))
+            }
+            #[cfg(not(test))]
             Some(png) => shrunk(png, key.1),
             None => automatic(key.1),
         };

@@ -16,16 +16,9 @@ scheduling-sent = Scheduled message sent: { $subject }
 scheduling-sent-now = Sent: { $subject }
 scheduling-gone = “{ $subject }” is no longer in Drafts: check Sent to see if it went out.
 scheduling-not-sent = “{ $subject }” was not sent. It stays scheduled, and is tried again at its time.
-# Scheduled messages of an account not shown whose server never answered: they may have
-# gone, so they are not sent again by themselves.
-scheduling-maybe-sent =
-    { $n ->
-        [one] A scheduled message may already be sent: check Sent before sending it again. It is in Drafts.
-       *[other] { $n } scheduled messages may already be sent: check Sent before sending them again. They are in Drafts.
-    }
 scheduling-not-saved = The schedule could not be saved.
-scheduling-not-cancelled = The schedule could not be cancelled.
-scheduling-cancelled = Schedule cancelled. It is in Drafts.
+scheduling-not-cancelled = The schedule could not be canceled.
+scheduling-cancelled = Schedule canceled. It is in Drafts.
 scheduling-being-sent = It is being sent now.
 scheduling-no-longer = It is no longer scheduled.
 scheduling-not-connected = This account is not connected right now.

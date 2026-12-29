@@ -52,19 +52,7 @@ fn main() {
         p
     };
     static FNS: OnceLock<render::Fns> = OnceLock::new();
-    // SAFETY: each symbol has the signature `render::Fns` names.
-    #[allow(clippy::missing_transmute_annotations)] // each field's type says it
-    let fns = FNS.get_or_init(|| unsafe {
-        render::Fns {
-            new: std::mem::transmute(sym("nimbra_print_new")),
-            resize: std::mem::transmute(sym("nimbra_print_resize")),
-            load: std::mem::transmute(sym("nimbra_print_load")),
-            eval: std::mem::transmute(sym("nimbra_print_eval")),
-            snapshot: std::mem::transmute(sym("nimbra_print_snapshot")),
-            wait: std::mem::transmute(sym("nimbra_print_wait")),
-            free: std::mem::transmute(sym("nimbra_print_free")),
-        }
-    });
+    let fns = FNS.get_or_init(|| render::Fns::find(|name| Ok(sym(name))).expect("its functions"));
 
     // A GLib thread with a context of its own, as the app's WPE thread has.
     type Invoke = unsafe extern "C" fn(*mut c_void, extern "C" fn(*mut c_void) -> i32, *mut c_void);

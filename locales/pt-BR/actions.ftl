@@ -30,8 +30,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Reiniciar
 actions-menu-update = Atualizar
 actions-menu-updating = Atualizando para o Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Verificando o Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -81,6 +79,8 @@ actions-menu-delete-label = Excluir marcador…
 actions-menu-delete-tag = Excluir etiqueta…
 actions-menu-move-up = Mover para cima
 actions-menu-move-down = Mover para baixo
+actions-menu-mute-notifications = Silenciar notificações
+actions-menu-unmute-notifications = Reativar notificações
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Mostrar na barra lateral
@@ -111,6 +111,7 @@ actions-menu-print = Imprimir
 actions-menu-avatar-color = Cor do avatar
 actions-menu-always-show-in = Sempre mostrar em…
 actions-menu-category-automatic = Automático
+actions-menu-filter-like-this = Filtrar mensagens como esta
 actions-menu-block-name = Bloquear { $name }
 actions-menu-unblock-name = Desbloquear { $name }
 actions-menu-delete-message = Excluir esta mensagem
@@ -171,11 +172,19 @@ actions-snooze-next-week = Semana que vem
 actions-snooze-no-reply-three-days = Lembrar se não houver resposta em 3 dias
 actions-snooze-no-reply-week = Lembrar se não houver resposta em uma semana
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
-actions-snoozed-reminder = Vou trazer de volta em { $when } se ninguém responder
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
+actions-snoozed-reminder = Vou trazer de volta { $when } se ninguém responder
 actions-snoozed-until = Adiada até { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] Não foi possível alterar “{ $subject }”, que voltou para a lista: { $error }
+       *[no] Não foi possível alterar “{ $subject }”: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Ainda sem resposta
@@ -232,6 +241,7 @@ actions-menu-appearance = Aparência
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Ações da conversa
 actions-menu-mailbox-a11y = Ações da caixa de correio
+actions-menu-account-a11y = Ações da conta
 actions-menu-label-a11y = Ações do marcador
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Mês anterior

@@ -12,7 +12,8 @@ settings-tab-reading = 阅读
 settings-tab-composing = 撰写
 settings-tab-notifications = 通知
 settings-tab-privacy = 隐私与安全性
-settings-tab-assistants = 助手 MCP
+settings-tab-assistants = MCP 助手
+settings-tab-filters = 过滤器
 settings-tab-shortcuts = 快捷键
 settings-tab-about = 关于
 settings-tab-diagnostics = 诊断
@@ -109,6 +110,9 @@ settings-diagnostics-clear-detail = 这台电脑上的 Nimbra 日志将被清空
 settings-diagnostics-clear-confirm = 清除
 settings-diagnostics-clear-failed = 无法清除日志。
 
+settings-screener = Gatekeeper
+settings-screener-what = 陌生人的第一封邮件会在 Gatekeeper 中等待，直到你接受或阻止对方。它不会显示在收件箱中，也不会发出通知。其他邮件应用仍会显示它。
+
 # Settings › Privacy & Security › Blocked senders
 
 settings-blocked = 已阻止的发件人
@@ -132,6 +136,10 @@ settings-sign-out = 退出登录
 # { $email } is the account's address.
 settings-sign-out-title = 要退出 { $email } 吗？
 settings-sign-out-detail = Nimbra 会退出该账户，并从这台{ -device }上删除其邮件和你为邮件添加的备注。服务器上的邮件以及你的其他账户将保持不变。
+# Under it, when the account still has something waiting; { $n } is how many.
+settings-sign-out-unsent = 有 { $n } 封邮件尚未发送。退出后将被删除。
+settings-sign-out-changes = 有 { $n } 项更改尚未同步到服务器。退出后将丢失。
+settings-sign-out-scheduled = 有 { $n } 封定时邮件不会发送。它们会保留在草稿中。
 # The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = 停用账户
@@ -166,8 +174,9 @@ settings-tray-detail =
         [macos] 通过菜单栏中的图标打开 Nimbra、收取邮件或退出。
        *[other] 关闭窗口后，Nimbra 会继续在系统托盘中运行，收取邮件并通知你。从托盘图标的菜单中退出。
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = 你的桌面没有可以保留 Nimbra 的系统托盘，因此关闭窗口会退出 Nimbra。
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = 让 Nimbra 在后台继续运行
+settings-tray-none-detail = 关闭窗口后，Nimbra 会继续运行，收取邮件并通知你。再次打开 Nimbra 可恢复窗口，在窗口中按 { -mod }Q 可退出。
 settings-auto-update = 自动更新
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -177,6 +186,7 @@ settings-auto-update-detail =
         [windows] 每隔几小时在 GitHub 上的 Nimbra 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
        *[linux] 每隔几小时在 nimbra.me 检查新版本并提示你。你的系统会从 Nimbra 的软件包源安装，然后你重新启动即可。检查时只发送请求本身。
     }
+settings-auto-update-detail-github = 每隔几小时在 GitHub 上的 Nimbra 发布页面检查新版本，在后台下载，然后请你重新启动。检查时只发送请求本身。
 settings-mail-app = 默认邮件应用
 settings-mail-app-make-default = 设为默认
 settings-mail-app-windows = 将打开 Windows 设置，在其中为电子邮件选择 Nimbra。
@@ -225,6 +235,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = 自定义
+settings-theme-json = JSON 主题
+settings-theme-json-detail = 拷贝这些颜色来分享，或粘贴别人分享的主题。
+settings-theme-json-copied = 已拷贝。粘贴到任意位置即可分享。
+settings-theme-json-pasted = 粘贴的主题现已成为你的自定义颜色
+settings-theme-json-pasted-name = “{ $name }”现已成为你的自定义颜色
+settings-theme-json-none = 剪贴板中没有主题。请先拷贝它的 JSON，再粘贴到这里。
+settings-theme-json-bad-color = { $field } 是“{ $value }”，不是 #6e5cf6 这样的颜色
+settings-community-themes = 社区主题
+settings-community-themes-detail = 在浏览器中打开的主题库：在那里拷贝主题，再粘贴到这里。
+settings-community-themes-open = 浏览
 settings-custom-start = 起始配色
 settings-custom-start-detail = 复制某套配色的浅色和深色，再从那里修改
 settings-custom-start-pick = 选择…
@@ -284,7 +304,7 @@ settings-two-line-preview-detail = 在主题下方，邮件开头以一行的高
 settings-unread-stand-out = 突出显示未读邮件
 settings-unread-stand-out-detail = 未读邮件以粗体显示，已读邮件更淡。
 settings-account-colors = 账户颜色
-settings-account-colors-detail = 在多个账户的列表中（如所有收件箱），每封邮件左侧的细条显示其账户的颜色。
+settings-account-colors-detail = 在多个账户的列表中（如所有收件箱），每封邮件左侧的细条显示其账户的颜色。侧边栏中账户的照片也会围上同色圆环：在那里右键点按账户即可更改颜色。
 settings-inbox-zero = 收件箱清空
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = 太阳和月亮
@@ -358,12 +378,20 @@ settings-mark-read-after =
     }
 settings-mark-read-manually = 手动
 settings-space-next-unread = 空格键打开下一封未读
-settings-space-next-unread-detail = 到达邮件末尾时，按空格键会转到下一个未读会话。
+settings-space-next-unread-detail = 到达邮件末尾时，按空格键会转到下一个未读对话。
 settings-attachments = 附件显示位置
 settings-attachments-below = 邮件下方
 settings-attachments-above = 邮件上方
 settings-original = 显示原始格式
 settings-original-detail = 按 ⇧V 可切换单封邮件。
+settings-renderer = 邮件渲染引擎
+settings-renderer-detail = Blitz 使用 Rust 直接在 Nimbra 中绘制邮件。它是新功能：部分邮件可能显示不正确。
+settings-renderer-no-webkit = WebKit 无法在这台电脑上运行，因此由 Blitz 绘制邮件。
+settings-editor = 邮件编辑器
+settings-editor-detail = Nimbra 自带的编辑器是新功能，对此后打开的邮件生效；无法完整保留的邮件会在 WebKit 的编辑器中打开。
+settings-editor-no-webkit = WebKit 无法在这台电脑上运行，因此使用 Nimbra 自带的编辑器撰写邮件。
+settings-editor-forced = NIMBRA_EDITOR 指定本次运行使用 { $editor } 编辑器；此处的选择将在下次不带该变量启动时生效。
+settings-renderer-forced = NIMBRA_HTML 指定本次运行由 { $engine } 绘制邮件；此处的选择将在下次不带该变量启动时生效。
 settings-images = 载入远程图片
 settings-images-detail = 图片可能会让发件人知道你已打开他们的邮件。
 settings-images-from = 始终载入图片的发件人
@@ -395,7 +423,7 @@ settings-addresses-account-gmail = 此账户可以用来发送邮件的地址，
 settings-addresses-account-jmap = 此账户可以用来发送邮件的地址，按其服务器中的列表显示，以及你添加的地址。
 settings-addresses-account-other = 此账户用来发送邮件的其他地址。回复会从原邮件的收件地址发出。
 settings-addresses-name = 你的名字
-settings-addresses-name-detail = 从此地址发出的邮件会带上它，例如“John Smith <john@smith.com>”。留空则只发送地址。
+settings-addresses-name-detail = 从此地址发出的邮件会带上它，例如“张三 <zhangsan@example.com>”。留空则只发送地址。
 settings-always-bcc = 始终密送
 settings-always-bcc-detail = 此账户发出的每封邮件（包括回复和转发）都会密送给这些地址。用逗号分隔。可在单封邮件的密送栏中移除。
 # { $address } is where replies go.
@@ -542,7 +570,7 @@ settings-notification-send-test = 发送测试
 settings-notification-testing = 正在等待系统…
 settings-notification-failed = 无法发送通知。请检查系统设置。
 settings-guide-ask = 允许新邮件通知
-settings-guide-ask-detail = 你的 { -device } 会询问是否允许 Nimbra 向你发送通知。
+settings-guide-ask-detail = 你的{ -device }会询问是否允许 Nimbra 向你发送通知。
 settings-guide-allow = 请求权限
 settings-guide-prompt = 正在等待权限
 settings-guide-prompt-detail = 在 { -os } 的通知请求中选择“允许”。
@@ -550,7 +578,7 @@ settings-guide-checking = 正在检查通知设置…
 settings-guide-bundle = 打开 Nimbra.app 以设置通知。
 settings-guide-unavailable = 无法访问通知设置
 settings-guide-manual = 打开“系统设置 › 通知 › Nimbra”，然后返回这里。
-settings-guide-blocked = 此 { -device } 上的 Nimbra 通知已关闭
+settings-guide-blocked = 此{ -device }上的 Nimbra 通知已关闭
 settings-guide-still-blocked = 系统设置中的通知仍处于关闭状态
 settings-guide-still-quiet = 系统设置中的横幅仍处于关闭状态
 settings-guide-allow-detail = 在“系统设置 › 通知 › Nimbra”中打开“允许通知”。返回这里进行测试。
@@ -571,6 +599,13 @@ settings-notify-about = 通知范围
 settings-notify-inbox = 收件箱
 settings-notify-all-folders = 所有文件夹
 settings-notify-all-folders-detail = 也包括你自己的文件夹和标签。但从不包括垃圾邮件、废纸篓或已发送。
+settings-notify-except = 例外
+settings-notify-except-detail = 其中的邮件永远不会通知你。
+settings-notify-except-detail-inbox = 其中的邮件永远不会通知你，即使在收件箱中。
+settings-notify-except-add = 添加
+settings-notify-unmute = 取消静音 { $name }
+settings-notify-muted = 已静音
+settings-notify-except-idle = { $name } 仅在“所有文件夹”时有效：归入此处的邮件本来就不会通知。
 settings-sound = 播放声音
 settings-sound-hear = 试听
 settings-notification-pictures = 显示发件人头像
@@ -713,7 +748,7 @@ settings-account-edit = 编辑账户
 settings-account-nickname = 名称
 settings-account-nickname-detail = 在侧边栏中代替地址显示。不会被发送。
 settings-account-color = 颜色
-settings-account-color-detail = 显示此账户时，用此颜色标示侧边栏中的选中项。
+settings-account-color-detail = 显示此账户时，用此颜色标示侧边栏中的选中项。在外观中打开“账户颜色”后，也会标示此账户的邮件。
 settings-account-avatar-color = 头像颜色
 settings-account-avatar-color-detail = 没有照片时显示在你的姓名首字母后面，你的邮件中也是如此。
 settings-inbox-categories = 收件箱类别
@@ -726,6 +761,7 @@ settings-important-only-important = 仅限重要。
 settings-mailbox-behaviors = 邮箱行为
 settings-mailbox-behavior = 邮箱行为
 settings-mailbox-archive = 归档
+settings-mailbox-archive-detail = 标记为完成的邮件会移到这里。它在侧边栏中显示为“已完成”，不在“文件夹”下。
 settings-mailbox-trash = 废纸篓
 settings-mailbox-spam = 垃圾邮件
 settings-mailbox-sent = 已发送
@@ -771,7 +807,7 @@ settings-account-clear-detail = 可释放约 { $size }。邮件仍保留在服�
 
 settings-assistants-loading = 正在载入…
 settings-assistants-on = 允许助手使用 Nimbra
-settings-assistants-on-detail = Claude、Cursor 以及其他支持 MCP 的 App 可以访问你在下方允许的账户。在你为账户选择权限级别之前，不会共享任何内容。
+settings-assistants-on-detail = Claude、Cursor 以及其他支持 MCP 的 App 可以访问你允许的账户。在你为账户选择权限级别之前，不会共享任何内容。
 settings-assistants-accounts = 账户
 settings-assistants-live = 正在使用 Nimbra
 settings-assistants-off = 关闭
@@ -837,6 +873,9 @@ settings-assistants-did-draft = { $name } 撰写了一份草稿
 settings-assistants-did-edit-draft = { $name } 编辑了一份草稿
 settings-assistants-did-delete-draft = { $name } 删除了一份草稿
 settings-assistants-did-send = { $name } 请求发送一份草稿
+settings-assistants-did-filters = { $name } 列出了过滤器
+settings-assistants-did-add-filter = { $name } 请求添加过滤器
+settings-assistants-did-delete-filter = { $name } 请求删除过滤器
 settings-assistants-no-activity = 暂无记录。
 settings-assistants-was-refused = 已拒绝
 settings-assistants-failed = 失败
@@ -846,11 +885,13 @@ settings-assistants-fact-provider = 助手读取的邮件将按照该提供商�
 settings-assistants-fact-send-title = 每封邮件都由你批准
 settings-assistants-fact-send = 未经你在 Nimbra 中同意，不会发送任何内容；发送后几秒内你仍可撤销。
 settings-assistants-fact-never-title = 有些操作始终禁止
-settings-assistants-fact-never = 助手永远无法永久删除邮件、更改过滤规则或设置，也无法看到你的登录信息。
+settings-assistants-fact-never = 助手永远无法永久删除邮件、更改设置，也无法看到你的登录信息。只有经你同意，它们才能添加或删除过滤器。
 settings-assistants-fact-injection-title = 邮件可能包含指令
 settings-assistants-fact-injection = 电子邮件可能会试图向助手下达指令。只为每个账户授予所需的权限级别。
 settings-sidebar = 边栏
 settings-sidebar-inbox-stays = 只有一个账户时，这是通往收件箱的路，所以会保留。
+settings-sidebar-titles = 始终显示分区标题
+settings-sidebar-titles-detail = 滚动出视野的标题会停留在边栏的顶部或底部。点按标题即可前往对应的分区。
 settings-sidebar-hidden-row = 显示已隐藏邮箱的行
 settings-sidebar-hidden-row-detail = 在分区末尾显示“4 个已隐藏”，以便暂时显示它们。关闭后，可在这里重新打开。
 settings-smime = S/MIME
@@ -950,6 +991,78 @@ settings-row-notes = 在列表中显示备注
 settings-row-notes-detail = 在列表中每封邮件下方显示其备注。
 settings-note-color = 备注颜色
 settings-note-color-detail = 用于列表和已打开邮件中的备注。
+
+## Settings › Filters
+settings-filters-what = 在新邮件到达时进行整理。
+settings-filters-none = 没有过滤器
+settings-filters-how = 要创建过滤器，请在邮件的 ⋯ 菜单中选择“过滤类似邮件”，或选择“新建过滤器”。
+settings-filters-when = 过滤器会自动整理新邮件。Nimbra 关闭期间收到的邮件会在下次启动 Nimbra 时整理。过滤器保存在这台电脑上。
+settings-filter-new = 新建过滤器
+settings-filter-edit = 编辑过滤器
+settings-filter-edit-button = 编辑
+settings-filter-delete = 删除
+settings-filter-matches = 当新邮件符合以下条件时
+settings-filter-do = 执行操作
+settings-filter-from = 发件人
+settings-filter-to = 收件人
+settings-filter-subject = 主题
+settings-filter-words = 包含字词
+settings-filter-without = 不包含
+settings-filter-attachment = 带附件
+settings-filter-from-placeholder = 名称、地址或域名
+settings-filter-any = 任意
+settings-filter-words-placeholder = 字词或搜索词，如 快递 OR 已发货
+settings-filter-none = 无
+settings-filter-count =
+    { $count ->
+        [0] 没有符合的现有对话
+       *[other] { $count } 个现有对话符合
+    }
+settings-filter-count-many = 超过 { $count } 个现有对话符合
+settings-filter-archive = 跳过收件箱
+settings-filter-read = 标记为已读
+settings-filter-star = 加星标
+settings-filter-label = 添加标签
+settings-filter-move = 移到文件夹
+settings-filter-place-none = 无
+settings-filter-place-more = 其他标签
+settings-filter-trash = 移到废纸篓
+settings-filter-also = 应用到现有邮件
+settings-filter-also-count =
+    { $count ->
+       *[other] 应用到 { $count } 个现有对话
+    }
+settings-filter-create = 创建过滤器
+settings-filter-save = 保存
+settings-filter-gone = 该标签或文件夹已不存在。请编辑过滤器另选一个。
+settings-filter-needs-match = 请添加邮件必须符合的条件。
+settings-filter-needs-action = 请选择过滤器要执行的操作。
+settings-filter-too-many = 每个账户最多 200 个过滤器。
+settings-filter-cannot-use = 过滤器无法使用此搜索。请去掉只有 Gmail 搜索才支持的内容，或将其缩短。
+settings-filter-not-saved = 无法保存过滤器。请重试。
+settings-filter-applied =
+    { $count ->
+       *[other] 已应用到 { $count } 个对话。
+    }
+settings-filter-not-applied = 无法应用到现有邮件。请检查网络连接，然后编辑过滤器重试。
+settings-filter-does-archive = 跳过收件箱
+settings-filter-does-read = 标记为已读
+settings-filter-does-star = 加星标
+settings-filter-does-label = 标签 { $name }
+settings-filter-does-move = 移到 { $name }
+settings-filter-does-trash = 移到废纸篓
 settings-attachment-reminder = 附件提醒
 settings-attachment-reminder-detail = 发送前，如果邮件提到附件却没有附件，会先询问。
 settings-compose-in-window = 在新窗口中打开新邮件和回复
+
+# Settings › Shortcuts: the list of quick actions, and what they are.
+settings-quick-actions = 快速操作
+settings-quick-actions-detail = 用一个按键完成多个步骤，例如标记为已读、添加标签并移动。
+
+## Composing › Templates (the composer's saved messages)
+
+settings-templates-how = 要创建模板，请写好邮件，然后在“模板”菜单中选择“存为模板”。要更新模板，请以相同名称保存新版本。
+settings-templates-rename = 重命名
+settings-templates-delete = 删除模板
+settings-templates-deleted = 已删除“{ $name }”
+settings-templates-undo = 撤销

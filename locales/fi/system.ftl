@@ -68,6 +68,8 @@ system-notification-trash = Poista
 system-notification-mark-read-failed = Viestiä ei voitu merkitä luetuksi.
 system-notification-archive-failed = Viestiä ei voitu arkistoida.
 system-notification-trash-failed = Viestiä ei voitu poistaa.
+system-notification-code-copied = Vahvistuskoodi kopioitu
+system-notification-code-failed = Koodia ei voitu kopioida.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = Sähköpostipalvelimen vastaus kesti liian kauan. Lat
 tray-open = Avaa Nimbra
 tray-check = Tarkista uudet viestit
 tray-quit = Lopeta Nimbra
+tray-still-running = Nimbra on yhä käynnissä
+tray-still-running-detail = Se tarkistaa uudet viestit ja ilmoittaa sinulle. Tuo ikkuna takaisin avaamalla Nimbra uudelleen tai lopeta painamalla ikkunassa { -mod }Q.

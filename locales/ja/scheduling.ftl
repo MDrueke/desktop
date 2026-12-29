@@ -16,10 +16,6 @@ scheduling-sent = 送信予定のメッセージを送信しました：{ $subje
 scheduling-sent-now = 送信しました：{ $subject }
 scheduling-gone = 「{ $subject }」は下書きにもうありません。送信されたかどうか送信済みを確認してください。
 scheduling-not-sent = 「{ $subject }」は送信されませんでした。予約はそのまま残り、予定の時刻にもう一度送信を試みます。
-scheduling-maybe-sent =
-    { $n ->
-       *[other] 送信予定のメッセージ{ $n }件がすでに送信された可能性があります。もう一度送信する前に送信済みを確認してください。下書きにあります。
-    }
 scheduling-not-saved = 送信予約を保存できませんでした。
 scheduling-not-cancelled = 送信予約をキャンセルできませんでした。
 scheduling-cancelled = 送信予約をキャンセルしました。下書きにあります。

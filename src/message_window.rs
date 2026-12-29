@@ -102,7 +102,7 @@ impl MessageWindow {
             while let Some(event) = events.next().await {
                 let changed = this
                     .update(cx, |this, cx| {
-                        if matches!(event, crate::mail_views::Event::Pressed) {
+                        if matches!(event, crate::mail_views::Event::Pressed(_)) {
                             this.owner.update(cx, |n, cx| n.clear_reader_selection(cx));
                         }
                         this.mail_views.handle(event)
@@ -237,6 +237,20 @@ impl MessageWindow {
 
     pub(super) fn account(&self) -> &str {
         &self.account
+    }
+
+    /// The mail it shows.
+    pub(super) fn shown_mail(&self) -> &Mail {
+        &self.last
+    }
+
+    /// The account the mail shown came from: none for a file on this computer.
+    pub(super) fn mail_account(&self) -> Option<&str> {
+        if self.from_file {
+            crate::eml_files::account_of(&self.key)
+        } else {
+            Some(&self.account)
+        }
     }
 
     /// The thread's copy in the app, when it still has it.
@@ -423,6 +437,15 @@ impl MessageWindow {
         });
     }
 
+    /// The card of whoever wrote message `at` here (`person_card.rs`). Of this window's own
+    /// conversation, which the main window may not list: nothing is done to it.
+    pub(super) fn open_person(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let mail = self.mail(cx);
+        self.owner.update(cx, |n, cx| {
+            n.open_person_card(mail, at, None, window, cx);
+        });
+    }
+
     /// The Snooze menu for this window's thread, under this window's Snooze button: as in
     /// the main window, which acts on it (it is made the open one there first).
     fn snooze(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -569,7 +592,7 @@ impl Nimbra {
 /// padding, Done, Delete and Snooze (`worded`: with their words, `worded_action`, else
 /// icons), the five icons on the right, with the 2pt gaps between them. A narrower
 /// window drops the words, so nothing reaches its edge.
-fn toolbar_width(worded: bool, cx: &App) -> f32 {
+fn toolbar_width(done: &str, worded: bool, cx: &App) -> f32 {
     let action = |label: &str| {
         if worded {
             super::reading::worded_action(label, cx)
@@ -578,7 +601,7 @@ fn toolbar_width(worded: bool, cx: &App) -> f32 {
         }
     };
     84. + 14.
-        + action(&t!("reading-done"))
+        + action(done)
         + action(&t!("reading-delete"))
         + action(&t!("reading-snooze"))
         + 5. * 30.
@@ -621,7 +644,8 @@ impl Render for MessageWindow {
             (
                 n.dark,
                 n.darkens_mail(),
-                (n.settings.load_images && !self.from_file && !bin) || self.images_loaded,
+                (n.settings.load_images && !self.from_file && !super::reading::images_wait(&m))
+                    || self.images_loaded,
                 crate::webview::zoom_for(n.settings.reader_text),
                 n.folds_moving(),
                 n.only_folders(&self.account),
@@ -647,7 +671,11 @@ impl Render for MessageWindow {
         let raw_source = self
             .owner
             .update(cx, |n, cx| n.hosted_raw_source(&t, window, cx));
-        let covered = full_reply || raw_source.is_some();
+        let asked = window.has_active_prompt();
+        if asked {
+            self.mail_views.release_keyboard();
+        }
+        let covered = full_reply || raw_source.is_some() || asked;
         let original = self.original && m.has_html() && m.loaded;
         let thread = self.thread();
         // The open messages' emails, shown, and the folded ones' loaded hidden, as in the
@@ -676,7 +704,7 @@ impl Render for MessageWindow {
         let look = crate::mail_views::Look {
             images,
             dark,
-            darkened,
+            darkened: darkened.then(crate::theme::Theme::dark_surface),
         };
         let cover = reply_rect
             .filter(|_| compose.is_some())
@@ -702,8 +730,10 @@ impl Render for MessageWindow {
             self.original = false;
             self.mail_views.clear();
         }
+        self.mail_views.settle_link(window, cx);
         // Each email shows once its text is laid out, without waiting for its images.
         self.mail_views.measure_waiting();
+        self.mail_views.follow_press(&self.scroll, window);
         // Pictures of the open emails, for while the conversation moves (`email_frame`).
         self.scrolled.note(self.scroll.offset());
         if self.scrolled.scrolling() {
@@ -729,7 +759,19 @@ impl Render for MessageWindow {
         let width = from_screen(crate::csd::content_size(window).width);
 
         // As the main window's toolbar (`reading.rs`): the actions as words, then icons.
-        let worded = width >= toolbar_width(true, cx);
+        let quick = self.owner.read(cx).quick_button();
+        // Done as the main window has it for this thread when listed (`done_instead`).
+        let instead = {
+            let n = self.owner.read(cx);
+            n.row_of(&self.key, &self.account)
+                .filter(|i| !n.done[*i])
+                .and_then(|i| n.done_instead(&[i]))
+        };
+        let (done_icon, done_word, done_tip) = match instead {
+            Some((icon, word)) => (icon, word.clone(), word),
+            None => ("done", t!("reading-done"), t!("reading-mark-done")),
+        };
+        let worded = width >= toolbar_width(&done_word, true, cx) + if quick { 32. } else { 0. };
         // Where this window's menu buttons are, for their menus to open under them.
         let anchors = self.owner.read(cx).menu_anchors.clone();
         let action = |name: &'static str, word: SharedString, label: SharedString, id: usize| {
@@ -771,13 +813,13 @@ impl Render for MessageWindow {
                 drag_or_zoom(event, window, cx)
             })
             .child(
-                action("done", t!("reading-done"), t!("reading-mark-done"), 3).on_click(
-                    cx.listener(|this, _, window, cx| {
+                action(done_icon, done_word, done_tip, 3).on_click(cx.listener(
+                    |this, _, window, cx| {
                         this.act(window, cx, mail::Change::Archive, |n, row, cx| {
-                            n.done_thread(row, cx)
+                            n.press_done_thread(row, cx)
                         })
-                    }),
-                ),
+                    },
+                )),
             )
             .child(
                 action(
@@ -891,6 +933,23 @@ impl Render for MessageWindow {
                         })
                     })),
             )
+            .when(quick, |d| {
+                d.child(
+                    icon_button(&t, "zap")
+                        .id("message-window-quick")
+                        .accessibility_id("message-window-quick")
+                        .relative()
+                        .child(menus::anchor_for(&anchors, Menu::Quick))
+                        .press(&t)
+                        .role(gpui::Role::Button)
+                        .labelled_tip(t.dark, t!("settings-quick-actions"), "")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.on_thread(window, cx, |n, window, cx| {
+                                n.toggle_menu(Menu::Quick, window, cx)
+                            })
+                        })),
+                )
+            })
             .child(
                 icon_button(&t, "more")
                     .id("message-window-more")
@@ -982,13 +1041,14 @@ impl Render for MessageWindow {
                 widest,
                 lead: 0.,
                 fold_lead: &self.fold_lead,
-                scrolling: self.scrolled.moving(),
+                scrolling: self.scrolled.moving() && !self.mail_views.selecting(),
                 to_latest: (&self.scroll, &self.to_latest),
+                written: None,
                 stops: &self.stops,
             };
             // Remote images held back: the buttons that load them here, or their sender's
             // from now on, as in the pane.
-            let mut under = Vec::new();
+            let mut over = Vec::new();
             let held = (original && !images)
                 .then(|| {
                     let images_from = &self.owner.read(cx).settings.images_from;
@@ -1016,7 +1076,7 @@ impl Render for MessageWindow {
                             }),
                         )
                     });
-                under.push(
+                over.push(
                     super::reading::images_hidden(
                         &t,
                         "message-window-load-images",
@@ -1033,8 +1093,8 @@ impl Render for MessageWindow {
             // The writing help's card asked for here, as the main window's reader has it.
             let here = Some(window.window_handle());
             let content = self.owner.update(cx, |n, cx| {
-                under.splice(0..0, n.ai_card_view(&t, &m, here, &selectable, cx));
-                n.conversation(&t, &conversation, under, None, cx)
+                over.splice(0..0, n.ai_card_view(&t, &m, here, &selectable, cx));
+                n.conversation(&t, &conversation, Vec::new(), over, None, cx)
             });
             let scroll = div()
                 .id("message-window-scroll")
@@ -1097,7 +1157,7 @@ impl Render for MessageWindow {
         }
         // Dragging to select follows the pointer over the whole window.
         let watch = self.owner.update(cx, |n, cx| {
-            n.selection_watch(self.layouts.clone(), cx)
+            n.selection_watch(self.layouts.clone(), self.scroll.clone(), cx)
                 .into_any_element()
         });
         // The notice over this window, said from here: its pop-up never has the focus
@@ -1268,6 +1328,12 @@ impl Render for MessageWindow {
                     n.toggle_menu(Menu::Labels, window, cx)
                 })
             }))
+            // A quick action's own key, as its button's menu does it.
+            .on_action(cx.listener(
+                |this, run: &crate::quick_actions::RunQuickAction, window, cx| {
+                    this.on_thread(window, cx, |n, _, cx| n.run_quick_action(&run.0, cx))
+                },
+            ))
             // N: the conversation's note, written in this window.
             .on_action(cx.listener(|this, _: &AddNote, _, cx| this.edit_note(cx)))
             // Z, ⌘Z and Edit › Undo, as in the main window: a reply discarded here comes back

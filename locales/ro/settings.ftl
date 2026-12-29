@@ -13,6 +13,7 @@ settings-tab-composing = Compunere
 settings-tab-notifications = Notificări
 settings-tab-privacy = Confidențialitate și securitate
 settings-tab-assistants = Asistenți MCP
+settings-tab-filters = Filtre
 settings-tab-shortcuts = Scurtături
 settings-tab-about = Despre
 settings-tab-diagnostics = Diagnosticare
@@ -119,6 +120,9 @@ settings-diagnostics-clear-detail = Jurnalul Nimbra de pe acest computer este go
 settings-diagnostics-clear-confirm = Golește
 settings-diagnostics-clear-failed = Jurnalul nu a putut fi golit.
 
+settings-screener = Gatekeeper
+settings-screener-what = Primul mesaj de la cineva pe care nu îl cunoașteți așteaptă în Gatekeeper până acceptați sau blocați expeditorul. Nu apare în Inbox și nu trimite notificări. Celelalte aplicații de e-mail îl afișează în continuare.
+
 # Settings › Privacy & Security › Blocked senders
 
 settings-blocked = Expeditori blocați
@@ -141,7 +145,26 @@ settings-mail-app-not-made =
 settings-sign-out = Deconectează
 # { $email } is the account's address.
 settings-sign-out-title = Vă deconectați de la { $email }?
-settings-sign-out-detail = Nimbra se deconectează de la cont și îi șterge mesajele și notele tale despre ele de pe acest { -device }. Mesajele de pe server și celelalte conturi rămân neschimbate.
+settings-sign-out-detail = Nimbra se deconectează de la cont și îi șterge mesajele și notele dvs. despre ele de pe acest { -device }. Mesajele de pe server și celelalte conturi rămân neschimbate.
+# Under it, when the account still has something waiting; { $n } is how many.
+settings-sign-out-unsent =
+    { $n ->
+        [one] { $n } mesaj nu a fost trimis încă. La deconectare se șterge.
+        [few] { $n } mesaje nu au fost trimise încă. La deconectare se șterg.
+       *[other] { $n } de mesaje nu au fost trimise încă. La deconectare se șterg.
+    }
+settings-sign-out-changes =
+    { $n ->
+        [one] { $n } modificare nu a ajuns încă pe server. La deconectare se pierde.
+        [few] { $n } modificări nu au ajuns încă pe server. La deconectare se pierd.
+       *[other] { $n } de modificări nu au ajuns încă pe server. La deconectare se pierd.
+    }
+settings-sign-out-scheduled =
+    { $n ->
+        [one] { $n } mesaj programat nu va fi trimis. Rămâne în Ciorne.
+        [few] { $n } mesaje programate nu vor fi trimise. Rămân în Ciorne.
+       *[other] { $n } de mesaje programate nu vor fi trimise. Rămân în Ciorne.
+    }
 # The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Dezactivați contul
@@ -176,8 +199,9 @@ settings-tray-detail =
         [macos] Deschideți Nimbra, verificați mesajele noi sau ieșiți din pictograma sa din bara de meniuri.
        *[other] La închiderea ferestrei, Nimbra rămâne pornită în zona de notificare, verifică mesajele noi și vă anunță. Ieșiți din meniul pictogramei.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Desktopul nu are o zonă de notificare în care să rămână Nimbra, așa că închiderea ferestrei închide Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Păstrează Nimbra pornită în fundal
+settings-tray-none-detail = La închiderea ferestrei, Nimbra rămâne pornită, verifică mesajele noi și vă anunță. Deschideți din nou Nimbra pentru a readuce fereastra sau apăsați { -mod }Q în ea pentru a ieși.
 settings-auto-update = Actualizează automat
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -187,6 +211,7 @@ settings-auto-update-detail =
         [windows] Caută o versiune nouă printre lansările Nimbra de pe GitHub la câteva ore, o descarcă în fundal și vă cere să reporniți. Verificarea nu trimite nimic în afară de cerere.
        *[linux] Caută o versiune nouă pe nimbra.me la câteva ore și v-o oferă. Sistemul o instalează din sursa de pachete Nimbra, apoi reporniți. Verificarea nu trimite nimic în afară de cerere.
     }
+settings-auto-update-detail-github = Caută o versiune nouă printre lansările Nimbra de pe GitHub la câteva ore, o descarcă în fundal și vă cere să reporniți. Verificarea nu trimite nimic în afară de cerere.
 settings-mail-app = Aplicație de e-mail implicită
 settings-mail-app-make-default = Setează ca implicită
 settings-mail-app-windows = Deschide Setările Windows, unde alegeți Nimbra pentru e-mail.
@@ -235,10 +260,20 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Personalizat
+settings-theme-json = Temă ca JSON
+settings-theme-json-detail = Copiați aceste culori ca să le partajați sau lipiți o temă partajată de cineva.
+settings-theme-json-copied = Copiat. Lipiți oriunde pentru a partaja.
+settings-theme-json-pasted = Tema lipită este acum în culorile dvs. personalizate
+settings-theme-json-pasted-name = „{ $name }” este acum în culorile dvs. personalizate
+settings-theme-json-none = Nu există nicio temă în clipboard. Copiați JSON-ul ei, apoi lipiți-l aici.
+settings-theme-json-bad-color = { $field } este „{ $value }”, nu o culoare precum #6e5cf6
+settings-community-themes = Teme din comunitate
+settings-community-themes-detail = O galerie în browserul dvs.: copiați o temă de acolo, apoi lipiți-o aici.
+settings-community-themes-open = Răsfoiește
 settings-custom-start = Pornește de la
-settings-custom-start-detail = Copiază culorile deschise și închise ale unui set, ca să le schimbi de acolo
+settings-custom-start-detail = Copiază culorile deschise și închise ale unui set, ca să le schimbați de acolo
 settings-custom-start-pick = Alege…
-settings-custom-editing = Editezi
+settings-custom-editing = Se editează
 settings-custom-editing-detail = Tema deschisă și cea închisă au fiecare culorile lor
 settings-custom-background = Fundal
 settings-custom-text = Text
@@ -268,7 +303,7 @@ settings-contrast-detail = Mărit desenează textul și marginile mai puternic. 
 settings-contrast-system = Sistem
 settings-contrast-increased = Mărit
 settings-scrollbars = Afișează barele de derulare
-settings-scrollbars-detail = O bară lângă fiecare listă și e-mail care se derulează, ca să vezi unde ești și s-o tragi.
+settings-scrollbars-detail = O bară lângă fiecare listă și e-mail care se derulează, ca să vedeți unde sunteți și s-o trageți.
 settings-app-icon = Pictograma aplicației
 settings-inbox-type = Tip de inbox
 settings-inbox-categories-off = Dezactivat
@@ -294,7 +329,7 @@ settings-two-line-preview-detail = Sub subiect, începutul e-mailului ocupă dou
 settings-unread-stand-out = Evidențiază e-mailurile necitite
 settings-unread-stand-out-detail = E-mailurile necitite îngroșate, cele citite mai discrete.
 settings-account-colors = Culorile conturilor
-settings-account-colors-detail = Într-o listă cu mai multe conturi, precum Toate inboxurile, o bară subțire în stânga fiecărui e-mail arată culoarea contului său.
+settings-account-colors-detail = Într-o listă cu mai multe conturi, precum Toate inboxurile, o bară subțire în stânga fiecărui e-mail arată culoarea contului său. Un inel de aceeași culoare înconjoară fotografia contului în bara laterală: faceți clic dreapta pe cont pentru a-i schimba culoarea.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Soare și lună
@@ -312,7 +347,7 @@ settings-newest-first-detail = Conversațiile se deschid cu ultimul mesaj sus.
 settings-conversations = Grupează mesajele în conversații
 settings-conversations-detail = Răspunsurile stau împreună pe un rând. Dezactivat, lista arată fiecare e-mail separat.
 settings-deduplicate-mail = Combină e-mailurile duplicat
-settings-deduplicate-mail-detail = Când același e-mail ajunge în mai multe conturi ale tale, Toate inboxurile îl afișează pe un singur rând și primești o singură notificare. Ce faci cu el se aplică tuturor copiilor.
+settings-deduplicate-mail-detail = Când același e-mail ajunge în mai multe conturi ale dvs., Toate inboxurile îl afișează pe un singur rând și primiți o singură notificare. Ce faceți cu el se aplică tuturor copiilor.
 settings-pictures = Poze de profil
 
 # The mail text size's names, in Settings and over each message.
@@ -376,6 +411,14 @@ settings-attachments-below = Sub mesaj
 settings-attachments-above = Deasupra mesajului
 settings-original = Afișează formatarea originală
 settings-original-detail = Apăsați ⇧V pentru a comuta un singur mesaj.
+settings-renderer = Afișarea e-mailurilor
+settings-renderer-detail = Blitz desenează e-mailurile chiar în Nimbra, în Rust. Este nou: unele e-mailuri pot arăta greșit.
+settings-renderer-no-webkit = WebKit nu poate rula pe acest computer, așa că Blitz desenează e-mailurile.
+settings-editor = Editor de mesaje
+settings-editor-detail = Editorul propriu al Nimbra este nou. Se aplică mesajelor deschise de acum înainte; cel pe care nu îl poate păstra întreg se deschide în cel al WebKit.
+settings-editor-no-webkit = WebKit nu poate rula pe acest computer, așa că mesajele se scriu în editorul propriu al Nimbra.
+settings-editor-forced = NIMBRA_EDITOR impune editorul { $editor } pentru această rulare; alegerea de aici se aplică de la următoarea pornire fără această variabilă.
+settings-renderer-forced = NIMBRA_HTML face ca { $engine } să deseneze e-mailurile în această rulare; alegerea de aici se aplică de la următoarea pornire fără această variabilă.
 settings-images = Încarcă imaginile externe
 settings-images-detail = Imaginile le pot spune expeditorilor că le-ați deschis mesajul.
 settings-images-from = Încarcă mereu imaginile de la
@@ -470,17 +513,17 @@ settings-signature-mode-a11y = Formatul semnăturii
 settings-signature-text-hint = Formatată ca un mesaj: { -mod }B, { -mod }I, { -mod }U și { -mod }K pentru linkuri.
 settings-signature-html-hint = Scripturile, formularele și linkurile nesigure sunt eliminate la salvare.
 settings-signature-preview-hint = Imaginile sunt păstrate pe acest { -device }.
-settings-signature-image-private = O imagine nu a putut fi încărcată: adresa ei este într-o rețea privată. Folosește „Adaugă imagine…” ca să o adaugi dintr-un fișier.
-settings-signature-image-failed = O imagine nu a putut fi încărcată. Verifică adresa sau încearcă din nou cu „Reîmprospătează imaginile”.
+settings-signature-image-private = O imagine nu a putut fi încărcată: adresa ei este într-o rețea privată. Folosiți „Adaugă imagine…” ca să o adăugați dintr-un fișier.
+settings-signature-image-failed = O imagine nu a putut fi încărcată. Verificați adresa sau încercați din nou cu „Reîmprospătează imaginile”.
 settings-signature-refresh-images = Reîmprospătează imaginile
 settings-signature-ai-tip = Creează cu ajutorul la scriere
-settings-signature-ai-placeholder = Descrie-ți semnătura: nume, funcție, telefon, linkuri…
-settings-signature-ai-change = Cere o schimbare: mai mică, un link, două coloane…
-settings-signature-ai-hint = Spune ce trebuie să conțină: numele, funcția, compania, telefonul, site-ul și culorile. Pentru un logo, dă-i adresa https://. Fiecare răspuns înlocuiește semnătura, iar Anulează o readuce pe cea de dinainte.
+settings-signature-ai-placeholder = Descrieți-vă semnătura: nume, funcție, telefon, linkuri…
+settings-signature-ai-change = Cereți o schimbare: mai mică, un link, două coloane…
+settings-signature-ai-hint = Spuneți ce trebuie să conțină: numele, funcția, compania, telefonul, site-ul și culorile. Pentru un logo, dați-i adresa https://. Fiecare răspuns înlocuiește semnătura, iar Anulează o readuce pe cea de dinainte.
 settings-signature-ai-go = Creează
 settings-signature-ai-stop = Oprește
 settings-signature-ai-writing = Se scrie semnătura…
-settings-signature-ai-notice = Aceasta trimite ce ceri, și semnătura pe care o ai, către { $provider }, conform termenilor săi. Vei fi întrebat o singură dată.
+settings-signature-ai-notice = Aceasta trimite ce cereți, și semnătura pe care o aveți, către { $provider }, conform termenilor săi. Veți fi întrebat o singură dată.
 settings-signature-ai-undo = Anulează
 settings-signature-ai-undo-tip = Înapoi la semnătura de dinainte ca ajutorul la scriere să o schimbe
 settings-signature-html-only = Această semnătură conține HTML pe care editorul de text nu îl poate păstra. Editați-o în HTML.
@@ -556,37 +599,44 @@ settings-notifications-blocked = Dezactivat pentru Nimbra în { -notification-se
 # Setup in the macOS Notifications pane. Allow Notifications is the system switch.
 settings-notification-send-test = Trimite test
 settings-notification-testing = Se așteaptă sistemul…
-settings-notification-failed = Nu s-a putut trimite o notificare. Verifică configurările sistemului.
+settings-notification-failed = Nu s-a putut trimite o notificare. Verificați configurările sistemului.
 settings-guide-ask = Permite alertele pentru mesaje noi
-settings-guide-ask-detail = { -device } te va întreba dacă Nimbra îți poate trimite notificări.
+settings-guide-ask-detail = { -device } vă va întreba dacă Nimbra vă poate trimite notificări.
 settings-guide-allow = Cere permisiunea
 settings-guide-prompt = Se așteaptă permisiunea
-settings-guide-prompt-detail = Alege „Permite” în solicitarea { -os }.
+settings-guide-prompt-detail = Alegeți „Permite” în solicitarea { -os }.
 settings-guide-checking = Se verifică configurările notificărilor…
-settings-guide-bundle = Deschide Nimbra.app pentru a configura notificările.
+settings-guide-bundle = Deschideți Nimbra.app pentru a configura notificările.
 settings-guide-unavailable = Nu s-a putut accesa configurarea notificărilor
-settings-guide-manual = Deschide Configurări sistem › Notificări › Nimbra, apoi revino aici.
+settings-guide-manual = Deschideți Configurări sistem › Notificări › Nimbra, apoi reveniți aici.
 settings-guide-blocked = Notificările Nimbra sunt dezactivate pe acest { -device }
 settings-guide-still-blocked = Notificările sunt încă dezactivate în Configurări sistem
 settings-guide-still-quiet = Bannerele sunt încă dezactivate în Configurări sistem
-settings-guide-allow-detail = În Configurări sistem › Notificări › Nimbra, activează „Permite notificările”. Revino aici pentru test.
+settings-guide-allow-detail = În Configurări sistem › Notificări › Nimbra, activați „Permite notificările”. Reveniți aici pentru test.
 settings-guide-quiet = Bannerele sunt dezactivate
-settings-guide-banner-detail = În Configurări sistem › Notificări › Nimbra, alege „Bannere” sau „Alerte”. Revino aici pentru test.
+settings-guide-banner-detail = În Configurări sistem › Notificări › Nimbra, alegeți „Bannere” sau „Alerte”. Reveniți aici pentru test.
 settings-guide-open = Deschide Configurări sistem
 settings-guide-check = Verifică din nou
 settings-guide-ready = Notificările sunt permise
 settings-guide-sample = Aceasta este o notificare de test de la Nimbra.
-settings-guide-test-detail = Trimite un banner de test fără să folosești mesajele tale.
-settings-guide-confirm = Ai văzut bannerul de test?
+settings-guide-test-detail = Trimiteți un banner de test fără să folosiți mesajele dvs.
+settings-guide-confirm = Ați văzut bannerul de test?
 settings-guide-seen = Da, l-am văzut
 settings-guide-not-seen = Nu
 settings-guide-done = Notificările funcționează
-settings-guide-missing = Verifică Concentrarea și bannerele
-settings-guide-focus = În Centrul de control, verifică dacă o concentrare reduce la tăcere Nimbra. În Configurări sistem › Notificări › Nimbra, alege „Bannere” sau „Alerte”. Apoi încearcă din nou.
+settings-guide-missing = Verificați Concentrarea și bannerele
+settings-guide-focus = În Centrul de control, verificați dacă o concentrare reduce la tăcere Nimbra. În Configurări sistem › Notificări › Nimbra, alegeți „Bannere” sau „Alerte”. Apoi încercați din nou.
 settings-notify-about = Notifică pentru
 settings-notify-inbox = Inbox
 settings-notify-all-folders = Toate dosarele
 settings-notify-all-folders-detail = Inclusiv dosarele și etichetele proprii. Niciodată Spam, Coș de gunoi sau Trimise.
+settings-notify-except = Cu excepția
+settings-notify-except-detail = E-mailurile din acestea nu te notifică niciodată.
+settings-notify-except-detail-inbox = E-mailurile din acestea nu te notifică niciodată, nici în Inbox.
+settings-notify-except-add = Adaugă
+settings-notify-unmute = Activează notificările pentru { $name }
+settings-notify-muted = Fără sunet
+settings-notify-except-idle = { $name } contează doar cu Toate dosarele: e-mailurile puse aici oricum nu notifică.
 settings-sound = Redă un sunet
 settings-sound-hear = Ascultă
 settings-notification-pictures = Afișează pozele expeditorilor
@@ -595,7 +645,7 @@ settings-badge = Insignă pe pictograma aplicației
 # macOS: the unread count beside Nimbra's icon in the menu bar, and why it is greyed out
 # while that icon is off (Settings › General).
 settings-menu-bar-count = Afișează numărul necitite în bara de meniuri
-settings-menu-bar-count-off = Activează Afișează Nimbra în bara de meniuri, în General, ca să-l folosești.
+settings-menu-bar-count-off = Activați Afișează Nimbra în bara de meniuri, în General, ca să-l folosiți.
 settings-badge-counts = Numărul din insignă
 settings-badge-spaces = Spații în insignă
 
@@ -739,9 +789,9 @@ settings-account-edit = Editați contul
 settings-account-nickname = Nume
 settings-account-nickname-detail = Apare în bara laterală în locul adresei. Nu este trimis niciodată.
 settings-account-color = Culoare
-settings-account-color-detail = Colorează selecția din bara laterală cât timp este afișat acest cont.
+settings-account-color-detail = Colorează selecția din bara laterală cât timp este afișat acest cont. Marchează și e-mailurile lui când Culorile conturilor este activat, în setările de aspect.
 settings-account-avatar-color = Culoarea avatarului
-settings-account-avatar-color-detail = În spatele inițialelor tale oriunde nu există o fotografie, inclusiv în e-mailurile tale.
+settings-account-avatar-color-detail = În spatele inițialelor dvs. oriunde nu există o fotografie, inclusiv în e-mailurile dvs.
 settings-inbox-categories = Categoriile căsuței de intrare
 settings-inbox-categories-detail = Categorii (Persoane, Notificări, Buletine informative) sau Importante și Altele.
 settings-gmail-sorting = Sortează și în Gmail
@@ -752,6 +802,7 @@ settings-important-only-important = Doar Importante.
 settings-mailbox-behaviors = Comportamentul căsuțelor
 settings-mailbox-behavior = Comportamentul căsuței
 settings-mailbox-archive = Arhivă
+settings-mailbox-archive-detail = Aici ajung e-mailurile marcate ca finalizate. În bara laterală apare ca Finalizate, nu la Dosare.
 settings-mailbox-trash = Coș de gunoi
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Trimise
@@ -797,7 +848,7 @@ settings-account-clear-detail = Eliberează aproximativ { $size }. E-mailurile r
 
 settings-assistants-loading = Se încarcă…
 settings-assistants-on = Permite asistenților să folosească Nimbra
-settings-assistants-on-detail = Claude, Cursor și alte aplicații care vorbesc MCP pot accesa conturile pe care le permiteți mai jos. Nu se partajează nimic până nu alegeți nivelul unui cont.
+settings-assistants-on-detail = Claude, Cursor și alte aplicații care vorbesc MCP pot accesa conturile pe care le permiteți. Nu se partajează nimic până nu alegeți nivelul unui cont.
 settings-assistants-accounts = Conturi
 settings-assistants-live = Folosesc Nimbra acum
 settings-assistants-off = Dezactivat
@@ -817,11 +868,11 @@ settings-assistants-files-none = Nimic
 # The option that opens the folder picker; once a folder is chosen, the folder's name shows instead.
 settings-assistants-files-folder = Alege dosarul…
 settings-assistants-files-any = Orice fișier
-settings-assistants-files-none-detail = Asistenții pot atașa doar fișiere din e-mailurile tale și fișiere text scrise de ei.
+settings-assistants-files-none-detail = Asistenții pot atașa doar fișiere din e-mailurile dvs. și fișiere text scrise de ei.
 # { $folder } is the chosen folder's whole path.
 settings-assistants-files-folder-detail = Fișierele din { $folder } și din dosarele din el.
-settings-assistants-files-any-detail = Orice fișier pe care îl poți deschide, cu excepția fișierelor ascunse și a ceea ce sistemul și aplicațiile păstrează pentru ele.
-settings-assistants-files-any-warning = Un asistent poate atașa la o ciornă orice fișier al tău, chiar și atunci când un e-mail îi cere asta. Verifică fiecare fișier înainte de trimitere.
+settings-assistants-files-any-detail = Orice fișier pe care îl puteți deschide, cu excepția fișierelor ascunse și a ceea ce sistemul și aplicațiile păstrează pentru ele.
+settings-assistants-files-any-warning = Un asistent poate atașa la o ciornă orice fișier al dvs., chiar și atunci când un e-mail îi cere asta. Verificați fiecare fișier înainte de trimitere.
 # The button of the system's folder picker.
 settings-assistants-files-choose = Permite
 settings-assistants-connect-title = Conectați un asistent
@@ -863,6 +914,9 @@ settings-assistants-did-draft = { $name } a scris o ciornă
 settings-assistants-did-edit-draft = { $name } a editat o ciornă
 settings-assistants-did-delete-draft = { $name } a șters o ciornă
 settings-assistants-did-send = { $name } a cerut trimiterea unei ciorne
+settings-assistants-did-filters = { $name } a listat filtrele
+settings-assistants-did-add-filter = { $name } a cerut adăugarea unui filtru
+settings-assistants-did-delete-filter = { $name } a cerut ștergerea unui filtru
 settings-assistants-no-activity = Nimic încă.
 settings-assistants-was-refused = Refuzat
 settings-assistants-failed = Eșuat
@@ -872,11 +926,13 @@ settings-assistants-fact-provider = E-mailurile citite de un asistent sunt trata
 settings-assistants-fact-send-title = Aprobați fiecare mesaj
 settings-assistants-fact-send = Nu se trimite nimic fără acordul dvs. în Nimbra, iar după aceea mai puteți anula câteva secunde.
 settings-assistants-fact-never-title = Unele lucruri rămân interzise
-settings-assistants-fact-never = Asistenții nu pot niciodată să șteargă definitiv e-mailuri, să schimbe filtre sau setări ori să vă vadă datele de conectare.
+settings-assistants-fact-never = Asistenții nu pot niciodată să șteargă definitiv e-mailuri, să schimbe setări ori să vă vadă datele de conectare. Pot adăuga sau șterge un filtru doar cu acordul dvs.
 settings-assistants-fact-injection-title = E-mailurile pot conține instrucțiuni
 settings-assistants-fact-injection = Un e-mail poate încerca să dea instrucțiuni unui asistent. Dați fiecărui cont doar nivelul de care are nevoie.
 settings-sidebar = Bara laterală
 settings-sidebar-inbox-stays = Cu un singur cont, acesta este drumul spre inbox, așa că rămâne.
+settings-sidebar-titles = Păstrează vizibile titlurile secțiunilor
+settings-sidebar-titles-detail = Cele ieșite din vedere la derulare așteaptă în partea de sus sau de jos a barei laterale. Faceți clic pe unul pentru a merge la secțiunea lui.
 settings-sidebar-hidden-row = Afișează un rând pentru căsuțele ascunse
 settings-sidebar-hidden-row-detail = Încheie o secțiune cu „Ascunse: 4”, ca să le afișați pentru moment. Când este dezactivat, le reactivați de aici.
 settings-smime = S/MIME
@@ -978,6 +1034,84 @@ settings-row-notes = Afișează notele în listă
 settings-row-notes-detail = Arată fiecare notă sub e-mailul ei din listă.
 settings-note-color = Culoarea notelor
 settings-note-color-detail = Pentru notele din listă și din e-mailurile deschise.
+
+## Settings › Filters
+settings-filters-what = Sortează e-mailurile noi pe măsură ce sosesc.
+settings-filters-none = Niciun filtru
+settings-filters-how = Pentru a crea unul, alegeți Filtrează mesaje similare din meniul ⋯ al unui mesaj sau Filtru nou.
+settings-filters-when = Filtrele sortează automat e-mailurile noi. E-mailurile care sosesc cât Nimbra este închis sunt sortate la următoarea pornire a Nimbra. Filtrele sunt păstrate pe acest computer.
+settings-filter-new = Filtru nou
+settings-filter-edit = Editează filtrul
+settings-filter-edit-button = Editează
+settings-filter-delete = Șterge
+settings-filter-matches = Când un e-mail nou se potrivește cu
+settings-filter-do = Fă asta
+settings-filter-from = De la
+settings-filter-to = Către
+settings-filter-subject = Subiect
+settings-filter-words = Conține cuvintele
+settings-filter-without = Nu conține
+settings-filter-attachment = Are atașament
+settings-filter-from-placeholder = Nume, adresă sau domeniu
+settings-filter-any = Oricare
+settings-filter-words-placeholder = Cuvinte sau termeni de căutare, de ex. livrare OR expediat
+settings-filter-none = Niciunul
+settings-filter-count =
+    { $count ->
+        [0] Nicio conversație existentă nu se potrivește
+        [one] Se potrivește { $count } conversație existentă
+        [few] Se potrivesc { $count } conversații existente
+       *[other] Se potrivesc { $count } de conversații existente
+    }
+settings-filter-count-many = Se potrivesc peste { $count } de conversații existente
+settings-filter-archive = Omite Inboxul
+settings-filter-read = Marchează ca citit
+settings-filter-star = Marchează cu stea
+settings-filter-label = Aplică etichete
+settings-filter-move = Mută în dosar
+settings-filter-place-none = Niciunul
+settings-filter-place-more = Etichetă suplimentară
+settings-filter-trash = Mută în coșul de gunoi
+settings-filter-also = Aplică mesajelor existente
+settings-filter-also-count =
+    { $count ->
+        [one] Aplică pentru { $count } conversație existentă
+        [few] Aplică pentru { $count } conversații existente
+       *[other] Aplică pentru { $count } de conversații existente
+    }
+settings-filter-create = Creează filtru
+settings-filter-save = Salvează
+settings-filter-gone = Eticheta sau dosarul nu mai există. Editați filtrul pentru a alege altul.
+settings-filter-needs-match = Adăugați ceva ce trebuie să conțină e-mailul.
+settings-filter-needs-action = Alegeți ce să facă filtrul.
+settings-filter-too-many = Un cont poate avea cel mult 200 de filtre.
+settings-filter-cannot-use = Un filtru nu poate folosi această căutare. Scoateți ce cunoaște doar căutarea Gmail sau scurtați-o.
+settings-filter-not-saved = Filtrul nu a putut fi salvat. Încercați din nou.
+settings-filter-applied =
+    { $count ->
+        [one] Aplicat la { $count } conversație.
+        [few] Aplicat la { $count } conversații.
+       *[other] Aplicat la { $count } de conversații.
+    }
+settings-filter-not-applied = Nu a putut fi aplicat mesajelor existente. Verificați conexiunea, apoi editați filtrul pentru a încerca din nou.
+settings-filter-does-archive = omite Inboxul
+settings-filter-does-read = marchează ca citit
+settings-filter-does-star = marchează cu stea
+settings-filter-does-label = eticheta { $name }
+settings-filter-does-move = mută în { $name }
+settings-filter-does-trash = mută în coșul de gunoi
 settings-attachment-reminder = Memento pentru atașamente
 settings-attachment-reminder-detail = Înainte de trimitere, întreabă când mesajul pomenește un atașament, dar nu are.
 settings-compose-in-window = Deschide mesajele noi și răspunsurile într-o fereastră nouă
+
+# Settings › Shortcuts: the list of quick actions, and what they are.
+settings-quick-actions = Acțiuni rapide
+settings-quick-actions-detail = Mai mulți pași cu o singură tastă, cum ar fi marcarea ca citit, adăugarea unei etichete și mutarea.
+
+## Composing › Templates (the composer's saved messages)
+
+settings-templates-how = Pentru a crea un șablon, scrieți un mesaj și alegeți Salvați ca șablon din meniul Șabloane. Pentru a-l actualiza, salvați noua versiune cu același nume.
+settings-templates-rename = Redenumiți
+settings-templates-delete = Ștergeți șablonul
+settings-templates-deleted = „{ $name }” a fost șters
+settings-templates-undo = Anulați

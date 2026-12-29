@@ -68,6 +68,8 @@ system-notification-trash = Видалити
 system-notification-mark-read-failed = Не вдалося позначити лист прочитаним.
 system-notification-archive-failed = Не вдалося архівувати лист.
 system-notification-trash-failed = Не вдалося видалити лист.
+system-notification-code-copied = Код підтвердження скопійовано
+system-notification-code-failed = Не вдалося скопіювати код.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = Поштовий сервер відповідав з
 tray-open = Відкрити Nimbra
 tray-check = Перевірити пошту
 tray-quit = Вийти з Nimbra
+tray-still-running = Nimbra досі працює
+tray-still-running-detail = Вона перевіряє пошту й надсилає сповіщення. Щоб повернути вікно, відкрийте Nimbra знову, а щоб вийти з неї, натисніть у ньому { -mod }Q.

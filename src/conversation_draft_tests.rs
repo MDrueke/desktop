@@ -2,7 +2,7 @@
 //! draft is saved until it is discarded or sent. In GPUI's test app with a server in memory,
 //! as `app_tests`.
 
-use super::app_tests::{launched_with, sent, signed_in, undo_time, wait};
+use super::app_tests::{downloaded, launched_with, sent, signed_in, undo_time, wait};
 use super::*;
 use nimbra_core::testing::Fake;
 
@@ -57,6 +57,7 @@ fn reply_saved(fake: &Fake, nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestCo
         let composer = n.compose.as_ref().expect("the reply");
         composer.saved_messages.last().cloned().expect("saved")
     });
+    downloaded(nimbra, cx);
     fake.add_message("t1", &draft, &["DRAFT"], ago(1));
     t1_changed(fake, "2");
 }
@@ -143,4 +144,27 @@ fn a_reply_saved_as_a_draft_then_sent_no_longer_says_draft() {
     wait(cx, undo);
     assert_eq!(sent(&fake).len(), 1);
     assert_eq!(row_says_draft(&nimbra, cx), Some(false), "sent");
+}
+
+/// A reply saved as a draft leaves its conversation where the Inbox had it, at the time
+/// its last message came in, as Gmail does: only Drafts lists it by the draft.
+#[test]
+fn a_reply_s_draft_leaves_its_conversation_s_time_in_the_inbox() {
+    let fake = one_conversation();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let time = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            let row = n.row_of("t1", &n.account_id).expect("t1 is listed");
+            n.mails[row].timestamp_ms
+        })
+    };
+    let before = time(&nimbra, cx);
+    reply_saved(&fake, &nimbra, cx);
+    close_and_keep(&nimbra, cx);
+    assert_eq!(time(&nimbra, cx), before);
+    // Nor once the server lists the draft in the conversation.
+    wait(cx, Duration::from_secs(60));
+    assert_eq!(row_says_draft(&nimbra, cx), Some(true));
+    assert_eq!(time(&nimbra, cx), before);
 }

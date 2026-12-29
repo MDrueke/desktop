@@ -29,7 +29,7 @@ use gpui::{
 use super::{Event, Sink, VIEWS, fns, loader, run};
 use crate::webview::menu::{EmailMenu, EmailMenuItem};
 use crate::webview::tiles::{Frame, PENDING};
-use crate::webview::{Bounds as Rect, anchor_for, dark_script_over, document_with, head, mark};
+use crate::webview::{Bounds as Rect, anchor_for, dark_script, document_with, head_over, mark};
 
 /// The tallest the view is made, in points, and in device pixels: taller emails are shown
 /// through it, scrolled.
@@ -47,6 +47,35 @@ fn dark_surface() -> (f64, f64, f64) {
     (r as f64 / 255., g as f64 / 255., b as f64 / 255.)
 }
 
+/// Whether WebKit must draw the mail on the GPU: the processor draws everything else the
+/// same (`glue.c`), but flattens 3D (perspective, turns out of the page), shows a turned
+/// card's hidden back, and leaves out the blur of `backdrop-filter`. Only what is written as
+/// CSS counts, not the word "perspective" in a sentence; nor does `translateZ`, which moves
+/// nothing without a perspective, or `backface-visibility` with nothing turned.
+fn needs_gpu(html: &str) -> bool {
+    let html = html.to_ascii_lowercase();
+    [
+        "perspective:",
+        "perspective :",
+        "perspective(",
+        "rotate3d(",
+        "rotatex(",
+        "rotatey(",
+        "matrix3d(",
+        "preserve-3d",
+        "backdrop-filter",
+    ]
+    .iter()
+    .any(|css| html.contains(css))
+        || html.contains("backface-visibility") && html.contains("rotate:")
+}
+
+/// The points WebKit scrolls for a line of a wheel, over a view `width` wide: worked out as
+/// it does, since rounding differently is a point too many at some widths.
+fn line_points(width: i32) -> f32 {
+    f64::from(width).powf(2. / 3.).floor() as f32
+}
+
 /// The main thread's side of a view, shared with what draws it and its events (`super`).
 pub(super) struct Shared {
     id: u64,
@@ -54,16 +83,24 @@ pub(super) struct Shared {
     pub(super) loaded: Box<dyn Fn()>,
     pub(super) ended: Box<dyn Fn()>,
     pub(super) hovered: Box<dyn Fn(Option<String>)>,
+    /// Told of a press of the main button in the email.
+    told_pressed: Box<dyn Fn()>,
     /// The account of the mail shown, for the `mailto:` links in it.
     pub(super) account: RefCell<Option<String>>,
     /// This view's mark, for the pages it darkens (`mark`).
     mark: String,
     darkened: Cell<bool>,
+    /// The colour a darkened page stands on, where it is not the app's (`set_dark_over`).
+    surface: Cell<Option<[u8; 3]>>,
+    /// Whether its pages are drawn on the GPU (`needs_gpu`).
+    gpu: Cell<bool>,
     /// The scale (device pixels a point) and zoom last given.
     scale: Cell<f32>,
     zoom: Cell<f32>,
     /// The view's size as last given, in points.
     given: Cell<(i32, i32)>,
+    /// What is left of the sideways scrolling until it makes a whole point (`whole_points`).
+    sideways: Cell<f32>,
     /// Asked to be on screen (`set_visible`), and whether WebKit was told it is.
     shown: Cell<bool>,
     visible: Cell<bool>,
@@ -187,18 +224,18 @@ impl WpeView {
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
-        // The app draws the page: its window's own presses reach the app.
-        _pressed: impl Fn() + 'static,
+        pressed: impl Fn() + 'static,
     ) -> Option<Self> {
-        Self::with_events_over(window, loaded, ended, hovered, None)
+        Self::with_events_over(window, loaded, ended, hovered, pressed, None)
     }
 
-    /// As `with_events`, its darkening script made around `surface`.
+    /// As `with_events`, darkened around `surface`.
     pub fn with_events_over(
         window: &gpui::Window,
         loaded: impl Fn() + 'static,
         ended: impl Fn() + 'static,
         hovered: impl Fn(Option<String>) + 'static,
+        pressed: impl Fn() + 'static,
         surface: Option<[u8; 3]>,
     ) -> Option<Self> {
         if !super::installed() {
@@ -208,7 +245,7 @@ impl WpeView {
         let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let scale = super::page_scale(window.scale_factor());
         let mark = mark();
-        let script = c_string(&dark_script_over(&mark, surface));
+        let script = c_string(&dark_script(&mark));
         let made = run(move || {
             let Some(fns) = fns() else {
                 return;
@@ -220,7 +257,7 @@ impl WpeView {
                 size: Cell::new((0, 0)),
             }));
             // SAFETY: WebKit's thread; the sink lives until the view is freed (`drop`).
-            let view = unsafe { (fns.nimbra_wpe_view_new)(sink.cast(), 1, 1, scale as f64) };
+            let view = unsafe { (fns.nimbra_wpe_view_new)(sink.cast(), 1, 1, scale as f64, 0) };
             if view.is_null() {
                 // SAFETY: made just above, handed to nothing.
                 drop(unsafe { Box::from_raw(sink) });
@@ -240,12 +277,16 @@ impl WpeView {
             loaded: Box::new(loaded),
             ended: Box::new(ended),
             hovered: Box::new(hovered),
+            told_pressed: Box::new(pressed),
             account: RefCell::new(None),
             mark,
             darkened: Cell::new(false),
+            surface: Cell::new(surface),
+            gpu: Cell::new(false),
             scale: Cell::new(scale),
             zoom: Cell::new(1.),
             given: Cell::new((1, 1)),
+            sideways: Cell::new(0.),
             shown: Cell::new(false),
             visible: Cell::new(false),
             last: Cell::new(None),
@@ -272,17 +313,60 @@ impl WpeView {
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
         let s = &self.shared;
         s.account.replace(account.map(str::to_string));
+        self.draw_on_gpu(needs_gpu(body));
         self.load(&document_with(
             body,
             images,
-            &head(&s.mark, s.darkened.get()),
+            &head_over(&s.mark, s.darkened.get(), s.surface.get()),
         ));
     }
 
     /// Loads a whole page made by the app as it is, with its own policy: the print page.
     pub fn show_page(&self, page: &str) {
         self.shared.account.replace(None);
+        self.draw_on_gpu(needs_gpu(page));
         self.load(page);
+    }
+
+    /// Has the next page drawn on the GPU, or not. WebKit settles that as it makes a view, so
+    /// when it changes another one like it takes its place, in the same web process.
+    fn draw_on_gpu(&self, gpu: bool) {
+        let s = &self.shared;
+        if s.gpu.replace(gpu) == gpu {
+            return;
+        }
+        s.blur();
+        let (id, visible) = (s.id, s.visible.get());
+        let (scale, zoom) = (s.scale.get() as f64, s.zoom.get() as f64);
+        let (width, height) = s.given.get();
+        let (r, g, b) = s.background();
+        let script = c_string(&dark_script(&s.mark));
+        run(move || {
+            let Some(fns) = fns() else {
+                return;
+            };
+            let Some((old, sink)) = MADE.with(|made| made.borrow().get(&id).copied()) else {
+                return;
+            };
+            // SAFETY: WebKit's thread; the old view and its sink are live (`with_events`). The
+            // new one takes over the sink, and no callback of the old reaches it once freed.
+            unsafe {
+                let gpu = c_int::from(gpu);
+                let view = (fns.nimbra_wpe_view_new)(sink.cast(), width, height, scale, gpu);
+                if view.is_null() {
+                    return;
+                }
+                (fns.nimbra_wpe_view_add_script)(view, script.as_ptr());
+                (fns.nimbra_wpe_view_set_background)(view, r, g, b);
+                (fns.nimbra_wpe_view_set_zoom)(view, zoom);
+                (fns.nimbra_wpe_view_set_visible)(view, c_int::from(visible));
+                (fns.nimbra_wpe_view_free)(old);
+                // Its loads and frames start over.
+                (*sink).loads.set(0);
+                (*sink).size.set((0, 0));
+                MADE.with(|made| made.borrow_mut().insert(id, (view, sink)));
+            }
+        });
     }
 
     fn load(&self, html: &str) {
@@ -372,6 +456,24 @@ impl WpeView {
         answer(None);
     }
 
+    /// Where the pointer is in `window`, while the main button pressed in the email is down.
+    pub fn held_at(&self, window: &gpui::Window) -> Option<gpui::Point<Pixels>> {
+        let held = self.shared.pressed.get() & button_bit(button(MouseButton::Left)) != 0;
+        held.then(|| window.mouse_position())
+    }
+
+    /// Says where the pointer held at `at` is in the email now that it has scrolled under it.
+    /// WebKit selects again to where it last had the pointer, which has scrolled away: with
+    /// the hand still, the text selected since was let go of.
+    pub fn hold_at(&self, at: gpui::Point<Pixels>) {
+        let s = &self.shared;
+        let (x, y) = s.local(at);
+        let mods = modifiers(&Modifiers::default(), s.pressed.get());
+        s.send(move |fns, view| unsafe {
+            (fns.nimbra_wpe_view_pointer)(view, 2, x, y, 0, 0, mods)
+        });
+    }
+
     /// Runs one of the app's own fixed scripts in the page (`LINKS`, `mark_link`); `answer`
     /// gets what it returns. Never a script made from the mail.
     pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
@@ -443,6 +545,14 @@ impl WpeView {
             // send keys to it, so the app could not take them back (`Nimbra::render`).
             // Its next paint makes another.
             self.shared.focus.borrow_mut().take();
+            // WebKit is told the pointer left it, which a hidden email no longer hears
+            // (`listen`): shown again, it would not say when the pointer is on the same link.
+            if self.shared.inside.replace(false) {
+                // SAFETY: a live view.
+                self.shared.send(|fns, view| unsafe {
+                    (fns.nimbra_wpe_view_pointer)(view, 3, -1., -1., 0, 0, 0)
+                });
+            }
         }
         self.shared.shown.set(visible);
         self.update_visible();
@@ -486,17 +596,8 @@ impl WpeView {
     pub fn set_dark_over(&self, dark: bool, darken: bool, surface: Option<[u8; 3]>) {
         let darkened = dark && darken;
         self.shared.darkened.set(darkened);
-        let (r, g, b) = if let (true, Some([r, g, b])) = (darkened, surface) {
-            (
-                f64::from(r) / 255.,
-                f64::from(g) / 255.,
-                f64::from(b) / 255.,
-            )
-        } else if darkened {
-            dark_surface()
-        } else {
-            (1., 1., 1.)
-        };
+        self.shared.surface.set(surface);
+        let (r, g, b) = self.shared.background();
         on_view(self.shared.id, move |fns, view, _| {
             // SAFETY: a live view.
             unsafe {
@@ -575,6 +676,9 @@ impl WpeView {
             }
             let button = button(event.button);
             s.pressed.set(s.pressed.get() | button_bit(button));
+            if event.button == MouseButton::Left {
+                (s.told_pressed)();
+            }
             if event.button == MouseButton::Right {
                 s.right_click.set(event.position);
             }
@@ -638,7 +742,7 @@ impl WpeView {
         // Sideways only: up and down is the conversation's, which the event goes on to.
         let (s, over) = (self.shared.clone(), hitbox);
         window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
-            if phase != DispatchPhase::Bubble || !over.is_hovered(window) {
+            if phase != DispatchPhase::Bubble || !over.should_handle_scroll(window) {
                 return;
             }
             let (dx, dy, precise) = match event.delta {
@@ -648,12 +752,16 @@ impl WpeView {
             if dx.abs() <= dy.abs() {
                 return;
             }
+            cx.stop_propagation();
+            let dx = s.whole_points(dx, precise != 0);
+            if dx == 0. {
+                return;
+            }
             let (x, y) = s.local(event.position);
             let mods = modifiers(&event.modifiers, 0);
             s.send(move |fns, view| unsafe {
                 (fns.nimbra_wpe_view_scroll)(view, dx as f64, 0., precise, x, y, mods)
             });
-            cx.stop_propagation();
         });
         // Keys the app has no use for, while the email has the keyboard.
         let s = self.shared.clone();
@@ -683,6 +791,33 @@ impl WpeView {
 }
 
 impl Shared {
+    /// The colour under the page.
+    fn background(&self) -> (f64, f64, f64) {
+        if self.darkened.get() {
+            self.surface.get().map_or_else(dark_surface, |rgb| {
+                let [r, g, b] = rgb.map(|c| f64::from(c) / 255.);
+                (r, g, b)
+            })
+        } else {
+            (1., 1., 1.)
+        }
+    }
+
+    /// `dx` of a sideways scroll, only as much of it as moves the page by whole points; the
+    /// rest waits for the next. Drawing without the GPU, WebKit rounds down where the page is
+    /// after each step, and on Wayland a wheel's notch comes in some 25 of them.
+    fn whole_points(&self, dx: f32, precise: bool) -> f32 {
+        // WebKit's points for 1: fixed for a touchpad, by the view's width for a wheel's line.
+        let one = if precise {
+            2.5
+        } else {
+            line_points(self.given.get().0)
+        };
+        let points = self.sideways.get() + dx * one;
+        self.sideways.set(points.fract());
+        points.trunc() / one
+    }
+
     fn send(&self, work: impl FnOnce(&'static super::Fns, loader::View) + Send + 'static) {
         on_view(self.id, move |fns, view, _| work(fns, view));
     }
@@ -838,6 +973,40 @@ mod tests {
     fn a_tall_email_is_shown_through_a_view_of_bounded_pixels() {
         assert_eq!(tallest(1.), TALLEST);
         assert!(tallest(4.) * 4. <= TALLEST_PIXELS);
+    }
+
+    #[test]
+    fn only_mail_with_3d_or_a_blurred_backdrop_is_drawn_on_the_gpu() {
+        for css in [
+            "perspective: 600px",
+            "-webkit-perspective :600px",
+            "transform: perspective(600px) scale(2)",
+            "transform:rotateX(60deg)",
+            "transform:ROTATEY(60deg)",
+            "transform:rotate3d(1,1,0,60deg)",
+            "transform:matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)",
+            "transform-style:preserve-3d",
+            "-webkit-backdrop-filter:blur(4px)",
+            "rotate: y 180deg; backface-visibility: hidden",
+        ] {
+            assert!(needs_gpu(&format!("<p style=\"{css}\">Sale</p>")), "{css}");
+        }
+        for html in [
+            "",
+            "<p>A new perspective (ours) on 3D-printing</p>",
+            "<p style=\"transform:rotate(3deg) translate3d(0,0,0) translateZ(0);filter:blur(1px)\">Sale</p>",
+            "<p style=\"-webkit-backface-visibility:hidden;transform:translateZ(0)\">Sale</p>",
+            "<style>@keyframes a{to{opacity:0}} p{animation:a 1s infinite}</style><p>Sale</p>",
+        ] {
+            assert!(!needs_gpu(html), "{html}");
+        }
+    }
+
+    #[test]
+    fn a_wheels_line_is_as_many_points_as_webkit_makes_it() {
+        // Whole powers fall just short of themselves in WebKit's arithmetic: not 100, 64, 81.
+        assert_eq!([1000, 512, 729].map(line_points), [99., 63., 80.]);
+        assert_eq!(line_points(1), 1.);
     }
 
     #[test]

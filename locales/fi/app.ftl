@@ -35,7 +35,9 @@ app-view-other = Muut
 app-view-starred = Tähdelliset
 app-view-snoozed = Torkutetut
 app-view-reminders = Muistutukset
+app-view-screener = Gatekeeper
 app-view-scheduled = Ajastetut
+app-view-files = Tiedostot
 app-view-drafts = Luonnokset
 app-view-sent = Lähetetyt
 app-view-done = Valmiit
@@ -47,6 +49,7 @@ app-view-trash = Roskakori
 app-view-search = Haku
 # A label whose name is not known yet.
 app-view-label = Tunniste
+app-view-blocked = Estetyt
 
 ## Search fields.
 
@@ -78,7 +81,7 @@ app-delete-forever-body = Ne poistetaan palvelimelta lopullisesti. Tätä ei voi
 app-delete-forever = Poista pysyvästi
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = Sallitaanko { $name }?
-app-allow-assistant-body = { $name } haluaa käyttää Nimbran avustajatyökaluja. Se pääsee vain tileille, jotka otat käyttöön kohdassa Asetukset › Avustajat MCP, ja Nimbra kysyy sinulta ennen kuin mitään lähetetään. Sen lukemat viestit menevät avustajan palveluntarjoajalle.
+app-allow-assistant-body = { $name } haluaa käyttää Nimbran avustajatyökaluja. Se pääsee vain tileille, jotka otat käyttöön kohdassa Asetukset › MCP-avustajat, ja Nimbra kysyy sinulta ennen kuin mitään lähetetään. Sen lukemat viestit menevät avustajan palveluntarjoajalle.
 app-allow-assistant = Salli
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Lähetetäänkö { $name } -avustajan viesti?
@@ -94,6 +97,10 @@ app-assistant-send-subject = Aihe
 app-assistant-send-files = Tiedostot
 app-assistant-sending = Lähetetään { $name } -avustajan viestiä…
 app-assistant-unsent = Ei lähetetty. Luonnos on yhä Luonnoksissa.
+app-assistant-filter-title = Saako { $name } lisätä suodattimen?
+app-assistant-filter-body = { $name } haluaa lisätä tämän suodattimen tilille { $account }. Se lajittelee siellä uudet viestit tästä lähtien. Voit muuttaa sitä kohdassa Asetukset › Suodattimet.
+app-assistant-filter-delete-title = Saako { $name } poistaa suodattimen?
+app-assistant-filter-delete-body = { $name } haluaa poistaa tämän suodattimen tililtä { $account }. Jo lajitellut viestit pysyvät paikoillaan.
 app-full-access-title = Vielä yksi lupa
 app-full-access-body = Pysyvä poistaminen vaatii Googlen täyden pääsyn sähköpostiin, jota Nimbra ei pyydä ennen kuin sitä tarvitaan. Google avautuu selaimessa luvan antamista varten. Mitään ei poisteta ennen kuin annat sen.
 app-full-access-continue = Jatka selaimessa
@@ -121,6 +128,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Poistetaanko ”{ $name }”?
 app-delete-folder-body = Se on kansio tämän tilin palvelimella: se poistetaan sisältämineen viesteineen.
 app-delete-label-body = Tunniste poistetaan Gmailista. Viestit, joissa se oli, pysyvät paikallaan.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Tunniste poistetaan sähköpostipalvelimeltasi. Viestit, jotka ovat vain siinä, siirtyvät kohtaan Valmiit; muut pysyvät paikallaan.
 app-delete-proton-label-body = Tunniste poistetaan Proton Mailista. Viestit, joissa se oli, pysyvät paikallaan.
 app-delete-proton-folder-body = Kansio poistetaan Proton Mailista. Sen viestit jäävät kansioon ”Kaikki viestit”.
 # A tag of an IMAP account (a keyword on its messages).
@@ -179,10 +188,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ei vielä vastausta
 app-mailbox-back-from-snooze = Palasi torkusta
-app-mailbox-not-checked = { $n ->
-        [one] { $n } tili jäi tarkistamatta. Muut näytetään.
-       *[other] { $n } tiliä jäi tarkistamatta. Muut näytetään.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: päivitetty viimeksi { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: uusia viestejä ei voitu tarkistaa
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Luonnosta ei poistettu: { $error }
 app-mailbox-account-offline = Tili on offline-tilassa. Muutos tehdään, kun se palaa.
@@ -254,13 +264,14 @@ app-loading-slow = Sähköpostipalvelimen vastaus kestää: suuren postilaatikon
 app-loading-rate-limited = Sähköpostipalvelu pyysi Nimbraa hidastamaan hetkeksi. Se yrittää itse uudelleen, sinun ei tarvitse tehdä mitään.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Synkronointi keskeytetty tilillä { $account }: sähköpostipalvelun raja täyttyi
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Sähköpostipalvelun raja täyttyi: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Yritetään uudelleen { $time } kuluttua
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Yritetään uudelleen…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Synkronointi keskeytetty
 app-cooldown-body = { $account } saavutti sähköpostipalvelunsa rajan. Nimbra yrittää itse uudelleen { $time } kuluttua.
 
@@ -268,3 +279,4 @@ app-cooldown-body = { $account } saavutti sähköpostipalvelunsa rajan. Nimbra y
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Keskustelut
+app-file-window-failed = Tiedostoikkunaa ei voitu avata: { $error }

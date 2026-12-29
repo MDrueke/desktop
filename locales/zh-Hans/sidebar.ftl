@@ -13,6 +13,12 @@ sidebar-offline = 离线
 # The Offline pill when changes or mail wait to go out; $n is how many.
 sidebar-offline-waiting = 离线 · { $n } 项操作等待中
 sidebar-offline-detail = 更改会被保留，并在连接恢复后发送
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } 响应缓慢
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting = { $n } 项操作等待中
+sidebar-waiting-detail = 更改会被保留，并在服务器响应后发送
 
 ## Search field
 

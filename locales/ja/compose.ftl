@@ -54,7 +54,11 @@ compose-paste-file-failed = コピーしたファイルを読み込めません�
 compose-status-sending = 送信中…
 compose-status-saving = 保存中…
 compose-status-saved = 下書きに保存しました
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = ローカルに保存しました
 compose-status-sample = サンプルモード：何も送信されません。
+# The account it would be sent from is signed out.
+compose-status-signed-out = 送信するには、もう一度サインインしてください。
 compose-status-drop = ここにファイルをドロップして添付します。
 compose-discard-draft = 下書きを破棄
 compose-send-later = あとで送信
@@ -89,9 +93,11 @@ compose-forwarded-gone = 転送するメッセージがサーバー上にもう�
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = 署名のHTMLをペーストまたは入力
 compose-editor-signature-tip = 署名を選択
+compose-editor-quote-remove = 引用を削除
 compose-editor-signature-add = 署名を追加
 compose-editor-signature-edited = 編集済み
 compose-editor-quote-tip = 引用されたメッセージを表示
+compose-editor-label = メッセージ
 compose-editor-link-placeholder = リンクをペーストまたは入力して、{ $os ->
         [macos] return
        *[other] Enter
@@ -194,3 +200,32 @@ compose-quoted-a11y = 引用されたメッセージ
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }、{ $address }、{ $position } / { $count }
 compose-suggestion-address-a11y = { $address }、{ $position } / { $count }
+
+compose-editor-quote-failed = プレビューを表示できません。引用は送信されます。
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = テンプレート
+compose-templates-search = テンプレートを検索
+compose-templates-none = 保存済みのテンプレートはありません
+compose-templates-save = テンプレートとして保存…
+compose-templates-manage = テンプレートを管理…
+compose-templates-save-title = テンプレートとして保存
+compose-templates-save-detail = 件名と本文を保存します。宛先、添付ファイル、署名、引用文は含まれません。
+compose-templates-name = テンプレート名
+# The name a template gets when none is typed.
+compose-templates-untitled = 無題
+compose-templates-replace = 置き換える
+compose-templates-do-save = 保存
+compose-templates-replaces = この名前のテンプレートはすでにあります。置き換えますか？
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = 既存のテンプレートを置き換えるには、その名前を入力します。
+compose-templates-saved = テンプレート「{ $name }」として保存しました
+compose-templates-empty = テンプレートとして保存するには、本文に何か書いてください。
+compose-templates-too-large = テンプレートには大きすぎます。画像を減らしてもう一度お試しください。
+compose-templates-full = テンプレートは最大 { $n } 個までです。「設定 › 作成」で削除してください。
+compose-templates-no-room = テンプレートの保存容量がいっぱいです。「設定 › 作成」で1つ削除してください。
+compose-templates-taken = 同じ名前のテンプレートがすでにあります。
+scam-reply-note = このメッセージは { $name } <{ $address }> から送られましたが、返信は { $reply } に送られます。これまでに書いたことのないアドレスです。
+scam-reply-warned = 返信しようとしているメールは詐欺の可能性があります。返信は { $address } ではなく { $reply } に送られます。これまでに書いたことのないアドレスです。
+scam-reply-instead = 代わりに { $address } に返信

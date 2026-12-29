@@ -128,6 +128,20 @@ fn a_file_too_big_to_be_an_email_is_not_read() {
 }
 
 #[test]
+fn an_attached_message_comes_from_the_account_of_its_email() {
+    let file = key_for_path(Path::new("/home/ana/Plans.eml"));
+    let attached = key_for_attached("a2", "m1", "2");
+    assert_eq!(account_of(&file), None);
+    assert_eq!(account_of(&attached), Some("a2"));
+    // One attached to it in turn, opened with another account shown.
+    assert_eq!(
+        account_of(&key_for_attached("a1", &attached, "3")),
+        Some("a2")
+    );
+    assert_eq!(account_of(&key_for_attached("a1", &file, "3")), None);
+}
+
+#[test]
 fn an_attached_message_is_known_by_its_type_or_its_name() {
     assert!(is_message("Forwarded message", "message/rfc822"));
     assert!(is_message("Plans.eml", "application/octet-stream"));

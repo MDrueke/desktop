@@ -33,6 +33,8 @@ list-trash = 垃圾桶
 list-select = 選取
 list-deselect = 取消選取
 list-saving-to-drafts = 正在儲存至草稿
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = 已儲存在本機，等待同步
 list-scheduled-to-send = 已排程寄出
 list-remind-if-no-reply = 3 天內沒有回覆時提醒我
 
@@ -61,6 +63,7 @@ list-empty-search-title = 沒有結果
 # { $query } is what was searched for.
 list-empty-search-line = 沒有符合「{ $query }」的項目。
 list-search-for = 「{ $query }」的搜尋結果
+list-create-filter = 建立篩選器
 list-search-count =
     { $n ->
        *[other] { $count } 個結果
@@ -74,6 +77,9 @@ list-empty-unlisted-line = 其餘部分無法檢查。請重新載入再試一�
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = 「{ $mailbox }」中沒有任何項目
 list-empty-snoozed-line = 在對話上按 H，即可將它暫時收起，稍後再處理。
+new-senders-show-all = 顯示全部 ({ $n })
+list-empty-screener-title = 沒有人在等待
+list-empty-screener-line = 陌生人的郵件會在這裡等待你的答覆。
 list-empty-scheduled-line = 你設定稍後寄出的郵件會在這裡等待寄出。
 list-empty-reminders-line = 按 H 並選擇「沒有回覆時提醒我」，沒人回覆時就會通知你。
 list-empty-line = 對話會顯示在這裡。
@@ -113,6 +119,7 @@ list-mailbox-done = 完成
 
 ## The list's sections
 
+list-section-senders = 新寄件人
 list-section-starred = 已加星號
 list-section-rest = 其他所有郵件
 
@@ -147,3 +154,40 @@ list-loading-a11y = 正在載入郵件
 list-loading-more-a11y = 正在載入更多對話
 
 list-duplicate-also-in = 同時位於 { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = 所有檔案
+files-kind-image = 圖片
+files-kind-pdf = PDF
+files-kind-document = 文件
+files-kind-sheet = 試算表
+files-kind-slides = 簡報
+files-kind-video = 影片
+files-kind-audio = 音訊
+files-kind-archive = ZIP 檔案
+files-kind-invite = 行事曆邀請
+files-kind-code = 程式碼
+files-kind-other = 其他檔案
+files-anyone = 任何人
+files-you = 我
+files-find = 尋找檔案
+files-kinds-a11y = 檔案類型
+files-senders-a11y = 寄件者
+files-since = { $date } 以來的檔案
+files-everything = 所有檔案
+files-kept = 各帳號保留郵件中的檔案
+files-keep-more = 保留更早的郵件
+files-downloading = 較早的郵件仍在下載。
+files-empty = 還沒有檔案
+files-empty-line = 你傳送和收到的檔案。
+files-empty-match = 沒有相符的檔案
+files-show-all = 顯示所有檔案
+files-save-all = 全部儲存
+files-clear = 清除
+files-picked = { $n ->
+   *[other] 已選擇 { $n } 個檔案
+}
+files-saved = { $n ->
+   *[other] 已將 { $n } 個檔案儲存到「{ $folder }」。
+}

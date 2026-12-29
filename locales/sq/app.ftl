@@ -35,7 +35,9 @@ app-view-other = Të tjera
 app-view-starred = Të preferuarat
 app-view-snoozed = Të shtyrat
 app-view-reminders = Kujtesat
+app-view-screener = Gatekeeper
 app-view-scheduled = Të planifikuara
+app-view-files = Skedarë
 app-view-drafts = Skicat
 app-view-sent = Të dërguarat
 app-view-done = Kryer
@@ -47,6 +49,7 @@ app-view-trash = Koshi
 app-view-search = Kërkim
 # A label whose name is not known yet.
 app-view-label = Etiketë
+app-view-blocked = Të bllokuarat
 
 ## Search fields.
 
@@ -94,6 +97,10 @@ app-assistant-send-subject = Subjekti
 app-assistant-send-files = Skedarët
 app-assistant-sending = Po dërgohet për { $name }…
 app-assistant-unsent = Nuk u dërgua. Skica është ende te Skicat.
+app-assistant-filter-title = Ta lejoni { $name } të shtojë një filtër?
+app-assistant-filter-body = { $name } do të shtojë këtë filtër te { $account }. Tani e tutje do të rendisë postën e re atje. Mund ta ndryshoni te Preferencat › Filtrat.
+app-assistant-filter-delete-title = Ta lejoni { $name } të fshijë një filtër?
+app-assistant-filter-delete-body = { $name } do të fshijë këtë filtër nga { $account }. Posta që ka renditur tashmë mbetet aty ku është.
 app-full-access-title = Edhe një leje
 app-full-access-body = Fshirja përgjithmonë kërkon qasje të plotë të Google në postë, të cilën Nimbra nuk e kërkon derisa të duhet. Google hapet në shfletues për ta lejuar; nuk fshihet asgjë derisa ta lejoni.
 app-full-access-continue = Vazhdo në shfletues
@@ -121,6 +128,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Të fshihet “{ $name }”?
 app-delete-folder-body = Është një dosje në serverin e kësaj llogarie: fshihet bashkë me postën që ka brenda.
 app-delete-label-body = Etiketa hiqet nga Gmail. Posta ku ishte mbetet ku është.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Etiketa hiqet nga serveri juaj i postës. Posta që është vetëm në të kalon te Kryer; pjesa tjetër mbetet ku është.
 app-delete-proton-label-body = Etiketa hiqet nga Proton Mail. Posta ku ishte mbetet ku është.
 app-delete-proton-folder-body = Dosja hiqet nga Proton Mail. Posta që ka brenda mbetet te “E gjithë posta”.
 # A tag of an IMAP account (a keyword on its messages).
@@ -179,10 +188,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Ende pa përgjigje
 app-mailbox-back-from-snooze = U kthye nga shtyrja
-app-mailbox-not-checked = { $n ->
-        [one] { $n } llogari nuk u kontrollua dot; po shfaqen të tjerat.
-       *[other] { $n } llogari nuk u kontrolluan dot; po shfaqen të tjerat.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: përditësuar së fundi { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: nuk u kontrollua dot për email-e të reja
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Skica nuk u fshi: { $error }
 app-mailbox-account-offline = Ajo llogari është jashtë linje. Ndryshimi bëhet kur të kthehet.
@@ -216,7 +226,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = E ruajtur deri në { $date }
+app-kept-through = Posta më e vjetër: { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Po numërohet posta: { $count } bisedë deri tani
@@ -257,13 +267,14 @@ app-loading-slow = Serveri i postës po vonon të përgjigjet: një kuti e madhe
 app-loading-rate-limited = Shërbimi i postës i kërkoi Nimbra-s të ngadalësojë për një çast. Vazhdon të provojë vetë; nuk ju duhet të bëni asgjë.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Sinkronizimi i { $account } u pezullua: u arrit kufiri i shërbimit të postës
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = U arrit kufiri i shërbimit të postës: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Riprovim pas { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Po riprovohet…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Sinkronizimi u pezullua
 app-cooldown-body = { $account } arriti kufirin e shërbimit të vet të postës. Nimbra riprovon vetë pas { $time }.
 
@@ -271,3 +282,4 @@ app-cooldown-body = { $account } arriti kufirin e shërbimit të vet të postës
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Biseda
+app-file-window-failed = Dritarja e skedarëve nuk u hap dot: { $error }

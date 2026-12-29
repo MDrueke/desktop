@@ -83,6 +83,8 @@ struct Inner {
     thread: RefCell<String>,
     /// Where each stop was drawn in the last drawing of the conversation.
     placed: RefCell<Vec<(FocusHandle, Bounds<Pixels>)>>,
+    /// Those that do not scroll with the rest (`Stop::fixed`): always in view.
+    fixed: RefCell<Vec<FocusHandle>>,
     /// Where the conversation scrolls.
     scroll: RefCell<Option<ScrollHandle>>,
     /// The keyboard just moved to a stop: it is scrolled into view once.
@@ -106,6 +108,7 @@ impl Scope {
             inner.rects.borrow_mut().clear();
         }
         inner.placed.borrow_mut().clear();
+        inner.fixed.borrow_mut().clear();
         inner.drawn.borrow_mut().clear();
         *inner.scroll.borrow_mut() = Some(scroll.clone());
     }
@@ -198,13 +201,15 @@ impl Scope {
         let view = self.0.scroll.borrow().as_ref().map(|s| s.bounds());
         let in_view =
             |b: &Bounds<Pixels>| view.is_none_or(|v| b.bottom() > v.top() && b.top() < v.bottom());
+        let fixed = self.0.fixed.borrow().clone();
+        let shows = |h: &FocusHandle, b| fixed.contains(h) || in_view(b);
         let pick = if forward {
-            order.iter().find(|(_, b)| in_view(b)).or(order.first())
+            order.iter().find(|(h, b)| shows(h, b)).or(order.first())
         } else {
             order
                 .iter()
                 .rev()
-                .find(|(_, b)| in_view(b))
+                .find(|(h, b)| shows(h, b))
                 .or(order.last())
         };
         let Some((focus, _)) = pick else {
@@ -250,6 +255,9 @@ impl Scope {
             return;
         }
         self.0.reveal.set(false);
+        if self.0.fixed.borrow().contains(focus) {
+            return;
+        }
         let Some(scroll) = self.0.scroll.borrow().clone() else {
             return;
         };
@@ -313,6 +321,14 @@ pub(crate) fn reading_order(bounds: &[Bounds<Pixels>]) -> Vec<usize> {
 pub(crate) struct Stop {
     pub(crate) focus: FocusHandle,
     scope: Scope,
+}
+
+impl Stop {
+    /// One beside what scrolls (a bar over or under it): never scrolled into view.
+    pub(crate) fn fixed(self) -> Self {
+        self.scope.0.fixed.borrow_mut().push(self.focus.clone());
+        self
+    }
 }
 
 /// A control as a stop: it takes the keys, says where it is for the order, and has the

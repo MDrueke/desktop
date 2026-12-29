@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = Sunteți offline. Nimbra recuperează când revine conexiunea.
+errors-no-answer = { $host } a răspuns prea greu. Încercați din nou peste câteva momente.
 errors-signed-out = Autentificarea a expirat
 errors-rate-limited = Gmail e ocupat acum (prea multe cereri). Încercați din nou peste un minut.
 errors-busy = Serverul de e-mail este ocupat. Încercați din nou peste câteva momente.

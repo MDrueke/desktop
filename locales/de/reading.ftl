@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Öffnet die Seite der Liste in deinem Browser z
 reading-unsubscribe-prepares = Bereitet eine Abmelde-E-Mail vor, die du senden kannst
 reading-unsubscribe-invalid = Die Abmeldeadresse dieser Liste ist ungültig.
 reading-unsubscribe-busy = Beende oder schließe, was du gerade schreibst, und klicke dann erneut auf „Abbestellen“.
+reading-unsubscribe-asks = Bittet { $host }, dich abzumelden, ohne die Seite zu öffnen
+reading-unsubscribed = Abbestellt
+reading-unsubscribe-sent = { $host } wurde gebeten, dich abzumelden.
+reading-unsubscribe-refused = { $host } hat die Anfrage nicht angenommen. Klicke erneut auf „Abbestellen“, um die Seite zu öffnen.
 reading-expand-all = Alle aufklappen
 reading-collapse-all = Alle zuklappen
 # The button on a reply's quoted history.
@@ -175,6 +179,7 @@ reading-images-failed = Diese E-Mail hat die Prüfung ihres Absenders nicht best
 reading-image-alt = Bild: { $alt }
 reading-no-content = Kein Inhalt
 reading-load-failed = Diese Nachricht konnte nicht geladen werden.
+reading-message-gone = Diese Nachricht ist nicht mehr auf dem Server.
 reading-show-failed = Diese Nachricht konnte nicht angezeigt werden.
 reading-try-again = Erneut versuchen
 # The AI summary over a thread, and how many messages it sums up.
@@ -285,3 +290,63 @@ reading-more-files-a11y =
 reading-labels-a11y = Labels
 
 reading-also-in = Auch in { $accounts }
+
+screener-ask = { $name } schreibt dir zum ersten Mal. E-Mails annehmen?
+screener-yes = Annehmen
+screener-no = Blockieren
+screener-yes-tip = Annehmen: E-Mails landen ab jetzt in deinem Posteingang
+screener-no-tip = Blockieren: E-Mails landen ab jetzt in „Blockiert“
+screener-let-in = { $name } kann dir jetzt schreiben
+screener-offline = Du bist offline. Zum Blockieren brauchst du eine Verbindung.
+screener-not-saved = Diese Einstellung konnte nicht geändert werden.
+scam-careful = Sei vorsichtig mit dieser E-Mail.
+scam-title = Diese Nachricht könnte Betrug sein
+scam-title-company = Diese Nachricht ist vielleicht nicht von { $company }
+scam-look-alike = Die Nachricht kam von { $domain }. Das sieht aus wie { $like }, ist aber eine andere Website.
+scam-name-in-domain = Die Nachricht kam von { $domain }. Das enthält den Namen von { $like }, ist aber eine andere Website.
+scam-other-ending = Die Nachricht kam von { $domain }, nicht von { $like }.
+scam-claims-company = Als Absendername steht „{ $name }“, aber die Nachricht kam von { $domain }.
+scam-personal-mailbox = Als Absendername steht „{ $name }“, aber die Nachricht kam von einem privaten Postfach, { $address }.
+scam-unreadable-sender = Als Absendername steht „{ $name }“, aber die Adresse ist nicht lesbar.
+scam-hosted-page = Ein Link führt zu { $opens }, einem Dienst, bei dem jeder eine Seite anlegen kann.
+scam-link-mismatch = Ein Link zeigt { $shown }, öffnet aber { $opens }.
+scam-link-look-alike = Ein Link zeigt { $shown }, öffnet aber { $opens }, das nur wie dieselbe Website aussieht.
+scam-opens-look-alike = Ein Link öffnet { $opens }, das wie { $like } aussehen soll.
+scam-number-link = Ein Link öffnet eine reine Zahlenadresse, { $opens }.
+scam-known-name = { $name } schreibt sonst von { $usual }, nicht von { $address }.
+scam-failed-checks = Die Nachricht gibt an, von { $domain } zu sein, hat aber die Prüfungen nicht bestanden, die das belegen würden.
+scam-address-in-name = Der Absendername zeigt eine fremde E-Mail-Adresse: { $name }.
+scam-risky-file = Die Datei { $name } könnte deinem Computer schaden.
+scam-replies-elsewhere = Antworten gehen an eine andere Adresse, { $address }.
+scam-first-from-domain = Von { $domain } bekommst du sonst keine E-Mails.
+scam-nameless = Die Nachricht kam von { $domain }, aber ihre Links führen zu { $opens }, und der Text erwähnt keins von beiden.
+scam-hidden-text = Die Nachricht versteckt viel Text, ein Trick, um Spamfilter zu umgehen.
+scam-impossible-address = Die Absenderadresse { $address } kann nicht echt sein.
+scam-odd-letters = In „{ $text }“ sind unsichtbare oder täuschend ähnliche Buchstaben versteckt.
+scam-your-name = Der Absendername zeigt { $name }, also deinen, aber die Nachricht kam von woanders.
+scam-mailbox-notice = In der Nachricht geht es um dein Postfach, aber nichts zeigt, dass dein E-Mail-Anbieter sie gesendet hat.
+scam-greets-by-address = Du wirst mit deiner E-Mail-Adresse angesprochen, nicht mit deinem Namen.
+scam-only-picture = Die Nachricht ist nur ein Bild, und nichts belegt, wer sie gesendet hat.
+scam-to-spam = In den Spam verschieben
+scam-trust = Absender vertrauen
+scam-link-title = Dieser Link führt woandershin
+scam-link-detail = Im Text steht { $shown }, der Link öffnet aber { $opens }.
+scam-link-stay = Nicht öffnen
+scam-link-open = Trotzdem öffnen
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Verlauf mit { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Alle zeigen
+reading-person-none = Keine weiteren Konversationen
+reading-person-about = Über den Absender
+reading-person-count =
+    { $n ->
+        [one] { $n } weitere Konversation
+       *[other] { $n } weitere Konversationen
+    }
+reading-person-count-over = Mehr als { $n } weitere Konversationen
+reading-person-show-in = Immer anzeigen in
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

@@ -12,7 +12,7 @@ news-promise-leave = Odhlásíš se jedním kliknutím z kterékoli z nich
 news-address = Posílat na
 news-address-placeholder = you@example.com
 news-no = Ne, díky
-news-yes = Dejte mi vědět
+news-yes = Dej mi vědět
 # On the button while the address is being sent.
 news-sending = Přihlašování…
 # Under the buttons, only when the question opened by itself.

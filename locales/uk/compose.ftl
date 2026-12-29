@@ -54,7 +54,11 @@ compose-paste-file-failed = Не вдалося прочитати скопій�
 compose-status-sending = Надсилання…
 compose-status-saving = Збереження…
 compose-status-saved = Збережено в «Чернетках»
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Збережено локально
 compose-status-sample = Демо-режим: нічого не надсилається.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Увійдіть знову, щоб надіслати.
 compose-status-drop = Перетягніть файли сюди, щоб вкласти їх.
 compose-discard-draft = Відхилити чернетку
 compose-send-later = Надіслати пізніше
@@ -89,9 +93,11 @@ compose-forwarded-gone = Листа, який ви пересилаєте, бі�
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Вставте або напишіть HTML підпису
 compose-editor-signature-tip = Вибрати підпис
+compose-editor-quote-remove = Вилучити цитату
 compose-editor-signature-add = Додати підпис
 compose-editor-signature-edited = Змінено
 compose-editor-quote-tip = Показати цитований лист
+compose-editor-label = Лист
 compose-editor-link-placeholder = Вставте або введіть посилання й натисніть Return
 compose-smime-sign = Підписати вашим сертифікатом
 compose-smime-signed = Підписано вашим сертифікатом
@@ -209,3 +215,32 @@ compose-quoted-a11y = Цитований лист
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } з { $count }
 compose-suggestion-address-a11y = { $address }, { $position } з { $count }
+
+compose-editor-quote-failed = Попередній перегляд недоступний. Цитату буде надіслано.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Шаблони
+compose-templates-search = Пошук шаблонів
+compose-templates-none = Немає збережених шаблонів
+compose-templates-save = Зберегти як шаблон…
+compose-templates-manage = Керувати шаблонами…
+compose-templates-save-title = Зберегти як шаблон
+compose-templates-save-detail = Зберігає тему й текст листа. Одержувачі, вкладення, підпис і цитата не зберігаються.
+compose-templates-name = Назва шаблону
+# The name a template gets when none is typed.
+compose-templates-untitled = Без назви
+compose-templates-replace = Замінити
+compose-templates-do-save = Зберегти
+compose-templates-replaces = Шаблон із такою назвою вже є. Замінити його?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Щоб замінити наявний шаблон, введіть його назву.
+compose-templates-saved = Збережено як шаблон «{ $name }»
+compose-templates-empty = Напишіть щось у листі, щоб зберегти його як шаблон.
+compose-templates-too-large = Завеликий для шаблону. Приберіть зображення й спробуйте ще раз.
+compose-templates-full = Шаблонів може бути не більше { $n }. Видаліть один у розділі «Параметри › Написання».
+compose-templates-no-room = Для шаблонів більше немає місця. Видаліть один у розділі «Параметри › Написання».
+compose-templates-taken = Шаблон із такою назвою вже є.
+scam-reply-note = Цей лист надіслано від { $name } <{ $address }>, але відповіді надходять на { $reply }, адресу, на яку ви ніколи не писали.
+scam-reply-warned = Лист, на який ви відповідаєте, може бути шахрайським. Ваша відповідь надійде не на { $address }, а на { $reply }, адресу, на яку ви ніколи не писали.
+scam-reply-instead = Відповісти на { $address }

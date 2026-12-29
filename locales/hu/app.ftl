@@ -35,7 +35,9 @@ app-view-other = Egyéb
 app-view-starred = Csillagozott
 app-view-snoozed = Elhalasztott
 app-view-reminders = Emlékeztetők
+app-view-screener = Gatekeeper
 app-view-scheduled = Ütemezett
+app-view-files = Fájlok
 app-view-drafts = Piszkozatok
 app-view-sent = Elküldött
 app-view-done = Kész
@@ -47,6 +49,7 @@ app-view-trash = Kuka
 app-view-search = Keresés
 # A label whose name is not known yet.
 app-view-label = Címke
+app-view-blocked = Letiltott
 
 ## Search fields.
 
@@ -78,7 +81,7 @@ app-delete-forever-body = Véglegesen törlődnek a szerverről. Ez nem vonható
 app-delete-forever = Végleges törlés
 # An assistant (Claude, Cursor…) connects to Nimbra for the first time. { $name } is the app.
 app-allow-assistant-title = { $name } engedélyezése?
-app-allow-assistant-body = { $name } használni szeretné a Nimbra asszisztenseszközeit. Csak azokat a fiókokat érheti el, amelyeket a Beállítások › Asszisztensek MCP részben bekapcsol, és a Nimbra minden küldés előtt megkérdezi Önt. Az általa elolvasott levelek az asszisztens szolgáltatójához kerülnek.
+app-allow-assistant-body = { $name } használni szeretné a Nimbra asszisztenseszközeit. Csak azokat a fiókokat érheti el, amelyeket a Beállítások › MCP-asszisztensek részben bekapcsol, és a Nimbra minden küldés előtt megkérdezi Önt. Az általa elolvasott levelek az asszisztens szolgáltatójához kerülnek.
 app-allow-assistant = Engedélyezés
 # An assistant asks to send a draft it wrote. { $name } is the assistant, { $account } the address.
 app-assistant-send-title = Küldés { $name } nevében?
@@ -94,6 +97,10 @@ app-assistant-send-subject = Tárgy
 app-assistant-send-files = Fájlok
 app-assistant-sending = Küldés { $name } nevében…
 app-assistant-unsent = Nincs elküldve. A piszkozat továbbra is a Piszkozatok között van.
+app-assistant-filter-title = { $name } hozzáadhat egy szűrőt?
+app-assistant-filter-body = { $name } hozzá szeretné adni ezt a szűrőt ehhez a fiókhoz: { $account }. Mostantól rendezi ott az új leveleket. A Beállítások › Szűrők részben módosíthatja.
+app-assistant-filter-delete-title = { $name } törölhet egy szűrőt?
+app-assistant-filter-delete-body = { $name } törölni szeretné ezt a szűrőt ebből a fiókból: { $account }. A már rendezett levelek a helyükön maradnak.
 app-full-access-title = Még egy engedély
 app-full-access-body = A végleges törléshez a Google teljes levélhozzáférése kell, amit a Nimbra csak akkor kér, amikor szükség van rá. Az engedélyezéshez a Google megnyílik a böngészőben; amíg nem engedélyezi, semmi sem törlődik.
 app-full-access-continue = Folytatás a böngészőben
@@ -121,6 +128,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Törli ezt: „{ $name }”?
 app-delete-folder-body = Ez egy mappa a fiók szerverén: a benne lévő levelekkel együtt törlődik.
 app-delete-label-body = A címke törlődik a Gmailből. A levelek, amelyeken rajta volt, a helyükön maradnak.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = A címke törlődik a levelezőszerverről. A csak alatta lévő levelek a Kész mappába kerülnek; a többi a helyén marad.
 app-delete-proton-label-body = A címke törlődik a Proton Mailből. A levelek, amelyeken rajta volt, a helyükön maradnak.
 app-delete-proton-folder-body = A mappa törlődik a Proton Mailből. A benne lévő levelek az „Összes levél” mappában maradnak.
 # A tag of an IMAP account (a keyword on its messages).
@@ -179,10 +188,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Még nincs válasz
 app-mailbox-back-from-snooze = Visszatért a halasztásból
-app-mailbox-not-checked = { $n ->
-        [one] { $n } fiókot nem sikerült ellenőrizni; a többi látható.
-       *[other] { $n } fiókot nem sikerült ellenőrizni; a többi látható.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: utoljára frissítve { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: nem sikerült új leveleket keresni
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = A piszkozat nem lett törölve: { $error }
 app-mailbox-account-offline = Ez a fiók offline. A módosítás akkor történik meg, amikor újra elérhető.
@@ -216,7 +226,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Tárolva eddig: { $date }
+app-kept-through = Tárolva ettől: { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Levelek számlálása: eddig { $count } beszélgetés
@@ -254,13 +264,14 @@ app-loading-slow = A levelezőszerver lassan válaszol: egy nagy postafiók els�
 app-loading-rate-limited = A levelezőszolgáltatás arra kérte a Nimbrát, hogy lassítson egy kicsit. Magától próbálkozik tovább; Önnek nincs teendője.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = A(z) { $account } szinkronizálása szünetel: elérte a levelezőszolgáltatás korlátját
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Elérte a levelezőszolgáltatás korlátját: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Újrapróbálkozás { $time } múlva
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Újrapróbálkozás…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = A szinkronizálás szünetel
 app-cooldown-body = A(z) { $account } elérte a levelezőszolgáltatása korlátját. A Nimbra { $time } múlva magától újrapróbálkozik.
 
@@ -268,3 +279,4 @@ app-cooldown-body = A(z) { $account } elérte a levelezőszolgáltatása korlát
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Beszélgetések
+app-file-window-failed = Nem sikerült megnyitni a fájlablakot: { $error }

@@ -12,6 +12,7 @@ settings-tab-reading = Reading
 settings-tab-composing = Composing
 settings-tab-notifications = Notifications
 settings-tab-privacy = Privacy & Security
+settings-tab-filters = Filters
 settings-tab-assistants = Assistants MCP
 settings-tab-shortcuts = Shortcuts
 settings-tab-about = About
@@ -114,6 +115,11 @@ settings-diagnostics-clear-detail = Nimbra’s log on this computer is emptied, 
 settings-diagnostics-clear-confirm = Clear
 settings-diagnostics-clear-failed = The log could not be cleared.
 
+# Settings › Privacy & Security › Screener
+
+settings-screener = Gatekeeper
+settings-screener-what = The first mail from someone you don't know waits in Gatekeeper until you accept or block them. It doesn't show in your inbox or notify. Other mail apps still show it.
+
 # Settings › Privacy & Security › Blocked senders
 
 settings-blocked = Blocked senders
@@ -137,6 +143,22 @@ settings-sign-out = Sign out
 # { $email } is the account's address.
 settings-sign-out-title = Sign out of { $email }?
 settings-sign-out-detail = Nimbra signs out of it and deletes its mail and your notes on it from this { -device }. Its mail on the server, and your other accounts, stay as they are.
+# Under it, when the account still has something waiting; { $n } is how many.
+settings-sign-out-unsent =
+    { $n ->
+        [one] { $n } message hasn’t been sent yet. Signing out deletes it.
+       *[other] { $n } messages haven’t been sent yet. Signing out deletes them.
+    }
+settings-sign-out-changes =
+    { $n ->
+        [one] { $n } change hasn’t reached the server yet. Signing out drops it.
+       *[other] { $n } changes haven’t reached the server yet. Signing out drops them.
+    }
+settings-sign-out-scheduled =
+    { $n ->
+        [one] { $n } scheduled message won’t be sent. It stays in Drafts.
+       *[other] { $n } scheduled messages won’t be sent. They stay in Drafts.
+    }
 # The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Turn off account
@@ -171,8 +193,9 @@ settings-tray-detail =
         [macos] Open Nimbra, check for mail or quit from its icon in the menu bar.
        *[other] Closing the window leaves Nimbra running in the tray, checking for mail and notifying you. Quit from the tray icon's menu.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Your desktop has no tray to keep Nimbra in, so closing the window quits Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Keep Nimbra running in the background
+settings-tray-none-detail = Closing the window leaves Nimbra running, checking for mail and notifying you. Open Nimbra again to bring the window back, or press { -mod }Q in it to quit.
 settings-auto-update = Update automatically
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -182,6 +205,8 @@ settings-auto-update-detail =
         [windows] Checks Nimbra's releases on GitHub for a new version every few hours, downloads it in the background, and asks you to restart. The check sends nothing but the request.
        *[linux] Checks nimbra.me for a new version every few hours and offers it. Your system installs it from Nimbra's package source, then you restart. The check sends nothing but the request.
     }
+# Linux, the tarball and the AppImage, which download their updates themselves.
+settings-auto-update-detail-github = Checks Nimbra's releases on GitHub for a new version every few hours, downloads it in the background, and asks you to restart. The check sends nothing but the request.
 settings-mail-app = Default mail app
 settings-mail-app-make-default = Make default
 # Under Default mail app on Windows, where Make default opens Windows' own Settings.
@@ -231,6 +256,17 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Custom
+settings-theme-json = Theme as JSON
+settings-theme-json-detail = Copy these colors to share them, or paste a theme someone shared.
+settings-theme-json-copied = Copied. Paste it anywhere to share it.
+settings-theme-json-pasted = The theme you pasted is now your Custom colors
+settings-theme-json-pasted-name = “{ $name }” is now your Custom colors
+settings-theme-json-none = There is no theme on the clipboard. Copy its JSON, then paste it here.
+# $field is the colour's place in the JSON (dark.accent), $value what it says.
+settings-theme-json-bad-color = { $field } is “{ $value }”, not a color like #6e5cf6
+settings-community-themes = Community themes
+settings-community-themes-detail = A gallery in your browser: copy a theme there, then paste it here.
+settings-community-themes-open = Browse
 settings-custom-start = Start from
 settings-custom-start-detail = Copies a set's light and dark colors, to change from there
 settings-custom-start-pick = Choose…
@@ -291,7 +327,7 @@ settings-two-line-preview-detail = Under the subject, the start of the email tak
 settings-unread-stand-out = Make unread mail stand out
 settings-unread-stand-out-detail = Unread mail in bold, read mail quieter.
 settings-account-colors = Account colors
-settings-account-colors-detail = In a list of several accounts, such as All inboxes, a thin bar in each account’s color runs down the left of its emails.
+settings-account-colors-detail = In a list of several accounts, such as All inboxes, a thin bar in each account’s color runs down the left of its emails. A ring in the same color goes around the account’s picture in the sidebar: right-click the account there to change its color.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sun and moon
@@ -377,7 +413,7 @@ settings-renderer = Email renderer
 settings-renderer-detail = Blitz draws emails in Nimbra itself, in Rust. It is new: some emails may look wrong.
 settings-renderer-no-webkit = WebKit can't run on this computer, so Blitz draws emails.
 settings-editor = Message editor
-settings-editor-detail = Nimbra's own editor is new: it takes effect for messages opened from now on, and some formatting may be missing. NIMBRA_EDITOR overrides it for a run.
+settings-editor-detail = Nimbra's own editor is new. It takes effect for messages opened from now on; one it can't hold whole opens in WebKit's.
 settings-editor-no-webkit = WebKit can't run on this computer, so messages are written in Nimbra's own editor.
 settings-editor-forced = NIMBRA_EDITOR has the { $editor } editor write messages for this run; the choice here applies from the next start without it.
 settings-renderer-forced = NIMBRA_HTML has { $engine } draw emails for this run; the choice here applies from the next start without it.
@@ -392,7 +428,7 @@ settings-images-from-remove = Remove
 settings-reader-images = Show images in reader mode
 settings-reader-images-detail = Turn off for plain reading. An email with images can still show them.
 settings-dark-emails = Darken emails in dark theme
-settings-dark-emails-detail = Pictures keep their colours.
+settings-dark-emails-detail = Pictures keep their colors.
 
 # Settings › Composing
 
@@ -604,6 +640,22 @@ settings-notify-about = Notify about
 settings-notify-inbox = Inbox
 settings-notify-all-folders = All folders
 settings-notify-all-folders-detail = Your own folders and labels too. Never Spam, Trash or Sent.
+# Under Notify about, while some labels or folders are muted (their right-click menu's
+# Mute notifications): a heading and its line, then a chip for each, whose × unmutes it,
+# and an Add chip. The longer line is said when one of them is a label, which can be on
+# mail that stays in the inbox.
+settings-notify-except = Except
+settings-notify-except-detail = Mail in these never notifies you.
+settings-notify-except-detail-inbox = Mail in these never notifies you, even in your Inbox.
+settings-notify-except-add = Add
+# A chip's × for screen readers. { $name } is the label's or folder's name.
+settings-notify-unmute = Unmute { $name }
+# After a label or folder whose new mail never notifies: in the list to mute one from, and
+# said after its name in the sidebar.
+settings-notify-muted = Muted
+# A muted folder's chip with Notify about: Inbox, dimmed: mail filed in a folder does not
+# notify then anyway. { $name } is its name.
+settings-notify-except-idle = { $name } only matters with All folders: mail filed here doesn’t notify anyway.
 settings-sound = Play a sound
 settings-sound-hear = Hear it
 settings-notification-pictures = Show sender pictures
@@ -685,7 +737,7 @@ settings-fact-sign-ins =
     }
 settings-fact-sign-ins-detail = Passwords and sign-ins are never written to a file.
 settings-fact-scopes = Only what it needs
-settings-fact-scopes-detail = Nimbra asks to read, organise and send. Deleting forever asks once.
+settings-fact-scopes-detail = Nimbra asks to read, organize and send. Deleting forever asks once.
 settings-fact-safe = Mail is shown safely
 settings-fact-safe-detail = Scripts never run and links open in your browser. Remote images, which can tell senders you opened their mail, are your choice in Settings › Reading.
 settings-shortcuts-how = Click a shortcut to change it. Esc cancels.
@@ -752,7 +804,7 @@ settings-account-edit = Edit account
 settings-account-nickname = Name
 settings-account-nickname-detail = Shown in the sidebar instead of the address. Never sent.
 settings-account-color = Color
-settings-account-color-detail = Tints what is selected in the sidebar while this account is shown.
+settings-account-color-detail = Tints what is selected in the sidebar while this account is shown. Also marks its emails when Account colors is on, in Appearance.
 settings-account-avatar-color = Avatar color
 settings-account-avatar-color-detail = Behind your initials wherever there is no photo, on your mail too.
 # A picker on each account's page. Gmail's categories are its own; another account's inbox is sorted on this device.
@@ -768,6 +820,7 @@ settings-important-only-important = Only Important.
 settings-mailbox-behaviors = Mailbox behaviors
 settings-mailbox-behavior = Mailbox behavior
 settings-mailbox-archive = Archive
+settings-mailbox-archive-detail = Where mail you mark done goes. It shows as Done in the sidebar, not under Folders.
 settings-mailbox-trash = Trash
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Sent
@@ -814,7 +867,7 @@ settings-account-clear-detail = Frees about { $size }. Its mail stays on the ser
 
 settings-assistants-loading = Loading…
 settings-assistants-on = Let assistants use Nimbra
-settings-assistants-on-detail = Claude, Cursor and other apps that speak MCP can reach the accounts you allow below. Nothing is shared until you choose an account’s level.
+settings-assistants-on-detail = Claude, Cursor and other apps that speak MCP can reach the accounts you allow. Nothing is shared until you choose an account’s level.
 settings-assistants-accounts = Accounts
 settings-assistants-live = Using Nimbra now
 settings-assistants-off = Off
@@ -875,11 +928,14 @@ settings-assistants-did-search = { $name } searched your mail
 settings-assistants-did-read = { $name } read a conversation
 settings-assistants-did-open = { $name } looked at what you have open
 settings-assistants-did-attachments = { $name } looked at attachments
-settings-assistants-did-change = { $name } organised conversations
+settings-assistants-did-change = { $name } organized conversations
 settings-assistants-did-draft = { $name } wrote a draft
 settings-assistants-did-edit-draft = { $name } edited a draft
 settings-assistants-did-delete-draft = { $name } deleted a draft
 settings-assistants-did-send = { $name } asked to send a draft
+settings-assistants-did-filters = { $name } listed filters
+settings-assistants-did-add-filter = { $name } asked to add a filter
+settings-assistants-did-delete-filter = { $name } asked to delete a filter
 settings-assistants-no-activity = Nothing yet.
 settings-assistants-was-refused = Refused
 settings-assistants-failed = Failed
@@ -889,7 +945,7 @@ settings-assistants-fact-provider = Mail an assistant reads is handled under tha
 settings-assistants-fact-send-title = You approve every message
 settings-assistants-fact-send = Nothing is sent without your yes in Nimbra, and you can still undo it for a few seconds after.
 settings-assistants-fact-never-title = Some things stay off limits
-settings-assistants-fact-never = Assistants can never delete mail for good, change filters or settings, or see your sign-ins.
+settings-assistants-fact-never = Assistants can never delete mail for good, change settings, or see your sign-ins. They can add or delete a filter only with your yes.
 settings-assistants-fact-injection-title = Mail can carry instructions
 settings-assistants-fact-injection = An email can try to give an assistant instructions. Give each account only the level it needs.
 
@@ -897,6 +953,8 @@ settings-assistants-fact-injection = An email can try to give an assistant instr
 
 settings-sidebar = Sidebar
 settings-sidebar-inbox-stays = With one account, this is the way to your inbox, so it stays.
+settings-sidebar-titles = Keep section titles in view
+settings-sidebar-titles-detail = Those scrolled out of view wait at the top or bottom of the sidebar. Click one to go to its section.
 settings-sidebar-hidden-row = Show a row for hidden mailboxes
 settings-sidebar-hidden-row-detail = Ends a section with “4 hidden”, to show them for now. Off, turn them back on here.
 settings-smime = S/MIME
@@ -999,3 +1057,87 @@ settings-row-notes = Show notes in list view
 settings-row-notes-detail = Shows each note under its email in the list.
 settings-note-color = Note color
 settings-note-color-detail = Used for notes in the list and in open emails.
+
+# Settings › Shortcuts: the list of quick actions, and what they are.
+settings-quick-actions = Quick actions
+settings-quick-actions-detail = Several steps with one key, like mark read, label and move.
+
+## Settings › Filters: what to do with new mail that matches a search, as Gmail's filters.
+settings-filters-what = Sort new mail as it arrives.
+settings-filters-none = No filters
+settings-filters-how = To make one, choose Filter messages like this in a message's ⋯ menu, or New filter.
+# Under the list of filters.
+settings-filters-when = Filters sort new mail automatically. Mail that arrives while Nimbra is closed is sorted the next time you launch Nimbra. Filters are kept on this computer.
+settings-filter-new = New filter
+settings-filter-edit = Edit filter
+settings-filter-edit-button = Edit
+settings-filter-delete = Delete
+# Headings of the filter's page.
+settings-filter-matches = When new mail matches
+settings-filter-do = Do this
+settings-filter-from = From
+settings-filter-to = To
+settings-filter-subject = Subject
+settings-filter-words = Has the words
+settings-filter-without = Doesn't have
+settings-filter-attachment = Has an attachment
+# Placeholders of the filter's fields.
+settings-filter-from-placeholder = Name, address or domain
+settings-filter-any = Any
+settings-filter-words-placeholder = Words or search terms, like delivery OR shipped
+settings-filter-none = None
+settings-filter-count =
+    { $count ->
+        [0] No existing conversations match
+        [one] { $count } existing conversation matches
+       *[other] { $count } existing conversations match
+    }
+settings-filter-count-many = More than { $count } existing conversations match
+settings-filter-archive = Skip the inbox
+settings-filter-read = Mark as read
+settings-filter-star = Star it
+# Where a message can have several labels (Gmail).
+settings-filter-label = Apply labels
+# Where a message is in one folder (most IMAP accounts): it moves there.
+settings-filter-move = Move to folder
+settings-filter-place-none = None
+# The empty picker under the labels already picked, to add one more.
+settings-filter-place-more = Additional label
+settings-filter-trash = Move to Trash
+settings-filter-also = Apply to existing messages
+settings-filter-also-count =
+    { $count ->
+        [one] Apply to { $count } existing conversation
+       *[other] Apply to { $count } existing conversations
+    }
+settings-filter-create = Create filter
+settings-filter-save = Save
+settings-filter-gone = That label or folder is gone. Edit the filter to pick another.
+settings-filter-needs-match = Add something mail must have to match.
+settings-filter-needs-action = Choose something for the filter to do.
+settings-filter-too-many = An account keeps at most 200 filters.
+# A search with a word only Gmail knows, or too long.
+settings-filter-cannot-use = A filter can’t use this search. Take out what only Gmail’s search knows, or make it shorter.
+settings-filter-not-saved = The filter could not be saved. Try again.
+settings-filter-applied =
+    { $count ->
+        [one] Done to { $count } conversation.
+       *[other] Done to { $count } conversations.
+    }
+# Apply to existing messages failed (offline, say): the filter itself is saved.
+settings-filter-not-applied = It could not be applied to existing messages. Check your connection, then edit the filter to try again.
+# What a filter does, in a list: "Skip the inbox, mark as read, label Deliveries".
+settings-filter-does-archive = skip the inbox
+settings-filter-does-read = mark as read
+settings-filter-does-star = star it
+settings-filter-does-label = label { $name }
+settings-filter-does-move = move to { $name }
+settings-filter-does-trash = move to Trash
+
+## Composing › Templates (the composer's saved messages)
+
+settings-templates-how = To create a template, write a message and choose Save as template from the Templates menu. To update one, save your new version under the same name.
+settings-templates-rename = Rename
+settings-templates-delete = Delete template
+settings-templates-deleted = “{ $name }” deleted
+settings-templates-undo = Undo

@@ -43,6 +43,10 @@ const SPACE_KEYS: [&str; 9] = if cfg!(target_os = "macos") {
     ]
 };
 
+pub fn space_keys() -> &'static [&'static str] {
+    &SPACE_KEYS
+}
+
 /// The key of the Space at place `i` (from 0), as rows show keys ("⌃1"); none past the 9th,
 /// nor while Spaces are off, nor for a key an action of the table has (a preset's or the
 /// user's: theirs wins, `main::apply_shortcuts`).
@@ -73,7 +77,7 @@ pub(super) fn space_key_text_on(mac: bool, n: usize) -> String {
     }
 }
 
-/// Whether the Space keys are bound: two Spaces or more (`sync_space_keys`).
+/// Whether the Space keys are bound: one Space or more (`sync_space_keys`).
 static SPACE_KEYS_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn space_keys_on() -> bool {
@@ -227,13 +231,13 @@ fn plain_account(id: &str, email: &str) -> crate::settings::AccountRef {
 }
 
 impl Nimbra {
-    /// Whether the window has Spaces to switch between: two or more (with fewer nothing
+    /// Whether the window has Spaces to switch between: one or more (with none nothing
     /// changes). The sample mail has them only when asked for (`sample_spaces`).
     pub(super) fn spaces_shown(&self) -> bool {
         self.settings.spaces_on() && (!self.is_demo() || self.sample_spaces)
     }
 
-    /// The switcher with no Spaces to switch between (fewer than two): Home, standing for
+    /// The switcher with no Spaces to switch between: Home, standing for
     /// every account, and + to make one. Shown unless turned off (`show_space_switcher`);
     /// nothing else changes (no tint, no keys, no swipe).
     pub(super) fn home_band_shown(&self) -> bool {
@@ -262,7 +266,11 @@ impl Nimbra {
         if id == self.account_id {
             self.inbox_unread()
         } else {
-            self.account_unread.get(id).copied().unwrap_or(0)
+            self.account_unread
+                .get(id)
+                .copied()
+                .unwrap_or(0)
+                .saturating_sub(self.screened_unread(id, View::Inbox))
         }
     }
 
@@ -320,9 +328,8 @@ impl Nimbra {
         self.sample_spaces_left.remove(id);
         self.show_space(id);
         self.save_settings(cx);
-        // Undo is of the Space left's rows, as a switch of mailbox forgets it.
-        self.history.clear();
-        self.history_groups.clear();
+        // Undo is of the Space left's rows.
+        self.forget_undo();
         self.picked.clear();
         self.account_id = account;
         if self.mailbox == mailbox {
@@ -555,8 +562,18 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// Where a Space's accounts go once it is deleted, by name: the first Space left, or
+    /// Home (every account) when it is the last.
+    pub(super) fn space_heir(&self, id: &str) -> String {
+        self.settings
+            .spaces
+            .iter()
+            .find(|s| s.id != id)
+            .map_or_else(|| t!("spaces-home").to_string(), |s| s.name.clone())
+    }
+
     /// Deletes a Space: its accounts go to the first one left (nothing of theirs is deleted).
-    /// Down to one Space, there are none any more and the switcher goes.
+    /// With the last one, the switcher goes back to Home.
     pub(super) fn delete_space(&mut self, id: &str, cx: &mut Context<Self>) {
         if !self.settings.remove_space(id) {
             return;
@@ -645,8 +662,8 @@ impl Nimbra {
         cx.notify();
     }
 
-    /// A backup was put in place (`settings_backup.rs`): its Spaces, when it had two or
-    /// more, replaced these. What was kept of Spaces gone goes, the switcher's pages are made
+    /// A backup was put in place (`settings_backup.rs`): its Spaces, when it had
+    /// some, replaced these. What was kept of Spaces gone goes, the switcher's pages are made
     /// again, the Space keys follow whether there are Spaces, and the Space shown follows its
     /// account as after any change of Space (`spaces_changed`). `away`: an empty Space was
     /// shown before.
@@ -939,7 +956,7 @@ impl Nimbra {
     /// The switcher band, between the sidebar's rows and its footer: an item for each Space,
     /// in a row that scrolls sideways when they don't all fit (`side_scroll::strip`), and +
     /// fixed at the right end. Hover says the name and key; a click shows the Space, a
-    /// right-click opens its menu, and dragging one sideways moves it. With fewer than two
+    /// right-click opens its menu, and dragging one sideways moves it. With no
     /// Spaces: Home and + (`home_switcher`), unless the switcher was hidden.
     pub(super) fn space_switcher(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         if !self.spaces_shown() {

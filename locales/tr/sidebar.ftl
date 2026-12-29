@@ -13,6 +13,12 @@ sidebar-offline = Çevrimdışı
 # The Offline pill when changes or mail wait to go out; $n is how many.
 sidebar-offline-waiting = Çevrimdışı · { $n } işlem bekliyor
 sidebar-offline-detail = Değişiklikler tutulur ve bağlantı geri geldiğinde gönderilir
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } yavaş yanıt veriyor
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting = { $n } işlem bekliyor
+sidebar-waiting-detail = Değişiklikler tutulur ve sunucu yanıt verir vermez gönderilir
 
 ## Search field
 

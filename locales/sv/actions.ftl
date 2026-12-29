@@ -30,8 +30,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Starta om
 actions-menu-update = Uppdatera
 actions-menu-updating = Uppdaterar till Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = Kontrollerar Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -81,6 +79,8 @@ actions-menu-delete-label = Radera etikett…
 actions-menu-delete-tag = Radera tagg…
 actions-menu-move-up = Flytta upp
 actions-menu-move-down = Flytta ned
+actions-menu-mute-notifications = Stäng av notiser
+actions-menu-unmute-notifications = Slå på notiser
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Visa i sidofältet
@@ -111,6 +111,7 @@ actions-menu-print = Skriv ut
 actions-menu-avatar-color = Avatarfärg
 actions-menu-always-show-in = Visa alltid i…
 actions-menu-category-automatic = Automatiskt
+actions-menu-filter-like-this = Filtrera meddelanden som detta
 actions-menu-block-name = Blockera { $name }
 actions-menu-unblock-name = Avblockera { $name }
 actions-menu-delete-message = Radera det här meddelandet
@@ -171,11 +172,19 @@ actions-snooze-next-week = Nästa vecka
 actions-snooze-no-reply-three-days = Påminn mig om inget svar inom 3 dagar
 actions-snooze-no-reply-week = Påminn mig om inget svar inom en vecka
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
 actions-snoozed-reminder = Jag tar tillbaka den { $when } om ingen svarar
 actions-snoozed-until = Snoozad till { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] ”{ $subject }” kunde inte ändras och är tillbaka i listan: { $error }
+       *[no] ”{ $subject }” kunde inte ändras: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Inget svar än
@@ -232,6 +241,7 @@ actions-menu-appearance = Utseende
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Åtgärder för konversation
 actions-menu-mailbox-a11y = Åtgärder för brevlåda
+actions-menu-account-a11y = Åtgärder för konto
 actions-menu-label-a11y = Åtgärder för etikett
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Föregående månad

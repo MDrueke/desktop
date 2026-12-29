@@ -17,6 +17,16 @@ sidebar-offline-waiting =
        *[other] Εκτός σύνδεσης · { $n } ενέργειες σε αναμονή
     }
 sidebar-offline-detail = Οι αλλαγές φυλάσσονται και στέλνονται μόλις επανέλθει η σύνδεση
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name }: αργεί να απαντήσει
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting =
+    { $n ->
+        [one] { $n } ενέργεια σε αναμονή
+       *[other] { $n } ενέργειες σε αναμονή
+    }
+sidebar-waiting-detail = Οι αλλαγές φυλάσσονται και στέλνονται μόλις απαντήσει ο διακομιστής
 
 ## Search field
 

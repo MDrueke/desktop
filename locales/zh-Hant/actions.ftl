@@ -29,8 +29,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = 重新啟動
 actions-menu-update = 更新
 actions-menu-updating = 正在更新至 Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = 正在檢查 Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -80,6 +78,8 @@ actions-menu-delete-label = 刪除標籤…
 actions-menu-delete-tag = 刪除標記…
 actions-menu-move-up = 上移
 actions-menu-move-down = 下移
+actions-menu-mute-notifications = 將通知設為靜音
+actions-menu-unmute-notifications = 取消通知靜音
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = 在側邊欄中顯示
@@ -110,6 +110,7 @@ actions-menu-print = 列印
 actions-menu-avatar-color = 頭像顏色
 actions-menu-always-show-in = 一律顯示於…
 actions-menu-category-automatic = 自動
+actions-menu-filter-like-this = 篩選類似郵件
 actions-menu-block-name = 封鎖{ $name }
 actions-menu-unblock-name = 解除封鎖{ $name }
 actions-menu-delete-message = 刪除此郵件
@@ -168,11 +169,19 @@ actions-snooze-next-week = 下週
 actions-snooze-no-reply-three-days = 3 天內沒有回覆時提醒我
 actions-snooze-no-reply-week = 一週內沒有回覆時提醒我
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
 actions-snoozed-reminder = 如果沒有人回覆，我會在 { $when } 把它帶回來
 actions-snoozed-until = 已延後至 { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }。
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] 「{ $subject }」無法變更，已放回清單：{ $error }
+       *[no] 「{ $subject }」無法變更：{ $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = 尚未收到回覆
@@ -229,6 +238,7 @@ actions-menu-appearance = 外觀
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 對話動作
 actions-menu-mailbox-a11y = 信箱動作
+actions-menu-account-a11y = 帳號動作
 actions-menu-label-a11y = 標籤動作
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 上個月

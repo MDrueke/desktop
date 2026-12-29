@@ -13,6 +13,7 @@ settings-tab-composing = Scrittura
 settings-tab-notifications = Notifiche
 settings-tab-privacy = Privacy e sicurezza
 settings-tab-assistants = Assistenti MCP
+settings-tab-filters = Filtri
 settings-tab-shortcuts = Scorciatoie
 settings-tab-about = Info
 settings-tab-diagnostics = Diagnostica
@@ -114,6 +115,9 @@ settings-diagnostics-clear-detail = Il log di Nimbra su questo computer viene sv
 settings-diagnostics-clear-confirm = Cancella
 settings-diagnostics-clear-failed = Non è stato possibile cancellare il log.
 
+settings-screener = Gatekeeper
+settings-screener-what = Il primo messaggio di chi non conosci aspetta in Gatekeeper finché non lo accetti o lo blocchi. Non compare nella Posta in arrivo e non invia notifiche. Le altre app di posta continuano a mostrarlo.
+
 # Settings › Privacy & Security › Blocked senders
 
 settings-blocked = Mittenti bloccati
@@ -137,6 +141,22 @@ settings-sign-out = Esci
 # { $email } is the account's address.
 settings-sign-out-title = Uscire da { $email }?
 settings-sign-out-detail = Nimbra esce dall’account ed elimina la sua posta e le tue note da questo { -device }. La posta sul server e gli altri account restano come sono.
+# Under it, when the account still has something waiting; { $n } is how many.
+settings-sign-out-unsent =
+    { $n ->
+        [one] { $n } messaggio non è ancora stato inviato. Uscendo viene eliminato.
+       *[other] { $n } messaggi non sono ancora stati inviati. Uscendo vengono eliminati.
+    }
+settings-sign-out-changes =
+    { $n ->
+        [one] { $n } modifica non è ancora arrivata al server. Uscendo va persa.
+       *[other] { $n } modifiche non sono ancora arrivate al server. Uscendo vanno perse.
+    }
+settings-sign-out-scheduled =
+    { $n ->
+        [one] { $n } messaggio programmato non verrà inviato. Resta in Bozze.
+       *[other] { $n } messaggi programmati non verranno inviati. Restano in Bozze.
+    }
 # The switch beside each account in Settings › Accounts: off, Nimbra stops checking the
 # account and leaves it out of the main window, keeping its sign-in and mail.
 settings-account-turn-off = Disattiva account
@@ -171,8 +191,9 @@ settings-tray-detail =
         [macos] Apri Nimbra, controlla la posta o esci dalla sua icona nella barra dei menu.
        *[other] Chiudendo la finestra, Nimbra resta attivo nell’area di notifica, controlla la posta e ti avvisa. Per uscire, usa il menu della sua icona.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Il tuo desktop non ha un’area di notifica in cui tenere Nimbra, quindi chiudere la finestra chiude Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Tieni Nimbra attivo in background
+settings-tray-none-detail = Chiudendo la finestra, Nimbra resta attivo, controlla la posta e ti avvisa. Apri di nuovo Nimbra per far tornare la finestra, o premi { -mod }Q al suo interno per uscire.
 settings-auto-update = Aggiorna automaticamente
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -182,6 +203,7 @@ settings-auto-update-detail =
         [windows] Ogni poche ore cerca una nuova versione tra le release di Nimbra su GitHub, la scarica in background e ti chiede di riavviare. La verifica non invia altro che la richiesta.
        *[linux] Ogni poche ore cerca una nuova versione su nimbra.me e te la propone. Il sistema la installa dalla sorgente dei pacchetti di Nimbra, poi riavvii. La verifica non invia altro che la richiesta.
     }
+settings-auto-update-detail-github = Ogni poche ore cerca una nuova versione tra le release di Nimbra su GitHub, la scarica in background e ti chiede di riavviare. La verifica non invia altro che la richiesta.
 settings-mail-app = App di posta predefinita
 settings-mail-app-make-default = Imposta come predefinita
 settings-mail-app-windows = Apre le Impostazioni di Windows, dove scegli Nimbra per l’email.
@@ -230,6 +252,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Personalizzati
+settings-theme-json = Tema in JSON
+settings-theme-json-detail = Copia questi colori per condividerli, o incolla un tema condiviso da altri.
+settings-theme-json-copied = Copiato. Incollalo dove vuoi per condividerlo.
+settings-theme-json-pasted = Il tema incollato è ora nei tuoi colori personalizzati
+settings-theme-json-pasted-name = “{ $name }” è ora nei tuoi colori personalizzati
+settings-theme-json-none = Negli appunti non c’è nessun tema. Copia il suo JSON, poi incollalo qui.
+settings-theme-json-bad-color = { $field } è “{ $value }”, non un colore come #6e5cf6
+settings-community-themes = Temi della community
+settings-community-themes-detail = Una galleria nel browser: copia lì un tema, poi incollalo qui.
+settings-community-themes-open = Sfoglia
 settings-custom-start = Parti da
 settings-custom-start-detail = Copia i colori chiari e scuri di un set, da modificare poi
 settings-custom-start-pick = Scegli…
@@ -289,7 +321,7 @@ settings-two-line-preview-detail = Sotto l’oggetto, l’inizio dell’email oc
 settings-unread-stand-out = Metti in risalto la posta non letta
 settings-unread-stand-out-detail = Posta non letta in grassetto, quella letta più discreta.
 settings-account-colors = Colori degli account
-settings-account-colors-detail = In un elenco di più account, come Tutta la posta in arrivo, una sottile barra a sinistra di ogni email mostra il colore del suo account.
+settings-account-colors-detail = In un elenco di più account, come Tutta la posta in arrivo, una sottile barra a sinistra di ogni email mostra il colore del suo account. Un anello dello stesso colore circonda la foto dell’account nella barra laterale: fai clic destro sull’account per cambiarne il colore.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sole e luna
@@ -374,6 +406,14 @@ settings-attachments-below = Sotto il messaggio
 settings-attachments-above = Sopra il messaggio
 settings-original = Mostra formattazione originale
 settings-original-detail = Premi ⇧V per cambiare un singolo messaggio.
+settings-renderer = Motore delle email
+settings-renderer-detail = Blitz disegna le email in Nimbra stesso, in Rust. È nuovo: alcune email potrebbero apparire sbagliate.
+settings-renderer-no-webkit = WebKit non può funzionare su questo computer, quindi è Blitz a disegnare le email.
+settings-editor = Editor dei messaggi
+settings-editor-detail = L’editor di Nimbra è nuovo. Vale per i messaggi aperti da ora in poi; quello che non può conservare per intero si apre in quello di WebKit.
+settings-editor-no-webkit = WebKit non può funzionare su questo computer, quindi i messaggi si scrivono nell’editor di Nimbra.
+settings-editor-forced = NIMBRA_EDITOR impone l’editor { $editor } per questa esecuzione; la scelta fatta qui vale dal prossimo avvio senza quella variabile.
+settings-renderer-forced = NIMBRA_HTML affida a { $engine } il disegno delle email per questa esecuzione; la scelta fatta qui vale dal prossimo avvio senza quella variabile.
 settings-images = Carica immagini remote
 settings-images-detail = Le immagini possono dire ai mittenti che hai aperto la loro posta.
 settings-images-from = Carica sempre le immagini da
@@ -584,6 +624,13 @@ settings-notify-about = Notifica per
 settings-notify-inbox = Posta in arrivo
 settings-notify-all-folders = Tutte le cartelle
 settings-notify-all-folders-detail = Anche le tue cartelle ed etichette. Mai Spam, Cestino o Inviati.
+settings-notify-except = Tranne
+settings-notify-except-detail = La posta qui non ti avvisa mai.
+settings-notify-except-detail-inbox = La posta qui non ti avvisa mai, nemmeno in Posta in arrivo.
+settings-notify-except-add = Aggiungi
+settings-notify-unmute = Riattiva le notifiche di { $name }
+settings-notify-muted = Notifiche silenziate
+settings-notify-except-idle = { $name } conta solo con Tutte le cartelle: la posta archiviata qui non avvisa comunque.
 settings-sound = Riproduci un suono
 settings-sound-hear = Ascolta
 settings-notification-pictures = Mostra le immagini dei mittenti
@@ -731,7 +778,7 @@ settings-account-edit = Modifica account
 settings-account-nickname = Nome
 settings-account-nickname-detail = Mostrato nella barra laterale al posto dell’indirizzo. Mai inviato.
 settings-account-color = Colore
-settings-account-color-detail = Colora la selezione nella barra laterale mentre è mostrato questo account.
+settings-account-color-detail = Colora la selezione nella barra laterale mentre è mostrato questo account. Contrassegna anche le sue email quando Colori degli account è attivo, in Aspetto.
 settings-account-avatar-color = Colore avatar
 settings-account-avatar-color-detail = Dietro le tue iniziali ovunque non ci sia una foto, anche nella tua posta.
 settings-inbox-categories = Categorie della posta in arrivo
@@ -744,6 +791,7 @@ settings-important-only-important = Solo Importanti.
 settings-mailbox-behaviors = Comportamenti delle caselle
 settings-mailbox-behavior = Comportamento della casella
 settings-mailbox-archive = Archivio
+settings-mailbox-archive-detail = Qui va la posta segnata come fatta. Nella barra laterale appare come Fatti, non in Cartelle.
 settings-mailbox-trash = Cestino
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Inviati
@@ -789,7 +837,7 @@ settings-account-clear-detail = Libera circa { $size }. La sua posta resta sul s
 
 settings-assistants-loading = Caricamento…
 settings-assistants-on = Consenti agli assistenti di usare Nimbra
-settings-assistants-on-detail = Claude, Cursor e altre app che supportano MCP possono raggiungere gli account che consenti qui sotto. Non viene condiviso nulla finché non scegli il livello di un account.
+settings-assistants-on-detail = Claude, Cursor e altre app che supportano MCP possono raggiungere gli account che consenti. Non viene condiviso nulla finché non scegli il livello di un account.
 settings-assistants-accounts = Account
 settings-assistants-live = Usano Nimbra ora
 settings-assistants-off = Disattivato
@@ -855,6 +903,9 @@ settings-assistants-did-draft = { $name } ha scritto una bozza
 settings-assistants-did-edit-draft = { $name } ha modificato una bozza
 settings-assistants-did-delete-draft = { $name } ha eliminato una bozza
 settings-assistants-did-send = { $name } ha chiesto di inviare una bozza
+settings-assistants-did-filters = { $name } ha elencato i filtri
+settings-assistants-did-add-filter = { $name } ha chiesto di aggiungere un filtro
+settings-assistants-did-delete-filter = { $name } ha chiesto di eliminare un filtro
 settings-assistants-no-activity = Ancora niente.
 settings-assistants-was-refused = Rifiutato
 settings-assistants-failed = Non riuscito
@@ -864,11 +915,13 @@ settings-assistants-fact-provider = La posta letta da un assistente è trattata 
 settings-assistants-fact-send-title = Approvi ogni messaggio
 settings-assistants-fact-send = Niente viene inviato senza il tuo sì in Nimbra, e dopo puoi ancora annullare per qualche secondo.
 settings-assistants-fact-never-title = Alcune cose restano vietate
-settings-assistants-fact-never = Gli assistenti non possono mai eliminare definitivamente la posta, cambiare filtri o impostazioni, né vedere i tuoi accessi.
+settings-assistants-fact-never = Gli assistenti non possono mai eliminare definitivamente la posta, cambiare impostazioni, né vedere i tuoi accessi. Possono aggiungere o eliminare un filtro solo con il tuo sì.
 settings-assistants-fact-injection-title = La posta può contenere istruzioni
 settings-assistants-fact-injection = Un’email può cercare di dare istruzioni a un assistente. Dai a ogni account solo il livello che gli serve.
 settings-sidebar = Barra laterale
 settings-sidebar-inbox-stays = Con un solo account è la strada per la posta in arrivo, quindi resta.
+settings-sidebar-titles = Mantieni visibili i titoli delle sezioni
+settings-sidebar-titles-detail = Quelli usciti dalla vista scorrendo restano in alto o in basso nella barra laterale. Fai clic su uno per andare alla sua sezione.
 settings-sidebar-hidden-row = Mostra una riga per le caselle nascoste
 settings-sidebar-hidden-row-detail = Chiude una sezione con “4 nascoste”, per mostrarle per un momento. Se è disattivato, riattivale qui.
 settings-smime = S/MIME
@@ -985,6 +1038,81 @@ settings-row-notes = Mostra le note nell’elenco
 settings-row-notes-detail = Mostra ogni nota sotto la sua email nell’elenco.
 settings-note-color = Colore delle note
 settings-note-color-detail = Per le note nell’elenco e nelle email aperte.
+
+## Settings › Filters
+settings-filters-what = Ordina la nuova posta all’arrivo.
+settings-filters-none = Nessun filtro
+settings-filters-how = Per crearne uno, scegli Filtra messaggi simili nel menu ⋯ di un messaggio, oppure Nuovo filtro.
+settings-filters-when = I filtri ordinano automaticamente la nuova posta. La posta che arriva mentre Nimbra è chiuso viene ordinata al prossimo avvio di Nimbra. I filtri sono salvati su questo computer.
+settings-filter-new = Nuovo filtro
+settings-filter-edit = Modifica filtro
+settings-filter-edit-button = Modifica
+settings-filter-delete = Elimina
+settings-filter-matches = Quando la nuova posta corrisponde a
+settings-filter-do = Fai questo
+settings-filter-from = Da
+settings-filter-to = A
+settings-filter-subject = Oggetto
+settings-filter-words = Contiene le parole
+settings-filter-without = Non contiene
+settings-filter-attachment = Con allegato
+settings-filter-from-placeholder = Nome, indirizzo o dominio
+settings-filter-any = Qualsiasi
+settings-filter-words-placeholder = Parole o termini di ricerca, come consegna OR spedito
+settings-filter-none = Nessuno
+settings-filter-count =
+    { $count ->
+        [0] Nessuna conversazione esistente corrisponde
+        [one] { $count } conversazione esistente corrisponde
+       *[other] { $count } conversazioni esistenti corrispondono
+    }
+settings-filter-count-many = Più di { $count } conversazioni esistenti corrispondono
+settings-filter-archive = Salta la posta in arrivo
+settings-filter-read = Segna come letto
+settings-filter-star = Aggiungi a Speciali
+settings-filter-label = Applica etichette
+settings-filter-move = Sposta nella cartella
+settings-filter-place-none = Nessuna
+settings-filter-place-more = Etichetta aggiuntiva
+settings-filter-trash = Sposta nel cestino
+settings-filter-also = Applica ai messaggi esistenti
+settings-filter-also-count =
+    { $count ->
+        [one] Applica a { $count } conversazione esistente
+       *[other] Applica a { $count } conversazioni esistenti
+    }
+settings-filter-create = Crea filtro
+settings-filter-save = Salva
+settings-filter-gone = Quell’etichetta o cartella non esiste più. Modifica il filtro per sceglierne un’altra.
+settings-filter-needs-match = Aggiungi qualcosa che la posta deve avere per corrispondere.
+settings-filter-needs-action = Scegli cosa deve fare il filtro.
+settings-filter-too-many = Un account può avere al massimo 200 filtri.
+settings-filter-cannot-use = Un filtro non può usare questa ricerca. Togli ciò che solo la ricerca di Gmail conosce o accorciala.
+settings-filter-not-saved = Non è stato possibile salvare il filtro. Riprova.
+settings-filter-applied =
+    { $count ->
+        [one] Applicato a { $count } conversazione.
+       *[other] Applicato a { $count } conversazioni.
+    }
+settings-filter-not-applied = Non è stato possibile applicarlo ai messaggi esistenti. Controlla la connessione, poi modifica il filtro per riprovare.
+settings-filter-does-archive = salta la posta in arrivo
+settings-filter-does-read = segna come letto
+settings-filter-does-star = aggiungi a Speciali
+settings-filter-does-label = etichetta { $name }
+settings-filter-does-move = sposta in { $name }
+settings-filter-does-trash = sposta nel cestino
 settings-attachment-reminder = Promemoria allegati
 settings-attachment-reminder-detail = Prima dell’invio, chiede conferma se il messaggio cita un allegato ma non ne ha.
 settings-compose-in-window = Apri i nuovi messaggi e le risposte in una nuova finestra
+
+# Settings › Shortcuts: the list of quick actions, and what they are.
+settings-quick-actions = Azioni rapide
+settings-quick-actions-detail = Più passaggi con un solo tasto, come segnare come letto, aggiungere un’etichetta e spostare.
+
+## Composing › Templates (the composer's saved messages)
+
+settings-templates-how = Per creare un modello, scrivi un messaggio e scegli Salva come modello dal menu Modelli. Per aggiornarlo, salva la nuova versione con lo stesso nome.
+settings-templates-rename = Rinomina
+settings-templates-delete = Elimina modello
+settings-templates-deleted = «{ $name }» eliminato
+settings-templates-undo = Annulla

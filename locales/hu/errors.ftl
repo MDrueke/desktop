@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = Offline állapotban van. A Nimbra pótolja a lemaradást, amikor visszatér a kapcsolat.
+errors-no-answer = A(z) { $host } túl sokáig nem válaszolt. Próbálja újra egy pillanat múlva.
 errors-signed-out = A bejelentkezése lejárt
 errors-rate-limited = A Gmail most túlterhelt (túl sok kérés). Próbálja újra egy perc múlva.
 errors-busy = A levelezőszerver most túlterhelt. Próbálja újra egy pillanat múlva.

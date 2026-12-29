@@ -29,8 +29,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = 재시작
 actions-menu-update = 업데이트
 actions-menu-updating = Nimbra { $version }(으)로 업데이트하는 중…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size }MB
 actions-menu-checking = Nimbra { $version } 확인 중…
 
 # Notices and the Undo pill.
@@ -80,6 +78,8 @@ actions-menu-delete-label = 라벨 삭제…
 actions-menu-delete-tag = 태그 삭제…
 actions-menu-move-up = 위로 이동
 actions-menu-move-down = 아래로 이동
+actions-menu-mute-notifications = 알림 끄기
+actions-menu-unmute-notifications = 알림 켜기
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = 사이드바에 표시
@@ -90,7 +90,7 @@ actions-menu-hide-from-sidebar = 사이드바에서 가리기
 # Puts a sidebar section's mailboxes back in their first order. { $section } is "split" (the Split Inbox), "labels" or another.
 actions-menu-reset-order =
     { $section ->
-        [split] 받은편지함 카테고리 순서 재설정
+        [split] 받은 편지함 카테고리 순서 재설정
         [labels] 라벨 순서 재설정
        *[other] 편지함 순서 재설정
     }
@@ -110,6 +110,7 @@ actions-menu-print = 프린트
 actions-menu-avatar-color = 아바타 색상
 actions-menu-always-show-in = 항상 표시할 위치…
 actions-menu-category-automatic = 자동
+actions-menu-filter-like-this = 이와 같은 메시지 필터링
 actions-menu-block-name = { $name } 차단
 actions-menu-unblock-name = { $name } 차단 해제
 actions-menu-delete-message = 이 메시지 삭제
@@ -168,11 +169,19 @@ actions-snooze-next-week = 다음 주
 actions-snooze-no-reply-three-days = 3일 안에 답장이 없으면 알림
 actions-snooze-no-reply-week = 일주일 안에 답장이 없으면 알림
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
 actions-snoozed-reminder = 아무도 답장하지 않으면 { $when }에 다시 알려 드립니다
 actions-snoozed-until = { $when }까지 다시 알림 설정됨
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] “{ $subject }” 메시지를 변경하지 못해 목록으로 되돌렸습니다: { $error }
+       *[no] “{ $subject }” 메시지를 변경하지 못했습니다: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = 아직 답장 없음
@@ -228,6 +237,7 @@ actions-menu-appearance = 화면 모드
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 대화 동작
 actions-menu-mailbox-a11y = 메일함 동작
+actions-menu-account-a11y = 계정 동작
 actions-menu-label-a11y = 라벨 동작
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 이전 달

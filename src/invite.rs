@@ -295,6 +295,19 @@ fn phone(text: &str) -> Option<String> {
     None
 }
 
+/// Years of four digits, as iCalendar has them: chrono reads more, up to moments that no
+/// other time zone can show.
+fn in_a_real_year(day: &NaiveDate) -> bool {
+    (1..=9999).contains(&day.year())
+}
+
+/// A date and time as iCalendar writes it, without its zone.
+fn clock(value: &str) -> Option<NaiveDateTime> {
+    NaiveDateTime::parse_from_str(value, "%Y%m%dT%H%M%S")
+        .ok()
+        .filter(|at| in_a_real_year(&at.date()))
+}
+
 /// A DTSTART or DTEND: a day, a moment in UTC (`Z`), in a named zone (`TZID`), or floating
 /// (the same clock time wherever one is, so here).
 fn when(prop: &Line, zones: &[Zone]) -> Option<When> {
@@ -306,15 +319,16 @@ fn when(prop: &Line, zones: &[Zone]) -> Option<When> {
     {
         return NaiveDate::parse_from_str(value, "%Y%m%d")
             .ok()
+            .filter(in_a_real_year)
             .map(When::Day);
     }
     if let Some(utc) = value.strip_suffix(['Z', 'z']) {
-        let naive = NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S").ok()?;
+        let naive = clock(utc)?;
         return Some(When::At(
             Utc.from_utc_datetime(&naive).with_timezone(&Local),
         ));
     }
-    let naive = NaiveDateTime::parse_from_str(value, "%Y%m%dT%H%M%S").ok()?;
+    let naive = clock(value)?;
     let here = || Local.from_local_datetime(&naive).earliest();
     let at = match prop.param("TZID") {
         None => here(),
@@ -443,7 +457,7 @@ fn observance(props: &[&Line]) -> Option<Observance> {
             .find(|p| p.name == name)
             .map(|p| p.value.trim())
     };
-    let start = NaiveDateTime::parse_from_str(get("DTSTART")?, "%Y%m%dT%H%M%S").ok()?;
+    let start = clock(get("DTSTART")?)?;
     let offset = utc_offset(get("TZOFFSETTO")?)?;
     let yearly = get("RRULE").and_then(|rule| {
         let part = |key: &str| {
@@ -555,6 +569,21 @@ END:VCALENDAR";
         assert_eq!(events[0].start, local(2026, 7, 15, 13, 0));
         assert_eq!(events[0].end, Some(local(2026, 7, 15, 14, 0)));
         assert_eq!(events[1].start, local(2026, 12, 15, 14, 0));
+    }
+
+    /// Drawing the first or last moment there is in a time zone past it ended the app.
+    #[test]
+    fn an_event_in_no_real_year_is_left_out() {
+        for start in [
+            "DTSTART:-262143 1 1T000000Z",
+            "DTSTART:+262142 12 31T235959Z",
+            "DTSTART:-262143 1 1T000000",
+            "DTSTART;VALUE=DATE:+262142 12 31",
+        ] {
+            let ics = format!("BEGIN:VEVENT\nUID:1\nSUMMARY:Hi\n{start}\nEND:VEVENT");
+            let days: Vec<_> = events(&ics).iter().map(|e| e.start.date()).collect();
+            assert!(days.is_empty(), "{start}: {days:?}");
+        }
     }
 
     #[test]

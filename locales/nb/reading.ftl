@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = Åpner listens side i nettleseren for å avslut
 reading-unsubscribe-prepares = Klargjør en avmeldings-e-post som du kan sende
 reading-unsubscribe-invalid = Avmeldingsadressen til denne listen er ikke gyldig.
 reading-unsubscribe-busy = Fullfør eller lukk det du skriver, og klikk så på Avslutt abonnement igjen.
+reading-unsubscribe-asks = Ber { $host } om å avslutte abonnementet ditt, uten å åpne siden
+reading-unsubscribed = Abonnement avsluttet
+reading-unsubscribe-sent = { $host } er bedt om å avslutte abonnementet ditt.
+reading-unsubscribe-refused = { $host } godtok ikke forespørselen. Klikk på Avslutt abonnement igjen for å åpne siden.
 reading-expand-all = Utvid alle
 reading-collapse-all = Skjul alle
 # The button on a reply's quoted history.
@@ -175,6 +179,7 @@ reading-images-failed = Denne e-posten besto ikke avsenderens kontroll, så bild
 reading-image-alt = Bilde: { $alt }
 reading-no-content = Uten innhold
 reading-load-failed = Denne meldingen kunne ikke lastes inn.
+reading-message-gone = Denne meldingen finnes ikke lenger på serveren.
 reading-show-failed = Denne meldingen kunne ikke vises.
 reading-try-again = Prøv igjen
 # The AI summary over a thread, and how many messages it sums up.
@@ -238,7 +243,7 @@ reading-smime-encrypted-detail = Denne meldingen ble kryptert for deg og dekrypt
 reading-smime-locked-detail = Denne meldingen er kryptert for et sertifikat som ikke finnes på denne { -device }. Importer det i Innstillinger for å lese den.
 reading-openpgp-unverified = Signert, nøkkelen er ikke bekreftet
 reading-openpgp-trusted-detail = Signaturen er gyldig, og du har bekreftet denne OpenPGP-nøkkelen. Meldingen er ikke endret siden den ble signert.
-reading-openpgp-unverified-detail = Signaturen er gyldig. For å være sikker på at nøkkelen tilhører avsenderen, sammenlign fingeravtrykket med vedkommende, og merk den deretter som bekreftet i Innstillinger.
+reading-openpgp-unverified-detail = Signaturen er gyldig. For å være sikker på at nøkkelen tilhører avsenderen, sammenlign fingeravtrykket med vedkommende, og marker den deretter som bekreftet i Innstillinger.
 reading-openpgp-mismatch-detail = Signaturen er gyldig, men OpenPGP-nøkkelen gjelder en annen adresse enn avsenderens.
 reading-openpgp-locked-detail = Denne meldingen er kryptert med OpenPGP. Legg til OpenPGP-nøkkelen din i Innstillinger for å lese den.
 reading-openpgp-changed = OpenPGP-nøkkelen for { $address } er endret. Før du stoler på den, bør du sjekke med vedkommende at det nye fingeravtrykket er deres.
@@ -285,3 +290,63 @@ reading-more-files-a11y =
 reading-labels-a11y = Etiketter
 
 reading-also-in = Også i { $accounts }
+
+screener-ask = { $name } skriver til deg for første gang. Vil du godta e-posten?
+screener-yes = Godta
+screener-no = Blokker
+screener-yes-tip = Godta: e-posten går til innboksen fra nå av
+screener-no-tip = Blokker: e-posten går til Blokkert fra nå av
+screener-let-in = { $name } kan nå skrive til deg
+screener-offline = Du er frakoblet. Å blokkere en avsender krever tilkobling.
+screener-not-saved = Innstillingen kunne ikke endres.
+scam-careful = Vær forsiktig med denne e-posten.
+scam-title = Denne meldingen kan være svindel
+scam-title-company = Dette er kanskje ikke fra { $company }
+scam-look-alike = Meldingen kom fra { $domain }, som ligner { $like }, men er et annet nettsted.
+scam-name-in-domain = Meldingen kom fra { $domain }, som bruker navnet til { $like }, men er et annet nettsted.
+scam-other-ending = Meldingen kom fra { $domain }, ikke { $like }.
+scam-claims-company = Avsendernavnet er «{ $name }», men meldingen kom fra { $domain }.
+scam-personal-mailbox = Avsendernavnet er «{ $name }», men meldingen kom fra en privat postkasse, { $address }.
+scam-unreadable-sender = Avsendernavnet er «{ $name }», men adressen kan ikke leses.
+scam-hosted-page = En lenke går til { $opens }, en tjeneste der hvem som helst kan lage en side.
+scam-link-mismatch = En lenke viser { $shown }, men åpner { $opens }.
+scam-link-look-alike = En lenke viser { $shown }, men åpner { $opens }, som bare ligner på samme nettsted.
+scam-opens-look-alike = En lenke åpner { $opens }, laget for å ligne { $like }.
+scam-number-link = En lenke åpner en ren talladresse, { $opens }.
+scam-known-name = { $name } skriver vanligvis fra { $usual }, ikke { $address }.
+scam-failed-checks = Meldingen sier at den er fra { $domain }, men besto ikke kontrollene som ville bevist det.
+scam-address-in-name = Avsendernavnet viser en e-postadresse som ikke er avsenderens: { $name }.
+scam-risky-file = Filen { $name } kan skade datamaskinen din.
+scam-replies-elsewhere = Svar går til en annen adresse, { $address }.
+scam-first-from-domain = Du får vanligvis ikke e-post fra { $domain }.
+scam-nameless = Meldingen kom fra { $domain }, men lenkene går til { $opens }, og teksten nevner ingen av dem.
+scam-hidden-text = Meldingen skjuler mye tekst, et triks for å komme forbi søppelpostfiltre.
+scam-impossible-address = Avsenderadressen { $address } kan ikke være ekte.
+scam-odd-letters = Usynlige bokstaver eller bokstaver som ligner andre, er skjult i «{ $text }».
+scam-your-name = Avsendernavnet viser { $name }, som er ditt, men meldingen kom fra et annet sted.
+scam-mailbox-notice = Meldingen handler om postkassen din, men ingenting viser at e-postleverandøren din har sendt den.
+scam-greets-by-address = Meldingen hilser deg med e-postadressen din, ikke navnet ditt.
+scam-only-picture = Meldingen er bare et bilde, og ingenting beviser hvem som har sendt den.
+scam-to-spam = Flytt til Søppelpost
+scam-trust = Stol på denne avsenderen
+scam-link-title = Denne lenken går et annet sted
+scam-link-detail = Teksten sier { $shown }, men lenken åpner { $opens }.
+scam-link-stay = Ikke åpne
+scam-link-open = Åpne likevel
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = Historikk med { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Vis alle
+reading-person-none = Ingen andre samtaler
+reading-person-about = Om avsenderen
+reading-person-count =
+    { $n ->
+        [one] { $n } annen samtale
+       *[other] { $n } andre samtaler
+    }
+reading-person-count-over = Mer enn { $n } andre samtaler
+reading-person-show-in = Vis alltid i
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

@@ -16,11 +16,6 @@ scheduling-sent = Message programmé envoyé : { $subject }
 scheduling-sent-now = Envoyé : { $subject }
 scheduling-gone = « { $subject } » n’est plus dans Brouillons : regardez dans Envoyés s’il est parti.
 scheduling-not-sent = « { $subject } » n’a pas été envoyé. Il reste programmé et sera réessayé à son heure.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Un message programmé a peut-être déjà été envoyé : vérifiez Envoyés avant de le renvoyer. Il est dans Brouillons.
-       *[other] { $n } messages programmés ont peut-être déjà été envoyés : vérifiez Envoyés avant de les renvoyer. Ils sont dans Brouillons.
-    }
 scheduling-not-saved = Impossible d’enregistrer la programmation.
 scheduling-not-cancelled = Impossible d’annuler la programmation.
 scheduling-cancelled = Programmation annulée. Le message est dans Brouillons.

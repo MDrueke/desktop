@@ -21,11 +21,15 @@ search-tip-note = 有备注
 search-tip-unread = 仅限未读
 search-tip-after = 某日期及之后：2026、2026-03-15、2026年3月
 search-tip-combine = 排除某个词，或匹配其中之一
+search-tip-combine-words = -字词  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = “{ $query }”的所有结果
 # Tooltip on a person found.
 search-person-tip = 与其往来的所有邮件
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = “{ $query }”没有结果
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

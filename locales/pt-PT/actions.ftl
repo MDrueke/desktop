@@ -10,9 +10,9 @@ actions-menu-move-to-trash = Mover para o lixo
 actions-menu-delete-forever = Eliminar definitivamente
 actions-menu-report-spam = Denunciar spam
 actions-menu-open-in-gmail = Abrir no Gmail
-actions-menu-find-from = Emails de { $address }
-actions-menu-find-with = Todos os emails com { $address }
-actions-menu-find-subject = Emails com este assunto
+actions-menu-find-from = E-mails de { $address }
+actions-menu-find-with = Todos os e-mails com { $address }
+actions-menu-find-subject = E-mails com este assunto
 
 # The pill shown while an account's mail first loads. { $service } is the provider's name ("Gmail").
 actions-menu-first-sync = A carregar o { $service } pela primeira vez…
@@ -30,8 +30,6 @@ actions-menu-version = Nimbra { $version }
 actions-menu-restart = Reiniciar
 actions-menu-update = Atualizar
 actions-menu-updating = A atualizar para o Nimbra { $version }…
-# How much of the update was downloaded, in megabytes. { $size } is a number like 12.4.
-actions-menu-downloaded = { $size } MB
 actions-menu-checking = A verificar o Nimbra { $version }…
 
 # Notices and the Undo pill.
@@ -81,6 +79,8 @@ actions-menu-delete-label = Eliminar etiqueta…
 actions-menu-delete-tag = Eliminar marcador…
 actions-menu-move-up = Mover para cima
 actions-menu-move-down = Mover para baixo
+actions-menu-mute-notifications = Silenciar notificações
+actions-menu-unmute-notifications = Reativar notificações
 
 # A mailbox's right-click menu in the sidebar.
 actions-menu-show-in-sidebar = Mostrar na barra lateral
@@ -111,6 +111,7 @@ actions-menu-print = Imprimir
 actions-menu-avatar-color = Cor do avatar
 actions-menu-always-show-in = Mostrar sempre em…
 actions-menu-category-automatic = Automático
+actions-menu-filter-like-this = Filtrar mensagens como esta
 actions-menu-block-name = Bloquear { $name }
 actions-menu-unblock-name = Desbloquear { $name }
 actions-menu-delete-message = Eliminar esta mensagem
@@ -171,11 +172,19 @@ actions-snooze-next-week = Próxima semana
 actions-snooze-no-reply-three-days = Lembrar se não houver resposta em 3 dias
 actions-snooze-no-reply-week = Lembrar se não houver resposta numa semana
 
-# After snoozing. { $when } is the date and time it comes back ("Fri, Nov 21, 9:41 PM").
-actions-snoozed-reminder = Volta a aparecer a { $when } se ninguém responder
+# After snoozing. { $when } is when it comes back, as said in a sentence: "today at 9:41 PM",
+# "tomorrow at 9:00 AM", "Mon 9:00 AM" or "Fri, Nov 21, 9:41 PM".
+actions-snoozed-reminder = Volta a aparecer { $when } se ninguém responder
 actions-snoozed-until = Adiada até { $when }
 # The same, as a notice: { $said } is one of the two above.
 actions-snoozed-notice = { $said }.
+# The server refused a change (Archive, Star, a move). { $error } is its own explanation, often in
+# English; { $back } is "yes" when the conversation had left the list and is in it again.
+actions-change-refused =
+    { $back ->
+        [yes] Não foi possível alterar “{ $subject }”, que voltou à lista: { $error }
+       *[no] Não foi possível alterar “{ $subject }”: { $error }
+    }
 
 # A snoozed conversation coming back: the notification's title.
 actions-woke-no-reply = Ainda sem resposta
@@ -232,6 +241,7 @@ actions-menu-appearance = Aspeto
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Ações da conversa
 actions-menu-mailbox-a11y = Ações da caixa de correio
+actions-menu-account-a11y = Ações da conta
 actions-menu-label-a11y = Ações da etiqueta
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Mês anterior

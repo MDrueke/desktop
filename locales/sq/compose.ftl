@@ -54,7 +54,11 @@ compose-paste-file-failed = Një skedar i kopjuar nuk mund të lexohej.
 compose-status-sending = Po dërgohet…
 compose-status-saving = Po ruhet…
 compose-status-saved = U ruajt te Skicat
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = U ruajt lokalisht
 compose-status-sample = Modalitet shembull: asgjë nuk dërgohet.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Hyni përsëri për të dërguar.
 compose-status-drop = Lëshoni skedarët këtu për t’i bashkëngjitur.
 compose-discard-draft = Hidh skicën
 compose-send-later = Dërgo më vonë
@@ -89,9 +93,11 @@ compose-forwarded-gone = Mesazhi që përcillet nuk është më në server, ndaj
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Ngjitni ose shkruani HTML-në e nënshkrimit
 compose-editor-signature-tip = Zgjidhni një nënshkrim
+compose-editor-quote-remove = Hiq citimin
 compose-editor-signature-add = Shto nënshkrim
 compose-editor-signature-edited = E ndryshuar
 compose-editor-quote-tip = Shfaq mesazhin e cituar
+compose-editor-label = Mesazhi
 compose-editor-link-placeholder = Ngjitni ose shkruani një lidhje, pastaj shtypni Enter
 compose-smime-sign = Nënshkruaje me certifikatën tuaj
 compose-smime-signed = I nënshkruar me certifikatën tuaj
@@ -197,3 +203,32 @@ compose-quoted-a11y = Mesazhi i cituar
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } nga { $count }
 compose-suggestion-address-a11y = { $address }, { $position } nga { $count }
+
+compose-editor-quote-failed = Pamja paraprake nuk është e disponueshme. Citimi do të dërgohet.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Shabllonet
+compose-templates-search = Kërko te shabllonet
+compose-templates-none = Nuk ka shabllone të ruajtura
+compose-templates-save = Ruaje si shabllon…
+compose-templates-manage = Menaxho shabllonet…
+compose-templates-save-title = Ruaje si shabllon
+compose-templates-save-detail = Ruan subjektin dhe mesazhin. Marrësit, bashkëngjitjet, nënshkrimi dhe teksti i cituar nuk përfshihen.
+compose-templates-name = Emri i shabllonit
+# The name a template gets when none is typed.
+compose-templates-untitled = Pa titull
+compose-templates-replace = Zëvendësoje
+compose-templates-do-save = Ruaje
+compose-templates-replaces = Ka tashmë një shabllon me këtë emër. Të zëvendësohet?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Për të zëvendësuar një shabllon ekzistues, jepni emrin e tij.
+compose-templates-saved = U ruajt si shablloni “{ $name }”
+compose-templates-empty = Shkruani diçka në mesazh për ta ruajtur si shabllon.
+compose-templates-too-large = Shumë i madh për shabllon. Hiqni një figurë dhe riprovoni.
+compose-templates-full = Mund të keni deri në { $n } shabllone. Fshini një te Preferencat › Shkrimi.
+compose-templates-no-room = Nuk ka më vend për shabllone. Fshini një te Preferencat › Shkrimi.
+compose-templates-taken = Një shabllon tjetër e ka këtë emër.
+scam-reply-note = Ky mesazh u dërgua nga { $name } <{ $address }>, por përgjigjet shkojnë te { $reply }, një adresë së cilës nuk i keni shkruar kurrë.
+scam-reply-warned = Emaili të cilit po i përgjigjeni mund të jetë mashtrim. Përgjigjja juaj do të shkonte te { $reply }, një adresë së cilës nuk i keni shkruar kurrë, jo te { $address }.
+scam-reply-instead = Përgjigjju te { $address } në vend të saj

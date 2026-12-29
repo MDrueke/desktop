@@ -8,7 +8,7 @@ spaces-new = 새로운 스페이스
 spaces-home = 홈
 spaces-home-a11y = 홈, 모든 계정
 spaces-hide-switcher = 스페이스 전환기 숨기기
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = 개인
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = 스페이스 { $n }
@@ -41,7 +41,7 @@ spaces-save = 저장
 spaces-empty-title = { $name } 스페이스를 나만의 공간으로 만드세요.
 spaces-empty-list = 이 스페이스에 아직 계정이 없습니다.
 spaces-empty-sidebar = 아직 계정이 없습니다
-spaces-empty-line = 스페이스에는 다른 스페이스와 분리된 자체 받은편지함, 검색, 보낸 사람 메뉴가 있습니다. 계정을 추가하거나 여기로 옮겨 오세요.
+spaces-empty-line = 스페이스에는 다른 스페이스와 분리된 자체 받은 편지함, 검색, 보낸 사람 메뉴가 있습니다. 계정을 추가하거나 여기로 옮겨 오세요.
 spaces-empty-add = 계정 추가
 spaces-empty-move-heading = 또는 여기로 옮기기
 spaces-empty-move = 여기로 이동
@@ -123,7 +123,7 @@ shortcuts-fixed-go-space = 스페이스로 이동
 settings-tab-spaces = 스페이스
 # Before there are Spaces: what they are, under the page's title.
 settings-spaces-lede = 일과 생활을 분리하세요. 스페이스로 계정을 묶으면 사이드바에는 한 번에 하나만 표시됩니다.
-settings-spaces-point-inbox = 자체 받은편지함
+settings-spaces-point-inbox = 자체 받은 편지함
 settings-spaces-point-inbox-detail = 사이드바, 모든 받은 편지함, 검색, 보낸 사람 메뉴에 해당 스페이스의 계정만 표시됩니다.
 settings-spaces-point-switch = 빠른 전환
 # { $first } and { $last } are the keys of the first and the ninth Space (⌃1 and ⌃9 on a Mac).
@@ -133,11 +133,11 @@ settings-spaces-point-mute-detail = 무음 스페이스는 알림을 보내지 �
 # Beside New Space.
 settings-spaces-new-note = 만들 때 계정을 고르세요. 나머지는 그대로 유지됩니다.
 # With Spaces: beside the switcher at the top of the page. { $first } and { $last } as above.
-settings-spaces-intro-short = 각 스페이스에는 자체 받은편지함, 검색, 보낸 사람 메뉴가 있습니다. 사이드바 하단에서, { $first }부터 { $last }까지의 키로, 또는 두 손가락으로 쓸어넘겨 전환하세요.
+settings-spaces-intro-short = 각 스페이스에는 자체 받은 편지함, 검색, 보낸 사람 메뉴가 있습니다. 사이드바 하단에서, { $first }부터 { $last }까지의 키로, 또는 두 손가락으로 쓸어넘겨 전환하세요.
 settings-spaces-switcher = 스페이스 전환기 표시
 settings-spaces-switcher-detail = 스페이스를 만들기 전에도 사이드바 하단에 표시됩니다.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = 스페이스가 두 개 이상이면 항상 표시됩니다. 끄면 스페이스가 없는 동안 숨겨집니다.
+settings-spaces-switcher-detail-on = 스페이스가 하나 이상이면 항상 표시됩니다. 끄면 스페이스가 없는 동안 숨겨집니다.
 settings-spaces-count =
     { $n ->
         [0] 계정 없음

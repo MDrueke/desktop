@@ -55,7 +55,7 @@ system-update-error-reaching-packagekit = spojení s PackageKitem
 # A mailto: link opened from another app.
 system-mailto-invalid = Tento e-mailový odkaz není platný.
 system-mailto-busy = Dokonči nebo zavři rozepsanou zprávu a pak odkaz otevři znovu.
-system-link-not-found = Nimbra ten e-mail ve vašich účtech nenašla.
+system-link-not-found = Nimbra ten e-mail ve tvých účtech nenašla.
 system-link-not-understood = Nimbra tento odkaz neumí otevřít.
 system-eml-unreadable = Nimbra nemůže otevřít { $name }: není to e-mail, který umí přečíst.
 system-eml-too-big = { $name } je příliš velký na to, aby se otevřel jako e-mail.
@@ -68,6 +68,8 @@ system-notification-trash = Smazat
 system-notification-mark-read-failed = Zprávu nešlo označit jako přečtenou.
 system-notification-archive-failed = Zprávu nešlo archivovat.
 system-notification-trash-failed = Zprávu nešlo smazat.
+system-notification-code-copied = Ověřovací kód zkopírován
+system-notification-code-failed = Kód nešlo zkopírovat.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = Poštovní server odpovídal příliš dlouho. Načti
 tray-open = Otevřít Nimbru
 tray-check = Zkontrolovat poštu
 tray-quit = Ukončit Nimbru
+tray-still-running = Nimbra stále běží
+tray-still-running-detail = Kontroluje poštu a upozorní tě. Okno vrátíš, když Nimbru znovu otevřeš, a ukončíš ji v něm klávesami { -mod }Q.

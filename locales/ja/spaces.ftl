@@ -8,7 +8,7 @@ spaces-new = 新規スペース
 spaces-home = ホーム
 spaces-home-a11y = ホーム、すべてのアカウント
 spaces-hide-switcher = スペースの切り替えを非表示
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = プライベート
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = スペース{ $n }
@@ -41,7 +41,7 @@ spaces-save = 保存
 spaces-empty-title = { $name }を自分のスペースに。
 spaces-empty-list = このスペースにはまだアカウントがありません。
 spaces-empty-sidebar = まだアカウントがありません
-spaces-empty-line = スペースには、ほかのスペースとは別に、専用の受信トレイ、検索、差出人メニューがあります。アカウントを追加するか、ここに移動してください。
+spaces-empty-line = スペースには、ほかのスペースとは別に、専用の受信ボックス、検索、差出人メニューがあります。アカウントを追加するか、ここに移動してください。
 spaces-empty-add = アカウントを追加
 spaces-empty-move-heading = またはここに移動
 spaces-empty-move = ここに移動
@@ -123,7 +123,7 @@ shortcuts-fixed-go-space = スペースへ移動
 settings-tab-spaces = スペース
 # Before there are Spaces: what they are, under the page's title.
 settings-spaces-lede = 仕事とプライベートを分けられます。スペースでアカウントをまとめ、サイドバーには一度に1つのスペースが表示されます。
-settings-spaces-point-inbox = 専用の受信トレイ
+settings-spaces-point-inbox = 専用の受信ボックス
 settings-spaces-point-inbox-detail = サイドバー、すべての受信ボックス、検索、差出人メニューには、そのスペースのアカウントだけが表示されます。
 settings-spaces-point-switch = すばやく切り替え
 # { $first } and { $last } are the keys of the first and the ninth Space (⌃1 and ⌃9 on a Mac).
@@ -133,11 +133,11 @@ settings-spaces-point-mute-detail = ミュート中のスペースは通知を�
 # Beside New Space.
 settings-spaces-new-note = 作成するときにアカウントを選びます。ほかのアカウントはそのままです。
 # With Spaces: beside the switcher at the top of the page. { $first } and { $last } as above.
-settings-spaces-intro-short = スペースごとに専用の受信トレイ、検索、差出人メニューがあります。サイドバーの下部、{ $first }〜{ $last }、または2本指のスワイプで切り替えます。
+settings-spaces-intro-short = スペースごとに専用の受信ボックス、検索、差出人メニューがあります。サイドバーの下部、{ $first }〜{ $last }、または2本指のスワイプで切り替えます。
 settings-spaces-switcher = スペースの切り替えを表示
 settings-spaces-switcher-detail = スペースを作成する前から、サイドバーの下部に表示されます。
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = スペースが2つ以上あるときは常に表示されます。オフにすると、スペースがない間は表示されません。
+settings-spaces-switcher-detail-on = スペースが1つ以上あるときは常に表示されます。オフにすると、スペースがない間は表示されません。
 settings-spaces-count =
     { $n ->
         [0] アカウントなし

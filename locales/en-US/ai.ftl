@@ -19,7 +19,7 @@ ai-source-local = On this { -device }
 
 settings-tab-ai = AI
 settings-ai-on = Writing help
-settings-ai-on-detail = Summaries, translations and edits from a model you choose. Nimbra has no server of its own: requests go only where you pick below.
+settings-ai-on-detail = Summaries, translations and edits from a model you choose. Nimbra has no server of its own: requests go only where you pick.
 settings-ai-missing-model = Choose a model below. Until then, writing help stays hidden in your mail.
 settings-ai-missing-key = Add your API key below. Until then, writing help stays hidden in your mail.
 settings-ai-missing-program = The program isn't installed where Nimbra looks. Install it and sign in, or choose another provider. Until then, writing help stays hidden in your mail.
@@ -28,7 +28,7 @@ settings-ai-provider = Where requests go
 settings-ai-provider-label = Provider
 settings-ai-stays-local = Stays on this { -device }: your mail isn't sent anywhere.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Sends the mail you ask about to { $provider }, under its terms.
+settings-ai-sends-to = Sends the mail you ask about, and the emails Nimbra finds to answer your questions, to { $provider }, under its terms.
 settings-ai-voice = Write like me
 settings-ai-voice-detail-local = Shows the model up to 10 emails you sent, so what it writes sounds like you. They stay on this { -device }.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -82,7 +82,7 @@ settings-ai-try-worked = It works: “{ $answer }”
 settings-ai-facts = How it works
 settings-ai-fact-server = Nimbra has no AI service and no server in between: it talks straight to the provider you choose, with your own key or sign-in.
 settings-ai-fact-review = Nothing is sent, moved or changed by a model. You see every answer first, and choose what to keep.
-settings-ai-fact-tools = Models get the text you ask about and nothing else: no tools, no files, no other mail.
+settings-ai-fact-tools = Models get the text you ask about, or the emails Nimbra finds to answer your question, and nothing else: no tools, no files.
 
 ## The reader's card
 
@@ -174,3 +174,68 @@ ai-error-cancelled = Stopped.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = The answer reached the limit of { $limit } tokens and stopped before it was finished.
 ai-limit-change = Change limit
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Ask
+ask-placeholder = An email to find, a question…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Say more, or ask something else…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = About “{ $subject }”
+# Over questions about every email.
+ask-about-all = In all your mail
+ask-new = New conversation
+ask-send = Ask
+ask-stopped = Stopped.
+ask-suggest-find = Find last month’s invoices
+ask-suggest-week = What came in this week that matters?
+ask-suggest-todo = What do I need to do?
+ask-suggest-reply = Draft a reply
+ask-needs-model = Choose the model that answers in Settings › AI.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Your questions will be sent to { $provider }, under its terms. When emails have to be read to answer, they will be sent there too. You’ll only be asked once.
+ask-replying = The reply is open. The proposed text is written there: read it before you send it.
+ask-reply-busy = Finish or close the message you are writing first.
+# The model's answer could not be used.
+ask-unclear = The model didn’t understand. Try again, or say it another way.
+ask-looking = Searching…
+ask-found = { $n ->
+    [one] { $count } email found. It’s in the list.
+   *[other] { $count } emails found. They’re in the list.
+}
+ask-found-about = About { $count } emails found. They’re in the list.
+ask-found-none = No email found.
+ask-wider-dates = Search at any date
+ask-wider-words = Search without the words
+ask-read = { $count ->
+    [0] No email read by the AI
+    [one] { $count } email read by the AI
+   *[other] { $count } emails read by the AI
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Emails read by the AI: { $count } of { $found } found
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Emails read by the AI: { $count } of more than { $found } found
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Read { $count } more
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Reply to { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] An email found is encrypted: it was not sent to { $provider }. The answer may be incomplete.
+   *[other] { $count } emails found are encrypted: they were not sent to { $provider }. The answer may be incomplete.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Search: { $what }
+ask-step-read = Reading “{ $subject }”
+ask-with-word = “{ $word }”
+ask-with-from = from { $who }
+ask-with-to = to { $who }
+ask-with-person = with { $who }
+ask-with-subject = subject “{ $word }”
+ask-with-attachment = with an attachment
+ask-with-since = since { $day }
+ask-with-before = before { $day }
+ask-with-not = not { $what }
+ask-with-or = or

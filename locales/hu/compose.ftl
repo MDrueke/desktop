@@ -54,7 +54,11 @@ compose-paste-file-failed = Egy másolt fájlt nem sikerült beolvasni.
 compose-status-sending = Küldés…
 compose-status-saving = Mentés…
 compose-status-saved = Mentve a Piszkozatokba
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Helyben mentve
 compose-status-sample = Mintamód: semmi sem lesz elküldve.
+# The account it would be sent from is signed out.
+compose-status-signed-out = A küldéshez jelentkezzen be újra.
 compose-status-drop = Húzza ide a fájlokat a csatoláshoz.
 compose-discard-draft = Piszkozat elvetése
 compose-send-later = Küldés később
@@ -89,9 +93,11 @@ compose-forwarded-gone = A továbbított üzenet már nincs a szerveren, ezért 
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Illessze be vagy írja meg az aláírás HTML-kódját
 compose-editor-signature-tip = Aláírás kiválasztása
+compose-editor-quote-remove = Idézet eltávolítása
 compose-editor-signature-add = Aláírás hozzáadása
 compose-editor-signature-edited = Szerkesztve
 compose-editor-quote-tip = Az idézett üzenet mutatása
+compose-editor-label = Üzenet
 compose-editor-link-placeholder = Illesszen be vagy írjon egy hivatkozást, majd nyomja meg az Entert
 compose-smime-sign = Aláírás a tanúsítványával
 compose-smime-signed = Aláírva a tanúsítványával
@@ -174,7 +180,7 @@ compose-image-alt = Helyettesítő szöveg
 compose-image-alt-edit = Helyettesítő szöveg szerkesztése
 compose-image-alt-placeholder = Írja le a képet azoknak, akik nem látják
 compose-image-remove = Eltávolítás
-compose-forgot-attachment = Azt írtad: „{ $word }”, de nincs csatolmány. Fájlokat akartál csatolni?
+compose-forgot-attachment = Azt írta: „{ $word }”, de nincs melléklet. Fájlokat szeretett volna csatolni?
 compose-send-anyway = Küldés mégis
 compose-attachment-words = csatolva, csatolom, csatolt, csatolmány, csatolmányban, mellékelem, mellékelve
 compose-answer-reply = Válasz
@@ -197,3 +203,32 @@ compose-quoted-a11y = Idézett üzenet
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } / { $count }
 compose-suggestion-address-a11y = { $address }, { $position } / { $count }
+
+compose-editor-quote-failed = Az előnézet nem érhető el. Az idézet el lesz küldve.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Sablonok
+compose-templates-search = Keresés a sablonok között
+compose-templates-none = Nincsenek mentett sablonok
+compose-templates-save = Mentés sablonként…
+compose-templates-manage = Sablonok kezelése…
+compose-templates-save-title = Mentés sablonként
+compose-templates-save-detail = A tárgyat és az üzenetet menti. A címzettek, mellékletek, az aláírás és az idézett szöveg nem kerül bele.
+compose-templates-name = Sablon neve
+# The name a template gets when none is typed.
+compose-templates-untitled = Névtelen
+compose-templates-replace = Csere
+compose-templates-do-save = Mentés
+compose-templates-replaces = Már van ilyen nevű sablon. Lecseréli?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Meglévő sablon cseréjéhez írja be annak nevét.
+compose-templates-saved = Mentve sablonként: „{ $name }”
+compose-templates-empty = Írjon valamit az üzenetbe, hogy sablonként menthesse.
+compose-templates-too-large = Túl nagy egy sablonhoz. Vegyen ki egy képet, és próbálja újra.
+compose-templates-full = Legfeljebb { $n } sablonja lehet. Töröljön egyet a Beállítások › Írás részben.
+compose-templates-no-room = Nincs több hely a sablonoknak. Töröljön egyet itt: Beállítások › Írás.
+compose-templates-taken = Már van másik sablon ezzel a névvel.
+scam-reply-note = Ezt az üzenetet { $name } <{ $address }> küldte, de a válaszok ide mennek: { $reply }. Erre a címre még soha nem írt.
+scam-reply-warned = Az e-mail, amelyre válaszol, csalás lehet. A válasza nem ide menne: { $address }, hanem ide: { $reply }. Erre a címre még soha nem írt.
+scam-reply-instead = Válasz inkább ide: { $address }

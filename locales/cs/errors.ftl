@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = Jsi offline. Nimbra vše dožene, až bude připojení zpět.
+errors-no-answer = { $host } neodpověděl včas. Zkus to znovu za chvíli.
 errors-signed-out = Tvé přihlášení vypršelo
 errors-rate-limited = Gmail je teď zaneprázdněný (příliš mnoho požadavků). Zkus to znovu za minutu.
 errors-busy = Poštovní server je teď zaneprázdněný. Zkus to znovu za chvíli.

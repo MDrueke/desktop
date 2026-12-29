@@ -16,11 +16,6 @@ scheduling-sent = Schemalagt meddelande skickat: { $subject }
 scheduling-sent-now = Skickat: { $subject }
 scheduling-gone = ”{ $subject }” finns inte längre i Utkast: titta i Skickat om det har gått iväg.
 scheduling-not-sent = ”{ $subject }” skickades inte. Det är fortfarande schemalagt och försöks igen vid sin tid.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Ett schemalagt meddelande kan redan ha skickats: titta i Skickat innan du skickar det igen. Det ligger i Utkast.
-       *[other] { $n } schemalagda meddelanden kan redan ha skickats: titta i Skickat innan du skickar dem igen. De ligger i Utkast.
-    }
 scheduling-not-saved = Schemat kunde inte sparas.
 scheduling-not-cancelled = Schemat kunde inte avbrytas.
 scheduling-cancelled = Schemat har avbrutits. Meddelandet ligger i Utkast.

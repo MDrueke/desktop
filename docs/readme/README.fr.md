@@ -67,7 +67,7 @@
 - **Privé.** Vos e-mails restent sur votre ordinateur, chiffrés, même hors ligne.
 - **[Écriture par IA](https://nimbra.me/ai).** Avec le modèle de votre choix, désactivée par défaut.
 - **[Assistants](https://nimbra.me/assistants).** Claude, Cursor ou toute app MCP, dans les comptes autorisés.
-- **Clair et sombre,** avec des e-mails assombris en conséquence.
+- **[Thèmes](https://nimbra.me/themes) clairs et sombres,** et [ceux de la communauté](https://themes.nimbra.me/).
 - **Parle votre langue,** celle de votre système.
 - **[Accessible à tous](https://nimbra.me/accessibility).** Lecteurs d’écran et clavier, partout.
 
@@ -194,6 +194,8 @@ Dix jeux de couleurs, chacun en clair et en sombre, et la liste disposée à vot
     </td>
   </tr>
 </table>
+
+Envie d’en voir plus ? [Parcourez les thèmes de la communauté](https://themes.nimbra.me/) ou partagez le vôtre.
 
 ## Comptes
 

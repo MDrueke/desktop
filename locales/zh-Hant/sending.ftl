@@ -15,6 +15,9 @@ sending-choose-sent = 選擇寄件備份資料夾
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = 附件仍在移至你選擇的帳號。請稍後再試一次。
 sending-empty = 請先撰寫主旨或內容。
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = 「{ $address }」不是有效的電子郵件地址。
+sending-no-recipient = 請至少新增一位收件人。
 sending-too-large = 附件總計上限為 25 MB。
 sending-sample-mode = 範例模式：郵件並未寄出。
 sending-not-connected = 該帳號未連線。請稍後再試一次。
@@ -25,7 +28,6 @@ sending-not-sent-error = 未寄出：{ $error }
 sending-offline-queued = 你目前離線。連線恢復後就會寄出郵件。
 sending-offline-not-kept = 你目前離線，而且郵件無法保存在這部{ -device }上。在郵件寄出之前，請勿結束 Nimbra。
 sending-busy-queued = 郵件伺服器忙碌中。郵件稍後就會寄出。
-sending-when-account-opens = 「{ $subject }」會在你下次打開其帳號時寄出。
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -57,9 +59,19 @@ sending-forwarded-gone = 「{ $subject }」未寄出：所轉寄的郵件已不�
 sending-why-in-drafts = { $why }它在草稿中。
 sending-why-kept = { $why }它保存在這部{ -device }上。
 sending-why-lost = { $why }它無法儲存在任何地方，結束 Nimbra 就會遺失。
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why }登入後，您正在撰寫的內容會在草稿中。
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+       *[other] 郵件不會寄出。連線恢復後會存入草稿。
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = 一封郵件
 sending-quoted-subject = 「{ $subject }」
-sending-quit-writing = Nimbra 結束時，{ $what }正在撰寫中。
+sending-quit-writing = { $what }尚未寫完。
 sending-quit-unscheduled = Nimbra 結束前，{ $what }尚未排程。
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why }它已儲存在本機，伺服器回應後會存入草稿。

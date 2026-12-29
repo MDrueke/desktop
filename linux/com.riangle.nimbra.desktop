@@ -11,3 +11,33 @@ MimeType=x-scheme-handler/mailto;x-scheme-handler/nimbra;message/rfc822;
 Keywords=mail;email;gmail;outlook;imap;inbox;
 StartupNotify=true
 StartupWMClass=com.riangle.nimbra
+Actions=new-message;
+
+[Desktop Action new-message]
+# As the Mac's Dock menu says it (menu-dock-new-message).
+Name=New Message
+Name[cs]=Nová zpráva
+Name[da]=Ny besked
+Name[de]=Neue E-Mail
+Name[el]=Νέο μήνυμα
+Name[es]=Nuevo mensaje
+Name[fi]=Uusi viesti
+Name[fr]=Nouveau message
+Name[hu]=Új üzenet
+Name[it]=Nuovo messaggio
+Name[ja]=新規メッセージ
+Name[ko]=새로운 메시지
+Name[nb]=Ny melding
+Name[nl]=Nieuw bericht
+Name[pl]=Nowa wiadomość
+Name[pt]=Nova mensagem
+Name[pt_BR]=Nova Mensagem
+Name[ro]=Mesaj nou
+Name[ru]=Новое письмо
+Name[sq]=Mesazh i ri
+Name[sv]=Nytt meddelande
+Name[tr]=Yeni İleti
+Name[uk]=Новий лист
+Name[zh_CN]=新邮件
+Name[zh_TW]=新增郵件
+Exec=nimbra mailto:

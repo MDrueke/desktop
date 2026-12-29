@@ -43,7 +43,9 @@ app-view-other = Ostatní
 app-view-starred = S hvězdičkou
 app-view-snoozed = Odložené
 app-view-reminders = Připomenutí
+app-view-screener = Gatekeeper
 app-view-scheduled = Naplánované
+app-view-files = Soubory
 app-view-drafts = Koncepty
 app-view-sent = Odeslané
 app-view-done = Hotovo
@@ -55,6 +57,7 @@ app-view-trash = Koš
 app-view-search = Hledání
 # A label whose name is not known yet.
 app-view-label = Štítek
+app-view-blocked = Blokované
 
 ## Search fields.
 
@@ -104,6 +107,10 @@ app-assistant-send-subject = Předmět
 app-assistant-send-files = Soubory
 app-assistant-sending = Odesílání zprávy od asistenta { $name }…
 app-assistant-unsent = Neodesláno. Koncept zůstává v Konceptech.
+app-assistant-filter-title = Povolit asistentovi { $name } přidat filtr?
+app-assistant-filter-body = { $name } chce k účtu { $account } přidat tento filtr. Odteď tam bude třídit novou poštu. Změnit ho můžeš v Nastavení › Filtry.
+app-assistant-filter-delete-title = Povolit asistentovi { $name } smazat filtr?
+app-assistant-filter-delete-body = { $name } chce z účtu { $account } smazat tento filtr. Pošta, kterou už roztřídil, zůstane, kde je.
 app-full-access-title = Ještě jedno oprávnění
 app-full-access-body = Trvalé mazání vyžaduje plný přístup k poště Google, o který Nimbra nežádá, dokud není potřeba. Google se otevře v prohlížeči, kde ho povolíš; do té doby se nic nesmaže.
 app-full-access-continue = Pokračovat v prohlížeči
@@ -135,6 +142,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Smazat „{ $name }“?
 app-delete-folder-body = Je to složka na serveru tohoto účtu: smaže se i s poštou, která v ní je.
 app-delete-label-body = Štítek se z Gmailu odstraní. Pošta, která ho měla, zůstane, kde je.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Štítek se odstraní z tvého poštovního serveru. Pošta, která je jen v něm, se přesune do Hotovo; ostatní zůstane, kde je.
 app-delete-proton-label-body = Štítek se z Proton Mailu odstraní. Pošta, která ho měla, zůstane, kde je.
 app-delete-proton-folder-body = Složka se z Proton Mailu odstraní. Pošta, která v ní je, zůstane ve složce „Všechny zprávy“.
 # A tag of an IMAP account (a keyword on its messages).
@@ -205,12 +214,11 @@ app-mailbox-more-new = { $n ->
 # Notification titles for a snoozed conversation coming back.
 app-mailbox-no-reply-yet = Zatím bez odpovědi
 app-mailbox-back-from-snooze = Zpět z odložení
-app-mailbox-not-checked = { $n ->
-        [one] { $n } účet nešlo zkontrolovat; zobrazují se ostatní.
-        [few] { $n } účty nešlo zkontrolovat; zobrazují se ostatní.
-        [many] { $n } účtu nešlo zkontrolovat; zobrazují se ostatní.
-       *[other] { $n } účtů nešlo zkontrolovat; zobrazují se ostatní.
-    }
+# An account whose server has stopped answering, or several ("Work, Home +1"); { $time }
+# is when it last answered: "9:41 PM", with the date when not today.
+app-mailbox-last-updated = { $account }: naposledy aktualizováno { $time }
+# The same, when it has not answered since Nimbra started.
+app-mailbox-not-checked = { $account }: nové e-maily se nepodařilo zkontrolovat
 # { $error } is what went wrong, as the engine or server said it.
 app-mailbox-draft-not-deleted = Koncept nebyl smazán: { $error }
 app-mailbox-account-offline = Tento účet je offline. Změna se provede, až bude zpět.
@@ -246,7 +254,7 @@ app-contacts-count = { $n ->
 ## Settings › Privacy, the hint under “Keep mail on this { -device } for”: how far the mail kept is filled in.
 
 # { $date } is a month and year ("March 2025").
-app-kept-through = Uloženo až do: { $date }
+app-kept-through = Nejstarší pošta: { $date }
 # { $n } is the count, for the plural; { $count } is the same count as shown ("4,120").
 app-kept-filling = { $n ->
         [one] Počítání pošty: zatím { $count } konverzace
@@ -290,13 +298,14 @@ app-loading-slow = Poštovnímu serveru odpověď chvíli trvá: velká schránk
 app-loading-rate-limited = Poštovní služba požádala Nimbru, aby na chvíli zpomalila. Sama to zkouší dál; od tebe není nic potřeba.
 
 # The card at the bottom of the window while an account's mail service holds it back for
-# asking too much (Gmail's bandwidth limit). { $account } is its address.
-app-cooldown-card = Synchronizace účtu { $account } pozastavena: dosažen limit poštovní služby
+# asking too much (Gmail's bandwidth limit), under app-cooldown-title. { $account } is its
+# address.
+app-cooldown-card = Dosažen limit poštovní služby: { $account }
 # Beside it: when it is checked again. { $time } is minutes and seconds ("4:07").
 app-cooldown-left = Další pokus za { $time }
 # The same, once the wait is over and it is being checked.
 app-cooldown-now = Zkouším znovu…
-# The notification when that starts.
+# The card's title, and the notification when that starts.
 app-cooldown-title = Synchronizace pozastavena
 app-cooldown-body = Účet { $account } dosáhl limitu své poštovní služby. Nimbra to sama zkusí znovu za { $time }.
 
@@ -304,3 +313,4 @@ app-cooldown-body = Účet { $account } dosáhl limitu své poštovní služby. 
 
 # The list of conversations beside the sidebar.
 app-list-a11y = Konverzace
+app-file-window-failed = Okno se soubory nešlo otevřít: { $error }

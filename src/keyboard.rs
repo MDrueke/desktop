@@ -1,6 +1,8 @@
 //! The mail window without a mouse: which pane has the keys, the sidebar's rows in the
 //! order the arrows walk them, picking threads with Shift, and the shortcuts sheet.
 
+use std::borrow::Cow;
+
 use crate::mail::View;
 
 /// Where Up, Down, Enter and Escape go.
@@ -67,13 +69,15 @@ pub struct Sidebar<'a> {
     /// Something is scheduled to send (for the account shown, or under All inboxes for
     /// any): Scheduled is listed, under Snoozed.
     pub scheduled: bool,
+    /// Mail waits in the Screener (as `scheduled`): it is listed, under the inbox.
+    pub screener: bool,
     /// The account shown is on Proton Mail Bridge (`on_bridge`).
     pub proton: bool,
     /// The shared mailbox each label is a folder of, by index (`mail::Label::shared`):
     /// those are listed under Shared (`shared_groups`), never among the labels. Empty
     /// under All inboxes, whose labels are every account's own.
     pub label_shared: Vec<Option<Shared>>,
-    /// Two Spaces or more: their switcher is a stop of its own, before Settings.
+    /// One Space or more: their switcher is a stop of its own, before Settings.
     pub spaces: bool,
     /// The account shown keeps tags (IMAP keywords): its Tags section shows with none yet,
     /// to make the first. Never under All inboxes.
@@ -230,13 +234,24 @@ impl<'a> Holders<'a> {
 /// Inbox row; one of Proton Mail Bridge's without Bridge's ("Work" for "Folders/Work"), as
 /// the sidebar has it under Folders or Labels. The name the server knows it by stays the
 /// whole one.
-pub fn shown_label<'a>(name: &'a str, holders: Holders) -> &'a str {
+pub fn shown_label<'a>(name: &'a str, holders: Holders) -> Cow<'a, str> {
     if let Some(rest) = holders.inbox.and(inside_inbox(name)) {
-        return rest;
+        return label_said(rest);
     }
-    match Proton::part(name) {
+    label_said(match Proton::part(name) {
         Some((_, rest)) if holders.proton => rest,
         _ => name,
+    })
+}
+
+/// A label's name in words: the one Nimbra keeps the blocked senders' mail under in the
+/// language shown, any other as its owner wrote it. Only for what is drawn or spoken: the
+/// server, and everything that compares names, knows it as `blocking::LABEL`.
+pub fn label_said(name: &str) -> Cow<'_, str> {
+    if name == crate::blocking::LABEL {
+        t!("app-view-blocked").to_string().into()
+    } else {
+        name.into()
     }
 }
 
@@ -256,6 +271,8 @@ pub fn view_name(view: View) -> Option<&'static str> {
         View::Snoozed => "snoozed",
         View::Reminders => "reminders",
         View::Scheduled => "scheduled",
+        View::Screener => "screener",
+        View::Files => "files",
         View::Drafts => "drafts",
         View::Sent => "sent",
         View::Done => "done",
@@ -264,6 +281,14 @@ pub fn view_name(view: View) -> Option<&'static str> {
         View::Trash => "trash",
         View::Every(_) | View::Search | View::Label(_) => return None,
     })
+}
+
+/// Where Files comes among a section's mailboxes: under Done, else last.
+fn files_place(views: &[View]) -> usize {
+    views
+        .iter()
+        .position(|view| view.base() == View::Done)
+        .map_or(views.len(), |at| at + 1)
 }
 
 /// `defaults` in the order dragged (`order`, by name); any not named keep their default
@@ -315,6 +340,14 @@ impl Sidebar<'_> {
         }
     }
 
+    /// The sections with a title, in the order they are drawn.
+    pub fn titles(&self) -> Vec<&'static str> {
+        ["accounts", "split", "mailbox", "labels", "tags", "shared"]
+            .into_iter()
+            .filter(|section| self.titled(section))
+            .collect()
+    }
+
     /// The section's mailboxes in their default order. Under All inboxes, every account's,
     /// without the inbox and the Split Inbox: All inboxes is every account's inbox.
     fn defaults(&self, section: &str) -> Vec<View> {
@@ -340,6 +373,16 @@ impl Sidebar<'_> {
                 .position(|view| *view == View::Snoozed)
                 .map_or(views.len(), |at| at + 1);
             views.insert(at, View::Scheduled);
+        }
+        if section == "mailbox" && self.screener {
+            let at = views
+                .iter()
+                .position(|view| *view == View::Inbox)
+                .map_or(0, |at| at + 1);
+            views.insert(at, View::Screener);
+        }
+        if section == "mailbox" {
+            views.insert(files_place(&views), View::Files);
         }
         views
     }
@@ -406,6 +449,24 @@ impl Sidebar<'_> {
                 .position(|v| v.base() == View::Snoozed)
                 .map_or(arranged.len().min(at), |at| at + 1);
             arranged.insert(under, scheduled);
+        }
+        // Nor is the Screener: under the inbox, or first.
+        if !order.iter().any(|name| name == "screener")
+            && let Some(at) = arranged.iter().position(|v| v.base() == View::Screener)
+        {
+            let screener = arranged.remove(at);
+            let under = arranged
+                .iter()
+                .position(|v| v.base() == View::Inbox)
+                .map_or(0, |at| at + 1);
+            arranged.insert(under, screener);
+        }
+        // The same for Files, under Done.
+        if !order.iter().any(|name| name == "files")
+            && let Some(at) = arranged.iter().position(|v| v.base() == View::Files)
+        {
+            let files = arranged.remove(at);
+            arranged.insert(files_place(&arranged), files);
         }
         arranged
             .into_iter()
@@ -841,6 +902,16 @@ impl Sidebar<'_> {
         rows
     }
 
+    /// `rows` with nothing folded away or hidden: everywhere the sidebar can go.
+    pub fn every_row(self) -> Vec<Row> {
+        Sidebar {
+            collapsed: &[],
+            hidden: &[],
+            ..self
+        }
+        .rows()
+    }
+
     /// The open label is inside the inbox: the Inbox row it is under stays with it, in a
     /// folded section too, as a label's parents do.
     pub fn inbox_kept(&self) -> bool {
@@ -1044,6 +1115,8 @@ pub const SHORTCUT_TABS: &[(&str, &[Shortcut])] = &[
             (&[a("compose")], "keyboard-new-message"),
             (&[a("reply"), w("/"), a("reply-all")], "keyboard-reply"),
             (&[a("forward-message")], "keyboard-forward"),
+            // Here, as the Compose tab has its ten rows.
+            (&[a("toggle-cc-bcc")], "shortcuts-action-toggle-cc-bcc"),
             (&[a("undo")], "keyboard-undo-send"),
             (&[a("send-scheduled-now")], "keyboard-send-scheduled"),
             (&[a("unread-only")], "keyboard-unread-only"),
@@ -1133,6 +1206,7 @@ mod tests {
             hidden: &[],
             revealing: &[],
             scheduled: false,
+            screener: false,
             proton: false,
             label_shared: Vec::new(),
             spaces: false,
@@ -1924,7 +1998,8 @@ mod tests {
         assert!(!rows.contains(&Row::Section("accounts")));
         assert_eq!(rows[rows.len() - 2], Row::Mailbox(View::Label(2)));
         assert_eq!(rows.last(), Some(&Row::Settings));
-        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 10 + 1 + 3 + 1);
+        // Mailbox has 11 rows: Files under Done.
+        assert_eq!(rows.len(), 1 + 1 + 4 + 1 + 11 + 1 + 3 + 1);
     }
 
     #[test]
@@ -2149,6 +2224,7 @@ mod tests {
         assert!(!bar.section("mailbox").contains(&View::Scheduled));
         let waiting = Sidebar {
             scheduled: true,
+            screener: false,
             ..sidebar(&one, &[], View::Inbox)
         };
         let views = waiting.section("mailbox");
@@ -2159,6 +2235,7 @@ mod tests {
         let two = ids(2);
         let every = Sidebar {
             scheduled: true,
+            screener: false,
             ..sidebar(&two, &[], View::ALL_INBOXES)
         };
         assert!(
@@ -2182,6 +2259,7 @@ mod tests {
         );
         let bar = Sidebar {
             scheduled: true,
+            screener: false,
             order: &order,
             ..sidebar(&one, &[], View::Inbox)
         };
@@ -2197,6 +2275,7 @@ mod tests {
         );
         let bar = Sidebar {
             scheduled: true,
+            screener: false,
             order: &order,
             ..sidebar(&one, &[], View::Inbox)
         };

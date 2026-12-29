@@ -94,11 +94,12 @@ for icon in linux/icons/*/"$APP_ID.png"; do
   install -Dm644 "$icon" "$app/usr/share/icons/hicolor/$size/apps/$APP_ID.png"
 done
 
-# WPE WebKit, when the binary links it (a build without it shows mail in Nimbra's own
-# reader).
-links() { grep -q "NEEDED.*\[$1" < <(readelf -d "$BINARY"); }
-wpe=""
-if links libWPEWebKit-2.0.so; then wpe=1; fi
+# WPE WebKit, when the binary was built with it (one built without it shows mail in Nimbra's
+# own reader), with the libnimbra_wpe.so built beside it: as scripts/bundle-linux.sh.
+GLUE="$(dirname "$BINARY")/libnimbra_wpe.so"
+wpe_build() { grep -aos 'nimbra-wpe-[0-9a-f]\{16\}' "$1" | sort -u || true; }
+build="$(wpe_build "$BINARY")"
+[ "$(wpe_build "$GLUE")" = "$build" ] || { echo "error: $BINARY and $GLUE are not from one build" >&2; exit 1; }
 
 # GIO's TLS module (remote images in mail).
 mkdir -p "$lib/$TRIPLET/gio/modules"
@@ -111,15 +112,18 @@ done
 # WPE WebKit: the folder scripts/wpe-build.sh made, as it is, in usr/lib: the library, the
 # libraries it carries, and its helpers and injected bundle in usr/lib/wpe-webkit-2.0, found
 # beside the library. linuxdeploy adds what they take from this Ubuntu (GLib, libsoup).
-if [ -n "$wpe" ]; then
+# libnimbra_wpe.so goes where the binary looks for it in every package, usr/lib/nimbra.
+if [ -n "$build" ]; then
   wpe_dir="${NIMBRA_WPE_DIR:-$(scripts/wpe-fetch.sh)}"
   [ -f "$wpe_dir/lib/libWPEWebKit-2.0.so.1" ] || { echo "error: no WPE WebKit in $wpe_dir" >&2; exit 1; }
   mkdir -p "$lib"
   (cd "$wpe_dir/lib" && tar --exclude=./pkgconfig -cf - .) | tar -C "$lib" -xf -
-  for file in "$lib"/wpe-webkit-2.0/WPE*Process "$lib"/wpe-webkit-2.0/injected-bundle/*.so; do
+  install -Dm755 "$GLUE" "$lib/nimbra/libnimbra_wpe.so"
+  for file in "$lib/nimbra/libnimbra_wpe.so" "$lib"/wpe-webkit-2.0/WPE*Process \
+    "$lib"/wpe-webkit-2.0/injected-bundle/*.so; do
     helpers+=(--deploy-deps-only="$file")
   done
-  # So linuxdeploy finds the library the binary links.
+  # So linuxdeploy finds the library they link.
   export LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi
 
@@ -143,11 +147,13 @@ for name in libharfbuzz.so.0 libgraphite2.so.3 libfribidi.so.0 libgpg-error.so.0
   # shellcheck disable=SC2016 # $ORIGIN is for the loader, not the shell.
   patchelf --set-rpath '$ORIGIN' "$lib/$name"
 done
-if [ -n "$wpe" ]; then
-  # linuxdeploy points the helpers' RUNPATH at its own idea of usr/lib: they sit one folder
-  # down, their injected bundle two.
+if [ -n "$build" ]; then
+  # linuxdeploy points the helpers' RUNPATH at its own idea of usr/lib: they and
+  # libnimbra_wpe.so sit one folder down, their injected bundle two.
   # shellcheck disable=SC2016 # $ORIGIN is for the loader, not the shell.
-  for file in "$lib"/wpe-webkit-2.0/WPE*Process; do patchelf --set-rpath '$ORIGIN/..' "$file"; done
+  for file in "$lib/nimbra/libnimbra_wpe.so" "$lib"/wpe-webkit-2.0/WPE*Process; do
+    patchelf --set-rpath '$ORIGIN/..' "$file"
+  done
   # shellcheck disable=SC2016
   patchelf --set-rpath '$ORIGIN/../..' "$lib"/wpe-webkit-2.0/injected-bundle/*.so
 fi

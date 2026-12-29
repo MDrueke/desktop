@@ -4,13 +4,14 @@
 //! driven by `zbus::block_on`; zbus's own thread serves the calls after). A click on the
 //! icon opens Nimbra; the menu has Open Nimbra, Check for mail and Quit Nimbra.
 //!
-//! Without a tray on the desktop (plain GNOME), there is no icon (`install` says so), and
-//! closing the window quits, as before.
+//! Without a tray on the desktop (plain GNOME), there is no icon (`install` says so), until
+//! one comes (`watch`).
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use zbus::{Connection, OwnedObjectPath, OwnedVariant, Type, Variant};
+use futures::StreamExt as _;
+use zbus::{Connection, MessageStream, OwnedObjectPath, OwnedVariant, Type, Variant};
 
 use super::Clicked;
 use crate::integration::{Event, post};
@@ -59,13 +60,47 @@ pub fn remove() {
 
 /// Whether the desktop has a tray: a StatusNotifierWatcher on the session bus.
 pub fn available() -> bool {
-    zbus::block_on(async {
-        let connection = Connection::session().await?;
-        let bus = zbus::fdo::DBusProxy::new(&connection).await?;
-        let watcher = zbus::names::BusName::try_from(WATCHER)?;
-        bus.name_has_owner(watcher).await.map_err(zbus::Error::from)
-    })
-    .unwrap_or(false)
+    zbus::block_on(async { has_tray(&Connection::session().await?).await }).unwrap_or(false)
+}
+
+async fn has_tray(connection: &Connection) -> zbus::Result<bool> {
+    let bus = zbus::fdo::DBusProxy::new(connection).await?;
+    let watcher = zbus::names::BusName::try_from(WATCHER)?;
+    bus.name_has_owner(watcher).await.map_err(zbus::Error::from)
+}
+
+/// Says (`Event::TrayCame`) whenever a tray starts, for as long as the app runs: a bar that
+/// starts after Nimbra at login, or that is started again and has forgotten the icon.
+pub fn watch() {
+    std::thread::spawn(|| {
+        if let Err(error) = zbus::block_on(follow()) {
+            log::info!("a tray that starts later is not noticed: {error}");
+        }
+    });
+}
+
+async fn follow() -> zbus::Result<()> {
+    let connection = Connection::session().await?;
+    let rule = zbus::MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .sender("org.freedesktop.DBus")
+        .interface("org.freedesktop.DBus")
+        .member("NameOwnerChanged")
+        .arg(0, WATCHER)
+        .build()?;
+    let mut changes = MessageStream::for_match_rule(rule, &connection, None).await?;
+    // One that came between `install` and now.
+    let missing = SERVED.lock().unwrap_or_else(|e| e.into_inner()).is_none();
+    if missing && has_tray(&connection).await? {
+        post(Event::TrayCame);
+    }
+    while let Some(change) = changes.next().await {
+        let owners = change?.body().deserialize::<(String, String, String)>();
+        if owners.is_ok_and(|(_, _, now)| !now.is_empty()) {
+            post(Event::TrayCame);
+        }
+    }
+    Ok(())
 }
 
 async fn serve(labels: Labels) -> zbus::Result<Connection> {

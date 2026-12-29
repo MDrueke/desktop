@@ -61,3 +61,15 @@ keyboard-then = sitten
 # An action with no key set.
 keyboard-no-key = ei näppäintä
 keyboard-right-click = Oikea painike
+keyboard-key-ctrl = Ctrl
+keyboard-key-shift = Vaihto
+keyboard-key-enter = Enter
+keyboard-key-backspace = Backspace
+keyboard-key-delete = Del
+keyboard-key-insert = Ins
+keyboard-key-home = Home
+keyboard-key-end = End
+keyboard-key-page-up = PgUp
+keyboard-key-page-down = PgDn
+keyboard-key-space = Välilyönti
+keyboard-key-escape = Esc

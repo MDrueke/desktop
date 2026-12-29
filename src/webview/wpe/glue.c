@@ -1,7 +1,7 @@
 // Nimbra's glue to WPE WebKit: web views rendered offscreen into shared-memory buffers,
 // which the app draws itself (`src/webview/wpe/`), with its input fed back in.
 //
-// The API is the `nimbra_wpe_*` functions below and nothing else (`loader.rs`, which declares
+// The API is the `nimbra_wpe_*` names below and nothing else (`loader.rs`, which declares
 // them for the app): the app never calls WebKit itself.
 //
 // Threads: every function runs on the one thread that runs WebKit, with its own GLib main
@@ -12,6 +12,9 @@
 // callbacks are only valid during the call.
 //
 // Other C files in this folder go into the same library (the input method, printing).
+//
+// The app opens this library at its first web view, by when an update may have replaced the
+// file: `nimbra_wpe_build` says which build it is, and the app uses only its own.
 
 #include <wpe/webkit.h>
 #include <wpe/wpe-platform.h>
@@ -27,6 +30,9 @@
 // (DRM_FORMAT_MOD_LINEAR): the frames' format when WebKit draws on a GPU it was told.
 #define NIMBRA_FORMAT_ARGB8888 0x34325241u
 #define NIMBRA_MODIFIER_LINEAR 0ull
+
+// The least time between two frames of an email drawn on the GPU (`pace_rendered`).
+#define NIMBRA_FRAME_TIME (G_USEC_PER_SEC / 60)
 
 // What the app is told, on WebKit's thread. `ctx` is the view's own, from `nimbra_wpe_view_new`.
 typedef struct {
@@ -79,6 +85,8 @@ enum {
 
 static NimbraWpeHost host;
 
+const char nimbra_wpe_build[] = NIMBRA_WPE_BUILD;
+
 // ---- The display, toplevel, view and clipboard WebKit draws through -------------------
 
 #define NIMBRA_TYPE_DISPLAY (nimbra_display_get_type())
@@ -109,6 +117,12 @@ struct _NimbraView {
     WPEViewAccessible *accessible;
     // The last tag `nimbra_wpe_view_scroll_to` applied.
     double tag;
+    // An email drawn on the GPU, whose frames are paced (`pace_rendered`): when WebKit was
+    // last told one was rendered, the one it is still to be told of, and the timer for it.
+    gboolean paced;
+    gint64 told;
+    WPEBuffer *held;
+    GSource *due;
 };
 G_DEFINE_FINAL_TYPE(NimbraView, nimbra_view, WPE_TYPE_VIEW)
 
@@ -166,15 +180,51 @@ static void nimbra_clipboard_class_init(NimbraClipboardClass *klass) {
 }
 static void nimbra_clipboard_init(NimbraClipboard *clipboard) {}
 
+static gboolean tell_rendered(gpointer data) {
+    NimbraView *self = data;
+    WPEBuffer *buffer = g_steal_pointer(&self->held);
+    g_clear_pointer(&self->due, g_source_unref);
+    self->told = g_get_monotonic_time();
+    wpe_view_buffer_rendered(WPE_VIEW(self), buffer);
+    g_object_unref(buffer);
+    return G_SOURCE_REMOVE;
+}
+
+// Tells WebKit a frame was rendered, `NIMBRA_FRAME_TIME` after the last at the soonest. That
+// is its cue for an animation's next frame, and drawing on the GPU it waits for nothing
+// else: told at once, it drew a thousand a second, each copied here.
+static void pace_rendered(NimbraView *self, WPEBuffer *buffer) {
+    g_set_object(&self->held, buffer);
+    if (self->due)
+        return;
+    gint64 due = self->told + NIMBRA_FRAME_TIME;
+    if (due <= g_get_monotonic_time()) {
+        tell_rendered(self);
+        return;
+    }
+    self->due = g_timeout_source_new(0);
+    g_source_set_ready_time(self->due, due);
+    g_source_set_callback(self->due, tell_rendered, self, NULL);
+    g_source_attach(self->due, g_main_context_get_thread_default());
+}
+
+static void drop_held(NimbraView *self) {
+    if (self->due)
+        g_source_destroy(self->due);
+    g_clear_pointer(&self->due, g_source_unref);
+    g_clear_object(&self->held);
+}
+
 static gboolean view_render_buffer(WPEView *view, WPEBuffer *buffer, const WPERectangle *damage,
                                    guint n_damage, GError **error) {
     NimbraView *self = NIMBRA_VIEW(view);
-    // Said once, for the log (Settings › Diagnostics): which way frames come.
-    static gsize told = 0;
-    if (g_once_init_enter(&told))
-        g_once_init_leave(&told, (fprintf(stderr, "nimbra: emails' frames come in %s\n",
-                                          WPE_IS_BUFFER_DMA_BUF(buffer) ? "GPU buffers" : "shared memory"),
-                                  1));
+    // Said once for each, for the log (Settings › Diagnostics): which way frames come.
+    static gsize told[2] = {0};
+    const int gpu = WPE_IS_BUFFER_DMA_BUF(buffer) ? 1 : 0;
+    if (g_once_init_enter(&told[gpu]))
+        g_once_init_leave(&told[gpu], (fprintf(stderr, "nimbra: web views' frames come in %s\n",
+                                               gpu ? "GPU buffers" : "shared memory"),
+                                       1));
     // A GPU buffer is read once the GPU has drawn it (the buffer keeps the fence).
     int fence = wpe_buffer_get_rendering_fence(buffer);
     if (fence >= 0) {
@@ -216,7 +266,10 @@ static gboolean view_render_buffer(WPEView *view, WPEBuffer *buffer, const WPERe
         }
     }
     // Copied by the app: WebKit may draw the next one into it.
-    wpe_view_buffer_rendered(view, buffer);
+    if (self->paced)
+        pace_rendered(self, buffer);
+    else
+        wpe_view_buffer_rendered(view, buffer);
     wpe_view_buffer_released(view, buffer);
     return TRUE;
 }
@@ -252,6 +305,7 @@ static WPEViewAccessible *view_get_accessible(WPEView *view) {
 
 static void view_dispose(GObject *object) {
     NimbraView *self = NIMBRA_VIEW(object);
+    drop_held(self);
     if (self->accessible) {
         NIMBRA_ACCESSIBLE(self->accessible)->view = NULL;
         g_clear_object(&self->accessible);
@@ -341,8 +395,8 @@ static void nimbra_display_init(NimbraDisplay *display) {}
 static WPEDisplay *display;
 // The emails' network session: ephemeral, so mail keeps nothing (cookies, caches) on disk.
 static WebKitNetworkSession *session;
-// The view made last, while it lives: the next one shares its web process.
-static GWeakRef related;
+// The emails' views that have a web process, the one made last first: the next one shares it.
+static GSList *emails;
 
 static void download_started(WebKitNetworkSession *s, WebKitDownload *download, gpointer data) {
     // Nothing a mail points at is downloaded.
@@ -424,7 +478,6 @@ int nimbra_wpe_init(const NimbraWpeHost *callbacks, const char *primary_node, co
     }
     session = webkit_network_session_new_ephemeral();
     g_signal_connect(session, "download-started", G_CALLBACK(download_started), NULL);
-    g_weak_ref_init(&related, NULL);
     // The views (and printing's) use WebKit's default web context, made here on WebKit's
     // thread. WebKit holds it in a static that the process's main thread releases at exit,
     // off WebKit's thread, and WebKit aborts there: every quit ended in SIGABRT. A reference
@@ -539,6 +592,8 @@ static void load_changed(WebKitWebView *web, WebKitLoadEvent event, gpointer dat
 
 static void web_process_terminated(WebKitWebView *web, WebKitWebProcessTerminationReason reason, gpointer data) {
     NimbraWpeView *self = data;
+    drop_held(NIMBRA_VIEW(self->view));
+    emails = g_slist_remove(emails, self);
     if (host.ended)
         host.ended(self->ctx);
 }
@@ -625,7 +680,39 @@ static void spell_check(WebKitWebView *web) {
     g_free(language);
 }
 
-static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, gboolean editor) {
+// WebKit's settings for drawing on the GPU, and for the layers and scrolling thread that need it.
+static const char *const gpu_drawing[] = {"HardwareAcceleration", "AcceleratedCompositing", "ForceCompositingMode",
+                                          "ThreadedScrolling"};
+
+// Has WebKit draw with the processor, straight into shared memory. The app reads the pixels
+// back anyway, and a GPU context with its layers and threads costs each page tens of
+// megabytes. False when this WebKit doesn't have every setting.
+static gboolean draw_without_gpu(WebKitSettings *settings) {
+    WebKitFeatureList *features = webkit_settings_get_all_features();
+    guint found = 0;
+    for (gsize i = 0; i < webkit_feature_list_get_length(features); i++) {
+        WebKitFeature *feature = webkit_feature_list_get(features, i);
+        for (guint j = 0; j < G_N_ELEMENTS(gpu_drawing); j++) {
+            if (!strcmp(webkit_feature_get_identifier(feature), gpu_drawing[j])) {
+                webkit_settings_set_feature_enabled(settings, feature, FALSE);
+                found++;
+            }
+        }
+    }
+    webkit_feature_list_unref(features);
+    return found == G_N_ELEMENTS(gpu_drawing);
+}
+
+// Whether this WebKit has every setting `draw_without_gpu` turns off (the tests ask: their
+// names are not part of its API).
+int nimbra_wpe_draws_without_gpu(void) {
+    WebKitSettings *settings = webkit_settings_new();
+    gboolean able = draw_without_gpu(settings);
+    g_object_unref(settings);
+    return able;
+}
+
+static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, gboolean editor, gboolean gpu) {
     if (!display)
         return NULL;
     WebKitSettings *settings = webkit_settings_new();
@@ -651,10 +738,15 @@ static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, g
     webkit_settings_set_enable_developer_extras(settings, FALSE);
     webkit_settings_set_enable_fullscreen(settings, FALSE);
     webkit_settings_set_enable_smooth_scrolling(settings, FALSE);
+    static gboolean said = FALSE;
+    if (!gpu && !draw_without_gpu(settings) && !said) {
+        said = TRUE;
+        fprintf(stderr, "nimbra: this WebKit names its GPU settings differently; emails may be drawn on the GPU\n");
+    }
 
     WebKitUserContentManager *content = webkit_user_content_manager_new();
     // The editor has a process of its own, apart from the emails'.
-    WebKitWebView *other = editor ? NULL : g_weak_ref_get(&related);
+    WebKitWebView *other = editor || !emails ? NULL : ((NimbraWpeView *)emails->data)->web;
     NimbraWpeView *self = g_new0(NimbraWpeView, 1);
     self->ctx = ctx;
     self->editor = editor;
@@ -666,14 +758,14 @@ static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, g
     else
         self->web = g_object_new(WEBKIT_TYPE_WEB_VIEW, "display", display, "settings", settings,
                                  "user-content-manager", content, "network-session", session, NULL);
-    g_clear_object(&other);
     g_object_unref(settings);
     g_object_unref(content);
     if (!editor)
-        g_weak_ref_set(&related, self->web);
+        emails = g_slist_prepend(emails, self);
 
     self->view = webkit_web_view_get_wpe_view(self->web);
     NIMBRA_VIEW(self->view)->ctx = ctx;
+    NIMBRA_VIEW(self->view)->paced = gpu && !editor;
     self->toplevel = g_object_new(NIMBRA_TYPE_TOPLEVEL, "display", display, "max-views", 1, NULL);
     wpe_view_set_toplevel(self->view, self->toplevel);
     wpe_toplevel_scale_changed(self->toplevel, scale > 0 ? scale : 1);
@@ -709,21 +801,24 @@ static NimbraWpeView *view_new(void *ctx, int width, int height, double scale, g
 }
 
 // A view of `width` by `height` points at `scale` device pixels a point, hidden; `ctx` is
-// handed back with every callback. NULL before `nimbra_wpe_init`.
-NimbraWpeView *nimbra_wpe_view_new(void *ctx, int width, int height, double scale) {
-    return view_new(ctx, width, height, scale, FALSE);
+// handed back with every callback. NULL before `nimbra_wpe_init`. Its pages are drawn on the
+// GPU with `gpu`, else with the processor: WebKit settles that as it makes the view.
+NimbraWpeView *nimbra_wpe_view_new(void *ctx, int width, int height, double scale, int gpu) {
+    return view_new(ctx, width, height, scale, FALSE, gpu != 0);
 }
 
 // The message editor's view: as an email's, but in a process of its own, running its page's
-// own script (`src/editor.html`), whose messages come with `ipc`, and spell checked.
+// own script (`src/editor.html`), whose messages come with `ipc`, and spell checked. Drawn
+// on the GPU.
 NimbraWpeView *nimbra_wpe_editor_new(void *ctx, int width, int height, double scale) {
-    return view_new(ctx, width, height, scale, TRUE);
+    return view_new(ctx, width, height, scale, TRUE, TRUE);
 }
 
 // Frees the view. No callback is made for it from here on.
 void nimbra_wpe_view_free(NimbraWpeView *self) {
     if (!self)
         return;
+    emails = g_slist_remove(emails, self);
     NIMBRA_VIEW(self->view)->ctx = NULL;
     g_signal_handlers_disconnect_by_data(self->web, self);
     g_signal_handlers_disconnect_by_data(webkit_web_view_get_user_content_manager(self->web), self);

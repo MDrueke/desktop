@@ -16,11 +16,6 @@ scheduling-sent = Messaggio programmato inviato: { $subject }
 scheduling-sent-now = Inviato: { $subject }
 scheduling-gone = «{ $subject }» non è più in Bozze: controlla Inviati per vedere se è partito.
 scheduling-not-sent = «{ $subject }» non è stato inviato. Resta programmato e verrà ritentato all’orario previsto.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Un messaggio programmato potrebbe essere già partito: controlla Inviati prima di inviarlo di nuovo. È in Bozze.
-       *[other] { $n } messaggi programmati potrebbero essere già partiti: controlla Inviati prima di inviarli di nuovo. Sono in Bozze.
-    }
 scheduling-not-saved = Impossibile salvare la programmazione.
 scheduling-not-cancelled = Impossibile annullare la programmazione.
 scheduling-cancelled = Programmazione annullata. Il messaggio è in Bozze.

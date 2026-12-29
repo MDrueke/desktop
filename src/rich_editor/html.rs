@@ -255,6 +255,11 @@ fn font_attr_size(value: &str) -> Option<Size> {
     }
 }
 
+/// The border styles that draw a line.
+const BORDERS: [&str; 8] = [
+    "solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset",
+];
+
 /// The value of a box shorthand (`margin`, `border-style`) for the left side.
 fn left_of(value: &str) -> Option<&str> {
     let words: Vec<&str> = value.split_whitespace().collect();
@@ -270,14 +275,11 @@ fn left_of(value: &str) -> Option<&str> {
 /// and no border) rather than quoting it: how many indent steps. One without a style is
 /// a quote (Apple Mail's and Thunderbird's `type="cite"`), as is one with a bar.
 fn indent_quote(style: &str) -> Option<u8> {
-    const LINES: [&str; 8] = [
-        "solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset",
-    ];
     let mut bar = false;
     let mut margin = None;
     for (property, value) in declarations(style) {
         let value = value.to_ascii_lowercase();
-        let drawn = |word: &str| LINES.contains(&word);
+        let drawn = |word: &str| BORDERS.contains(&word);
         match property.as_str() {
             "border" | "border-left" => bar = value.split_whitespace().any(drawn),
             "border-style" => bar = left_of(&value).is_some_and(drawn),
@@ -332,6 +334,128 @@ fn indent_of(css: &str) -> u8 {
         .map_or(0, |px| (px / 40.).round().clamp(0., 8.) as u8)
 }
 
+/// Whether the block keeps this `font-family` as it is: one of the toolbar's, or the
+/// message's own.
+fn family_fits(css: &str) -> bool {
+    let first = |css: &str| {
+        let name = css.split(',').next().unwrap_or("");
+        name.trim()
+            .trim_matches(['"', '\''])
+            .trim()
+            .to_ascii_lowercase()
+    };
+    let name = first(css);
+    name == "inherit"
+        || name == "initial"
+        || name.contains("geist")
+        || family_of(css).is_some_and(|family| first(css_family(family)) == name)
+}
+
+/// Whether the block keeps this `font-size` as it is: one of the toolbar's, or about the
+/// message's own.
+fn size_fits(css: &str) -> bool {
+    let value = css.trim().to_ascii_lowercase();
+    if let Some(size) = size_of(&value) {
+        return css_size(size) == value;
+    }
+    match value.strip_suffix("px") {
+        Some(px) => px.parse::<f32>().is_ok_and(|px| px <= 16.),
+        None => matches!(
+            value.as_str(),
+            "small" | "medium" | "inherit" | "initial" | "1em" | "1rem" | "100%"
+        ),
+    }
+}
+
+/// Whether a CSS length (or each one of a shorthand) is nothing: `0`, `0px`.
+fn no_length(value: &str) -> bool {
+    value.split_whitespace().all(|word| {
+        let number = word.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%');
+        number.parse::<f32>() == Ok(0.)
+    })
+}
+
+/// Whether this element's style has something the page's editor keeps and the blocks can't
+/// hold: a border, a padding, a line height, a size of its own (`fits`).
+fn style_lost(name: &str, style: &str, block_level: bool) -> bool {
+    let quote = name == "blockquote";
+    let moved_in = quote && indent_quote(style).is_some();
+    // The bar a quote is sent with (`QUOTE_STYLE`), as written here or by a browser.
+    let quotes_own = |value: &str| {
+        quote && left_of(value).is_some_and(|left| no_length(left) || left.ends_with("ex"))
+    };
+    let steps = |value: &str| {
+        value
+            .strip_suffix("px")
+            .and_then(|n| n.parse::<f32>().ok())
+            .is_some_and(|px| (0. ..=320.).contains(&px) && px % 40. == 0.)
+    };
+    declarations(style).into_iter().any(|(property, value)| {
+        let value = value.to_ascii_lowercase();
+        let value = value.trim_end_matches("!important").trim();
+        if matches!(value, "inherit" | "initial" | "unset") {
+            return false;
+        }
+        match property.as_str() {
+            "color" => parse_color(value).is_none(),
+            "background" | "background-color" => {
+                let drawn = parse_color(value).map_or(value != "none", |c| c[3] > 0);
+                drawn && (block_level || property == "background" || parse_color(value).is_none())
+            }
+            "font" => true,
+            "font-family" => !family_fits(value),
+            "font-size" => !size_fits(value),
+            "text-decoration" | "text-decoration-line" => name == "a" && value.contains("none"),
+            "line-height" => value != "normal",
+            "margin" if moved_in => !left_of(value).is_some_and(steps),
+            "margin-left" if moved_in => !steps(value),
+            "margin-left" if block_level && !quote && !matches!(name, "li" | "ul" | "ol") => {
+                !no_length(value) && !steps(value)
+            }
+            _ if property.starts_with("margin") || property.starts_with("padding") => {
+                block_level && !no_length(value) && !quotes_own(value)
+            }
+            "border-left" if quote => {
+                let bar: Vec<&str> = value.splitn(3, ' ').collect();
+                value.contains("solid")
+                    && !matches!(
+                        bar.as_slice(),
+                        [
+                            "1px",
+                            "solid",
+                            "#ccc" | "#cccccc" | "rgb(204, 204, 204)" | "rgb(204,204,204)"
+                        ]
+                    )
+            }
+            _ if property.starts_with("border") && !property.contains("radius") => {
+                value.split_whitespace().any(|word| BORDERS.contains(&word))
+            }
+            "width" | "height" | "min-width" | "min-height" | "max-width" | "max-height" => {
+                block_level && !matches!(value, "auto" | "none" | "100%") && !no_length(value)
+            }
+            _ => false,
+        }
+    })
+}
+
+/// Whether a paragraph's own space above and below it is taken off: the blocks have none.
+fn no_space_around(style: &str) -> bool {
+    let (mut above, mut below) = (false, false);
+    for (property, value) in declarations(style) {
+        match property.as_str() {
+            "margin" => {
+                let words: Vec<&str> = value.split_whitespace().collect();
+                above = words.first().is_some_and(|v| no_length(v));
+                below = words.get(2).or(words.first()).is_some_and(|v| no_length(v));
+            }
+            "margin-top" => above = no_length(&value),
+            "margin-bottom" => below = no_length(&value),
+            _ => {}
+        }
+    }
+    above && below
+}
+
 /// What is true around the text being read.
 #[derive(Clone, Default)]
 struct Ctx {
@@ -347,6 +471,9 @@ struct Ctx {
     /// Lists around: whether each is numbered.
     lists: Vec<bool>,
     pre: bool,
+    /// Spaces, tabs and line breaks stay as written (`white-space: pre`): not a block of
+    /// code, just this stretch.
+    spaces: bool,
     /// The family and size of this stretch, when it differs from the block's own.
     inline_family: Option<Family>,
     inline_size: Option<Size>,
@@ -358,12 +485,22 @@ struct Open {
     sizes: HashMap<Size, usize>,
     families: HashMap<u8, (Family, usize)>,
     chars: usize,
+    /// The size and the font came from the block, not from its text.
+    sized: bool,
+    fonted: bool,
 }
 
 struct Reader<'a> {
     options: &'a Options<'a>,
     blocks: Vec<Block>,
     open: Option<Open>,
+    /// The lists and list items around, innermost last: an item with the block that holds
+    /// its text once there is one, `None` for a list itself.
+    items: Vec<Option<Option<usize>>>,
+    /// A picture was the last thing on this line.
+    after_picture: bool,
+    /// Something the page's editor would keep did not fit the blocks (`fits`).
+    lossy: bool,
 }
 
 fn family_key(family: Family) -> u8 {
@@ -372,6 +509,15 @@ fn family_key(family: Family) -> u8 {
 
 impl Reader<'_> {
     fn start(&mut self, ctx: &Ctx) -> &mut Open {
+        // A block is one thing: a heading in a quote or a list in an indent is not kept.
+        let kinds = [
+            ctx.pre,
+            !ctx.lists.is_empty(),
+            ctx.quote > 0,
+            matches!(ctx.kind, Kind::Heading(_)),
+        ];
+        let kinds = kinds.into_iter().filter(|on| *on).count();
+        self.lossy |= kinds > 1 || (ctx.indent > 0 && (ctx.quote > 0 || !ctx.lists.is_empty()));
         self.open.get_or_insert_with(|| {
             let kind = if ctx.pre {
                 Kind::Pre
@@ -399,13 +545,19 @@ impl Reader<'_> {
                 sizes: HashMap::new(),
                 families: HashMap::new(),
                 chars: 0,
+                sized: ctx.size.is_some(),
+                fonted: ctx.family.is_some(),
             }
         })
     }
 
     fn text(&mut self, text: &str, ctx: &Ctx) {
         let mut out = String::new();
-        if ctx.pre {
+        if ctx.pre || ctx.spaces {
+            // What only lays out the source between two blocks is no line.
+            if !ctx.pre && self.open.is_none() && text.contains('\n') && text.trim().is_empty() {
+                return;
+            }
             out.push_str(&text.replace("\r\n", "\n").replace('\r', "\n"));
         } else {
             let mut space = self
@@ -427,6 +579,8 @@ impl Reader<'_> {
         if out.is_empty() {
             return;
         }
+        // Text right after a picture goes on a line of its own.
+        self.lossy |= std::mem::take(&mut self.after_picture);
         let (size, family) = (ctx.inline_size, ctx.inline_family);
         let open = self.start(ctx);
         let at = open.block.text.len();
@@ -445,6 +599,7 @@ impl Reader<'_> {
 
     /// Ends the block being read, if there is one.
     fn flush(&mut self) {
+        self.after_picture = false;
         let Some(mut open) = self.open.take() else {
             return;
         };
@@ -467,7 +622,35 @@ impl Reader<'_> {
         {
             open.block.family = Some(family);
         }
-        self.blocks.push(open.block);
+        // A size or font of a part of it goes.
+        let block = open.block;
+        self.lossy |= open
+            .sizes
+            .iter()
+            .any(|(size, n)| Some(*size) != block.size || (*n < open.chars && !open.sized))
+            || open.families.values().any(|(family, n)| {
+                Some(*family) != block.family || (*n < open.chars && !open.fonted)
+            });
+        // Another paragraph of the same list item is a line of it, not an item.
+        if let Some(Some(item)) = self.items.last_mut()
+            && matches!(block.kind, Kind::Item { .. })
+        {
+            let last = self.blocks.len().wrapping_sub(1);
+            match *item {
+                Some(at) if at == last && self.blocks[at].kind == block.kind => {
+                    let whole = &mut self.blocks[at];
+                    self.lossy |= (whole.align, whole.family, whole.size)
+                        != (block.align, block.family, block.size);
+                    whole.insert(whole.text.len(), "\n", &Marks::default());
+                    whole.append(&block);
+                    return;
+                }
+                // After a list inside the item: the blocks have no place for it.
+                Some(_) => self.lossy = true,
+                None => *item = Some(self.blocks.len()),
+            }
+        }
+        self.blocks.push(block);
     }
 
     fn picture(&mut self, node: NodeRef<Node>, ctx: &Ctx) {
@@ -487,8 +670,37 @@ impl Reader<'_> {
             .filter(|id| (self.options.known_image)(id));
         let data = data_image(src);
         if reference.is_none() && data.is_none() {
+            // Too large to keep; one from the web no editor keeps.
+            self.lossy |= src
+                .get(..11)
+                .is_some_and(|scheme| scheme.eq_ignore_ascii_case("data:image/"));
             return;
         }
+        // A picture is a line of its own: in a line of text, a list or a quote it is not kept
+        // as it was.
+        let mut beside_text = self.after_picture;
+        if let Some(open) = &mut self.open
+            && !open.block.text.is_empty()
+        {
+            let len = open.block.text.len();
+            if open.block.text.ends_with('\n') {
+                open.block.delete(len - 1..len);
+            } else {
+                beside_text = true;
+            }
+        }
+        self.lossy |= beside_text
+            || ctx.pre
+            || ctx.quote > 0
+            || ctx.indent > 0
+            || !ctx.lists.is_empty()
+            || ctx.kind != Kind::Paragraph
+            || ["width", "height"].iter().any(|side| {
+                el.attr(side).map(str::trim).is_some_and(|v| {
+                    v.parse::<u32>().is_err()
+                        && !(v.is_empty() || (*side == "width" && v == "100%"))
+                })
+            });
         self.flush();
         let number = |name: &str| el.attr(name).and_then(|v| v.trim().parse::<u32>().ok());
         let full = el.attr("width").is_some_and(|v| v.trim() == "100%");
@@ -500,6 +712,7 @@ impl Reader<'_> {
                 width: number("width"),
                 height: number("height"),
                 full,
+                link: ctx.marks.link.clone(),
                 ..Image::default()
             }),
             align: ctx.align,
@@ -507,6 +720,7 @@ impl Reader<'_> {
             beside: ctx.beside,
             ..Block::default()
         });
+        self.after_picture = true;
     }
 
     fn children(&mut self, node: NodeRef<Node>, ctx: &Ctx) {
@@ -591,7 +805,22 @@ impl Reader<'_> {
                 | "th"
                 | "hr"
         );
-        for (property, value) in element.attr("style").map(declarations).unwrap_or_default() {
+        let style = element.attr("style").unwrap_or("");
+        let table = matches!(
+            name,
+            "table" | "tbody" | "thead" | "tfoot" | "tr" | "td" | "th" | "caption"
+        );
+        self.lossy |= if table {
+            // Taken apart, but for a picture beside the text.
+            !(name == "table" && self.options.signature_pictures && beside_cells(node).is_some())
+        } else {
+            style_lost(name, style, block_level)
+                || (name == "p" && !no_space_around(style))
+                || (name == "font" && !font_fits(element))
+                // A signature's picture that is not here yet shows as its description.
+                || element.classes().any(|c| c == "nimbra-image")
+        };
+        for (property, value) in declarations(style) {
             match property.as_str() {
                 "color" => ctx.marks.color = parse_color(&value).or(ctx.marks.color),
                 // A paragraph's or a cell's background (a pasted page) is no highlight
@@ -624,6 +853,10 @@ impl Reader<'_> {
                     }
                 }
                 "font-size" => {
+                    // Back to the message's own size inside larger text: read as that text.
+                    self.lossy |= size_of(&value).is_none()
+                        && value != "inherit"
+                        && ctx.size.or(ctx.inline_size).is_some();
                     if block_level {
                         ctx.size = size_of(&value).or(ctx.size);
                     } else {
@@ -638,6 +871,9 @@ impl Reader<'_> {
                         _ => Align::Start,
                     };
                 }
+                "white-space" => {
+                    ctx.spaces = matches!(value.as_str(), "pre" | "pre-wrap" | "break-spaces");
+                }
                 "margin-left" if block_level && name != "blockquote" => {
                     ctx.indent = indent_of(&value);
                 }
@@ -646,6 +882,8 @@ impl Reader<'_> {
         }
 
         match name {
+            // It ends the picture's line, which is over.
+            "br" if self.after_picture => self.after_picture = false,
             "br" => {
                 let last = node
                     .next_siblings()
@@ -668,8 +906,17 @@ impl Reader<'_> {
             "ul" | "ol" => {
                 self.flush();
                 ctx.lists.push(name == "ol");
+                self.items.push(None);
                 self.children(node, &ctx);
                 self.flush();
+                self.items.pop();
+            }
+            "li" => {
+                self.flush();
+                self.items.push(Some(None));
+                self.children(node, &ctx);
+                self.flush();
+                self.items.pop();
             }
             "blockquote" => {
                 self.flush();
@@ -694,6 +941,7 @@ impl Reader<'_> {
             }
             "table" if self.options.signature_pictures && beside_cells(node).is_some() => {
                 let (picture, text) = beside_cells(node).unwrap();
+                self.lossy |= !beside_plain(node, picture, text);
                 self.flush();
                 let before = self.blocks.len();
                 let mut side = ctx.clone();
@@ -708,6 +956,7 @@ impl Reader<'_> {
                     self.flush();
                 } else {
                     // No picture in its cell: the cells are plain blocks.
+                    self.lossy = true;
                     for block in &mut self.blocks[before..] {
                         block.beside = false;
                     }
@@ -749,13 +998,63 @@ fn beside_cells(table: NodeRef<Node>) -> Option<(NodeRef<Node>, NodeRef<Node>)> 
     }
 }
 
+/// Whether a picture beside the text is laid out as `emit` lays it out, with no look of
+/// its own: no width, colour, line or other space on the table or its cells.
+fn beside_plain(table: NodeRef<Node>, picture: NodeRef<Node>, text: NodeRef<Node>) -> bool {
+    let plain = |node: NodeRef<Node>, own: &str| {
+        let Node::Element(element) = node.value() else {
+            return true;
+        };
+        ["width", "height", "bgcolor", "align"]
+            .iter()
+            .all(|name| element.attr(name).is_none())
+            && ["border", "cellpadding", "cellspacing"]
+                .iter()
+                .all(|name| element.attr(name).is_none_or(no_length))
+            && declarations(element.attr("style").unwrap_or(""))
+                .iter()
+                .all(|(property, value)| {
+                    property == "vertical-align" || (property == own && value == "16px")
+                })
+    };
+    plain(table, "") && plain(picture, "padding-right") && plain(text, "")
+}
+
+/// Whether the blocks hold what a `<font>` says.
+fn font_fits(font: &scraper::node::Element) -> bool {
+    font.attr("face").is_none_or(family_fits)
+        && font
+            .attr("size")
+            .is_none_or(|size| matches!(size.trim(), "1" | "2" | "3" | "4" | "6"))
+}
+
+/// Whether the blocks hold all the page's editor would keep of `html` (a message, or with
+/// `signature` a signature as it is shown): no table, picture in a line of text, or look
+/// the toolbar has no word for. What this editor writes always fits.
+pub fn fits(html: &str, signature: bool) -> bool {
+    let options = Options {
+        allow_images: true,
+        signature_pictures: signature,
+        known_image: &|_| true,
+    };
+    !read_blocks(html, &options).1
+}
+
 /// The blocks of `html`, as the editor keeps them. An empty result is one empty paragraph.
 pub fn parse(html: &str, options: &Options) -> Vec<Block> {
+    read_blocks(html, options).0
+}
+
+/// The blocks of `html`, and whether something of it did not fit them.
+fn read_blocks(html: &str, options: &Options) -> (Vec<Block>, bool) {
     let document = Html::parse_fragment(html);
     let mut reader = Reader {
         options,
         blocks: Vec::new(),
         open: None,
+        items: Vec::new(),
+        after_picture: false,
+        lossy: false,
     };
     reader.children(*document.root_element(), &Ctx::default());
     reader.flush();
@@ -763,7 +1062,7 @@ pub fn parse(html: &str, options: &Options) -> Vec<Block> {
     if blocks.is_empty() {
         blocks.push(Block::default());
     }
-    blocks
+    (blocks, reader.lossy)
 }
 
 // --- Out ---------------------------------------------------------------------------
@@ -879,21 +1178,35 @@ fn hard_spaces(text: &str) -> Vec<usize> {
     hard
 }
 
-/// `text` (from byte `start` of its block) escaped, the spaces in `hard` as `&nbsp;`.
-fn escape_spaces(text: &str, start: usize, hard: &[usize], out: &mut String) {
+/// `text` (from byte `start` of its block) escaped, the spaces in `hard` as `&nbsp;` and,
+/// with `tabs`, the tabs in a span that keeps them.
+fn escape_spaces(text: &str, start: usize, hard: &[usize], tabs: bool, out: &mut String) {
+    let mut in_tabs = false;
     for (i, c) in text.char_indices() {
+        if tabs && in_tabs != (c == '\t') {
+            in_tabs = !in_tabs;
+            out.push_str(if in_tabs {
+                "<span style=\"white-space:pre\">"
+            } else {
+                "</span>"
+            });
+        }
         if c == ' ' && hard.binary_search(&(start + i)).is_ok() {
             out.push_str("&nbsp;");
         } else {
             escape(c.encode_utf8(&mut [0; 4]), out);
         }
     }
+    if in_tabs {
+        out.push_str("</span>");
+    }
 }
 
 fn inline(block: &Block, out: &mut String) {
     let mut at = 0;
     // A <pre> keeps its spaces itself.
-    let hard = if matches!(block.kind, Kind::Pre) {
+    let pre = matches!(block.kind, Kind::Pre);
+    let hard = if pre {
         Vec::new()
     } else {
         hard_spaces(&block.text)
@@ -942,7 +1255,7 @@ fn inline(block: &Block, out: &mut String) {
             if i > 0 {
                 out.push_str("<br>");
             }
-            escape_spaces(line, from, &hard, out);
+            escape_spaces(line, from, &hard, !pre, out);
             from += line.len() + 1;
         }
         for tag in closing.into_iter().rev() {
@@ -1085,6 +1398,11 @@ pub fn emit(blocks: &[Block], refs: bool) -> String {
                     Kind::Image(image) => {
                         let style = block_style(block);
                         open_tag("div", &style, &mut out);
+                        if let Some(link) = &image.link {
+                            out.push_str("<a href=\"");
+                            escape(link, &mut out);
+                            out.push_str("\">");
+                        }
                         out.push_str("<img src=\"");
                         match (&image.id, &image.src) {
                             (Some(id), _) if refs => {
@@ -1119,7 +1437,11 @@ pub fn emit(blocks: &[Block], refs: bool) -> String {
                                 }
                             }
                         }
-                        out.push_str("></div>");
+                        out.push('>');
+                        if image.link.is_some() {
+                            out.push_str("</a>");
+                        }
+                        out.push_str("</div>");
                     }
                     Kind::Pre => {
                         open_tag("pre", &block_style(block), &mut out);
@@ -1608,6 +1930,146 @@ mod tests {
         let once = round(html);
         assert_eq!(round(&once), once);
         assert_eq!(texts(&read(&once)), texts(&read(html)));
+    }
+
+    #[test]
+    fn a_message_fits_only_when_nothing_of_it_is_lost() {
+        let quote = "<blockquote style=\"margin: 0px 0px 0px 0.8ex; border-left: 1px solid \
+                     rgb(204, 204, 204); padding-left: 1ex;\">said</blockquote>";
+        for html in [
+            "",
+            "<div><br></div>",
+            "<div>Hi <b>there</b>, <a href=\"https://a.example/\">look</a></div><div><br></div>",
+            "<p style=\"margin:0\">flat</p>",
+            "<ul><li>a<ol><li>b</li></ol></li><li><div>c</div><div>d</div></li></ul>",
+            "<h2>Title</h2><pre>code\n  more</pre>",
+            "<div style=\"text-align: center; font-size: large\">all of it</div>",
+            "<div><span style=\"font-family: Arial, Helvetica, sans-serif\">all of it</span></div>",
+            "<blockquote style=\"margin: 0 0 0 40px; border: none; padding: 0px;\">in</blockquote>",
+            "<div>a<span style=\"white-space:pre\">\t</span>b</div>",
+            "<div>text<br><img src=\"nimbra-img:one\" width=\"40\"></div>",
+            "<div><a href=\"https://a.example/\"><img src=\"nimbra-img:one\"></a></div>",
+            // No editor keeps these.
+            "<div>a<script>x()</script><img src=\"https://a.example/x.png\"></div>",
+            quote,
+        ] {
+            assert!(fits(html, false), "{html}");
+        }
+        for html in [
+            "<table><tr><td>a</td><td>b</td></tr></table>",
+            "<p>spaced</p><p>apart</p>",
+            "<div style=\"border: 1px solid red\">boxed</div>",
+            "<div style=\"padding: 10px\">boxed</div>",
+            "<div style=\"background-color: #ffeeee\">boxed</div>",
+            "<div style=\"line-height: 2\">airy</div>",
+            "<div style=\"font-size: 11px\">exact</div>",
+            "<div style=\"font-family: Georgia, serif\">exact</div>",
+            "<div>some <span style=\"font-size: large\">larger</span></div>",
+            "<div>a picture <img src=\"nimbra-img:one\"> in a line</div>",
+            "<div><img src=\"nimbra-img:one\"> and text</div>",
+            "<blockquote><ul><li>quoted list</li></ul></blockquote>",
+            "<ul><li><h2>heading</h2></li></ul>",
+            "<ul><li>a<ul><li>b</li></ul>after</li></ul>",
+            "<blockquote style=\"margin-left: 30px; border-left: 2px solid blue\">own</blockquote>",
+        ] {
+            assert!(!fits(html, false), "{html}");
+        }
+        // A picture beside the text is a signature's; one not here yet is only its words.
+        let beside = "<table border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tbody><tr>\
+            <td valign=\"middle\" style=\"padding-right: 16px\">\
+            <img src=\"data:image/png;base64,AAAA\"></td><td valign=\"middle\">Luan</td></tr></tbody></table>";
+        assert!(fits(beside, true) && !fits(beside, false));
+        let lined = beside.replace("padding-right: 16px", "border-right: 1px solid red");
+        assert!(!fits(&lined, true));
+        assert!(!fits("<table><tr><td>a</td><td>b</td></tr></table>", true));
+        assert!(!fits(
+            "<div><span class=\"nimbra-image\" data-src=\"https://a.example/x.png\">logo</span></div>",
+            true
+        ));
+    }
+
+    #[test]
+    fn what_is_written_always_fits() {
+        let mut blocks = read(
+            "<div style=\"text-align:center;font-size:x-small\">a\u{a0} b</div>\
+             <h1 style=\"margin-left:40px\">b</h1><ul><li>c<ol><li>d<br>e</li></ol></li></ul>\
+             <blockquote>f<blockquote>g</blockquote></blockquote><pre>h\ti</pre>\
+             <div><font face=\"Courier New\" color=\"red\">j</font></div>",
+        );
+        blocks.push(Block::paragraph("one\ttwo\t\tthree\n"));
+        blocks.push(Block::new(Kind::Image(Image {
+            id: Some("one".into()),
+            link: Some("https://a.example/".into()),
+            full: true,
+            ..Image::default()
+        })));
+        blocks.push(Block::default());
+        let html = emit(&blocks, true);
+        assert!(fits(&html, false), "{html}");
+    }
+
+    #[test]
+    fn tabs_come_back_as_they_were_written() {
+        let blocks = [Block::paragraph("a\tb\t\tc d\t")];
+        let html = emit(&blocks, true);
+        assert_eq!(
+            html,
+            "<div>a<span style=\"white-space:pre\">\t</span>b<span style=\"white-space:pre\">\t\t\
+             </span>c d<span style=\"white-space:pre\">\t</span></div>"
+        );
+        assert_eq!(texts(&read(&html)), ["a\tb\t\tc d\t"]);
+        assert_eq!(round(&html), html);
+        // The source's own layout between two blocks is still no line.
+        assert_eq!(
+            texts(&read(
+                "<div style=\"white-space:pre-wrap\"><div>a  b</div>\n<div>c</div></div>"
+            )),
+            ["a  b", "c"]
+        );
+        // Code keeps its tabs itself.
+        assert_eq!(round("<pre>a\tb</pre>"), "<pre>a\tb</pre>");
+    }
+
+    #[test]
+    fn a_pictures_link_comes_back() {
+        let options = Options {
+            allow_images: true,
+            known_image: &|_| true,
+            ..Options::default()
+        };
+        let html = "<div><a href=\"https://a.example/?a=1&amp;b=2\">\
+                    <img src=\"nimbra-img:one\" data-nimbra-img=\"one\"></a></div>";
+        let blocks = parse(html, &options);
+        assert!(matches!(&blocks[0].kind,
+            Kind::Image(i) if i.link.as_deref() == Some("https://a.example/?a=1&b=2")));
+        assert_eq!(emit(&blocks, true), html);
+        let unsafe_link = "<a href=\"javascript:x()\"><img src=\"nimbra-img:one\"></a>";
+        assert!(matches!(&parse(unsafe_link, &options)[0].kind,
+            Kind::Image(i) if i.link.is_none()));
+    }
+
+    #[test]
+    fn a_list_items_paragraphs_stay_one_item() {
+        let blocks = read(
+            "<ul><li><p>a</p><p><b>b</b></p><ul><li><p>c</p><p>d</p></li></ul></li><li>e</li></ul>",
+        );
+        assert_eq!(texts(&blocks), ["a\nb", "c\nd", "e"]);
+        assert!(blocks[0].runs[0].marks.bold && blocks[0].runs[0].range == (2..3));
+    }
+
+    #[test]
+    fn a_line_break_by_a_picture_makes_no_empty_line() {
+        let options = Options {
+            allow_images: true,
+            known_image: &|_| true,
+            ..Options::default()
+        };
+        let blocks = parse(
+            "<div>a<br><img src=\"nimbra-img:one\"><br>b</div>",
+            &options,
+        );
+        assert_eq!(texts(&blocks), ["a", "", "b"]);
+        assert!(!blocks[1].is_text());
     }
 
     #[test]

@@ -72,6 +72,9 @@ system-notification-trash = Delete
 system-notification-mark-read-failed = Could not mark the message as read.
 system-notification-archive-failed = Could not archive the message.
 system-notification-trash-failed = Could not delete the message.
+# Said once the Copy code button of a new mail's notification was clicked.
+system-notification-code-copied = Verification code copied
+system-notification-code-failed = Could not copy the code.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -113,3 +116,7 @@ system-checking-too-slow = The mail server took too long to answer. Reload to tr
 tray-open = Open Nimbra
 tray-check = Check for Mail
 tray-quit = Quit Nimbra
+
+# Linux, on a desktop with no tray: a notification, the first time the window is closed.
+tray-still-running = Nimbra is still running
+tray-still-running-detail = It checks for mail and notifies you. Open Nimbra again to bring the window back, or press { -mod }Q in it to quit.

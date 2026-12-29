@@ -455,6 +455,8 @@ impl Nimbra {
     /// works at once), then reads Contacts if allowed, or forgets what was kept if not.
     /// Never asks for access.
     pub(super) fn start_apple_contacts(&mut self, cx: &mut Context<Self>) {
+        // Someone saved is known to the Screener.
+        nimbra_core::screener::set_saved_contacts(super::screener::is_saved_contact);
         if self.is_demo() {
             return;
         }

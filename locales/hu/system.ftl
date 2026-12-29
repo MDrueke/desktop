@@ -68,6 +68,8 @@ system-notification-trash = Törlés
 system-notification-mark-read-failed = Nem sikerült olvasottnak jelölni az üzenetet.
 system-notification-archive-failed = Nem sikerült archiválni az üzenetet.
 system-notification-trash-failed = Nem sikerült törölni az üzenetet.
+system-notification-code-copied = Ellenőrző kód kimásolva
+system-notification-code-failed = Nem sikerült kimásolni a kódot.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = A levelezőszerver túl sokáig nem válaszolt. Tölt
 tray-open = A Nimbra megnyitása
 tray-check = Levelek ellenőrzése
 tray-quit = Kilépés a Nimbrából
+tray-still-running = A Nimbra továbbra is fut
+tray-still-running-detail = Ellenőrzi a leveleket és értesíti Önt. Az ablak visszahozásához nyissa meg újra a Nimbrát, a kilépéshez pedig nyomja meg benne a { -mod }Q billentyűket.

@@ -15,7 +15,7 @@ compose-bcc = Скрытая
 compose-subject = Тема
 compose-body-placeholder = Напишите письмо…
 # The button that shows the Cc and Bcc fields.
-compose-cc-bcc = Копия
+compose-cc-bcc = Копия и скрытая
 compose-add-cc-bcc = Добавить копию и скрытую копию
 compose-hide-cc-bcc = Скрыть копию и скрытую копию
 compose-moving-attachments = Перенос вложений…
@@ -54,7 +54,11 @@ compose-paste-file-failed = Не удалось прочитать скопир�
 compose-status-sending = Отправка…
 compose-status-saving = Сохранение…
 compose-status-saved = Сохранено в черновиках
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Сохранено локально
 compose-status-sample = Деморежим: ничего не отправляется.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Войдите снова, чтобы отправить.
 compose-status-drop = Перетащите файлы сюда, чтобы вложить их.
 compose-discard-draft = Удалить черновик
 compose-send-later = Отправить позже
@@ -89,9 +93,11 @@ compose-forwarded-gone = Пересылаемого письма больше н
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Вставьте или напишите HTML-код подписи
 compose-editor-signature-tip = Выбрать подпись
+compose-editor-quote-remove = Удалить цитату
 compose-editor-signature-add = Добавить подпись
 compose-editor-signature-edited = Изменена
 compose-editor-quote-tip = Показать цитируемое письмо
+compose-editor-label = Письмо
 compose-editor-link-placeholder = Вставьте или введите ссылку и нажмите Return
 compose-smime-sign = Подписать вашим сертификатом
 compose-smime-signed = Подписано вашим сертификатом
@@ -209,3 +215,32 @@ compose-quoted-a11y = Цитируемое письмо
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } из { $count }
 compose-suggestion-address-a11y = { $address }, { $position } из { $count }
+
+compose-editor-quote-failed = Предпросмотр недоступен. Цитата будет отправлена.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Шаблоны
+compose-templates-search = Поиск шаблонов
+compose-templates-none = Нет сохранённых шаблонов
+compose-templates-save = Сохранить как шаблон…
+compose-templates-manage = Управление шаблонами…
+compose-templates-save-title = Сохранить как шаблон
+compose-templates-save-detail = Сохраняет тему и текст письма. Получатели, вложения, подпись и цитата не сохраняются.
+compose-templates-name = Название шаблона
+# The name a template gets when none is typed.
+compose-templates-untitled = Без названия
+compose-templates-replace = Заменить
+compose-templates-do-save = Сохранить
+compose-templates-replaces = Шаблон с таким названием уже есть. Заменить его?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Чтобы заменить существующий шаблон, введите его название.
+compose-templates-saved = Сохранено как шаблон «{ $name }»
+compose-templates-empty = Напишите что-нибудь в письме, чтобы сохранить его как шаблон.
+compose-templates-too-large = Слишком большой для шаблона. Уберите изображение и попробуйте снова.
+compose-templates-full = Шаблонов может быть не больше { $n }. Удалите один в разделе «Настройки › Написание».
+compose-templates-no-room = Для шаблонов больше нет места. Удалите один в разделе «Настройки › Написание».
+compose-templates-taken = Шаблон с таким названием уже есть.
+scam-reply-note = Это письмо отправлено от { $name } <{ $address }>, но ответы уходят на { $reply }, адрес, на который вы никогда не писали.
+scam-reply-warned = Письмо, на которое вы отвечаете, может быть мошенническим. Ваш ответ уйдёт не на { $address }, а на { $reply }, адрес, на который вы никогда не писали.
+scam-reply-instead = Ответить на { $address }

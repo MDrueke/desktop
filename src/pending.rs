@@ -19,16 +19,20 @@ const KEPT: Duration = Duration::from_secs(120);
 /// every one's), the account and the thread. One each: a later change replaces it.
 type Key = (View, String, String);
 
+#[derive(Clone)]
 struct Entry {
     /// The thread as it is now, when it went in; `None` when it went out. As `reflect`
     /// gives it: without its messages' text and HTML, which opening it reads again.
     mail: Option<Mail>,
     at: Instant,
+    /// Applied until it is taken out, not only for `KEPT`: its server can't be reached, so
+    /// no listing will have it (`hold`).
+    held: bool,
     /// When it was made among the others, so they are applied in that order.
     order: u64,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Pending {
     entries: HashMap<Key, Entry>,
     made: u64,
@@ -42,6 +46,7 @@ impl Pending {
             Entry {
                 mail,
                 at: Instant::now(),
+                held: false,
                 order: self.made,
             },
         );
@@ -53,6 +58,15 @@ impl Pending {
             return;
         };
         self.put(view, account, thread, Some(mail.clone()));
+    }
+
+    /// What is pending for the thread (of `account`) in `view`, if anything, stays until it
+    /// is taken out.
+    pub fn hold(&mut self, view: View, account: &str, thread: &str) {
+        let key = (view.base(), account.to_string(), thread.to_string());
+        if let Some(entry) = self.entries.get_mut(&key) {
+            entry.held = true;
+        }
     }
 
     /// The thread (of `account`) is no longer in `view`.
@@ -111,7 +125,7 @@ impl Pending {
         account_of: impl Fn(&Mail) -> String,
         in_space: impl Fn(&str) -> bool,
     ) {
-        self.entries.retain(|_, e| e.at.elapsed() < KEPT);
+        self.entries.retain(|_, e| e.held || e.at.elapsed() < KEPT);
         if self.entries.is_empty() {
             return;
         }
@@ -185,11 +199,22 @@ impl Pending {
         }
     }
 
+    /// Forgets the changes to `account`'s threads: it was signed out or turned off.
+    pub fn forget_account(&mut self, account: &str) {
+        self.entries.retain(|(_, of, _), _| of != account);
+    }
+
     /// Forgets the changes to label mailboxes, which are known by their place in one
     /// account's labels.
     pub fn forget_labels(&mut self) {
         self.entries
             .retain(|(v, _, _), _| !matches!(v, View::Label(_)));
+    }
+
+    #[cfg(test)]
+    pub fn is_held(&self, view: View, account: &str, thread: &str) -> bool {
+        let key = (view.base(), account.to_string(), thread.to_string());
+        self.entries.get(&key).is_some_and(|entry| entry.held)
     }
 
     #[cfg(test)]

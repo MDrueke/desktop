@@ -16,11 +16,6 @@ scheduling-sent = Gepland bericht verstuurd: { $subject }
 scheduling-sent-now = Verstuurd: { $subject }
 scheduling-gone = “{ $subject }” staat niet meer in Concepten: kijk in Verstuurd of het weg is.
 scheduling-not-sent = “{ $subject }” is niet verstuurd. Het blijft gepland en wordt op het geplande tijdstip opnieuw geprobeerd.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Een gepland bericht is misschien al verstuurd: kijk in Verstuurd voordat je het opnieuw verstuurt. Het staat in Concepten.
-       *[other] { $n } geplande berichten zijn misschien al verstuurd: kijk in Verstuurd voordat je ze opnieuw verstuurt. Ze staan in Concepten.
-    }
 scheduling-not-saved = De planning kon niet worden bewaard.
 scheduling-not-cancelled = De planning kon niet worden geannuleerd.
 scheduling-cancelled = Planning geannuleerd. Het staat in Concepten.

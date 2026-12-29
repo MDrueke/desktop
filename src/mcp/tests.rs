@@ -1015,3 +1015,294 @@ async fn a_server_ending_after_a_newer_one_started_leaves_it_running() {
     }
     super::stop();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_filter_is_made_or_deleted_only_with_the_users_yes() {
+    let _serial = super::tests_serial().await;
+    let user = |answer: Option<bool>| {
+        let mut user = super::TEST_FILTER_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.0 = answer;
+        std::mem::take(&mut user.1)
+    };
+    user(None);
+    *TEST_ACCOUNTS.lock().unwrap() = vec![(
+        "af1".into(),
+        "filters@example.com".into(),
+        Fake::new("filters@example.com") as Arc<mail::Client>,
+    )];
+    let mut levels = Access::default();
+    levels.levels.insert("af1".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Sorter"]));
+    let (server_end, client_end) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Sorter")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    let account = "filters@example.com";
+    let kept = || async {
+        let list = call(&client, "list_filters", json!({"account": account})).await;
+        structured(&list)["filters"].as_array().unwrap().clone()
+    };
+    // With a character nobody sees, which goes before it is shown.
+    let make = json!({"account": account, "query": "from:\u{200B}bank", "trash": true});
+
+    // The user closes the sheet: nothing is made.
+    let refused = call(&client, "create_filter", make.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(kept().await.is_empty());
+    assert_eq!(user(Some(true)), [("from:bank".to_string(), false)]);
+    // One that cannot be is refused without asking.
+    let empty = call(
+        &client,
+        "create_filter",
+        json!({"account": account, "query": "from:bank"}),
+    )
+    .await;
+    assert_eq!(empty.is_error, Some(true));
+    assert!(user(Some(true)).is_empty());
+    // Yes: made, as it was shown.
+    structured(&call(&client, "create_filter", make).await);
+    let list = kept().await;
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["query"], "from:bank");
+    user(None);
+
+    // Deleting asks too.
+    let delete = json!({"account": account, "id": list[0]["id"]});
+    let refused = call(&client, "delete_filter", delete.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert_eq!(kept().await.len(), 1);
+    assert_eq!(user(Some(true)), [("from:bank".to_string(), true)]);
+    let deleted = structured(&call(&client, "delete_filter", delete).await);
+    assert_eq!(deleted["deleted"], true);
+    assert!(kept().await.is_empty());
+    user(None);
+}
+
+/// A socket path of its own for a test of the helper's connecting; nothing listens there.
+#[cfg(unix)]
+fn quiet_socket(name: &str) -> std::path::PathBuf {
+    let path = std::env::temp_dir().join(format!("nmcp-{name}-{}.sock", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    path
+}
+
+/// Starting a running Nimbra again brings its window forward (macOS takes it as a click on
+/// the Dock icon): with assistants off, that was every time an assistant started.
+#[cfg(unix)]
+#[test]
+fn a_running_nimbra_that_does_not_listen_is_not_started_again() {
+    let mut starts = 0;
+    let connected = super::relay::connect_or_start(
+        &quiet_socket("off"),
+        || true,
+        || {
+            starts += 1;
+            Ok(())
+        },
+        std::time::Duration::ZERO,
+    );
+    assert!(connected.unwrap_err().contains("turn assistants on"));
+    assert_eq!(starts, 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_nimbra_that_is_not_running_is_started_once() {
+    let mut starts = 0;
+    let connected = super::relay::connect_or_start(
+        &quiet_socket("quit"),
+        || false,
+        || {
+            starts += 1;
+            Ok(())
+        },
+        std::time::Duration::from_millis(600),
+    );
+    assert!(connected.is_err());
+    assert_eq!(starts, 1);
+}
+
+/// Opened a moment ago, Nimbra runs before it listens.
+#[cfg(unix)]
+#[test]
+fn a_nimbra_still_starting_up_is_waited_for() {
+    let path = quiet_socket("starting");
+    let mut listener = None;
+    let connected = super::relay::connect_or_start(
+        &path,
+        || {
+            // After the first try to connect found nothing.
+            listener = Some(std::os::unix::net::UnixListener::bind(&path).unwrap());
+            true
+        },
+        || Err("started again".into()),
+        std::time::Duration::from_secs(5),
+    );
+    let _ = std::fs::remove_file(&path);
+    assert!(connected.is_ok(), "{connected:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn assistants_find_files_in_kept_mail_by_kind_sender_and_name() {
+    use nimbra_core::mailstore::{self, MailStore};
+    let _serial = super::tests_serial().await;
+    // Within the mail kept (a year, unless the user keeps more).
+    let now = chrono::Utc::now().timestamp_millis();
+    let work = Fake::new("work@example.com");
+    work.add(Fake::thread("t1", &["INBOX"], now - 2 * 60_000));
+    work.add(Fake::thread("t2", &["INBOX"], now - 60_000));
+    let home = Fake::new("home@example.com");
+    home.add(Fake::thread("h1", &["INBOX"], now));
+    let kept = MailStore::temp();
+    let fill = kept.clone();
+    let source = work.clone();
+    tokio::task::spawn_blocking(move || {
+        mailstore::page(&*source, &fill, mail::View::Inbox, None, None, 10).unwrap();
+        let file = |m: &mail::Message, id: &str, name: &str, mime: &str| mail::Attachment {
+            message_id: m.key.clone(),
+            attachment_id: id.into(),
+            name: name.into(),
+            mime: mime.into(),
+            size: 1_000,
+            rfc_message_id: None,
+        };
+        let mut ana = mail::Provider::thread(&*source, "t1").unwrap().remove(0);
+        ana.from = mail::Person {
+            name: "Ana".into(),
+            address: "ana@example.com".into(),
+        };
+        ana.attachments = vec![
+            file(&ana, "2", "Invoice March.pdf", "application/pdf"),
+            file(&ana, "3", "photo.jpg", "image/jpeg"),
+        ];
+        // The server has them too, for get_attachment.
+        source
+            .files
+            .lock()
+            .unwrap()
+            .insert("t1".into(), ana.attachments.clone());
+        assert!(fill.keep_thread("t1", vec![ana]).unwrap());
+        let mut bo = mail::Provider::thread(&*source, "t2").unwrap().remove(0);
+        bo.from = mail::Person {
+            name: "Bo".into(),
+            address: "bo@example.com".into(),
+        };
+        bo.attachments = vec![file(&bo, "2", "Invoice April.pdf", "application/pdf")];
+        assert!(fill.keep_thread("t2", vec![bo]).unwrap());
+    })
+    .await
+    .unwrap();
+    *TEST_ACCOUNTS.lock().unwrap() = vec![
+        (
+            "".into(),
+            "work@example.com".into(),
+            work.clone() as Arc<mail::Client>,
+        ),
+        (
+            "a1".into(),
+            "home@example.com".into(),
+            home.clone() as Arc<mail::Client>,
+        ),
+    ];
+    *super::TEST_KEPT.lock().unwrap() = Some([("".to_string(), kept.clone())].into());
+    let mut levels = Access::default();
+    levels.levels.insert("".into(), Level::Read);
+    levels.levels.insert("a1".into(), Level::Read);
+    access::set_loaded(allowing(levels, &["Test"]));
+    let (server_end, client_end) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Test").serve(server_end).await.expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    let tools: Vec<String> = client
+        .list_all_tools()
+        .await
+        .expect("tools/list")
+        .into_iter()
+        .map(|t| t.name.to_string())
+        .collect();
+    assert!(tools.contains(&"search_files".to_string()), "{tools:?}");
+
+    let search = |args: Value| call(&client, "search_files", args);
+    let names = |found: &Value| -> Vec<String> {
+        found["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    // Mail kept from before the index is not all in it yet: said, not left to look whole. A
+    // store made new has none, so this one is made an older one.
+    let older = kept.clone();
+    tokio::task::spawn_blocking(move || {
+        older
+            .write(|tx| {
+                tx.execute(
+                    "DELETE FROM state WHERE key IN ('files_settled', 'files_settled_to')",
+                    [],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+    })
+    .await
+    .unwrap();
+    let partial = structured(&search(json!({"account": "work@example.com"})).await);
+    assert_eq!(names(&partial).len(), 3);
+    assert_eq!(partial["errors"].as_array().map(Vec::len), Some(1));
+    let settling = kept.clone();
+    tokio::task::spawn_blocking(move || while settling.settle_files(100).unwrap() > 0 {})
+        .await
+        .unwrap();
+    // Everything, newest first; the account whose mail isn't open is said, not hidden.
+    let all = structured(&search(json!({})).await);
+    assert_eq!(
+        names(&all),
+        ["Invoice April.pdf", "Invoice March.pdf", "photo.jpg"]
+    );
+    assert_eq!(
+        all["errors"][0],
+        json!("home@example.com: its mail isn't open in Nimbra yet")
+    );
+    let first = &all["files"][0];
+    assert_eq!(first["account"], json!("work@example.com"));
+    assert_eq!(first["thread_id"], json!("t2"));
+    assert_eq!(first["attachment_id"], json!("2"));
+    assert_eq!(first["kind"], json!("pdf"));
+    assert_eq!(first["from"], json!("Bo <bo@example.com>"));
+    assert_eq!(first["sent_by_user"], json!(false));
+    // By kind, sender and name, together.
+    let found = search(json!({"kinds": ["image"]})).await;
+    assert_eq!(names(&structured(&found)), ["photo.jpg"]);
+    let found = search(json!({"from": "ANA@example.com", "name": "invoice"})).await;
+    assert_eq!(names(&structured(&found)), ["Invoice March.pdf"]);
+    let found = search(json!({"account": "work@example.com", "kinds": ["pdf"], "limit": 1})).await;
+    let found = structured(&found);
+    assert_eq!(names(&found), ["Invoice April.pdf"]);
+    assert!(found.get("errors").is_none());
+    assert_eq!(
+        structured(&search(json!({"from": "me"})).await)["files"],
+        json!([])
+    );
+    // A kind there isn't is refused, naming those there are.
+    let wrong = search(json!({"kinds": ["sheet"]})).await;
+    assert_eq!(wrong.is_error, Some(true));
+    // What the list gives get_attachment takes.
+    let got = call(
+        &client,
+        "get_attachment",
+        json!({"account": "work@example.com", "thread_id": "t1", "message_id": all["files"][1]["message_id"], "attachment_id": "2"}),
+    )
+    .await;
+    assert_ne!(got.is_error, Some(true), "{:?}", got.content);
+    *super::TEST_KEPT.lock().unwrap() = None;
+}

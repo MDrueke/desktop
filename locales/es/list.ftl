@@ -35,6 +35,8 @@ list-trash = Papelera
 list-select = Seleccionar
 list-deselect = Deseleccionar
 list-saving-to-drafts = Guardando en Borradores
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Guardado localmente, esperando para sincronizar
 list-scheduled-to-send = Envío programado
 list-remind-if-no-reply = Recordarme si no hay respuesta en 3 días
 
@@ -63,6 +65,7 @@ list-empty-search-title = Sin resultados
 # { $query } is what was searched for.
 list-empty-search-line = Nada coincide con «{ $query }».
 list-search-for = Resultados para “{ $query }”
+list-create-filter = Crear filtro
 list-search-count =
     { $n ->
         [one] { $count } resultado
@@ -78,6 +81,9 @@ list-empty-unlisted-line = No se pudo comprobar el resto. Vuelve a cargar para i
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Nada en { $mailbox }
 list-empty-snoozed-line = Pulsa H en una conversación para apartarla hasta más tarde.
+new-senders-show-all = Mostrar todo ({ $n })
+list-empty-screener-title = Nadie está esperando
+list-empty-screener-line = El correo de personas que no conoces espera aquí tu respuesta.
 list-empty-scheduled-line = Los mensajes que envíes más tarde esperan aquí hasta que salgan.
 list-empty-reminders-line = Pulsa H y elige «Recordarme si no hay respuesta» para que te avisemos cuando nadie conteste.
 list-empty-line = Las conversaciones aparecerán aquí.
@@ -118,6 +124,7 @@ list-mailbox-done = Hechos
 
 ## The list's sections
 
+list-section-senders = REMITENTES NUEVOS
 list-section-starred = DESTACADOS
 list-section-rest = TODO LO DEMÁS
 
@@ -154,3 +161,42 @@ list-loading-a11y = Cargando correo
 list-loading-more-a11y = Cargando más conversaciones
 
 list-duplicate-also-in = También en { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Todos los archivos
+files-kind-image = Imágenes
+files-kind-pdf = PDF
+files-kind-document = Documentos
+files-kind-sheet = Hojas de cálculo
+files-kind-slides = Presentaciones
+files-kind-video = Vídeos
+files-kind-audio = Audio
+files-kind-archive = Archivos ZIP
+files-kind-invite = Invitaciones
+files-kind-code = Código
+files-kind-other = Otros archivos
+files-anyone = Cualquiera
+files-you = Yo
+files-find = Buscar un archivo
+files-kinds-a11y = Tipo de archivo
+files-senders-a11y = Enviado por
+files-since = Archivos desde { $date }
+files-everything = Todos los archivos
+files-kept = Archivos del correo guardado de cada cuenta
+files-keep-more = Guardar correo más antiguo
+files-downloading = El correo más antiguo aún se está descargando.
+files-empty = Aún no hay archivos
+files-empty-line = Archivos que has enviado y recibido.
+files-empty-match = Ningún archivo coincide
+files-show-all = Mostrar todos los archivos
+files-save-all = Guardar todos
+files-clear = Borrar
+files-picked = { $n ->
+    [one] 1 archivo elegido
+   *[other] { $n } archivos elegidos
+}
+files-saved = { $n ->
+    [one] Se guardó 1 archivo en { $folder }.
+   *[other] Se guardaron { $n } archivos en { $folder }.
+}

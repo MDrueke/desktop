@@ -35,6 +35,8 @@ list-trash = Prullenmand
 list-select = Selecteer
 list-deselect = Deselecteer
 list-saving-to-drafts = Bewaren in Concepten
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Lokaal bewaard, wacht op synchronisatie
 list-scheduled-to-send = Gepland om te versturen
 list-remind-if-no-reply = Herinner me bij geen antwoord binnen 3 dagen
 
@@ -63,6 +65,7 @@ list-empty-search-title = Geen resultaten
 # { $query } is what was searched for.
 list-empty-search-line = Niets komt overeen met “{ $query }”.
 list-search-for = Resultaten voor “{ $query }”
+list-create-filter = Filter maken
 list-search-count =
     { $n ->
         [one] { $count } resultaat
@@ -78,6 +81,9 @@ list-empty-unlisted-line = De rest kon niet worden gecontroleerd. Laad opnieuw o
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Niets in { $mailbox }
 list-empty-snoozed-line = Druk op H bij een gesprek om het tot later weg te leggen.
+new-senders-show-all = Alles tonen ({ $n })
+list-empty-screener-title = Er wacht niemand
+list-empty-screener-line = E-mail van mensen die je niet kent wacht hier op je antwoord.
 list-empty-scheduled-line = Berichten die je later verstuurt, wachten hier tot ze weg zijn.
 list-empty-reminders-line = Druk op H en kies “Herinner me bij geen antwoord” om te horen wanneer niemand antwoordt.
 list-empty-line = Gesprekken verschijnen hier.
@@ -118,6 +124,7 @@ list-mailbox-done = Klaar
 
 ## The list's sections
 
+list-section-senders = NIEUWE AFZENDERS
 list-section-starred = MET STER
 list-section-rest = AL HET ANDERE
 
@@ -154,3 +161,42 @@ list-loading-a11y = E-mail laden
 list-loading-more-a11y = Meer gesprekken laden
 
 list-duplicate-also-in = Ook in { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Alle bestanden
+files-kind-image = Afbeeldingen
+files-kind-pdf = Pdf’s
+files-kind-document = Documenten
+files-kind-sheet = Spreadsheets
+files-kind-slides = Presentaties
+files-kind-video = Video’s
+files-kind-audio = Audio
+files-kind-archive = Zipbestanden
+files-kind-invite = Uitnodigingen
+files-kind-code = Code
+files-kind-other = Andere bestanden
+files-anyone = Iedereen
+files-you = Ik
+files-find = Zoek een bestand
+files-kinds-a11y = Bestandstype
+files-senders-a11y = Gestuurd door
+files-since = Bestanden sinds { $date }
+files-everything = Alle bestanden
+files-kept = Bestanden uit de bewaarde e-mail van elk account
+files-keep-more = Oudere e-mail bewaren
+files-downloading = Oudere e-mail wordt nog gedownload.
+files-empty = Nog geen bestanden
+files-empty-line = Bestanden die je hebt verstuurd en ontvangen.
+files-empty-match = Geen bestanden gevonden
+files-show-all = Alle bestanden tonen
+files-save-all = Alles bewaren
+files-clear = Wissen
+files-picked = { $n ->
+    [one] 1 bestand gekozen
+   *[other] { $n } bestanden gekozen
+}
+files-saved = { $n ->
+    [one] 1 bestand bewaard in { $folder }.
+   *[other] { $n } bestanden bewaard in { $folder }.
+}

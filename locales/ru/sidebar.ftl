@@ -13,6 +13,12 @@ sidebar-offline = Не в сети
 # The Offline pill when changes or mail wait to go out; $n is how many.
 sidebar-offline-waiting = Не в сети · ожидают действия: { $n }
 sidebar-offline-detail = Изменения сохраняются и отправятся, когда связь вернётся
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } отвечает медленно
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting = Ожидают действия: { $n }
+sidebar-waiting-detail = Изменения сохраняются и отправятся, как только сервер ответит
 
 ## Search field
 

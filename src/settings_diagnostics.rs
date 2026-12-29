@@ -784,6 +784,7 @@ fn waiting_words(waiting: &[Waiting]) -> Vec<String> {
                 }
             }
             Waiting::Offline => parts.push(t!("sidebar-offline").to_string()),
+            Waiting::Slow(name) => parts.push(t!("sidebar-slow", name = name.as_str()).to_string()),
             Waiting::Changes(count) => parts.push(changes(*count)),
             Waiting::SomeChanges => {}
             Waiting::Stopped(tries) => parts.push(

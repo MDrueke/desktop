@@ -19,7 +19,7 @@ ai-source-local = Bu { -device } üzerinde
 
 settings-tab-ai = Yapay Zekâ
 settings-ai-on = Yazma yardımı
-settings-ai-on-detail = Seçtiğiniz bir modelden özetler, çeviriler ve düzenlemeler. Nimbra’nın kendi sunucusu yoktur: istekler yalnızca aşağıda seçtiğiniz yere gider.
+settings-ai-on-detail = Seçtiğiniz bir modelden özetler, çeviriler ve düzenlemeler. Nimbra’nın kendi sunucusu yoktur: istekler yalnızca seçtiğiniz yere gider.
 settings-ai-missing-model = Aşağıdan bir model seçin. O zamana kadar Yazma yardımı postalarınızda gizli kalır.
 settings-ai-missing-key = API anahtarınızı aşağıya ekleyin. O zamana kadar Yazma yardımı postalarınızda gizli kalır.
 settings-ai-missing-program = Program, Nimbra’nın baktığı yerde kurulu değil. Kurup oturum açın ya da başka bir sağlayıcı seçin. O zamana kadar Yazma yardımı postalarınızda gizli kalır.
@@ -28,7 +28,7 @@ settings-ai-provider = İsteklerin gideceği yer
 settings-ai-provider-label = Sağlayıcı
 settings-ai-stays-local = Bu { -device } üzerinde kalır: postalarınız hiçbir yere gönderilmez.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Sorduğunuz postayı kendi koşulları altında şu sağlayıcıya gönderir: { $provider }.
+settings-ai-sends-to = Sorduğunuz postayı ve Nimbra’nın sorularınızı yanıtlamak için bulduğu e-postaları kendi koşulları altında şu sağlayıcıya gönderir: { $provider }.
 settings-ai-voice = Benim gibi yaz
 settings-ai-voice-detail-local = Yazdıkları size benzesin diye modele gönderdiğiniz en fazla 10 e-postayı gösterir. Bu { -device } üzerinde kalırlar.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -81,7 +81,7 @@ settings-ai-try-worked = Çalışıyor: “{ $answer }”
 settings-ai-facts = Nasıl çalışır
 settings-ai-fact-server = Nimbra’nın bir yapay zekâ hizmeti ya da arada bir sunucusu yoktur: kendi anahtarınız ya da oturumunuzla, doğrudan seçtiğiniz sağlayıcıyla konuşur.
 settings-ai-fact-review = Bir model hiçbir şeyi göndermez, taşımaz ya da değiştirmez. Her yanıtı önce siz görür, neyin kalacağını siz seçersiniz.
-settings-ai-fact-tools = Modeller yalnızca sorduğunuz metni alır, başka hiçbir şeyi değil: ne araç, ne dosya, ne de başka posta.
+settings-ai-fact-tools = Modeller yalnızca sorduğunuz metni ya da Nimbra’nın sorunuzu yanıtlamak için bulduğu e-postaları alır, başka hiçbir şeyi değil: ne araç, ne dosya.
 
 ## The reader's card
 
@@ -173,3 +173,68 @@ ai-error-cancelled = Durduruldu.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = Yanıt { $limit } token sınırına ulaştı ve bitmeden durdu.
 ai-limit-change = Sınırı değiştir
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Sor
+ask-placeholder = Bulunacak bir e-posta, bir soru…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Ayrıntı verin ya da başka bir şey sorun…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = “{ $subject }” hakkında
+# Over questions about every email.
+ask-about-all = Tüm postanızda
+ask-new = Yeni konuşma
+ask-send = Sor
+ask-stopped = Durduruldu.
+ask-suggest-find = Geçen ayın faturalarını bul
+ask-suggest-week = Bu hafta önemli ne geldi?
+ask-suggest-todo = Ne yapmam gerekiyor?
+ask-suggest-reply = Bir yanıt taslağı hazırla
+ask-needs-model = Ayarlar › Yapay Zekâ bölümünde yanıt verecek modeli seçin.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Sorularınız, kendi koşulları uyarınca { $provider } hizmetine gönderilecek. Yanıt için e-postaların okunması gerekirse onlar da oraya gönderilecek. Bu size yalnızca bir kez sorulur.
+ask-replying = Yanıt açık. Önerilen metin oraya yazılıyor: göndermeden önce okuyun.
+ask-reply-busy = Önce yazmakta olduğunuz iletiyi bitirin ya da kapatın.
+# The model's answer could not be used.
+ask-unclear = Model anlamadı. Yeniden deneyin ya da başka türlü söyleyin.
+ask-looking = Aranıyor…
+ask-found = { $n ->
+    [one] { $count } e-posta bulundu. Listede.
+   *[other] { $count } e-posta bulundu. Listedeler.
+}
+ask-found-about = Yaklaşık { $count } e-posta bulundu. Listedeler.
+ask-found-none = E-posta bulunamadı.
+ask-wider-dates = Tüm tarihlerde ara
+ask-wider-words = Sözcükler olmadan ara
+ask-read = { $count ->
+    [0] Yapay zekâ hiçbir e-posta okumadı
+    [one] Yapay zekâ { $count } e-posta okudu
+   *[other] Yapay zekâ { $count } e-posta okudu
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Yapay zekânın okuduğu e-posta: { $count }, bulunan: { $found }
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Yapay zekânın okuduğu e-posta: { $count }, bulunan: { $found }+
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = { $count } tane daha oku
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Yanıtla: { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] Bulunan { $count } e-posta şifreli olduğu için { $provider } hizmetine gönderilmedi. Yanıt eksik olabilir.
+   *[other] Bulunan { $count } e-posta şifreli olduğu için { $provider } hizmetine gönderilmedi. Yanıt eksik olabilir.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Arama: { $what }
+ask-step-read = “{ $subject }” okunuyor
+ask-with-word = “{ $word }”
+ask-with-from = gönderen { $who }
+ask-with-to = alıcı { $who }
+ask-with-person = { $who } ile
+ask-with-subject = konu “{ $word }”
+ask-with-attachment = eki olan
+ask-with-since = { $day } tarihinden beri
+ask-with-before = { $day } tarihinden önce
+ask-with-not = { $what } hariç
+ask-with-or = veya

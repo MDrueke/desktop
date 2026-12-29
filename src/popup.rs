@@ -215,6 +215,7 @@ mod platform {
         Opener
     }
     pub fn belong(_window: &gpui::Window, _opener: Opener) {}
+    pub fn draw_from(_window: &gpui::Window, _origin: gpui::Point<gpui::Pixels>) {}
 
     /// Keeps a pop-up on the desktop (Space) it opened on, as the window it belongs to.
     /// GPUI opens pop-ups able to join every Space, so a notice still on screen followed
@@ -488,11 +489,11 @@ mod platform {
     use std::cell::{Cell, RefCell};
 
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Foundation::{HWND, RECT};
     use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
     use windows::Win32::UI::WindowsAndMessaging::{
-        GW_OWNER, GWLP_HWNDPARENT, GetWindow, HWND_NOTOPMOST, IsWindow, SWP_NOACTIVATE, SWP_NOMOVE,
-        SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos,
+        GW_OWNER, GWLP_HWNDPARENT, GetWindow, GetWindowRect, HWND_NOTOPMOST, IsWindow,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos,
     };
 
     thread_local! {
@@ -565,6 +566,33 @@ mod platform {
             window = owner(window);
         }
         window
+    }
+
+    /// Moves a pop-up so what it draws starts at `origin`, as a window's bounds give it. One
+    /// opens a few pixels higher: Windows keeps the frame it does not show all below what is
+    /// drawn, and GPUI counts half of it above. For one that must sit exactly on something.
+    pub fn draw_from(window: &gpui::Window, origin: gpui::Point<gpui::Pixels>) {
+        let Some(popup) = hwnd(window) else {
+            return;
+        };
+        let off = origin - window.bounds().origin;
+        let pixels =
+            |length: gpui::Pixels| (f32::from(length) * window.scale_factor()).round() as i32;
+        // SAFETY: plain Win32 calls on the main thread, with a live window of this process.
+        unsafe {
+            let mut at = RECT::default();
+            if GetWindowRect(popup, &mut at).is_ok() {
+                let _ = SetWindowPos(
+                    popup,
+                    None,
+                    at.left + pixels(off.x),
+                    at.top + pixels(off.y),
+                    0,
+                    0,
+                    SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+        }
     }
 
     /// Makes the pop-up Nimbra's (see the module): called for every pop-up as it opens.
@@ -642,6 +670,7 @@ mod platform {
         Opener
     }
     pub fn belong(_window: &gpui::Window, _opener: Opener) {}
+    pub fn draw_from(_window: &gpui::Window, _origin: gpui::Point<gpui::Pixels>) {}
     pub fn screen_number_of(_window: &gpui::Window) -> Option<u32> {
         None
     }
@@ -668,6 +697,11 @@ mod platform {
 /// notification state.
 pub fn held_back() -> bool {
     !cfg!(test) && platform::held_back()
+}
+
+/// Puts a pop-up exactly where it is wanted, on Windows, where one opens a few pixels off.
+pub fn draw_from(window: &gpui::Window, origin: gpui::Point<gpui::Pixels>) {
+    platform::draw_from(window, origin);
 }
 
 /// Notes the main window, which the notices are attached to (`enter`). Called as it draws.
@@ -881,15 +915,15 @@ thread_local! {
     /// next opens.
     static ANCHORED: std::cell::RefCell<Vec<gpui::AnyWindowHandle>> =
         const { std::cell::RefCell::new(Vec::new()) };
-    /// The keys passed to the pop-up that takes the keyboard on Wayland (`keys_to`).
-    static KEYS_TO: std::cell::RefCell<Option<gpui::Subscription>> =
+    /// The pop-up that takes the keyboard on Wayland, and the keys passed to it (`keys_to`).
+    static KEYS_TO: std::cell::RefCell<Option<(gpui::AnyWindowHandle, gpui::Subscription)>> =
         const { std::cell::RefCell::new(None) };
 }
 
 /// Keys pressed in another of the app's windows go to `popup` while it is open, and only
 /// to it: on Wayland a pop-up that takes the keyboard should get it with its grab, but a
-/// desktop that leaves it with the window under the pop-up (sway) would have had ↑↓,
-/// Return and Esc move the list behind the menu instead. Only the newest such pop-up.
+/// desktop that leaves it with the window under the pop-up (Hyprland, sway) would have had
+/// ↑↓, Return and Esc move the list behind the menu instead. Only the newest such pop-up.
 fn keys_to(popup: gpui::AnyWindowHandle, cx: &mut gpui::App) {
     let passing = cx.intercept_keystrokes(move |event, window, cx| {
         if window.window_handle() == popup {
@@ -907,7 +941,16 @@ fn keys_to(popup: gpui::AnyWindowHandle, cx: &mut gpui::App) {
             cx.stop_propagation();
         }
     });
-    KEYS_TO.with(|keys| keys.replace(Some(passing)));
+    KEYS_TO.with(|keys| keys.replace(Some((popup, passing))));
+}
+
+/// Whether a pop-up open now has the keys pressed in the app's other windows (`keys_to`).
+#[cfg(target_os = "linux")]
+pub fn has_keys(cx: &gpui::App) -> bool {
+    KEYS_TO.with_borrow(|keys| {
+        keys.as_ref()
+            .is_some_and(|(popup, _)| cx.windows().contains(popup))
+    })
 }
 
 /// On Wayland, a pop-up at `bounds` as the compositor's own pop-up of the window in front

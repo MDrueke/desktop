@@ -15,6 +15,9 @@ sending-choose-sent = Επιλογή φακέλου Απεσταλμένα
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Τα συνημμένα μεταφέρονται ακόμη στον λογαριασμό που επιλέξατε. Δοκιμάστε ξανά σε λίγο.
 sending-empty = Γράψτε πρώτα θέμα ή μήνυμα.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = Το «{ $address }» δεν είναι έγκυρη διεύθυνση email.
+sending-no-recipient = Προσθέστε τουλάχιστον έναν παραλήπτη.
 sending-too-large = Τα συνημμένα μπορούν να είναι έως 25 MB συνολικά.
 sending-sample-mode = Λειτουργία δείγματος: το μήνυμα δεν στάλθηκε πουθενά.
 sending-not-connected = Αυτός ο λογαριασμός δεν είναι συνδεδεμένος. Δοκιμάστε ξανά σε λίγο.
@@ -25,7 +28,6 @@ sending-not-sent-error = Δεν στάλθηκε: { $error }
 sending-offline-queued = Είστε εκτός σύνδεσης. Το μήνυμα θα σταλεί μόλις επανέλθει η σύνδεση.
 sending-offline-not-kept = Είστε εκτός σύνδεσης και το μήνυμα δεν μπορεί να φυλαχτεί σε αυτόν τον { -device }. Μην κλείσετε την εφαρμογή μέχρι να σταλεί.
 sending-busy-queued = Ο διακομιστής αλληλογραφίας είναι απασχολημένος. Το μήνυμα θα σταλεί σε λίγο.
-sending-when-account-opens = Το «{ $subject }» θα σταλεί την επόμενη φορά που θα ανοίξετε τον λογαριασμό του.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -58,9 +60,20 @@ sending-forwarded-gone = Το «{ $subject }» δεν στάλθηκε: το μ�
 sending-why-in-drafts = { $why } Βρίσκεται στα Πρόχειρα.
 sending-why-kept = { $why } Φυλάσσεται σε αυτόν τον { -device }.
 sending-why-lost = { $why } Δεν ήταν δυνατό να αποθηκευτεί πουθενά, οπότε θα χαθεί αν κλείσετε την εφαρμογή.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Αυτό που γράφατε θα βρίσκεται στα Πρόχειρα μόλις συνδεθείτε.
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Το μήνυμα δεν θα σταλεί. Θα μπει στα Πρόχειρα μόλις επανέλθει η σύνδεση.
+       *[other] Τα μηνύματα δεν θα σταλούν. Θα μπουν στα Πρόχειρα μόλις επανέλθει η σύνδεση.
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Ένα μήνυμα
 sending-quoted-subject = «{ $subject }»
-sending-quit-writing = { $what } γραφόταν όταν έκλεισε το Nimbra.
+sending-quit-writing = { $what } έμεινε ημιτελές.
 sending-quit-unscheduled = { $what } δεν είχε προγραμματιστεί πριν κλείσει το Nimbra.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Αποθηκεύτηκε τοπικά και θα μπει στα Πρόχειρα μόλις απαντήσει ο διακομιστής.

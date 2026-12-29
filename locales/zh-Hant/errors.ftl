@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = 你目前離線。連線恢復後，Nimbra 會自動同步。
+errors-no-answer = { $host } 回應時間過長。請稍後再試一次。
 errors-signed-out = 你的登入已過期
 errors-rate-limited = Gmail 目前忙碌中（請求過多）。請過一分鐘再試一次。
 errors-busy = 郵件伺服器忙碌中。請稍後再試一次。

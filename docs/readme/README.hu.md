@@ -68,7 +68,7 @@
 - **Privát.** A levelei a gépén maradnak, titkosítva, offline is.
 - **[Írássegéd MI-vel](https://nimbra.me/ai).** Az Ön választotta modellel, kikapcsolva, amíg nem kéri.
 - **[Asszisztensek](https://nimbra.me/assistants).** Claude, Cursor vagy MCP-app, az engedélyezett fiókokban.
-- **Világos és sötét,** a levelek is ehhez igazodva sötétednek.
+- **Világos és sötét [témák](https://nimbra.me/themes),** valamint [közösségi témák](https://themes.nimbra.me/).
 - **Az Ön nyelvén beszél,** a rendszeréhez igazodva.
 - **[Mindenki számára elérhető](https://nimbra.me/accessibility).** Képernyőolvasók és billentyűzet, mindenütt.
 
@@ -195,6 +195,8 @@ Tíz színkészlet, mindegyik világos és sötét változatban, és a lista úg
     </td>
   </tr>
 </table>
+
+Többet szeretne? [Böngésszen a közösségi témák között](https://themes.nimbra.me/), vagy ossza meg a sajátját.
 
 ## Fiókok
 

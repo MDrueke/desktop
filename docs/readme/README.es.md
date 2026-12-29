@@ -67,7 +67,7 @@
 - **Privado.** Tu correo se queda en tu equipo, cifrado y también sin conexión.
 - **[Escritura con IA](https://nimbra.me/ai).** Con el modelo que elijas, apagada hasta que quieras.
 - **[Asistentes](https://nimbra.me/assistants).** Claude, Cursor o cualquier app MCP, en las cuentas permitidas.
-- **Claro y oscuro,** con los correos oscurecidos a juego.
+- **[Temas](https://nimbra.me/themes) claros y oscuros,** y también [los de la comunidad](https://themes.nimbra.me/).
 - **Habla tu idioma,** el de tu sistema.
 - **[Accesible para todos](https://nimbra.me/accessibility).** Lectores de pantalla y teclado, en todas partes.
 
@@ -194,6 +194,8 @@ Diez juegos de colores, cada uno en claro y oscuro, y la lista colocada a tu man
     </td>
   </tr>
 </table>
+
+¿Quieres más? [Explora los temas de la comunidad](https://themes.nimbra.me/) o comparte el tuyo.
 
 ## Cuentas
 

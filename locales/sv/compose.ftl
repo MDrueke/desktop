@@ -54,7 +54,11 @@ compose-paste-file-failed = En kopierad fil kunde inte läsas.
 compose-status-sending = Skickar…
 compose-status-saving = Sparar…
 compose-status-saved = Sparat i Utkast
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Sparat lokalt
 compose-status-sample = Exempelläge: inget skickas.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Logga in igen för att skicka.
 compose-status-drop = Släpp filer här för att bifoga dem.
 compose-discard-draft = Släng utkast
 compose-send-later = Skicka senare
@@ -89,9 +93,11 @@ compose-forwarded-gone = Det vidarebefordrade meddelandet finns inte längre på
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Klistra in eller skriv signaturens HTML
 compose-editor-signature-tip = Välj en signatur
+compose-editor-quote-remove = Ta bort citat
 compose-editor-signature-add = Lägg till signatur
 compose-editor-signature-edited = Redigerad
 compose-editor-quote-tip = Visa det citerade meddelandet
+compose-editor-label = Meddelande
 compose-editor-link-placeholder = Klistra in eller skriv en länk och tryck sedan på returtangenten
 compose-smime-sign = Signera med ditt certifikat
 compose-smime-signed = Signerat med ditt certifikat
@@ -197,3 +203,32 @@ compose-quoted-a11y = Citerat meddelande
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } av { $count }
 compose-suggestion-address-a11y = { $address }, { $position } av { $count }
+
+compose-editor-quote-failed = Förhandsvisning är inte tillgänglig. Citatet skickas.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Mallar
+compose-templates-search = Sök bland mallar
+compose-templates-none = Inga sparade mallar
+compose-templates-save = Spara som mall …
+compose-templates-manage = Hantera mallar …
+compose-templates-save-title = Spara som mall
+compose-templates-save-detail = Sparar ämnet och meddelandet. Mottagare, bilagor, din signatur och citerad text tas inte med.
+compose-templates-name = Mallens namn
+# The name a template gets when none is typed.
+compose-templates-untitled = Namnlös
+compose-templates-replace = Ersätt
+compose-templates-do-save = Spara
+compose-templates-replaces = Det finns redan en mall med det här namnet. Vill du ersätta den?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Ange namnet på en befintlig mall för att ersätta den.
+compose-templates-saved = Sparat som mallen ”{ $name }”
+compose-templates-empty = Skriv något i meddelandet för att spara det som mall.
+compose-templates-too-large = För stort för en mall. Ta bort en bild och försök igen.
+compose-templates-full = Du kan ha högst { $n } mallar. Radera en i Inställningar › Skriva.
+compose-templates-no-room = Det finns inte plats för fler mallar. Radera en i Inställningar › Skriva.
+compose-templates-taken = En annan mall har redan det här namnet.
+scam-reply-note = Det här meddelandet skickades från { $name } <{ $address }>, men svar går till { $reply }, en adress du aldrig har skrivit till.
+scam-reply-warned = Mejlet du svarar på kan vara ett bedrägeri. Ditt svar skulle gå till { $reply }, en adress du aldrig har skrivit till, inte till { $address }.
+scam-reply-instead = Svara till { $address } i stället

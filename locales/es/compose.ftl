@@ -54,7 +54,11 @@ compose-paste-file-failed = No se pudo leer un archivo copiado.
 compose-status-sending = Enviando…
 compose-status-saving = Guardando…
 compose-status-saved = Guardado en Borradores
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Guardado localmente
 compose-status-sample = Modo de muestra: no se envía nada.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Vuelve a iniciar sesión para enviar.
 compose-status-drop = Suelta archivos aquí para adjuntarlos.
 compose-discard-draft = Descartar borrador
 compose-send-later = Enviar más tarde
@@ -89,9 +93,11 @@ compose-forwarded-gone = El mensaje reenviado ya no está en el servidor, así q
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Pega o escribe el HTML de la firma
 compose-editor-signature-tip = Elige una firma
+compose-editor-quote-remove = Quitar cita
 compose-editor-signature-add = Añadir firma
 compose-editor-signature-edited = Editada
 compose-editor-quote-tip = Mostrar el mensaje citado
+compose-editor-label = Mensaje
 compose-editor-link-placeholder = Pega o escribe un enlace y pulsa Intro
 compose-smime-sign = Firmar con tu certificado
 compose-smime-signed = Firmado con tu certificado
@@ -197,3 +203,32 @@ compose-quoted-a11y = Mensaje citado
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } de { $count }
 compose-suggestion-address-a11y = { $address }, { $position } de { $count }
+
+compose-editor-quote-failed = Vista previa no disponible. La cita se enviará.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Plantillas
+compose-templates-search = Buscar plantillas
+compose-templates-none = No hay plantillas guardadas
+compose-templates-save = Guardar como plantilla…
+compose-templates-manage = Gestionar plantillas…
+compose-templates-save-title = Guardar como plantilla
+compose-templates-save-detail = Guarda el asunto y el mensaje. No incluye destinatarios, adjuntos, tu firma ni el texto citado.
+compose-templates-name = Nombre de la plantilla
+# The name a template gets when none is typed.
+compose-templates-untitled = Sin título
+compose-templates-replace = Reemplazar
+compose-templates-do-save = Guardar
+compose-templates-replaces = Ya existe una plantilla con este nombre. ¿Reemplazarla?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Para reemplazar una plantilla existente, escribe su nombre.
+compose-templates-saved = Guardado como plantilla «{ $name }»
+compose-templates-empty = Escribe algo en el mensaje para guardarlo como plantilla.
+compose-templates-too-large = Demasiado grande para una plantilla. Quita una imagen y vuelve a intentarlo.
+compose-templates-full = Puedes tener hasta { $n } plantillas. Elimina una en Ajustes › Redacción.
+compose-templates-no-room = No queda espacio para más plantillas. Elimina una en Ajustes › Redacción.
+compose-templates-taken = Ya hay otra plantilla con este nombre.
+scam-reply-note = Este mensaje lo envió { $name } <{ $address }>, pero las respuestas van a { $reply }, una dirección a la que nunca has escrito.
+scam-reply-warned = El correo al que respondes puede ser una estafa. Tu respuesta iría a { $reply }, una dirección a la que nunca has escrito, no a { $address }.
+scam-reply-instead = Responder a { $address } en su lugar

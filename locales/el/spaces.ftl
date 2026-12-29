@@ -8,7 +8,7 @@ spaces-new = Νέος χώρος
 spaces-home = Αρχική
 spaces-home-a11y = Αρχική, όλοι οι λογαριασμοί
 spaces-hide-switcher = Απόκρυψη επιλογέα χώρων
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Προσωπικά
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Χώρος { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Κάθε χώρος έχει τα δικά του 
 settings-spaces-switcher = Εμφάνιση επιλογέα χώρων
 settings-spaces-switcher-detail = Εμφανίζεται στο κάτω μέρος της πλαϊνής στήλης, ακόμη και πριν δημιουργήσετε χώρο.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Με δύο ή περισσότερους χώρους εμφανίζεται πάντα. Όταν είναι ανενεργό, κρύβεται όσο δεν υπάρχει κανένας.
+settings-spaces-switcher-detail-on = Όταν υπάρχει χώρος, εμφανίζεται πάντα. Όταν είναι ανενεργό, κρύβεται όσο δεν υπάρχει κανένας.
 settings-spaces-count =
     { $n ->
         [0] Κανένας λογαριασμός

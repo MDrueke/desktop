@@ -54,7 +54,11 @@ compose-paste-file-failed = Een gekopieerd bestand kon niet worden gelezen.
 compose-status-sending = Versturen…
 compose-status-saving = Bewaren…
 compose-status-saved = Bewaard in Concepten
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Lokaal bewaard
 compose-status-sample = Voorbeeldmodus: er wordt niets verstuurd.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Log opnieuw in om te versturen.
 compose-status-drop = Sleep bestanden hierheen om ze bij te voegen.
 compose-discard-draft = Gooi concept weg
 compose-send-later = Verstuur later
@@ -89,9 +93,11 @@ compose-forwarded-gone = Het doorgestuurde bericht staat niet meer op de server,
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = Plak of schrijf de HTML van de handtekening
 compose-editor-signature-tip = Kies een handtekening
+compose-editor-quote-remove = Citaat verwijderen
 compose-editor-signature-add = Voeg handtekening toe
 compose-editor-signature-edited = Bewerkt
 compose-editor-quote-tip = Toon het geciteerde bericht
+compose-editor-label = Bericht
 compose-editor-link-placeholder = Plak of typ een link en druk op Return
 compose-smime-sign = Ondertekenen met je certificaat
 compose-smime-signed = Ondertekend met je certificaat
@@ -197,3 +203,32 @@ compose-quoted-a11y = Geciteerd bericht
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } van { $count }
 compose-suggestion-address-a11y = { $address }, { $position } van { $count }
+
+compose-editor-quote-failed = Voorvertoning niet beschikbaar. Het citaat wordt verzonden.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Sjablonen
+compose-templates-search = Sjablonen zoeken
+compose-templates-none = Geen bewaarde sjablonen
+compose-templates-save = Bewaren als sjabloon…
+compose-templates-manage = Sjablonen beheren…
+compose-templates-save-title = Bewaren als sjabloon
+compose-templates-save-detail = Bewaart het onderwerp en het bericht. Ontvangers, bijlagen, je handtekening en geciteerde tekst worden niet meegenomen.
+compose-templates-name = Naam van sjabloon
+# The name a template gets when none is typed.
+compose-templates-untitled = Naamloos
+compose-templates-replace = Vervangen
+compose-templates-do-save = Bewaren
+compose-templates-replaces = Er bestaat al een sjabloon met deze naam. Vervangen?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Voer de naam van een bestaand sjabloon in om het te vervangen.
+compose-templates-saved = Bewaard als sjabloon “{ $name }”
+compose-templates-empty = Schrijf iets in het bericht om het als sjabloon te bewaren.
+compose-templates-too-large = Te groot voor een sjabloon. Haal een afbeelding weg en probeer het opnieuw.
+compose-templates-full = Je kunt maximaal { $n } sjablonen hebben. Verwijder er een in Instellingen › Opstellen.
+compose-templates-no-room = Er is geen ruimte meer voor sjablonen. Verwijder er een in Instellingen › Opstellen.
+compose-templates-taken = Een ander sjabloon heeft al deze naam.
+scam-reply-note = Dit bericht is gestuurd door { $name } <{ $address }>, maar antwoorden gaan naar { $reply }, een adres waaraan je nog nooit hebt geschreven.
+scam-reply-warned = De e-mail die je beantwoordt, is mogelijk oplichting. Je antwoord zou naar { $reply } gaan, een adres waaraan je nog nooit hebt geschreven, niet naar { $address }.
+scam-reply-instead = In plaats daarvan { $address } antwoorden

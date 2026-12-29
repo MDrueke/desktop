@@ -19,7 +19,7 @@ ai-source-local = En este { -device }
 
 settings-tab-ai = IA
 settings-ai-on = Ayuda para escribir
-settings-ai-on-detail = Resúmenes, traducciones y ediciones de un modelo que eliges tú. Nimbra no tiene servidor propio: las solicitudes van solo adonde elijas abajo.
+settings-ai-on-detail = Resúmenes, traducciones y ediciones de un modelo que eliges tú. Nimbra no tiene servidor propio: las solicitudes van solo adonde elijas.
 settings-ai-missing-model = Elige un modelo abajo. Hasta entonces, la Ayuda para escribir no aparece en tu correo.
 settings-ai-missing-key = Añade tu clave de API abajo. Hasta entonces, la Ayuda para escribir no aparece en tu correo.
 settings-ai-missing-program = El programa no está instalado donde Nimbra lo busca. Instálalo e inicia sesión, o elige otro proveedor. Hasta entonces, la Ayuda para escribir no aparece en tu correo.
@@ -28,7 +28,7 @@ settings-ai-provider = Adónde van las solicitudes
 settings-ai-provider-label = Proveedor
 settings-ai-stays-local = Se queda en este { -device }: tu correo no se envía a ninguna parte.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Envía el correo sobre el que preguntas a { $provider }, según sus condiciones.
+settings-ai-sends-to = Envía el correo sobre el que preguntas, y los correos que Nimbra encuentra para responder a tus preguntas, a { $provider }, según sus condiciones.
 settings-ai-voice = Escribir como yo
 settings-ai-voice-detail-local = Muestra al modelo hasta 10 correos que has enviado, para que lo que escribe suene como tú. Se quedan en este { -device }.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -81,7 +81,7 @@ settings-ai-try-worked = Funciona: «{ $answer }»
 settings-ai-facts = Cómo funciona
 settings-ai-fact-server = Nimbra no tiene servicio de IA ni servidor intermedio: habla directamente con el proveedor que elijas, con tu propia clave o inicio de sesión.
 settings-ai-fact-review = Ningún modelo envía, mueve ni cambia nada. Ves cada respuesta antes y eliges qué conservar.
-settings-ai-fact-tools = Los modelos reciben el texto sobre el que preguntas y nada más: ni herramientas, ni archivos, ni otro correo.
+settings-ai-fact-tools = Los modelos reciben el texto sobre el que preguntas, o los correos que Nimbra encuentra para responder a tu pregunta, y nada más: ni herramientas ni archivos.
 
 ## The reader's card
 
@@ -173,3 +173,68 @@ ai-error-cancelled = Detenido.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = La respuesta llegó al límite de { $limit } tokens y se detuvo antes de terminar.
 ai-limit-change = Cambiar límite
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Preguntar
+ask-placeholder = Un correo que encontrar, una pregunta…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Precisa, o pregunta otra cosa…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = Sobre «{ $subject }»
+# Over questions about every email.
+ask-about-all = En todo tu correo
+ask-new = Nueva conversación
+ask-send = Preguntar
+ask-stopped = Detenido.
+ask-suggest-find = Encuentra las facturas del mes pasado
+ask-suggest-week = ¿Qué ha llegado importante esta semana?
+ask-suggest-todo = ¿Qué tengo que hacer?
+ask-suggest-reply = Prepara una respuesta
+ask-needs-model = Elige en Ajustes › IA el modelo que responde.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Tus preguntas se enviarán a { $provider }, según sus condiciones. Si hay que leer correos para responder, también se enviarán allí. Solo se te preguntará una vez.
+ask-replying = La respuesta está abierta. El texto propuesto se escribe en ella: léelo antes de enviarlo.
+ask-reply-busy = Termina o cierra primero el mensaje que estás escribiendo.
+# The model's answer could not be used.
+ask-unclear = El modelo no lo ha entendido. Inténtalo de nuevo o dilo de otra forma.
+ask-looking = Buscando…
+ask-found = { $n ->
+    [one] { $count } correo encontrado. Está en la lista.
+   *[other] { $count } correos encontrados. Están en la lista.
+}
+ask-found-about = Unos { $count } correos encontrados. Están en la lista.
+ask-found-none = Ningún correo encontrado.
+ask-wider-dates = Buscar en cualquier fecha
+ask-wider-words = Buscar sin las palabras
+ask-read = { $count ->
+    [0] La IA no ha leído ningún correo
+    [one] { $count } correo leído por la IA
+   *[other] { $count } correos leídos por la IA
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Correos leídos por la IA: { $count } de { $found } encontrados
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Correos leídos por la IA: { $count } de más de { $found } encontrados
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Leer { $count } más
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Responder a { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] Un correo encontrado está cifrado: no se ha enviado a { $provider }. La respuesta puede estar incompleta.
+   *[other] { $count } correos encontrados están cifrados: no se han enviado a { $provider }. La respuesta puede estar incompleta.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Búsqueda: { $what }
+ask-step-read = Leyendo «{ $subject }»
+ask-with-word = «{ $word }»
+ask-with-from = de { $who }
+ask-with-to = para { $who }
+ask-with-person = con { $who }
+ask-with-subject = asunto «{ $word }»
+ask-with-attachment = con un archivo adjunto
+ask-with-since = desde el { $day }
+ask-with-before = antes del { $day }
+ask-with-not = no { $what }
+ask-with-or = o

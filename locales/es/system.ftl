@@ -68,6 +68,8 @@ system-notification-trash = Eliminar
 system-notification-mark-read-failed = No se pudo marcar el mensaje como leído.
 system-notification-archive-failed = No se pudo archivar el mensaje.
 system-notification-trash-failed = No se pudo eliminar el mensaje.
+system-notification-code-copied = Código de verificación copiado
+system-notification-code-failed = No se pudo copiar el código.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = El servidor de correo tardó demasiado en responder. 
 tray-open = Abrir Nimbra
 tray-check = Comprobar correo
 tray-quit = Salir de Nimbra
+tray-still-running = Nimbra sigue funcionando
+tray-still-running-detail = Comprueba el correo y te avisa. Abre Nimbra de nuevo para recuperar la ventana, o pulsa { -mod }Q en ella para salir.

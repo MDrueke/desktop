@@ -39,6 +39,8 @@ list-trash = Корзина
 list-select = Выбрать
 list-deselect = Снять выбор
 list-saving-to-drafts = Сохранение в черновики
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Сохранено локально, ожидает синхронизации
 list-scheduled-to-send = Запланировано к отправке
 list-remind-if-no-reply = Напомнить, если нет ответа 3 дня
 
@@ -67,6 +69,7 @@ list-empty-search-title = Ничего не найдено
 # { $query } is what was searched for.
 list-empty-search-line = Нет совпадений с «{ $query }».
 list-search-for = Результаты по запросу «{ $query }»
+list-create-filter = Создать фильтр
 list-search-count =
     { $n ->
         [one] { $count } результат
@@ -86,6 +89,9 @@ list-empty-unlisted-line = Остальное не удалось провери
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = Пусто: { $mailbox }
 list-empty-snoozed-line = Нажмите H на цепочке, чтобы отложить её на потом.
+new-senders-show-all = Показать все ({ $n })
+list-empty-screener-title = Никто не ждёт
+list-empty-screener-line = Письма от незнакомых людей ждут здесь вашего ответа.
 list-empty-scheduled-line = Письма, отправленные позже, ждут здесь своего часа.
 list-empty-reminders-line = Нажмите H и выберите «Напомнить, если нет ответа», чтобы узнать, когда никто не ответит.
 list-empty-line = Здесь появятся цепочки.
@@ -128,6 +134,7 @@ list-mailbox-done = Готово
 
 ## The list's sections
 
+list-section-senders = НОВЫЕ ОТПРАВИТЕЛИ
 list-section-starred = ПОМЕЧЕННЫЕ
 list-section-rest = ВСЁ ОСТАЛЬНОЕ
 
@@ -168,3 +175,46 @@ list-loading-a11y = Загрузка почты
 list-loading-more-a11y = Загрузка других цепочек
 
 list-duplicate-also-in = Также в { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Все файлы
+files-kind-image = Изображения
+files-kind-pdf = PDF
+files-kind-document = Документы
+files-kind-sheet = Таблицы
+files-kind-slides = Презентации
+files-kind-video = Видео
+files-kind-audio = Аудио
+files-kind-archive = ZIP-архивы
+files-kind-invite = Приглашения
+files-kind-code = Код
+files-kind-other = Другие файлы
+files-anyone = Кто угодно
+files-you = Я
+files-find = Найти файл
+files-kinds-a11y = Тип файла
+files-senders-a11y = Отправитель
+files-since = Файлы с { $date }
+files-everything = Все файлы
+files-kept = Файлы из сохранённой почты каждого аккаунта
+files-keep-more = Хранить более старую почту
+files-downloading = Более старая почта ещё загружается.
+files-empty = Файлов пока нет
+files-empty-line = Файлы, которые вы отправили и получили.
+files-empty-match = Подходящих файлов нет
+files-show-all = Показать все файлы
+files-save-all = Сохранить все
+files-clear = Сбросить
+files-picked = { $n ->
+    [one] Выбран { $n } файл
+    [few] Выбрано { $n } файла
+    [many] Выбрано { $n } файлов
+   *[other] Выбрано { $n } файла
+}
+files-saved = { $n ->
+    [one] { $n } файл сохранён в { $folder }.
+    [few] { $n } файла сохранено в { $folder }.
+    [many] { $n } файлов сохранено в { $folder }.
+   *[other] { $n } файла сохранено в { $folder }.
+}

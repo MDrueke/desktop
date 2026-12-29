@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>Nimbra flows</title><style>
+:root{color-scheme:light dark}body{font:14px system-ui;margin:24px}summary{font-size:15px;font-weight:600;margin:18px 0 8px;cursor:pointer}
+.steps{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}figure{margin:0;flex:0 0 420px}
+img{width:100%;border:1px solid #8884;border-radius:6px;display:block}figcaption{padding:6px 0}
+.changed img{border:2px solid #e80}.failed{color:#d33}</style>
+<h1></h1><p></p><main></main>
+<!-- What the run says (scripts/flows.py), then the page made of it. -->
+<script src="run.js"></script>
+<script>
+const changed = new Set(run.changed), fresh = new Set(run.new)
+const flows = reports.flatMap(report => report.pages.map(page => {
+  const name = `${report.flow}/${page.look}`
+  const at = step => `${name}/${String(step.picture).padStart(2, "0")}`
+  const differs = report.steps.some(step => changed.has(at(step)) || fresh.has(at(step)))
+  return { name, report, at, differs }
+}))
+// What needs a look comes first, and open.
+const rank = flow => (flow.report.passed ? 2 : 0) + (flow.differs ? 0 : 1)
+flows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+document.querySelector("h1").textContent = `${flows.length} flows, ${run.seconds} s`
+document.querySelector("p").textContent = `${changed.size} pictures changed since the approved ones, ${fresh.size} new, ${run.removed.length} removed${run.removed.length ? ": " + run.removed.join(", ") : ""}.`
+const make = (tag, set = {}, ...inside) => {
+  const made = Object.assign(document.createElement(tag), set)
+  made.append(...inside)
+  return made
+}
+const image = src => make("img", { src, loading: "lazy" })
+const drawn = ({ report, at }) => make("div", { className: "steps" }, ...report.steps.flatMap((step, n) => {
+  const picture = at(step), differs = changed.has(picture), src = `${differs || fresh.has(picture) ? "run" : "approved"}/${picture}.png`
+  const now = make("figure", { className: differs ? "changed" : "" }, make("a", { href: src }, image(src)), make("figcaption", {}, `${n + 1}. ${step.what}`))
+  return differs ? [make("figure", {}, image(`approved/${picture}.png`), make("figcaption", {}, "Before")), now] : [now]
+}))
+document.querySelector("main").append(...flows.map((flow, n) => {
+  const passed = flow.report.passed
+  const box = make("details", {}, make("summary", { className: passed ? "" : "failed" }, `${flow.name}: ${passed ? "passed" : "failed"}${flow.differs ? ", changed" : ""}`))
+  box.addEventListener("toggle", () => box.open && box.children.length < 2 && box.append(drawn(flow)))
+  box.open = rank(flow) < 3 ? n < 40 : n < 5
+  return box
+}))
+</script>

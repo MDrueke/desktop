@@ -342,6 +342,59 @@ fn an_attached_message_that_does_not_open_says_so_over_its_window() {
     });
 }
 
+/// Signing out closes the windows of messages attached to that account's emails, whichever
+/// account was shown as they opened, and leaves another account's and a file's.
+#[test]
+fn a_message_from_a_file_outlives_the_account_shown_as_it_opened() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    let keys = [
+        crate::eml_files::key_for_path(std::path::Path::new("/tmp/Fattura.eml")),
+        crate::eml_files::key_for_attached(&ids[0], "w1", "2"),
+        crate::eml_files::key_for_attached(&ids[1], "h1", "2"),
+    ];
+    for key in &keys {
+        let mail = crate::eml_files::mail_of(POSTACERT.as_bytes(), key).expect("an email");
+        nimbra.update(cx, |n, cx| n.open_mail_window(mail, cx));
+        cx.run_until_parked();
+    }
+    let windows = nimbra.read_with(cx, |n, _| n.message_windows.clone());
+    let open = |cx: &mut gpui::VisualTestContext| {
+        [0, 1, 2].map(|at| windows[at].read_with(cx, |_, _| ()).is_ok())
+    };
+    assert_eq!(open(cx), [true, true, true]);
+    nimbra.update(cx, |n, cx| n.remove_account(ids[0].clone(), cx));
+    cx.run_until_parked();
+    assert_eq!(open(cx), [true, false, true]);
+    nimbra.update(cx, |n, cx| n.remove_account(ids[1].clone(), cx));
+    cx.run_until_parked();
+    assert_eq!(open(cx), [true, false, false]);
+}
+
+/// A file is in no account: opened again with another account shown, its window comes forward.
+#[test]
+fn a_file_opened_again_from_another_account_keeps_its_window() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@work.example", "w1"),
+        server_with("me@home.example", "h1"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    let key = crate::eml_files::key_for_path(std::path::Path::new("/tmp/Fattura.eml"));
+    for account in &ids {
+        nimbra.update(cx, |n, cx| n.switch_account(account.clone(), cx));
+        cx.run_until_parked();
+        let mail = crate::eml_files::mail_of(POSTACERT.as_bytes(), &key).expect("an email");
+        nimbra.update(cx, |n, cx| n.open_mail_window(mail, cx));
+        cx.run_until_parked();
+    }
+    assert_eq!(nimbra.read_with(cx, |n, _| n.message_windows.len()), 1);
+}
+
 /// The certified message inside an Italian PEC envelope (`postacert.eml`): a signed
 /// invoice (`.xml.p7m`) and two small files. As core's own PEC test has it.
 const POSTACERT: &str = "Date: Mon, 21 Dec 2026 10:15:00 +0100\n\
@@ -648,4 +701,78 @@ fn n_in_the_window_writes_the_note_there_not_in_the_main_window() {
         .expect("the window is open");
     cx.run_until_parked();
     assert!(!writing(cx));
+}
+
+/// The quick actions button there is for its own conversation, not those picked in the list.
+#[test]
+fn a_quick_action_from_the_window_is_for_its_own_conversation() {
+    use crate::quick_actions::{QuickAction, set_current};
+    let mut app = gpui::TestAppContext::single();
+    let work = server_with("me@work.example", "w1");
+    let now = chrono::Utc::now().timestamp_millis();
+    for id in ["p1", "p2"] {
+        work.add(Fake::thread(id, &["INBOX"], now - 60_000));
+    }
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&nimbra, cx);
+    let own = window.read_with(cx, |w, _| w.key().to_string()).unwrap();
+    set_current(vec![QuickAction {
+        id: "quick-1".into(),
+        name: "Star".into(),
+        star: Some(true),
+        ..Default::default()
+    }]);
+    nimbra.update(cx, |n, _| {
+        let others = |m: &Mail| m.id.as_deref() != Some(own.as_str());
+        n.picked = (0..n.mails.len())
+            .filter(|i| others(&n.mails[*i]))
+            .collect();
+        assert!(n.picked.len() >= 2);
+    });
+    window
+        .update(&mut cx.cx, |w, window, cx| {
+            w.on_thread(window, cx, |n, _, cx| n.run_quick_action("quick-1", cx))
+        })
+        .expect("the window is open");
+    cx.run_until_parked();
+    let starred = |id: &str| work.labels_of(id).contains(&"STARRED".to_string());
+    assert!(starred(&own));
+    for id in ["w1", "p1", "p2"].into_iter().filter(|id| *id != own) {
+        assert!(!starred(id), "{id}");
+    }
+    set_current(Vec::new());
+}
+
+/// A quick action's key in the window, for its own conversation; not while a reply is
+/// written there, where the key is a letter.
+#[test]
+fn a_quick_actions_key_works_in_the_window_but_not_in_a_reply() {
+    use crate::quick_actions::{QuickAction, set_current};
+    let mut app = gpui::TestAppContext::single();
+    let work = server_with("me@work.example", "w1");
+    let now = chrono::Utc::now().timestamp_millis();
+    work.add(Fake::thread("p1", &["INBOX"], now - 60_000));
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let window = open_in_window(&nimbra, cx);
+    let own = window.read_with(cx, |w, _| w.key().to_string()).unwrap();
+    let star = |on: bool| QuickAction {
+        id: "quick-1".into(),
+        name: "Star".into(),
+        key: Some("q g".into()),
+        star: Some(on),
+        ..Default::default()
+    };
+    let starred = |id: &str| work.labels_of(id).contains(&"STARRED".to_string());
+    set_current(vec![star(true)]);
+    cx.update(|_, cx| crate::apply_shortcuts(cx));
+    keys(window, cx, "q g");
+    assert!(starred(&own));
+    assert!(!starred(if own == "w1" { "p1" } else { "w1" }));
+    set_current(vec![star(false)]);
+    keys(window, cx, "r");
+    keys(window, cx, "q g");
+    assert!(nimbra.read_with(cx, |n, _| n.compose.is_some()));
+    assert!(starred(&own));
+    set_current(Vec::new());
+    cx.update(|_, cx| crate::apply_shortcuts(cx));
 }

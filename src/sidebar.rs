@@ -246,6 +246,12 @@ impl Nimbra {
                         .px(dp(TITLE_PAD.0))
                         .py(dp(TITLE_PAD.1))
                         .rounded(dp(TITLE_RADIUS))
+                        .relative()
+                        .child(super::sidebar_docks::note_top(
+                            key,
+                            self.sidebar_tops.clone(),
+                            self.sidebar_scroll.clone(),
+                        ))
                         .child(
                             overline(label, t.text3)
                                 .group_hover("section", move |s| s.text_color(bright)),
@@ -271,7 +277,7 @@ impl Nimbra {
     }
 
     /// The title of the labels' `section`, taking one of them dropped there back to the top.
-    fn unnest_on(
+    pub(super) fn unnest_on(
         &self,
         title: Stateful<Div>,
         section: &'static str,
@@ -319,6 +325,11 @@ impl Nimbra {
                 .and_then(|counts| counts.get(&id))
                 .map_or(0, |(unread, all)| if total { *all } else { *unread }),
         };
+        // What waits in the Screener is in the servers' counts, not in the lists.
+        let screened = |account: &str| match id.is_empty() {
+            true => self.screened_unread(account, view.base()),
+            false => 0,
+        };
         let sum: u32 = self
             .settings
             .space_accounts()
@@ -331,8 +342,10 @@ impl Nimbra {
             })
             .map(|a| match (a.id == self.account_id, id == "INBOX") {
                 (_, true) => self.inbox_unread_of(&a.id),
-                (true, false) => of(Some(&self.counts)),
-                (false, false) => of(self.account_counts.get(&a.id)),
+                (true, false) => of(Some(&self.counts)).saturating_sub(screened(&a.id)),
+                (false, false) => {
+                    of(self.account_counts.get(&a.id)).saturating_sub(screened(&a.id))
+                }
             })
             .sum();
         let sum = if view == View::ALL_INBOXES && self.look.deduplicate_mail {
@@ -445,6 +458,7 @@ impl Nimbra {
             hidden: &self.settings.sidebar_hidden,
             revealing: &self.revealing,
             scheduled: self.waiting_count() > 0,
+            screener: self.screened_count() > 0,
             proton: !every && keyboard::on_bridge(&self.labels),
             label_shared: if every {
                 Vec::new()
@@ -538,8 +552,9 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         let pointer = event.event.position;
+        let (scroll, zoom) = (&self.sidebar_scroll, crate::ui::zoom());
         let scrolls = event.bounds.contains(&pointer)
-            && crate::edge_scroll::scrolls(&self.sidebar_scroll, pointer.y, crate::ui::zoom());
+            && crate::edge_scroll::scrolls(scroll, self.undocked_view(), pointer.y, zoom);
         if !scrolls {
             self.sidebar_edge = None;
         } else if self.sidebar_edge.is_none() {
@@ -556,11 +571,17 @@ impl Nimbra {
     /// (`SIDEBAR_FADE` screen points, which don't zoom; at the bottom only over the Space
     /// switcher), and never nearer than its first item (the search field) and last row rest
     /// with the sidebar at its ends. Within a fade of an end it goes all the way there
-    /// (`side_scroll::revealed_clear`), where that fade is gone.
-    pub(super) fn sidebar_margins(&self) -> (f32, f32) {
+    /// (`side_scroll::revealed_clear`), where that fade is gone. Clear of the section titles
+    /// that may dock there with `row` in view, too (`docked_around`).
+    pub(super) fn sidebar_margins(&self, row: &SidebarRow) -> (f32, f32) {
         let fade = SIDEBAR_FADE / crate::ui::zoom();
-        let bottom = if self.band_shown() { fade } else { 0. };
-        (fade.max(search_clear()), bottom.max(SIDEBAR_END))
+        let (above, below) = self.docked_around(row);
+        let bottom = if self.band_shown() || below > 0. {
+            below + fade
+        } else {
+            0.
+        };
+        ((above + fade).max(search_clear()), bottom.max(SIDEBAR_END))
     }
 
     /// As the sidebar is drawn: a step of its scroll, while something is held near its edge
@@ -571,12 +592,13 @@ impl Nimbra {
         };
         let (now, pointer) = (std::time::Instant::now(), window.mouse_position());
         let zoom = crate::ui::zoom();
-        let moved = crate::edge_scroll::step(&self.sidebar_scroll, pointer.y, zoom, now - edge.at);
+        let (scroll, view) = (&self.sidebar_scroll, self.undocked_view());
+        let moved = crate::edge_scroll::step(scroll, view, pointer.y, zoom, now - edge.at);
         if edge.own {
             crate::glide::scrolled(moved, pointer);
         }
         // At the list's end it is over, until the pointer moves again.
-        if crate::edge_scroll::scrolls(&self.sidebar_scroll, pointer.y, zoom) {
+        if crate::edge_scroll::scrolls(scroll, self.undocked_view(), pointer.y, zoom) {
             self.sidebar_edge = Some(EdgeScroll { at: now, ..edge });
             self.sidebar_frame(window);
         }
@@ -814,6 +836,7 @@ impl Nimbra {
             || self.finder_open
             || self.new_label.is_some()
             || self.space_sheet_here()
+            || self.rule_sheet_here()
             || self.space_menu.is_some()
             || self.home_menu.is_some()
             || self.account_sheet_over_main()
@@ -1054,12 +1077,48 @@ impl Nimbra {
             )
     }
 
-    /// "Offline", and how much is waiting to go out: the shown account's changes and
-    /// messages, and the changes of every other account.
+    /// Why something waits, of the account shown and the others with changes waiting:
+    /// offline when any of them is, else a server slow to answer. None when no try has said
+    /// yet, or the server answers but not to what waits.
+    pub(super) fn why_waiting(&self) -> Option<&Unreached> {
+        let away = self
+            .away_queue
+            .iter()
+            .filter(|(account, waiting)| **account != self.account_id && waiting.changes > 0)
+            .map(|(account, _)| account);
+        let heard: Vec<&Unreached> = self
+            .offline
+            .then_some(&self.account_id)
+            .into_iter()
+            .chain(away)
+            .filter_map(|account| self.unreached.get(account))
+            .collect();
+        heard
+            .iter()
+            .find(|why| ***why == Unreached::Offline)
+            .or(heard.first())
+            .copied()
+    }
+
+    /// Why (`why_waiting`), and how much is waiting to go out: the shown account's changes
+    /// and messages, and the changes of every other account.
     pub(super) fn offline_label(&self) -> String {
-        match self.outbox.changes.len() + self.waiting_mail().count() + self.away_changes() {
-            0 => t!("sidebar-offline").to_string(),
-            waiting => t!("sidebar-offline-waiting", n = waiting).to_string(),
+        let waiting = super::queue::still_waiting(&self.outbox.changes).len()
+            + self.mail_to_go()
+            + self.drafts_to_go()
+            + self.away_changes();
+        match (self.why_waiting(), waiting) {
+            (Some(Unreached::Slow(name)), 0) => {
+                t!("sidebar-slow", name = name.as_str()).to_string()
+            }
+            (Some(Unreached::Slow(name)), n) => format!(
+                "{} · {}",
+                t!("sidebar-slow", name = name.as_str()),
+                t!("sidebar-waiting", n = n)
+            ),
+            (_, 0) => t!("sidebar-offline").to_string(),
+            (Some(Unreached::Offline), n) => t!("sidebar-offline-waiting", n = n).to_string(),
+            (None, n) => t!("sidebar-waiting", n = n).to_string(),
         }
     }
 
@@ -1287,6 +1346,10 @@ impl Nimbra {
                 .get(index)
                 .and_then(|l| self.shared_folder_name(l))
                 .map_or(label.name.clone(), |name| name.to_string()),
+            // One at the top, not a user's own inside another label or a shared mailbox.
+            None if label.above.len() == usize::from(label.inbox) => {
+                keyboard::label_said(&label.name).into_owned()
+            }
             None => label.name.clone(),
         };
         let selected = self.mailbox == view;
@@ -1312,9 +1375,18 @@ impl Nimbra {
         let under = if section == "shared" { 1. } else { 0. };
         let indent = LABEL_INDENT * (label.depth as f32 + under);
         let arrow = if label.parent { FOLD_ARROW + 4. } else { 0. };
+        // Its new mail never notifies: a bell struck through after its name.
+        let muted = match &id {
+            Some(id) => self.settings.is_label_muted(&self.account_id, id),
+            None => self
+                .every_labels
+                .get(index)
+                .is_some_and(|l| self.label_muted(&l.ids)),
+        };
+        let bell = if muted { MUTED_BELL + 4. } else { 0. };
         let shown = fit_by(
             &name,
-            label_room(self.side_w(), count.as_deref(), cx) - indent - arrow,
+            label_room(self.side_w(), count.as_deref(), cx) - indent - arrow - bell,
             |s| text_width_in(s, 13., crate::theme::SANS, weight, cx),
         );
         // A nested label is in the colour of the one at the top of its branch.
@@ -1363,7 +1435,7 @@ impl Nimbra {
                     selected,
                     tint,
                     indent,
-                    arrow,
+                    muted_after(&t, arrow, muted),
                 )
                 .when(unread, bold)
                 .into_any_element()
@@ -1376,8 +1448,13 @@ impl Nimbra {
             label.parent && !label.folded,
             std::rc::Rc::new(std::cell::Cell::new(gpui::Bounds::default())),
         );
-        let said = count_said(count.as_deref(), unread);
-        let row = nav_in(t, icon_name, &shown, count, selected, tint, indent, fold)
+        let mut said = count_said(count.as_deref(), unread);
+        if muted {
+            let quiet = t!("settings-notify-muted");
+            said = Some(crate::a11y::spoken_join(said.into_iter().chain([quiet])).into());
+        }
+        let after = muted_after(t, fold, muted);
+        let row = nav_in(t, icon_name, &shown, count, selected, tint, indent, after)
             .when(unread, bold)
             .id(("mailbox", view_key(view)))
             .debug_selector(move || format!("sidebar-label-{}", view_key(view)))
@@ -1529,6 +1606,34 @@ impl Nimbra {
         })
     }
 
+    /// An account's row with its menu (`Menu::Account`), opened as a mailbox's (`menu_row`).
+    fn account_menu_row(
+        &self,
+        row: Stateful<Div>,
+        id: &str,
+        cursor: &Option<SidebarRow>,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        let keyed = matches!(cursor, Some(SidebarRow::Account(on)) if on == id);
+        let (clicked, shown) = (id.to_string(), id.to_string());
+        row.when(keyed, |d| {
+            d.relative().child(super::keyboard_menus::keyed_place(
+                super::keyboard_menus::Keyed::Account(crate::glide::key_of(id)),
+            ))
+        })
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                this.open_account_menu(clicked.clone(), event.position, window, cx);
+            }),
+        )
+        .map(|d| {
+            super::keyboard_menus::on_show_menu(d, cx, move |this, window, cx| {
+                this.open_account_menu_by_keys(shown.clone(), window, cx)
+            })
+        })
+    }
+
     /// The sidebar's search field, at the top of its rows (an empty Space's too): click or
     /// / to search, ✕ to end a search.
     pub(super) fn search_field(
@@ -1567,7 +1672,7 @@ impl Nimbra {
                     reveal(
                         self.sidebar_scroll.clone(),
                         self.reveal_cursor.clone(),
-                        self.sidebar_margins(),
+                        self.sidebar_margins(&SidebarRow::Search),
                     )
                     .top(px(-1.))
                     .bottom(px(-1.)),
@@ -1702,6 +1807,7 @@ impl Nimbra {
                         FontWeight::NORMAL
                     };
                     let hover = t.hover;
+                    let ring = self.account_ring(&account.id);
                     let said = count_said(count.as_deref(), true);
                     let row = div()
                         .id(("account-row", i))
@@ -1723,11 +1829,12 @@ impl Nimbra {
                         .when(shown, |d| d.relative().child(active_pill(t)))
                         .when(!shown, |d| d.hover(move |s| s.bg(hover)))
                         .press(t)
-                        .child(super::menus::account_face(
+                        .child(super::menus::ringed_face(
                             &initial,
                             &account.email,
                             self.photos.get(&account.id),
                             18.,
+                            ring,
                         ))
                         // Cut to fit with "…": GPUI's own truncation measures the text
                         // before the row has its width, and crops it instead.
@@ -1758,6 +1865,7 @@ impl Nimbra {
                                 this.switch_account(id.clone(), cx);
                             }
                         }));
+                    let row = self.account_menu_row(row, &account.id, &cursor, cx);
                     // Dragged onto another account, it takes that one's place (as in
                     // Settings › Accounts: the same order).
                     let look: crate::glide::Look = {
@@ -1781,11 +1889,12 @@ impl Nimbra {
                                 .h(dp(30.))
                                 .rounded(dp(NAV_RADIUS))
                                 .when(shown, |d| d.relative().child(active_pill(&t)))
-                                .child(super::menus::account_face(
+                                .child(super::menus::ringed_face(
                                     &initial,
                                     &email,
                                     photo.as_ref(),
                                     18.,
+                                    ring,
                                 ))
                                 .child(
                                     div()
@@ -2058,6 +2167,7 @@ impl Nimbra {
                     (
                         category_icon(view),
                         category_unread(view, &self.counts)
+                            .map(|n| n.saturating_sub(self.screened_unread(&self.account_id, view)))
                             .filter(|n| *n > 0)
                             .map(|n| n.to_string()),
                     )
@@ -2074,6 +2184,7 @@ impl Nimbra {
                 View::Sent => ("send", None),
                 // Done is done: nothing there waits for you, so no count.
                 View::Done => ("done", None),
+                View::Files => ("clip", None),
                 View::AllMail => ("archive", None),
                 // Its unread: a real message caught there is seen.
                 View::Spam => ("ban", unread_in("SPAM")),
@@ -2083,13 +2194,17 @@ impl Nimbra {
         };
         let look = |view: View| -> (&'static str, Option<String>) {
             // Every account's: summed over the accounts (Done has none).
+            if view.base() == View::Screener {
+                let waiting = self.new_sender_count();
+                return ("hat-glasses", (waiting > 0).then(|| waiting.to_string()));
+            }
             if view.base() == View::Scheduled {
                 return (
                     "clock-arrow-up",
                     crate::scheduled_box::count(self.waiting_listed(view.is_every()).len()),
                 );
             }
-            if view.is_every() && view.base() != View::Done {
+            if view.is_every() && !matches!(view.base(), View::Done | View::Files) {
                 let (icon_name, _) = look_own(view.base());
                 return (icon_name, self.every_count(view));
             }
@@ -2417,6 +2532,22 @@ impl Nimbra {
             .child(tree)
             .child(div().flex_1());
 
+        let titles = bar
+            .titles()
+            .into_iter()
+            .map(|key| {
+                let title = match key {
+                    "accounts" => t!("sidebar-section-accounts"),
+                    "split" => t!("sidebar-section-split"),
+                    "labels" if say_folder => t!("sidebar-section-folders"),
+                    "tags" if !proton => t!("sidebar-section-tags"),
+                    "labels" | "tags" => t!("sidebar-section-labels"),
+                    "shared" => t!("sidebar-section-shared"),
+                    _ => t!("sidebar-section-mailbox"),
+                };
+                (key, title)
+            })
+            .collect();
         let page = div()
             .relative()
             .flex()
@@ -2428,38 +2559,9 @@ impl Nimbra {
                 if self.in_empty_space() {
                     d.child(self.empty_space_view(t))
                 } else {
-                    d.child(scrolled)
+                    d.child(self.docked(t, scrolled, titles, cx))
                 }
             })
-            .child(crate::erase::fade(
-                SIDEBAR_FADE,
-                SIDEBAR_CLEAR,
-                t.sidebar,
-                self.sidebar_scroll.clone(),
-            ))
-            // Over the Space switcher, which has no line above it as the footer has: the rows
-            // still below fade out at its top edge, as they do at the top.
-            .when(self.band_shown(), |d| {
-                d.child(crate::erase::fade_at(
-                    crate::erase::Edge::Bottom,
-                    SIDEBAR_FADE,
-                    SIDEBAR_CLEAR,
-                    t.sidebar,
-                    self.sidebar_scroll.clone(),
-                ))
-            });
-        // The desktop picture on both fades too (`wallpaper_windows`).
-        #[cfg(target_os = "windows")]
-        let page = {
-            use crate::erase::Edge;
-            let glass = |edge| {
-                let scroll = self.sidebar_scroll.clone();
-                crate::wallpaper_windows::fade(edge, SIDEBAR_FADE, SIDEBAR_CLEAR, scroll)
-            };
-            page.children(glass(Edge::Top))
-                .when(self.band_shown(), |d| d.children(glass(Edge::Bottom)))
-        };
-        let page = page
             .child(crate::scrollbars::bar(t, &self.sidebar_scroll))
             .into_any_element();
         (page, cursor)
@@ -2990,7 +3092,7 @@ impl Nimbra {
                     .on_mouse_down(MouseButton::Left, drag_or_zoom),
             )
             .child(page)
-            // The switcher, between the rows and the footer: with two Spaces or more, and
+            // The switcher, between the rows and the footer: with Spaces, and
             // before there are any unless hidden (Home and +).
             .children(self.space_switcher(t, cx))
             .child(footer)
@@ -3317,6 +3419,25 @@ pub(super) fn folding_row(
         .into_any_element()
 }
 
+/// The ground behind a folding section's heading, fading as its rows do (`folding_row`)
+/// while they fold (`moving`, the fold's id).
+pub(super) fn folding_ground(
+    ground: Div,
+    moving: Option<(&'static str, usize)>,
+    open: bool,
+) -> AnyElement {
+    match moving {
+        Some(id) => ground
+            .with_animation(id, Animation::new(FOLD), move |d, delta| {
+                let eased = super::reading::ease_in_out(delta);
+                let shown = if open { eased } else { 1. - eased };
+                d.opacity(shown.powi(3))
+            })
+            .into_any_element(),
+        None => ground.into_any_element(),
+    }
+}
+
 /// The arrow after a section's title or a label with labels inside: down when open,
 /// pointing at the name when folded, turning between the two while its rows fold (`moving`,
 /// the fold's id), as a message's arrow turns in a thread.
@@ -3422,6 +3543,26 @@ pub(super) fn nav_in(
         )
         // The open one's icon and count in the accent, on its tint (the Figma kit's NavItem).
         .children(count.map(|n| mono(n, if selected { t.accent_text } else { t.text3 })))
+}
+
+/// The bell-off icon's size after a muted label's name (`muted_after`).
+const MUTED_BELL: f32 = 13.;
+
+/// What follows a label's name: its fold arrow (`after`), then a bell struck through while
+/// its new mail never notifies (`Settings::muted_labels`).
+fn muted_after(t: &Theme, after: Option<AnyElement>, muted: bool) -> Option<AnyElement> {
+    if !muted {
+        return after;
+    }
+    Some(
+        div()
+            .flex()
+            .items_center()
+            .gap(dp(4.))
+            .children(after)
+            .child(icon("bell-off", MUTED_BELL, t.text3))
+            .into_any_element(),
+    )
 }
 
 /// A sidebar row as a screen reader has it: an item of the sidebar's tree, named `name`
@@ -3531,11 +3672,6 @@ pub(super) fn active_pill(t: &Theme) -> impl IntoElement {
 fn label_room(sidebar: f32, count: Option<&str>, cx: &App) -> f32 {
     let count = count.map_or(0., |n| text_width(n, 11., crate::theme::MONO, cx) + 10.);
     sidebar - 2. * 12. - 2. * 10. - 18. - 10. - count
-}
-
-/// The text, cut with "…" so that it fits `room` (13 pt, the sidebar's size).
-pub(super) fn fit(text: &str, room: f32, cx: &App) -> String {
-    fit_at(text, room, 13., cx)
 }
 
 /// `text` on one line in `room` points at `size`: whole when it fits, else cut at a

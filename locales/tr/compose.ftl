@@ -54,7 +54,11 @@ compose-paste-file-failed = Kopyalanan bir dosya okunamadı.
 compose-status-sending = Gönderiliyor…
 compose-status-saving = Kaydediliyor…
 compose-status-saved = Taslaklara kaydedildi
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Yerel olarak kaydedildi
 compose-status-sample = Örnek mod: hiçbir şey gönderilmez.
+# The account it would be sent from is signed out.
+compose-status-signed-out = Göndermek için yeniden oturum açın.
 compose-status-drop = Eklemek için dosyaları buraya bırakın.
 compose-discard-draft = Taslağı sil
 compose-send-later = Daha sonra gönder
@@ -89,9 +93,11 @@ compose-forwarded-gone = İletilen ileti artık sunucuda değil, bu yüzden ekle
 # The editor (a web page inside the composer).
 compose-editor-source-placeholder = İmzanın HTML’ini yapıştırın veya yazın
 compose-editor-signature-tip = Bir imza seçin
+compose-editor-quote-remove = Alıntıyı kaldır
 compose-editor-signature-add = İmza ekle
 compose-editor-signature-edited = Düzenlendi
 compose-editor-quote-tip = Alıntılanan iletiyi göster
+compose-editor-label = İleti
 compose-editor-link-placeholder = Bir bağlantı yapıştırın veya yazın, sonra Return tuşuna basın
 compose-smime-sign = Sertifikanızla imzala
 compose-smime-signed = Sertifikanızla imzalandı
@@ -197,3 +203,32 @@ compose-quoted-a11y = Alıntılanan ileti
 # name and address (or the address alone), and its place in the list.
 compose-suggestion-a11y = { $name }, { $address }, { $position } / { $count }
 compose-suggestion-address-a11y = { $address }, { $position } / { $count }
+
+compose-editor-quote-failed = Önizleme kullanılamıyor. Alıntı gönderilecek.
+
+## Templates: saved messages to start from (the button beside Attach files)
+
+compose-templates = Şablonlar
+compose-templates-search = Şablonlarda ara
+compose-templates-none = Kayıtlı şablon yok
+compose-templates-save = Şablon olarak kaydet…
+compose-templates-manage = Şablonları yönet…
+compose-templates-save-title = Şablon olarak kaydet
+compose-templates-save-detail = Konuyu ve iletiyi kaydeder. Alıcılar, ekler, imzanız ve alıntılanan metin dahil edilmez.
+compose-templates-name = Şablon adı
+# The name a template gets when none is typed.
+compose-templates-untitled = Adsız
+compose-templates-replace = Değiştir
+compose-templates-do-save = Kaydet
+compose-templates-replaces = Bu adda bir şablon zaten var. Değiştirilsin mi?
+# Under the name field until a name already used is typed.
+compose-templates-replace-how = Var olan bir şablonu değiştirmek için adını girin.
+compose-templates-saved = “{ $name }” şablonu olarak kaydedildi
+compose-templates-empty = Şablon olarak kaydetmek için iletiye bir şey yazın.
+compose-templates-too-large = Şablon için çok büyük. Bir resmi çıkarıp yeniden deneyin.
+compose-templates-full = En fazla { $n } şablonunuz olabilir. Ayarlar › Yazma bölümünden birini silin.
+compose-templates-no-room = Şablonlar için yer kalmadı. Ayarlar › Yazma bölümünden birini silin.
+compose-templates-taken = Bu ada sahip başka bir şablon var.
+scam-reply-note = Bu iletiyi { $name } <{ $address }> gönderdi ama yanıtlar daha önce hiç yazmadığınız bir adrese gidiyor: { $reply }.
+scam-reply-warned = Yanıtladığınız e-posta dolandırıcılık olabilir. Yanıtınız { $address } adresine değil, daha önce hiç yazmadığınız { $reply } adresine gider.
+scam-reply-instead = Bunun yerine { $address } adresini yanıtla

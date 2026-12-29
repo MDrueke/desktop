@@ -39,6 +39,8 @@ list-trash = Кошик
 list-select = Вибрати
 list-deselect = Скасувати вибір
 list-saving-to-drafts = Збереження в «Чернетки»
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Збережено локально, очікує синхронізації
 list-scheduled-to-send = Заплановано до надсилання
 list-remind-if-no-reply = Нагадати, якщо не буде відповіді за 3 дні
 
@@ -67,6 +69,7 @@ list-empty-search-title = Немає результатів
 # { $query } is what was searched for.
 list-empty-search-line = Нічого не відповідає запиту «{ $query }».
 list-search-for = Результати за запитом «{ $query }»
+list-create-filter = Створити фільтр
 list-search-count =
     { $n ->
         [one] { $count } результат
@@ -86,6 +89,9 @@ list-empty-unlisted-line = Решту не вдалося перевірити. 
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = У «{ $mailbox }» порожньо
 list-empty-snoozed-line = Натисніть H на розмові, щоб відкласти її на потім.
+new-senders-show-all = Показати всі ({ $n })
+list-empty-screener-title = Ніхто не чекає
+list-empty-screener-line = Листи від незнайомих людей чекають тут на вашу відповідь.
 list-empty-scheduled-line = Листи, надіслані пізніше, чекають тут, доки не підуть.
 list-empty-reminders-line = Натисніть H і виберіть «Нагадати, якщо немає відповіді», щоб дізнатися, коли ніхто не відповість.
 list-empty-line = Тут з’являтимуться розмови.
@@ -128,6 +134,7 @@ list-mailbox-done = Готові
 
 ## The list's sections
 
+list-section-senders = НОВІ ВІДПРАВНИКИ
 list-section-starred = ІЗ ЗІРОЧКОЮ
 list-section-rest = РЕШТА
 
@@ -168,3 +175,46 @@ list-loading-a11y = Завантаження пошти
 list-loading-more-a11y = Завантаження інших розмов
 
 list-duplicate-also-in = Також у { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Усі файли
+files-kind-image = Зображення
+files-kind-pdf = PDF
+files-kind-document = Документи
+files-kind-sheet = Таблиці
+files-kind-slides = Презентації
+files-kind-video = Відео
+files-kind-audio = Аудіо
+files-kind-archive = ZIP-архіви
+files-kind-invite = Запрошення
+files-kind-code = Код
+files-kind-other = Інші файли
+files-anyone = Будь-хто
+files-you = Я
+files-find = Знайти файл
+files-kinds-a11y = Тип файлу
+files-senders-a11y = Відправник
+files-since = Файли від { $date }
+files-everything = Усі файли
+files-kept = Файли зі збереженої пошти кожного облікового запису
+files-keep-more = Зберігати старішу пошту
+files-downloading = Старіша пошта ще завантажується.
+files-empty = Файлів поки немає
+files-empty-line = Файли, які ви надіслали й отримали.
+files-empty-match = Немає відповідних файлів
+files-show-all = Показати всі файли
+files-save-all = Зберегти всі
+files-clear = Скинути
+files-picked = { $n ->
+    [one] Вибрано { $n } файл
+    [few] Вибрано { $n } файли
+    [many] Вибрано { $n } файлів
+   *[other] Вибрано { $n } файлу
+}
+files-saved = { $n ->
+    [one] { $n } файл збережено в { $folder }.
+    [few] { $n } файли збережено в { $folder }.
+    [many] { $n } файлів збережено в { $folder }.
+   *[other] { $n } файлу збережено в { $folder }.
+}

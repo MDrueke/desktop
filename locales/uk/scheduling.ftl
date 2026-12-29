@@ -16,13 +16,6 @@ scheduling-sent = Запланований лист надіслано: { $subje
 scheduling-sent-now = Надіслано: { $subject }
 scheduling-gone = «{ $subject }» уже немає в «Чернетках»: перевірте «Надіслані», чи лист пішов.
 scheduling-not-sent = «{ $subject }» не надіслано. Він залишається запланованим, і спроба повториться в призначений час.
-scheduling-maybe-sent =
-    { $n ->
-        [one] { $n } запланований лист, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Лист у «Чернетках».
-        [few] { $n } заплановані листи, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Листи в «Чернетках».
-        [many] { $n } запланованих листів, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Листи в «Чернетках».
-       *[other] { $n } запланованого листа, можливо, уже надіслано: перевірте «Надіслані», перш ніж надсилати знову. Листи в «Чернетках».
-    }
 scheduling-not-saved = Не вдалося зберегти розклад.
 scheduling-not-cancelled = Не вдалося скасувати розклад.
 scheduling-cancelled = Розклад скасовано. Лист у «Чернетках».
@@ -67,7 +60,7 @@ snooze-menu-next-week = Наступного тижня
 snooze-menu-today = Сьогодні, { $time }
 snooze-menu-pick-date = Вибрати дату
 # A switch: bring the conversation back only if nobody has answered by then.
-snooze-menu-no-reply = Лише якщо ніхто не відповість
+snooze-menu-no-reply = Лише без відповіді
 snooze-menu-quick-times = Швидкий вибір
 snooze-menu-time = Час
 snooze-menu-time-placeholder = Будь-який час, напр. 16:45

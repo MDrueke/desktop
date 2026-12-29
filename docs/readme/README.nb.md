@@ -68,7 +68,7 @@
 - **Privat.** E-posten din blir på datamaskinen, kryptert, også uten nett.
 - **[Skrivehjelp med KI](https://nimbra.me/ai).** Med modellen du velger, av til du vil ha den.
 - **[Assistenter](https://nimbra.me/assistants).** Claude, Cursor eller MCP-app, i kontoer du tillater.
-- **Lyst og mørkt,** med e-poster som mørkes så de passer.
+- **Lyse og mørke [temaer](https://nimbra.me/themes),** pluss [temaer fra fellesskapet](https://themes.nimbra.me/).
 - **Snakker språket ditt,** som systemet.
 - **[Tilgjengelig for alle](https://nimbra.me/accessibility).** Skjermlesere og tastatur, overalt.
 
@@ -195,6 +195,8 @@ Ti fargesett, hvert i lyst og mørkt, og listen lagt ut slik du vil: ved siden a
     </td>
   </tr>
 </table>
+
+Vil du ha flere? [Bla gjennom temaene fra fellesskapet](https://themes.nimbra.me/), eller del ditt eget.
 
 ## Kontoer
 

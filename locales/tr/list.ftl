@@ -35,6 +35,8 @@ list-trash = Çöp Kutusu
 list-select = Seç
 list-deselect = Seçimi kaldır
 list-saving-to-drafts = Taslaklara kaydediliyor
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Yerel olarak kaydedildi, eşitleme bekleniyor
 list-scheduled-to-send = Gönderilmek üzere planlandı
 list-remind-if-no-reply = 3 gün içinde yanıt gelmezse anımsat
 
@@ -63,6 +65,7 @@ list-empty-search-title = Sonuç yok
 # { $query } is what was searched for.
 list-empty-search-line = “{ $query }” ile eşleşen bir şey yok.
 list-search-for = “{ $query }” için sonuçlar
+list-create-filter = Filtre oluştur
 list-search-count =
     { $n ->
         [one] { $count } sonuç
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Geri kalanı kontrol edilemedi. Yeniden denemek için
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = { $mailbox } boş
 list-empty-snoozed-line = Bir görüşmeyi sonraya bırakmak için üzerindeyken H tuşuna basın.
+new-senders-show-all = Tümünü göster ({ $n })
+list-empty-screener-title = Bekleyen yok
+list-empty-screener-line = Tanımadığınız kişilerden gelen postalar burada yanıtınızı bekler.
 list-empty-scheduled-line = Daha sonra gönder ile gönderdiğiniz iletiler gidene kadar burada bekler.
 list-empty-reminders-line = Kimse yanıt vermediğinde haber almak için H tuşuna basıp “Yanıt gelmezse anımsat”ı seçin.
 list-empty-line = Görüşmeler burada görünecek.
@@ -118,6 +124,7 @@ list-mailbox-done = Bitenler
 
 ## The list's sections
 
+list-section-senders = YENİ GÖNDERENLER
 list-section-starred = YILDIZLI
 list-section-rest = DİĞER HER ŞEY
 
@@ -151,6 +158,45 @@ list-row-invite-a11y = Davet
 list-row-attachments-a11y = Ekler
 list-row-note-a11y = Not: { $note }
 list-loading-a11y = Posta yükleniyor
-list-loading-more-a11y = Daha fazla konuşma yükleniyor
+list-loading-more-a11y = Daha fazla görüşme yükleniyor
 
 list-duplicate-also-in = Şurada da var: { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Tüm dosyalar
+files-kind-image = Görseller
+files-kind-pdf = PDF’ler
+files-kind-document = Belgeler
+files-kind-sheet = Tablolar
+files-kind-slides = Sunumlar
+files-kind-video = Videolar
+files-kind-audio = Ses
+files-kind-archive = ZIP dosyaları
+files-kind-invite = Davetler
+files-kind-code = Kod
+files-kind-other = Diğer dosyalar
+files-anyone = Herkes
+files-you = Ben
+files-find = Dosya bul
+files-kinds-a11y = Dosya türü
+files-senders-a11y = Gönderen
+files-since = { $date } tarihinden beri dosyalar
+files-everything = Tüm dosyalar
+files-kept = Her hesabın sakladığı postalardaki dosyalar
+files-keep-more = Daha eski postaları sakla
+files-downloading = Eski e-postalar hâlâ indiriliyor.
+files-empty = Henüz dosya yok
+files-empty-line = Gönderdiğiniz ve aldığınız dosyalar.
+files-empty-match = Eşleşen dosya yok
+files-show-all = Tüm dosyaları göster
+files-save-all = Tümünü kaydet
+files-clear = Temizle
+files-picked = { $n ->
+    [one] 1 dosya seçildi
+   *[other] { $n } dosya seçildi
+}
+files-saved = { $n ->
+    [one] 1 dosya { $folder } klasörüne kaydedildi.
+   *[other] { $n } dosya { $folder } klasörüne kaydedildi.
+}

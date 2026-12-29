@@ -35,6 +35,8 @@ list-trash = Κάδος
 list-select = Επιλογή
 list-deselect = Αποεπιλογή
 list-saving-to-drafts = Αποθήκευση στα Πρόχειρα
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Αποθηκεύτηκε τοπικά, αναμένει συγχρονισμό
 list-scheduled-to-send = Προγραμματισμένο για αποστολή
 list-remind-if-no-reply = Υπενθύμιση αν δεν απαντήσουν σε 3 ημέρες
 
@@ -63,6 +65,7 @@ list-empty-search-title = Κανένα αποτέλεσμα
 # { $query } is what was searched for.
 list-empty-search-line = Τίποτα δεν ταιριάζει με «{ $query }».
 list-search-for = Αποτελέσματα για «{ $query }»
+list-create-filter = Δημιουργία φίλτρου
 list-search-count =
     { $n ->
         [one] { $count } αποτέλεσμα
@@ -78,6 +81,9 @@ list-empty-unlisted-line = Δεν ήταν δυνατός ο έλεγχος τω
 # { $mailbox } is the mailbox's name, such as Snoozed.
 list-empty-title = { $mailbox }: κανένα μήνυμα
 list-empty-snoozed-line = Πατήστε H σε μια συζήτηση για να την παραμερίσετε για αργότερα.
+new-senders-show-all = Εμφάνιση όλων ({ $n })
+list-empty-screener-title = Κανείς δεν περιμένει
+list-empty-screener-line = Τα μηνύματα από άτομα που δεν γνωρίζετε περιμένουν εδώ την απάντησή σας.
 list-empty-scheduled-line = Τα μηνύματα με «Αποστολή αργότερα» περιμένουν εδώ μέχρι να σταλούν.
 list-empty-reminders-line = Πατήστε H και επιλέξτε «Υπενθύμιση αν δεν απαντήσουν» για να ενημερωθείτε όταν δεν απαντά κανείς.
 list-empty-line = Οι συζητήσεις θα εμφανίζονται εδώ.
@@ -118,6 +124,7 @@ list-mailbox-done = Ολοκληρωμένα
 
 ## The list's sections
 
+list-section-senders = ΝΕΟΙ ΑΠΟΣΤΟΛΕΙΣ
 list-section-starred = ΜΕ ΑΣΤΕΡΙ
 list-section-rest = ΟΛΑ ΤΑ ΥΠΟΛΟΙΠΑ
 
@@ -151,6 +158,45 @@ list-row-invite-a11y = Πρόσκληση
 list-row-attachments-a11y = Συνημμένα
 list-row-note-a11y = Σημείωση: { $note }
 list-loading-a11y = Φόρτωση αλληλογραφίας
-list-loading-more-a11y = Φόρτωση περισσότερων συνομιλιών
+list-loading-more-a11y = Φόρτωση περισσότερων συζητήσεων
 
 list-duplicate-also-in = Επίσης σε { $accounts }
+
+## Files: every file attached to the mail kept on this device.
+
+files-all = Όλα τα αρχεία
+files-kind-image = Εικόνες
+files-kind-pdf = PDF
+files-kind-document = Έγγραφα
+files-kind-sheet = Υπολογιστικά φύλλα
+files-kind-slides = Παρουσιάσεις
+files-kind-video = Βίντεο
+files-kind-audio = Ήχος
+files-kind-archive = Αρχεία ZIP
+files-kind-invite = Προσκλήσεις
+files-kind-code = Κώδικας
+files-kind-other = Άλλα αρχεία
+files-anyone = Οποιοσδήποτε
+files-you = Εγώ
+files-find = Εύρεση αρχείου
+files-kinds-a11y = Τύπος αρχείου
+files-senders-a11y = Αποστολέας
+files-since = Αρχεία από { $date }
+files-everything = Όλα τα αρχεία
+files-kept = Αρχεία από τα φυλαγμένα μηνύματα κάθε λογαριασμού
+files-keep-more = Διατήρηση παλαιότερων μηνυμάτων
+files-downloading = Τα παλαιότερα μηνύματα λαμβάνονται ακόμα.
+files-empty = Δεν υπάρχουν αρχεία ακόμα
+files-empty-line = Αρχεία που έχετε στείλει και λάβει.
+files-empty-match = Κανένα αρχείο δεν ταιριάζει
+files-show-all = Εμφάνιση όλων των αρχείων
+files-save-all = Αποθήκευση όλων
+files-clear = Καθαρισμός
+files-picked = { $n ->
+    [one] Επιλέχθηκε 1 αρχείο
+   *[other] Επιλέχθηκαν { $n } αρχεία
+}
+files-saved = { $n ->
+    [one] Αποθηκεύτηκε 1 αρχείο στο { $folder }.
+   *[other] Αποθηκεύτηκαν { $n } αρχεία στο { $folder }.
+}

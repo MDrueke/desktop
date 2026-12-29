@@ -33,6 +33,7 @@ pub(super) struct PageScope {
     query: String,
     pane: Pane,
     scroll: gpui::ScrollHandle,
+    tops: super::sidebar_docks::Tops,
 }
 
 /// The pages beside the Space shown, drawn this frame: how far the Space shown's page is
@@ -150,6 +151,7 @@ impl Nimbra {
         let scroll = self.space_scrolls.remove(id).unwrap_or_default();
         let kept = std::mem::replace(&mut self.sidebar_scroll, scroll);
         self.space_scrolls.insert(left, kept);
+        self.sidebar_glide = None;
         self.settings.switch_space(id);
         let to = self.space_index();
         let instant = crate::system::reduces_motion() || !self.spaces_shown();
@@ -265,6 +267,7 @@ impl Nimbra {
             query: String::new(),
             pane: Pane::List,
             scroll: self.space_scrolls.get(id).cloned().unwrap_or_default(),
+            tops: Default::default(),
         }
     }
 
@@ -280,6 +283,7 @@ impl Nimbra {
         swap(&mut self.query, &mut scope.query);
         swap(&mut self.pane, &mut scope.pane);
         swap(&mut self.sidebar_scroll, &mut scope.scroll);
+        swap(&mut self.sidebar_tops, &mut scope.tops);
         self.sidebar_preview = !self.sidebar_preview;
     }
 

@@ -61,3 +61,15 @@ keyboard-then = dann
 # An action with no key set.
 keyboard-no-key = keine Taste
 keyboard-right-click = Rechtsklick
+keyboard-key-ctrl = Strg
+keyboard-key-shift = Umschalt
+keyboard-key-enter = Enter
+keyboard-key-backspace = Rücktaste
+keyboard-key-delete = Entf
+keyboard-key-insert = Einfg
+keyboard-key-home = Pos1
+keyboard-key-end = Ende
+keyboard-key-page-up = Bild↑
+keyboard-key-page-down = Bild↓
+keyboard-key-space = Leertaste
+keyboard-key-escape = Esc

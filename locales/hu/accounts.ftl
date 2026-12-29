@@ -1,11 +1,11 @@
 # Accounts: signing in and out, adding and removing them, and their pictures.
 
 accounts-convert-jmap = Váltás JMAP-ra
-accounts-convert-wait = Előbb fejezd be a piszkozatokat és a függő módosításokat.
-accounts-convert-later = Előbb töröld az ütemezett és elhalasztott leveleket.
+accounts-convert-wait = Előbb fejezze be a piszkozatokat és a függő módosításokat.
+accounts-convert-later = Előbb törölje az ütemezett és elhalasztott leveleket.
 accounts-convert-failed = A váltás nem sikerült. Az IMAP változatlan.
-accounts-convert-busy = Az előző váltás még folyamatban van. Próbáld újra egy kicsit később.
-accounts-convert-restart = Indítsd újra a Nimbrát az előző váltás befejezéséhez, majd próbáld újra.
+accounts-convert-busy = Az előző váltás még folyamatban van. Próbálja újra egy kicsit később.
+accounts-convert-restart = Indítsa újra a Nimbrát az előző váltás befejezéséhez, majd próbálja újra.
 accounts-convert-save = A váltás megszakadt. Az IMAP-adatok megmaradtak.
 accounts-check-jmap = JMAP keresése
 accounts-checking-jmap = JMAP keresése…

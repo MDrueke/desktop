@@ -15,6 +15,9 @@ sending-choose-sent = Вибрати папку «Надіслані»
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Вкладення ще переміщуються до вибраного облікового запису. Спробуйте ще раз за мить.
 sending-empty = Спершу напишіть тему або текст листа.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = «{ $address }» не є адресою електронної пошти.
+sending-no-recipient = Додайте принаймні одного одержувача.
 sending-too-large = Загальний розмір вкладень не може перевищувати 25 МБ.
 sending-sample-mode = Демо-режим: лист нікуди не надіслано.
 sending-not-connected = Цей обліковий запис не підключено. Спробуйте ще раз за мить.
@@ -25,7 +28,6 @@ sending-not-sent-error = Не надіслано: { $error }
 sending-offline-queued = Ви офлайн. Лист буде надіслано, коли з’єднання відновиться.
 sending-offline-not-kept = Ви офлайн, і лист не можна зберегти на цьому { -device }. Не виходьте з програми, доки його не буде надіслано.
 sending-busy-queued = Поштовий сервер зараз зайнятий. Лист буде надіслано трохи згодом.
-sending-when-account-opens = «{ $subject }» буде надіслано, коли ви наступного разу відкриєте його обліковий запис.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -63,9 +65,20 @@ sending-forwarded-gone = «{ $subject }» не надіслано: листа, �
 sending-why-in-drafts = { $why } Лист у «Чернетках».
 sending-why-kept = { $why } Він зберігається на цьому { -device }.
 sending-why-lost = { $why } Його не вдалося ніде зберегти, тож після виходу він буде втрачений.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Те, що ви писали, буде в «Чернетках», щойно ви ввійдете.
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Лист не буде надіслано. Він потрапить у «Чернетки», коли з’єднання відновиться.
+       *[other] Листи не буде надіслано. Вони потраплять у «Чернетки», коли з’єднання відновиться.
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Лист
 sending-quoted-subject = «{ $subject }»
-sending-quit-writing = { $what } не було дописано, коли Nimbra закрилася.
+sending-quit-writing = { $what } не дописано.
 sending-quit-unscheduled = { $what } не було заплановано до закриття Nimbra.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Його збережено локально, і він потрапить у «Чернетки», щойно сервер відповість.

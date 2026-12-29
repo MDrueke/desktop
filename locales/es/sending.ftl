@@ -15,6 +15,9 @@ sending-choose-sent = Elegir carpeta de Enviados
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Los adjuntos aún se están moviendo a la cuenta que elegiste. Vuelve a intentarlo en un momento.
 sending-empty = Escribe primero un asunto o un mensaje.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = «{ $address }» no es una dirección de correo válida.
+sending-no-recipient = Añade al menos un destinatario.
 sending-too-large = Los adjuntos pueden sumar 25 MB en total.
 sending-sample-mode = Modo de muestra: el mensaje no se envió a ningún sitio.
 sending-not-connected = Esa cuenta no está conectada. Vuelve a intentarlo en un momento.
@@ -25,7 +28,6 @@ sending-not-sent-error = No se envió: { $error }
 sending-offline-queued = No tienes conexión. El mensaje se enviará cuando vuelva la conexión.
 sending-offline-not-kept = No tienes conexión y el mensaje no se puede guardar en este { -device }. No salgas hasta que se haya enviado.
 sending-busy-queued = El servidor de correo está ocupado. El mensaje se enviará en un momento.
-sending-when-account-opens = «{ $subject }» se enviará la próxima vez que abras su cuenta.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -58,9 +60,20 @@ sending-forwarded-gone = «{ $subject }» no se envió: el mensaje reenviado ya 
 sending-why-in-drafts = { $why } Está en Borradores.
 sending-why-kept = { $why } Se guarda en este { -device }.
 sending-why-lost = { $why } No se pudo guardar en ningún sitio, así que si sales se perderá.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } Lo que estabas escribiendo estará en Borradores cuando inicies sesión.
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] El mensaje no se enviará. Pasará a Borradores cuando vuelva la conexión.
+       *[other] Los mensajes no se enviarán. Pasarán a Borradores cuando vuelva la conexión.
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Un mensaje
 sending-quoted-subject = «{ $subject }»
-sending-quit-writing = { $what } se estaba escribiendo cuando Nimbra se cerró.
+sending-quit-writing = { $what } quedó sin terminar.
 sending-quit-unscheduled = { $what } no se programó antes de que Nimbra se cerrara.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Está guardado localmente y pasará a Borradores en cuanto responda el servidor.

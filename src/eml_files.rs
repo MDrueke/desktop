@@ -57,6 +57,18 @@ pub fn key_for_attached(account: &str, message_id: &str, attachment_id: &str) ->
     format!("{PREFIX}attached/{account}/{message_id}/{attachment_id}")
 }
 
+/// The account a message known by `key` came from: that of the email it is attached to
+/// (`key_for_attached`), or that one's when it was itself attached. None for a file.
+pub fn account_of(key: &str) -> Option<&str> {
+    let attached = key.strip_prefix(PREFIX)?.strip_prefix("attached/")?;
+    let (account, message) = attached.split_once('/')?;
+    if is_file(message) {
+        account_of(message)
+    } else {
+        Some(account)
+    }
+}
+
 /// Whether a launch's argument (or a link another app handed over) names an `.eml` file:
 /// a full path, or a `file:` URL, ending in `.eml` in any case. Only a path is taken from
 /// it: nothing is read until it is opened (`path_of`, then `read`).

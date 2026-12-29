@@ -8,7 +8,7 @@ spaces-new = Новий простір
 spaces-home = Головна
 spaces-home-a11y = Головна, усі облікові записи
 spaces-hide-switcher = Сховати перемикач просторів
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Особисте
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Простір { $n }
@@ -146,7 +146,7 @@ settings-spaces-intro-short = Кожен простір має власні вх
 settings-spaces-switcher = Показувати перемикач просторів
 settings-spaces-switcher-detail = Видно внизу бічної панелі, навіть поки ви не створили простір.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Якщо просторів два або більше, він видний завжди. Якщо вимкнено, він прихований, поки просторів немає.
+settings-spaces-switcher-detail-on = Якщо є хоча б один простір, він видний завжди. Якщо вимкнено, він прихований, поки просторів немає.
 settings-spaces-count =
     { $n ->
         [0] Немає облікових записів

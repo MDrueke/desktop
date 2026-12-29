@@ -19,7 +19,7 @@ ai-source-local = 在這部{ -device }上
 
 settings-tab-ai = AI
 settings-ai-on = 寫作輔助
-settings-ai-on-detail = 由你選擇的模型進行摘要、翻譯和編輯。Nimbra 沒有自己的伺服器：要求只會傳送到你在下方選擇的地方。
+settings-ai-on-detail = 由你選擇的模型進行摘要、翻譯和編輯。Nimbra 沒有自己的伺服器：要求只會傳送到你選擇的地方。
 settings-ai-missing-model = 請在下方選擇一個模型。在此之前，寫作輔助不會出現在你的郵件中。
 settings-ai-missing-key = 請在下方新增你的 API 金鑰。在此之前，寫作輔助不會出現在你的郵件中。
 settings-ai-missing-program = 程式沒有安裝在 Nimbra 尋找的位置。請安裝並登入，或選擇其他提供者。在此之前，寫作輔助不會出現在你的郵件中。
@@ -28,7 +28,7 @@ settings-ai-provider = 要求傳送到何處
 settings-ai-provider-label = 供應商
 settings-ai-stays-local = 留在這部{ -device }上：你的郵件不會傳送到任何地方。
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = 會將你詢問的郵件傳送給 { $provider }，並適用其條款。
+settings-ai-sends-to = 會將你詢問的郵件，以及 Nimbra 為回答你的問題而找到的郵件，傳送給 { $provider }，並適用其條款。
 settings-ai-voice = 像我一樣寫
 settings-ai-voice-detail-local = 向模型展示最多 10 封你傳送過的郵件，讓它寫的內容更像你。這些郵件留在這部{ -device }上。
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -81,7 +81,7 @@ settings-ai-try-worked = 可以使用：「{ $answer }」
 settings-ai-facts = 運作方式
 settings-ai-fact-server = Nimbra 沒有 AI 服務，中間也沒有伺服器：它會用你自己的金鑰或登入資訊，直接與你選擇的供應商溝通。
 settings-ai-fact-review = 模型不會傳送、移動或更改任何內容。每個回答都會先給你看，由你決定保留什麼。
-settings-ai-fact-tools = 模型只會收到你詢問的文字：沒有工具、沒有檔案，也沒有其他郵件。
+settings-ai-fact-tools = 模型只會收到你詢問的文字，或 Nimbra 為回答你的問題而找到的郵件：沒有工具，也沒有檔案。
 
 ## The reader's card
 
@@ -172,3 +172,65 @@ ai-error-cancelled = 已停止。
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = 回答達到了 { $limit } token 的上限，沒寫完就停了。
 ai-limit-change = 變更上限
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = 提問
+ask-placeholder = 要找的郵件，或一個問題…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = 補充說明，或問點別的…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = 關於「{ $subject }」
+# Over questions about every email.
+ask-about-all = 在所有郵件中
+ask-new = 新對話
+ask-send = 提問
+ask-stopped = 已停止。
+ask-suggest-find = 找出上個月的發票
+ask-suggest-week = 這週收到了什麼重要郵件？
+ask-suggest-todo = 我需要做什麼？
+ask-suggest-reply = 草擬一封回覆
+ask-needs-model = 請在「設定 › AI」中選擇負責回答的模型。
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = 你的問題會傳送給 { $provider }，並受其條款約束。如果需要閱讀郵件才能回答，這些郵件也會一併傳送。這個提示只會出現一次。
+ask-replying = 回覆已開啟。建議的文字會寫在其中：傳送前請先讀一遍。
+ask-reply-busy = 請先寫完或關閉你正在寫的郵件。
+# The model's answer could not be used.
+ask-unclear = 模型沒有理解。請再試一次，或換個說法。
+ask-looking = 正在搜尋…
+ask-found = { $n ->
+   *[other] 找到 { $count } 封郵件，已顯示在列表中。
+}
+ask-found-about = 找到約 { $count } 封郵件，已顯示在列表中。
+ask-found-none = 找不到郵件。
+ask-wider-dates = 搜尋所有日期
+ask-wider-words = 不含這些字詞搜尋
+ask-read = { $count ->
+    [0] AI 沒有閱讀任何郵件
+   *[other] AI 閱讀了 { $count } 封郵件
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = AI 閱讀了 { $count } 封郵件，共找到 { $found } 封
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = AI 閱讀了 { $count } 封郵件，共找到超過 { $found } 封
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = 再閱讀 { $count } 封
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = 回覆 { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+   *[other] 找到的郵件中有 { $count } 封已加密，未傳送給 { $provider }。回答可能不完整。
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = 搜尋：{ $what }
+ask-step-read = 正在閱讀「{ $subject }」
+ask-with-word = 「{ $word }」
+ask-with-from = 來自 { $who }
+ask-with-to = 寄給 { $who }
+ask-with-person = 與 { $who } 往來
+ask-with-subject = 主旨「{ $word }」
+ask-with-attachment = 有附件
+ask-with-since = { $day } 起
+ask-with-before = { $day } 之前
+ask-with-not = 排除 { $what }
+ask-with-or = 或

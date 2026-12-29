@@ -105,6 +105,10 @@ reading-unsubscribe-opens-page = 登録解除のためにブラウザでリス�
 reading-unsubscribe-prepares = 送信用の登録解除メールを用意します
 reading-unsubscribe-invalid = このリストの登録解除アドレスは無効です。
 reading-unsubscribe-busy = 作成中のメッセージを完了するか閉じてから、もう一度「登録解除」をクリックしてください。
+reading-unsubscribe-asks = ページを開かずに{ $host }へ登録解除を依頼します
+reading-unsubscribed = 登録解除済み
+reading-unsubscribe-sent = { $host }に登録解除を依頼しました。
+reading-unsubscribe-refused = { $host }はリクエストを受け付けませんでした。もう一度「登録解除」をクリックするとページが開きます。
 reading-expand-all = すべて展開
 reading-collapse-all = すべて折りたたむ
 # The button on a reply's quoted history.
@@ -168,6 +172,7 @@ reading-images-failed = このメールは送信者の確認に合格しなか�
 reading-image-alt = 画像：{ $alt }
 reading-no-content = 内容なし
 reading-load-failed = このメッセージを読み込めませんでした。
+reading-message-gone = このメッセージはサーバー上にもうありません。
 reading-show-failed = このメッセージを表示できませんでした。
 reading-try-again = もう一度試す
 # The AI summary over a thread, and how many messages it sums up.
@@ -275,3 +280,62 @@ reading-more-files-a11y =
 reading-labels-a11y = ラベル
 
 reading-also-in = { $accounts } にもあります
+
+screener-ask = { $name }から初めてのメールです。今後のメールを受け入れますか？
+screener-yes = 受け入れる
+screener-no = ブロック
+screener-yes-tip = 受け入れる：今後のメールは受信ボックスに届きます
+screener-no-tip = ブロック：今後のメールは「ブロック中」に入ります
+screener-let-in = { $name }からのメールが受信ボックスに届くようになりました
+screener-offline = オフラインです。送信者をブロックするには、接続が必要です。
+screener-not-saved = この設定を変更できませんでした。
+scam-careful = このメールには注意してください。
+scam-title = このメッセージは詐欺の可能性があります
+scam-title-company = { $company } からのメールではない可能性があります
+scam-look-alike = このメッセージは { $domain } から届きました。{ $like } に似ていますが、別のサイトです。
+scam-name-in-domain = このメッセージは { $domain } から届きました。{ $like } の名前を使っていますが、別のサイトです。
+scam-other-ending = このメッセージは { $like } ではなく { $domain } から届きました。
+scam-claims-company = 差出人名は「{ $name }」ですが、メッセージは { $domain } から届きました。
+scam-personal-mailbox = 差出人名は「{ $name }」ですが、メッセージは個人のメールアドレス { $address } から届きました。
+scam-unreadable-sender = 差出人名は「{ $name }」ですが、アドレスを読み取れません。
+scam-hosted-page = リンク先の { $opens } は、誰でもページを作れるサービスです。
+scam-link-mismatch = { $shown } と表示されたリンクが、実際には { $opens } を開きます。
+scam-link-look-alike = { $shown } と表示されたリンクが、実際には { $opens } を開きます。同じサイトに見えるだけです。
+scam-opens-look-alike = { $like } に似せて作られた { $opens } を開くリンクがあります。
+scam-number-link = 数字だけのアドレス { $opens } を開くリンクがあります。
+scam-known-name = { $name } からのメールは通常 { $usual } から届きますが、これは { $address } からです。
+scam-failed-checks = { $domain } からのメッセージとされていますが、それを証明する確認に失敗しました。
+scam-address-in-name = 差出人名に、本人のものではないメールアドレスが表示されています：{ $name }
+scam-risky-file = ファイル { $name } はコンピュータに害を与える可能性があります。
+scam-replies-elsewhere = 返信は別のアドレス { $address } に送られます。
+scam-first-from-domain = { $domain } からメールが届くことは普段ありません。
+scam-nameless = メッセージは { $domain } から届きましたが、リンク先は { $opens } で、本文にはどちらの名前もありません。
+scam-hidden-text = このメッセージには大量のテキストが隠されています。迷惑メールフィルタをすり抜ける手口です。
+scam-impossible-address = 差出人のアドレス { $address } は実在しえないものです。
+scam-odd-letters = 「{ $text }」に、見えない文字や紛らわしい文字が隠されています。
+scam-your-name = 差出人名はあなたの名前 { $name } ですが、メッセージは別の場所から届きました。
+scam-mailbox-notice = あなたのメールボックスに関するメッセージですが、メールプロバイダが送ったことを示すものがありません。
+scam-greets-by-address = あなたの名前ではなく、メールアドレスで呼びかけています。
+scam-only-picture = このメッセージは画像だけで、誰が送ったかを証明するものがありません。
+scam-to-spam = 迷惑メールに移動
+scam-trust = この差出人を信頼
+scam-link-title = このリンクは別の場所を開きます
+scam-link-detail = { $shown } と表示されていますが、リンクは { $opens } を開きます。
+scam-link-stay = 開かない
+scam-link-open = それでも開く
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = { $name } とのやり取り
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = すべて表示
+reading-person-none = ほかの会話はありません
+reading-person-about = 差出人について
+reading-person-count =
+    { $n ->
+       *[other] ほかの会話 { $n } 件
+    }
+reading-person-count-over = ほかの会話 { $n } 件以上
+reading-person-show-in = 常に表示する場所
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }：{ $text }

@@ -68,7 +68,7 @@
 - **Privat.** E-mailurile rămân pe computerul dvs., criptate, și offline.
 - **[Ajutor la scris cu AI](https://nimbra.me/ai).** Cu modelul ales de dvs., oprit până îl doriți.
 - **[Asistenți](https://nimbra.me/assistants).** Claude, Cursor sau orice aplicație MCP, în conturile permise.
-- **Temă luminoasă și întunecată,** cu e-mailurile întunecate pe măsură.
+- **[Teme](https://nimbra.me/themes) luminoase și întunecate,** plus [teme din comunitate](https://themes.nimbra.me/).
 - **Vorbește limba dvs.,** după cea a sistemului.
 - **[Accesibil pentru toți](https://nimbra.me/accessibility).** Cititoare de ecran și tastatură, peste tot.
 
@@ -195,6 +195,8 @@ Zece seturi de culori, fiecare în variantă luminoasă și întunecată, și li
     </td>
   </tr>
 </table>
+
+Doriți mai multe? [Răsfoiți temele din comunitate](https://themes.nimbra.me/) sau distribuiți-o pe a dumneavoastră.
 
 ## Conturi
 

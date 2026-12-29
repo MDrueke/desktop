@@ -49,6 +49,8 @@ pub enum EditorEvent {
     Send,
     SendLater,
     Attach,
+    /// The shortcut for Cc and Bcc, pressed in the editor.
+    ToggleCcBcc,
     /// ⇧⌘⌫ (or the key Settings gives Discard draft): the composer's Discard.
     Discard,
     Save,
@@ -231,6 +233,7 @@ fn parse(body: &str) -> Option<EditorEvent> {
             "save" => EditorEvent::Save,
             "later" => EditorEvent::SendLater,
             "attach" => EditorEvent::Attach,
+            "cc" => EditorEvent::ToggleCcBcc,
             "discard" => EditorEvent::Discard,
             "full" => EditorEvent::ToggleFull,
             "plain" => EditorEvent::PastePlain,
@@ -404,8 +407,6 @@ fn page(nonce: &str) -> String {
     ];
     let page = include_str!("editor.html")
         .replace("__NONCE__", nonce)
-        .replace("__REGULAR__", &STANDARD.encode(REGULAR))
-        .replace("__BOLD__", &STANDARD.encode(BOLD))
         .replace(
             "__MAC__",
             if cfg!(target_os = "macos") {
@@ -414,9 +415,13 @@ fn page(nonce: &str) -> String {
                 "false"
             },
         );
-    words.iter().fold(page, |page, (mark, text)| {
+    let page = words.iter().fold(page, |page, (mark, text)| {
         page.replace(mark, &html_escaped(text))
-    })
+    });
+    // The fonts after the words: each word is looked for in the whole page, which they make
+    // several times longer.
+    page.replace("__REGULAR__", &STANDARD.encode(REGULAR))
+        .replace("__BOLD__", &STANDARD.encode(BOLD))
 }
 
 // The HTML part sent and a draft's signature: the engine's (both apps send the same).
@@ -474,6 +479,9 @@ mod platform {
                 .with_incognito(true)
                 .with_devtools(false)
                 .with_visible(false)
+                // `focus` gives it the keyboard. On Windows it took it when made, from the To
+                // field being typed in.
+                .with_focused(false)
                 // No page colour of WebKit's own: where the page has not painted yet (the
                 // strip a resize uncovers, for a frame) the composer's card shows through,
                 // which is the page's colour, instead of a light flash.
@@ -644,6 +652,13 @@ mod platform {
         /// Puts `html` in place of everything written (not the signature or the quote).
         pub fn replace_body(&self, html: &str) {
             self.call("replaceBody", &[html.into()]);
+        }
+
+        /// Puts a template's `html` into the message: where its cursor was, or in place of a
+        /// message with nothing written. Never into the signature or the quote; one step
+        /// Undo takes back.
+        pub fn insert_template(&self, html: &str) {
+            self.call("insertTemplate", &[html.into()]);
         }
 
         /// Inserts `text` at the cursor as plain text, with no formatting.
@@ -833,6 +848,7 @@ mod platform {
         pub fn pin_selection(&self) {}
         pub fn replace_selection(&self, _: &str) {}
         pub fn replace_body(&self, _: &str) {}
+        pub fn insert_template(&self, _: &str) {}
         pub fn allow_images(&self, _: bool) {}
         pub fn signature_pictures(&self, _: bool) {}
         pub fn clear_images(&self) {}
@@ -1025,6 +1041,10 @@ mod drawn {
             self.call("replaceBody", &[html.into()]);
         }
 
+        pub fn insert_template(&self, html: &str) {
+            self.call("insertTemplate", &[html.into()]);
+        }
+
         pub fn insert_plain(&self, text: &str) {
             self.call("insertPlain", &[text.into()]);
         }
@@ -1185,20 +1205,25 @@ mod switch {
     }
 
     impl EditorView {
-        /// Use the same effective choice for creation and reuse. Without the web view
-        /// the fallback stays native even when the preference is WebView.
-        pub fn wants_native(native: bool) -> bool {
-            super::forced().unwrap_or(native) || !web_editor_runs()
+        /// Use the same effective choice for creation and reuse: `native` is the
+        /// setting's, `fits` whether the native editor can hold what is to be edited
+        /// (`rich_editor::html::fits`); what it can't, the page edits. Without the web
+        /// view the fallback stays native even when the preference is WebView.
+        pub fn wants_native(native: bool, fits: impl FnOnce() -> bool) -> bool {
+            if !web_editor_runs() {
+                return true;
+            }
+            super::forced().unwrap_or_else(|| native && fits())
         }
 
-        /// Creates the (hidden) editor for the app window. `native` is the setting's
-        /// choice; the editor page is used otherwise, where WPE WebKit runs.
+        /// Creates the (hidden) editor for the app window: the native one, or the editor
+        /// page, as `wants_native` says.
         pub fn new(
             window: &gpui::Window,
             events: UnboundedSender<EditorEvent>,
             native: bool,
         ) -> Option<Self> {
-            if Self::wants_native(native) {
+            if native {
                 return crate::rich_editor::view::NativeEditor::new(window, events)
                     .map(EditorView::Native);
             }
@@ -1287,6 +1312,9 @@ mod switch {
         }
         pub fn replace_body(&self, html: &str) {
             each!(self, e => e.replace_body(html))
+        }
+        pub fn insert_template(&self, html: &str) {
+            each!(self, e => e.insert_template(html))
         }
         pub fn insert_plain(&self, text: &str) {
             each!(self, e => e.insert_plain(text))

@@ -500,6 +500,7 @@ impl Nimbra {
                         Ok(Ok(Some(path))) => EmlTarget::Chosen(path),
                         Ok(Ok(None)) | Err(_) => return,
                         Ok(Err(error)) => {
+                            crate::picker::log(&error);
                             this.update(cx, |this, cx| {
                                 if let Some(source) =
                                     this.raw_source.as_mut().filter(|s| s.id == id)

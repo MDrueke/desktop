@@ -8,7 +8,7 @@ spaces-new = Nyt område
 spaces-home = Hjem
 spaces-home-a11y = Hjem, alle konti
 spaces-hide-switcher = Skjul områdevælgeren
-# The name of the first Space, which holds every account, made with the second one.
+# The name of the Space the other accounts are in when the first Space is made.
 spaces-first-name = Privat
 # A new Space's name until it is renamed (made from Settings). { $n } is its place in the list.
 spaces-new-name = Område { $n }
@@ -140,7 +140,7 @@ settings-spaces-intro-short = Hvert område har sin egen indbakke, søgning og F
 settings-spaces-switcher = Vis områdevælgeren
 settings-spaces-switcher-detail = Vises nederst i indholdsoversigten, også før du opretter et område.
 # The same setting while there are Spaces: then the switcher always shows.
-settings-spaces-switcher-detail-on = Med to eller flere områder vises den altid. Når den er slået fra, skjules den, så længe der ikke er nogen.
+settings-spaces-switcher-detail-on = Når du har et område, vises den altid. Når den er slået fra, skjules den, så længe der ikke er nogen.
 settings-spaces-count =
     { $n ->
         [0] Ingen konti

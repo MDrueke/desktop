@@ -1,6 +1,7 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = 오프라인 상태입니다. 연결되면 Nimbra가 이어서 동기화합니다.
+errors-no-answer = { $host }의 응답이 너무 늦습니다. 잠시 후 다시 시도하십시오.
 errors-signed-out = 로그인이 만료되었습니다
 errors-rate-limited = 지금은 Gmail이 혼잡합니다(요청이 너무 많음). 잠시 후 다시 시도하십시오.
 errors-busy = 메일 서버가 혼잡합니다. 잠시 후 다시 시도하십시오.

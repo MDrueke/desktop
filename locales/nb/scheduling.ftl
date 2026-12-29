@@ -16,11 +16,6 @@ scheduling-sent = Planlagt melding sendt: { $subject }
 scheduling-sent-now = Sendt: { $subject }
 scheduling-gone = «{ $subject }» er ikke lenger i Utkast: sjekk Sendt for å se om den ble sendt.
 scheduling-not-sent = «{ $subject }» ble ikke sendt. Den forblir planlagt og prøves igjen til sin tid.
-scheduling-maybe-sent =
-    { $n ->
-        [one] En planlagt melding kan allerede være sendt: sjekk Sendt før du sender den igjen. Den ligger i Utkast.
-       *[other] { $n } planlagte meldinger kan allerede være sendt: sjekk Sendt før du sender dem igjen. De ligger i Utkast.
-    }
 scheduling-not-saved = Planen kunne ikke lagres.
 scheduling-not-cancelled = Planen kunne ikke avbrytes.
 scheduling-cancelled = Planlagt sending avbrutt. Den ligger i Utkast.

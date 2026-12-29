@@ -67,7 +67,7 @@
 - **Privat.** Deine E-Mails bleiben bei dir, verschlüsselt, auch offline.
 - **[Schreibhilfe mit KI](https://nimbra.me/ai).** Mit dem Modell deiner Wahl, aus, bis du sie willst.
 - **[Assistenten](https://nimbra.me/assistants).** Claude, Cursor oder MCP-App, in den Konten, die du freigibst.
-- **Hell und dunkel,** mit passend abgedunkelten E-Mails.
+- **Helle und dunkle [Designs](https://nimbra.me/themes),** dazu [Designs der Community](https://themes.nimbra.me/).
 - **Spricht deine Sprache,** die deines Systems.
 - **[Für alle zugänglich](https://nimbra.me/accessibility).** Screenreader und Tastatur, überall.
 
@@ -194,6 +194,8 @@ Zehn Farbsets, jedes hell und dunkel, und die Liste so angeordnet, wie du willst
     </td>
   </tr>
 </table>
+
+Lust auf mehr? [Sieh dir die Designs der Community an](https://themes.nimbra.me/) oder teile dein eigenes.
 
 ## Konten
 

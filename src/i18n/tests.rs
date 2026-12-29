@@ -282,6 +282,28 @@ fn capitals_drop_greek_accents_and_keep_the_rest() {
 }
 
 #[test]
+fn a_decimal_takes_each_languages_mark() {
+    assert_eq!(tenths_in(Language::English, 353.94), "353.9");
+    assert_eq!(tenths_in(Language::Japanese, 353.94), "353.9");
+    assert_eq!(tenths_in(Language::French, 353.94), "353,9");
+    assert_eq!(tenths_in(Language::Danish, 4.), "4,0");
+}
+
+#[test]
+fn a_dotted_i_keeps_its_dot_in_turkish_capitals_only() {
+    let turkish = |text| upper_in(Language::Turkish, text);
+    assert_eq!(turkish("Bir ileti taşı"), "BİR İLETİ TAŞI");
+    assert_eq!(turkish("ılık"), "ILIK");
+    // Names that aren't Turkish keep their letters, with what follows them in Turkish.
+    assert_eq!(turkish("Gmail’inkini kullan"), "GMAIL’İNKİNİ KULLAN");
+    for language in Language::ALL {
+        if language != Language::Turkish {
+            assert_eq!(upper_in(language, "ileti"), "ILETI", "{}", language.id());
+        }
+    }
+}
+
+#[test]
 fn a_count_picks_the_right_words() {
     set(Language::English);
     let one = lookup("count-conversations", Some(&args(1)));

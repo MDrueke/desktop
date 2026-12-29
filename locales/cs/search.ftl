@@ -21,11 +21,15 @@ search-tip-note = S poznámkou
 search-tip-unread = Jen nepřečtené
 search-tip-after = Od data: 2026, 2026-03-15, březen 2026
 search-tip-combine = Vynechat slovo, nebo najít jedno z nich
+search-tip-combine-words = -slovo  a OR b
 
 # The first row once something is typed. { $query } is what was typed.
 search-all-results = Všechny výsledky pro „{ $query }“
 # Tooltip on a person found.
 search-person-tip = Veškerá pošta s touto osobou
+
+# The first row, in place of “All results”, once the accounts said there are none.
+search-no-results = Žádné výsledky pro „{ $query }“
 
 # The last row, when there are more results than the panel shows. { $query } is what was
 # typed; { $count } is how many results, already written with thousands separators.

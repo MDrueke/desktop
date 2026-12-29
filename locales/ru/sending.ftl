@@ -15,6 +15,9 @@ sending-choose-sent = Выбрать папку «Отправленные»
 # Send, while the From address is changing and the files are still being moved.
 sending-moving-attachments = Вложения ещё переносятся в выбранный аккаунт. Повторите чуть позже.
 sending-empty = Сначала напишите тему или текст письма.
+# Send, with an address that is not one, or with none at all.
+sending-wrong-address = «{ $address }» не является адресом электронной почты.
+sending-no-recipient = Добавьте хотя бы одного получателя.
 sending-too-large = Вложения могут занимать не более 25 МБ в сумме.
 sending-sample-mode = Деморежим: письмо никуда не отправлено.
 sending-not-connected = Этот аккаунт не подключён. Повторите чуть позже.
@@ -25,7 +28,6 @@ sending-not-sent-error = Не отправлено: { $error }
 sending-offline-queued = Нет подключения к сети. Письмо будет отправлено, когда связь вернётся.
 sending-offline-not-kept = Нет подключения к сети, и письмо нельзя сохранить на этом { -device }. Не закрывайте приложение, пока оно не отправится.
 sending-busy-queued = Почтовый сервер сейчас занят. Письмо будет отправлено чуть позже.
-sending-when-account-opens = Письмо «{ $subject }» будет отправлено, когда вы в следующий раз откроете его аккаунт.
 
 # Back online after waiting. { $unsure } is "yes" when the message may already have gone
 # out; { $saved } is "yes" when it was saved to Drafts.
@@ -63,9 +65,20 @@ sending-forwarded-gone = Письмо «{ $subject }» не отправлено
 sending-why-in-drafts = { $why } Оно в черновиках.
 sending-why-kept = { $why } Оно хранится на этом { -device }.
 sending-why-lost = { $why } Его не удалось нигде сохранить, поэтому при выходе оно потеряется.
+# The account was signed out while a message was being written. { $why } says so.
+sending-why-drafts-later = { $why } То, что вы писали, появится в черновиках, когда вы войдёте.
+
+# Cancel on the messages waiting to be sent; { $n } is how many.
+sending-called-back =
+    { $n ->
+        [one] Письмо не будет отправлено. Оно попадёт в черновики, когда связь вернётся.
+       *[other] Письма не будут отправлены. Они попадут в черновики, когда связь вернётся.
+    }
 
 # A message found unfinished when Nimbra opens. { $what } is "A message" or the quoted subject.
 sending-a-message = Письмо
 sending-quoted-subject = Письмо «{ $subject }»
-sending-quit-writing = { $what } ещё писалось, когда Nimbra завершила работу.
+sending-quit-writing = { $what } осталось недописанным.
 sending-quit-unscheduled = { $what } не было запланировано до завершения работы Nimbra.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Оно сохранено локально и попадёт в черновики, как только сервер ответит.

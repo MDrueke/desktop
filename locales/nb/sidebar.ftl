@@ -17,6 +17,16 @@ sidebar-offline-waiting =
        *[other] Frakoblet · { $n } handlinger venter
     }
 sidebar-offline-detail = Endringer lagres og sendes når tilkoblingen er tilbake
+# The pill in place of Offline when the mail server is reached but slow; $name is the
+# service (Gmail) or the server's address.
+sidebar-slow = { $name } svarer tregt
+# What waits to go out, alone or after sidebar-slow; $n is how many.
+sidebar-waiting =
+    { $n ->
+        [one] { $n } handling venter
+       *[other] { $n } handlinger venter
+    }
+sidebar-waiting-detail = Endringer lagres og sendes så snart serveren svarer
 
 ## Search field
 

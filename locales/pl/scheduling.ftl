@@ -16,13 +16,6 @@ scheduling-sent = Wysłano zaplanowaną wiadomość: { $subject }
 scheduling-sent-now = Wysłano: { $subject }
 scheduling-gone = Wiadomości „{ $subject }” nie ma już w wersjach roboczych: sprawdź Wysłane, czy wyszła.
 scheduling-not-sent = Wiadomość „{ $subject }” nie została wysłana. Pozostaje zaplanowana i zostanie wysłana ponownie o swojej porze.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Zaplanowana wiadomość mogła już zostać wysłana: sprawdź Wysłane, zanim wyślesz ją ponownie. Jest w wersjach roboczych.
-        [few] { $n } zaplanowane wiadomości mogły już zostać wysłane: sprawdź Wysłane, zanim wyślesz je ponownie. Są w wersjach roboczych.
-        [many] { $n } zaplanowanych wiadomości mogło już zostać wysłanych: sprawdź Wysłane, zanim wyślesz je ponownie. Są w wersjach roboczych.
-       *[other] { $n } zaplanowanej wiadomości mogło już zostać wysłane: sprawdź Wysłane, zanim wyślesz je ponownie. Są w wersjach roboczych.
-    }
 scheduling-not-saved = Nie udało się zapisać harmonogramu.
 scheduling-not-cancelled = Nie udało się anulować harmonogramu.
 scheduling-cancelled = Anulowano harmonogram. Wiadomość jest w wersjach roboczych.

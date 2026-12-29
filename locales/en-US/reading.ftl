@@ -76,7 +76,7 @@ reading-add-to-calendar = Add to Calendar
 # call), and the phone number's tooltip (a click copies it).
 reading-event-all-day = All day
 reading-event-range = { $start } – { $end }
-reading-event-cancelled = Cancelled
+reading-event-cancelled = Canceled
 reading-event-join = Join
 reading-event-copy-phone = Copy number
 reading-saved = Saved
@@ -110,6 +110,12 @@ reading-unsubscribe-opens-page = Opens the list’s page in your browser to unsu
 reading-unsubscribe-prepares = Prepares an unsubscribe email for you to send
 reading-unsubscribe-invalid = This list’s unsubscribe address is not valid.
 reading-unsubscribe-busy = Finish or close what you are writing, then click Unsubscribe again.
+# Unsubscribe's tooltip when the list takes one click; { $host } is its website.
+reading-unsubscribe-asks = Asks { $host } to unsubscribe you, without opening its page
+# The Unsubscribe button once the list has taken the request.
+reading-unsubscribed = Unsubscribed
+reading-unsubscribe-sent = { $host } was asked to unsubscribe you.
+reading-unsubscribe-refused = { $host } did not accept the request. Click Unsubscribe again to open its page.
 reading-expand-all = Expand all
 reading-collapse-all = Collapse all
 # The button on a reply's quoted history.
@@ -189,6 +195,7 @@ reading-images-failed = This email didn't pass its sender's check, so its images
 reading-image-alt = Image: { $alt }
 reading-no-content = No content
 reading-load-failed = This message could not be loaded.
+reading-message-gone = This message is no longer on the server.
 reading-show-failed = This message could not be shown.
 reading-try-again = Try again
 # The AI summary over a conversation, and how many messages it sums up.
@@ -311,3 +318,72 @@ reading-labels-a11y = Labels
 # On an open email that came to other accounts too. { $accounts } is their addresses, separated
 # by commas.
 reading-also-in = Also in { $accounts }
+
+# The Screener: mail from someone the user does not know waits for a yes or a no.
+# { $name } is the sender's name or address.
+screener-ask = { $name } is writing to you for the first time. Accept their mail?
+screener-yes = Accept
+screener-no = Block
+screener-yes-tip = Accept: their mail goes to your inbox from now on
+screener-no-tip = Block: their mail goes to Blocked from now on
+screener-let-in = { $name } can reach your inbox
+screener-offline = You're offline. Blocking a sender needs a connection.
+screener-not-saved = This setting could not be changed.
+
+## Scam and look-alike warnings, over a message (`scam_card`). Each reason is a sentence of its
+## own: a bullet under a red warning's title, or after `scam-careful` in the quiet line.
+scam-careful = Be careful with this email.
+scam-title = This message may be a scam
+scam-title-company = This might not be from { $company }
+scam-look-alike = The message came from { $domain }, which looks like { $like } but is a different site.
+scam-name-in-domain = The message came from { $domain }, which uses the name of { $like } but is a different site.
+scam-other-ending = The message came from { $domain }, not { $like }.
+scam-claims-company = The sender's name says “{ $name }”, but the message came from { $domain }.
+scam-personal-mailbox = The sender's name says “{ $name }”, but the message came from a personal mailbox, { $address }.
+scam-unreadable-sender = The sender's name says “{ $name }”, but their address can't be read.
+scam-hosted-page = A link goes to { $opens }, a service where anyone can make a page.
+scam-link-mismatch = A link shows { $shown } but opens { $opens }.
+scam-link-look-alike = A link shows { $shown } but opens { $opens }, which only looks like the same site.
+scam-opens-look-alike = A link opens { $opens }, made to look like { $like }.
+scam-number-link = A link opens a bare number address, { $opens }.
+scam-known-name = { $name } usually writes from { $usual }, not { $address }.
+scam-failed-checks = The message claims to be from { $domain }, but failed the checks that would prove that.
+scam-address-in-name = The sender's name shows an email address that isn't theirs: { $name }.
+scam-risky-file = The file { $name } could harm your computer.
+scam-replies-elsewhere = Replies go to a different address, { $address }.
+scam-first-from-domain = You don't usually get email from { $domain }.
+scam-nameless = The message came from { $domain }, but its links go to { $opens }, and the text mentions neither.
+scam-hidden-text = The message hides a lot of text, a trick to get past spam filters.
+scam-impossible-address = The sender's address, { $address }, can't be a real one.
+scam-odd-letters = Invisible or look-alike letters are hidden in “{ $text }”.
+scam-your-name = The sender's name shows { $name }, which is yours, but the message came from somewhere else.
+scam-mailbox-notice = The message is about your mailbox, but nothing shows that your email provider sent it.
+scam-greets-by-address = You're greeted by your email address, not your name.
+scam-only-picture = The message is only a picture, and nothing proves who sent it.
+scam-to-spam = Move to spam
+scam-trust = Trust this sender
+scam-link-title = This link goes somewhere else
+scam-link-detail = The text says { $shown }, but the link opens { $opens }.
+scam-link-stay = Don't open
+scam-link-open = Open anyway
+
+# A person's card, under the sender's name: the last conversations and files with them.
+# Opens it, from the message's ⋯ menu or the name; $name is the person's.
+reading-person-menu = History with { $name }
+# Beside "Conversations" and beside "Files", each listing the last three.
+reading-person-show-all = Show all
+reading-person-none = No other conversations
+# In the place of that count when there is none: opens the sender's card.
+reading-person-about = About the sender
+# Under a sender's name: how many conversations there are with them besides the open one.
+reading-person-count =
+    { $n ->
+        [one] { $n } other conversation
+       *[other] { $n } other conversations
+    }
+# As above, when there are more than were counted.
+reading-person-count-over = More than { $n } other conversations
+# Over Automatic and the inbox categories: where their mail goes, picked on the card.
+reading-person-show-in = Always show in
+# The latest message's text, after who wrote it: a first name, or "You".
+reading-person-said = { $name }: { $text }

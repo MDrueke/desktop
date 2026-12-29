@@ -16,12 +16,6 @@ scheduling-sent = Mesaj programat trimis: { $subject }
 scheduling-sent-now = Trimis: { $subject }
 scheduling-gone = „{ $subject }” nu mai este în Ciorne: verificați în Trimise dacă a plecat.
 scheduling-not-sent = „{ $subject }” nu a fost trimis. Rămâne programat și se reîncearcă la ora stabilită.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Un mesaj programat poate a fost deja trimis: verificați Trimise înainte de a-l trimite din nou. Este în Ciorne.
-        [few] { $n } mesaje programate poate au fost deja trimise: verificați Trimise înainte de a le trimite din nou. Sunt în Ciorne.
-       *[other] { $n } de mesaje programate poate au fost deja trimise: verificați Trimise înainte de a le trimite din nou. Sunt în Ciorne.
-    }
 scheduling-not-saved = Programarea nu a putut fi salvată.
 scheduling-not-cancelled = Programarea nu a putut fi anulată.
 scheduling-cancelled = Programare anulată. Mesajul este în Ciorne.
@@ -66,7 +60,7 @@ snooze-menu-next-week = Săptămâna viitoare
 snooze-menu-today = Azi, { $time }
 snooze-menu-pick-date = Alegeți o dată
 # A switch: bring the conversation back only if nobody has answered by then.
-snooze-menu-no-reply = Doar dacă nu răspunde nimeni
+snooze-menu-no-reply = Doar fără răspuns
 snooze-menu-quick-times = Ore rapide
 snooze-menu-time = Ora
 snooze-menu-time-placeholder = Orice oră, de ex. 16:45

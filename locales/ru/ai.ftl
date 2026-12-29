@@ -21,7 +21,7 @@ ai-source-local = На этом { -device }
 
 settings-tab-ai = ИИ
 settings-ai-on = Помощь с текстом
-settings-ai-on-detail = Пересказы, переводы и правки от выбранной вами модели. У Nimbra нет своего сервера: запросы идут только туда, куда вы укажете ниже.
+settings-ai-on-detail = Пересказы, переводы и правки от выбранной вами модели. У Nimbra нет своего сервера: запросы идут только туда, куда вы укажете.
 settings-ai-missing-model = Выберите модель ниже. До тех пор Помощь с текстом не показывается в почте.
 settings-ai-missing-key = Добавьте ниже свой ключ API. До тех пор Помощь с текстом не показывается в почте.
 settings-ai-missing-program = Программа не установлена там, где её ищет Nimbra. Установите её и войдите или выберите другого поставщика. До тех пор Помощь с текстом не показывается в почте.
@@ -30,7 +30,7 @@ settings-ai-provider = Куда идут запросы
 settings-ai-provider-label = Поставщик
 settings-ai-stays-local = Остаётся на этом { -device }: ваша почта никуда не отправляется.
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = Отправляет письма, о которых вы спрашиваете, в { $provider } на его условиях.
+settings-ai-sends-to = Отправляет письма, о которых вы спрашиваете, и письма, которые Nimbra находит для ответа на ваши вопросы, в { $provider } на его условиях.
 settings-ai-voice = Писать как я
 settings-ai-voice-detail-local = Показывает модели до 10 отправленных вами писем, чтобы её тексты звучали как ваши. Они остаются на этом { -device }.
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -95,7 +95,7 @@ settings-ai-try-worked = Работает: «{ $answer }»
 settings-ai-facts = Как это работает
 settings-ai-fact-server = У Nimbra нет ИИ-сервиса и сервера-посредника: она обращается напрямую к выбранному вами поставщику, с вашим ключом или входом.
 settings-ai-fact-review = Модель ничего не отправляет, не перемещает и не меняет. Вы сначала видите каждый ответ и сами решаете, что оставить.
-settings-ai-fact-tools = Модели получают только текст, о котором вы спрашиваете: никаких инструментов, файлов и другой почты.
+settings-ai-fact-tools = Модели получают только текст, о котором вы спрашиваете, или письма, которые Nimbra находит для ответа на ваш вопрос: никаких инструментов и файлов.
 
 ## The reader's card
 
@@ -189,3 +189,74 @@ ai-error-cancelled = Остановлено.
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = Ответ достиг ограничения в { $limit } токенов и оборвался, не закончившись.
 ai-limit-change = Изменить ограничение
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = Спросить
+ask-placeholder = Письмо, которое нужно найти, или вопрос…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = Уточните или спросите о другом…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = О письме «{ $subject }»
+# Over questions about every email.
+ask-about-all = Во всей почте
+ask-new = Новая беседа
+ask-send = Спросить
+ask-stopped = Остановлено.
+ask-suggest-find = Найди счета за прошлый месяц
+ask-suggest-week = Что важного пришло на этой неделе?
+ask-suggest-todo = Что мне нужно сделать?
+ask-suggest-reply = Подготовь ответ
+ask-needs-model = Выберите в разделе «Настройки › ИИ» модель, которая отвечает.
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = Ваши вопросы будут отправляться в { $provider } на условиях этого сервиса. Если для ответа нужно прочитать письма, они тоже будут отправлены туда. Этот вопрос задаётся только один раз.
+ask-replying = Ответ открыт. Предложенный текст появляется в нём: прочитайте его перед отправкой.
+ask-reply-busy = Сначала закончите или закройте письмо, которое вы пишете.
+# The model's answer could not be used.
+ask-unclear = Модель не поняла. Повторите или скажите иначе.
+ask-looking = Поиск…
+ask-found = { $n ->
+    [one] Найдено { $count } письмо. Оно в списке.
+    [few] Найдено { $count } письма. Они в списке.
+    [many] Найдено { $count } писем. Они в списке.
+   *[other] Найдено { $count } письма. Они в списке.
+}
+ask-found-about = Найдено около { $count } писем. Они в списке.
+ask-found-none = Писем не найдено.
+ask-wider-dates = Искать за всё время
+ask-wider-words = Искать без этих слов
+ask-read = { $count ->
+    [0] ИИ не читал ни одного письма
+    [one] ИИ прочитал { $count } письмо
+    [few] ИИ прочитал { $count } письма
+    [many] ИИ прочитал { $count } писем
+   *[other] ИИ прочитал { $count } письма
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = Прочитано ИИ: { $count } из { $found } найденных писем
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = Прочитано ИИ: { $count } из более чем { $found } найденных писем
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = Прочитать ещё { $count }
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = Ответить: { $name }
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+    [one] { $count } найденное письмо зашифровано и не отправлено в { $provider }. Ответ может быть неполным.
+    [few] { $count } найденных письма зашифрованы и не отправлены в { $provider }. Ответ может быть неполным.
+    [many] { $count } найденных писем зашифрованы и не отправлены в { $provider }. Ответ может быть неполным.
+   *[other] { $count } найденного письма зашифровано и не отправлено в { $provider }. Ответ может быть неполным.
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = Поиск: { $what }
+ask-step-read = Чтение «{ $subject }»
+ask-with-word = «{ $word }»
+ask-with-from = от { $who }
+ask-with-to = кому: { $who }
+ask-with-person = с участием { $who }
+ask-with-subject = тема «{ $word }»
+ask-with-attachment = с вложением
+ask-with-since = с { $day }
+ask-with-before = до { $day }
+ask-with-not = не { $what }
+ask-with-or = или

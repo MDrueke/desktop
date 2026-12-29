@@ -68,6 +68,8 @@ system-notification-trash = Διαγραφή
 system-notification-mark-read-failed = Δεν ήταν δυνατή η σήμανση του μηνύματος ως αναγνωσμένου.
 system-notification-archive-failed = Δεν ήταν δυνατή η αρχειοθέτηση του μηνύματος.
 system-notification-trash-failed = Δεν ήταν δυνατή η διαγραφή του μηνύματος.
+system-notification-code-copied = Ο κωδικός επαλήθευσης αντιγράφηκε
+system-notification-code-failed = Δεν ήταν δυνατή η αντιγραφή του κωδικού.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = Ο διακομιστής αλληλογραφίας 
 tray-open = Άνοιγμα του Nimbra
 tray-check = Έλεγχος για νέα μηνύματα
 tray-quit = Έξοδος από το Nimbra
+tray-still-running = Το Nimbra εκτελείται ακόμη
+tray-still-running-detail = Ελέγχει για νέα μηνύματα και σας ειδοποιεί. Ανοίξτε ξανά το Nimbra για να επανέλθει το παράθυρο ή πατήστε { -mod }Q σε αυτό για έξοδο.

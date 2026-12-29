@@ -31,6 +31,32 @@ impl Thread {
         }
     }
 
+    /// `from_row` without the messages set aside where it is listed (in Trash, or Spam),
+    /// unless the reader shows them.
+    pub fn from_shown(row: &Row) -> Self {
+        if row.showing_aside || row.aside.is_empty() {
+            return Self::from_row(row);
+        }
+        let mut row = row.clone();
+        row.aside = Default::default();
+        Self::from_row(&row)
+    }
+
+    /// `from_shown` as a reply answers it: without what was written and never sent, the reply
+    /// itself among it when it is a draft opened again.
+    pub fn to_answer(row: &Row) -> Self {
+        let mut shown = row.clone();
+        if !row.showing_aside {
+            shown.aside = Default::default();
+        }
+        let mut messages = shown.messages();
+        messages.retain(|m| !m.header.draft);
+        Self {
+            subject: one_line(&text::clean(&row.subject)),
+            messages: messages.iter().map(message).collect(),
+        }
+    }
+
     /// One message of a fetched thread alone (by its `Header::key`), for writing help on
     /// that message. Empty when it isn't there.
     pub fn of_message(row: &Row, key: &str) -> Self {

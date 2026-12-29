@@ -1,6 +1,8 @@
 # What the mail engine’s own errors say. What a server said is shown as it said it.
 
 errors-offline = You’re offline. Nimbra will catch up when the connection is back.
+# The mail server was reached but took too long to answer. { $host } is its name.
+errors-no-answer = { $host } took too long to answer. Try again in a moment.
 errors-signed-out = Your sign-in has expired
 errors-rate-limited = Gmail is busy right now (too many requests). Try again in a minute.
 # A JMAP request that waited too long for one of the account’s request slots: nothing

@@ -15,9 +15,12 @@ mod app_icon;
 mod appkit;
 mod arrival;
 mod autohide;
+mod background_copy;
 mod blur;
 mod checking;
 mod codes;
+mod color_rules;
+mod color_rules_kept;
 mod composer_place;
 mod csd;
 mod data;
@@ -46,6 +49,7 @@ mod inspiration;
 mod integration;
 mod invite;
 mod keyboard;
+mod link_window;
 mod list_look;
 mod listing;
 mod logging;
@@ -55,9 +59,13 @@ mod mail_app_windows;
 mod mail_views;
 mod mcp;
 mod memory;
+#[cfg(target_os = "windows")]
+mod network_windows;
 mod news;
 mod notes;
 mod notify;
+#[cfg(target_os = "linux")]
+mod omarchy;
 mod one_instance;
 #[cfg(drawn_views)]
 #[path = "print_linux/paginate.rs"]
@@ -67,6 +75,7 @@ mod paste_media;
 #[path = "print_linux/pdf.rs"]
 mod pdf;
 mod pending;
+mod picker;
 mod place;
 mod popup;
 mod print;
@@ -74,8 +83,11 @@ mod print;
 mod print_linux;
 #[cfg(not(target_os = "macos"))]
 mod program;
+mod question;
+mod quick_actions;
 mod quitting;
 mod quoted;
+#[cfg(drawn_views)]
 mod rich_editor;
 mod saving;
 mod scheduled_box;
@@ -101,7 +113,11 @@ mod system_contacts;
 mod tally;
 #[cfg(target_os = "windows")]
 mod taskbar;
+#[cfg(test)]
+mod test_memory;
+mod text_tail;
 mod theme;
+mod theme_json;
 mod toast;
 mod tooltip;
 mod tray;
@@ -198,6 +214,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "circle-pause",
     "loader-circle",
     "badge-check",
+    "shield-alert",
     "copy",
     "scissors",
     "clipboard-paste",
@@ -217,6 +234,9 @@ static ICONS: &[(&str, &[u8])] = icons![
     "forward",
     "up",
     "down",
+    // The Ask panel's field: ask, and stop the answer.
+    "arrow-up",
+    "stop",
     "sparkles",
     "languages",
     "wand-sparkles",
@@ -248,7 +268,8 @@ static ICONS: &[(&str, &[u8])] = icons![
     "mail",
     "mail-dot",
     "mail-open",
-    "user-round-x",
+    "user-x",
+    "user-clock",
     "fold",
     "unfold",
     "bold",
@@ -270,16 +291,22 @@ static ICONS: &[(&str, &[u8])] = icons![
     "folder",
     "folder-input",
     "ban",
+    "thumbs-up",
+    "thumbs-down",
     "alert",
     "archive",
+    "funnel",
+    "cloud-off",
     "pulse",
     "eye",
+    "hat-glasses",
     "lock",
     "key",
     "external",
     "printer",
     "download",
     "file-text",
+    "file-plus",
     "sheet",
     "presentation",
     "music",
@@ -297,6 +324,24 @@ static ICONS: &[(&str, &[u8])] = icons![
     "key-left",
     "key-right",
 ];
+
+/// The fonts Nimbra brings with it.
+fn bundled_fonts() -> Vec<Cow<'static, [u8]>> {
+    vec![
+        Cow::Borrowed(include_bytes!("../assets/fonts/Geist-Regular.ttf").as_slice()),
+        Cow::Borrowed(include_bytes!("../assets/fonts/Geist-Medium.ttf").as_slice()),
+        Cow::Borrowed(include_bytes!("../assets/fonts/Geist-SemiBold.ttf").as_slice()),
+        // Italic and bold italic, for the text the app draws itself (the reader):
+        // without them it is upright.
+        Cow::Borrowed(include_bytes!("../assets/fonts/Geist-Italic.ttf").as_slice()),
+        Cow::Borrowed(include_bytes!("../assets/fonts/Geist-SemiBoldItalic.ttf").as_slice()),
+        Cow::Borrowed(include_bytes!("../assets/fonts/GeistMono-Regular.ttf").as_slice()),
+        Cow::Borrowed(include_bytes!("../assets/fonts/GeistMono-Medium.ttf").as_slice()),
+        // Only for Inbox zero's Classic headline and line of the day (`theme::serif`).
+        Cow::Borrowed(include_bytes!("../assets/fonts/InstrumentSerif-Regular.ttf").as_slice()),
+        Cow::Borrowed(include_bytes!("../assets/fonts/InstrumentSerif-Italic.ttf").as_slice()),
+    ]
+}
 
 struct Assets;
 
@@ -343,8 +388,8 @@ pub(crate) fn show_main_window(cx: &mut App) {
 }
 
 /// The main window's close button (the desktop's, or the app's own frame's, `csd`). On a
-/// Mac it hides the window, as ⌘W does: the Dock brings it back. Elsewhere it goes to the
-/// tray when there is one (`tray`), still checking for mail, and otherwise quits, the same
+/// Mac it hides the window, as ⌘W does: the Dock brings it back. Elsewhere Nimbra runs on
+/// without it, still checking for mail (`tray::keeps`), or, with that turned off, quits, the same
 /// way as Ctrl+Q (what has to be finished first still is: `Nimbra::finish_before_quit`).
 pub(crate) fn close_main_window(window: &mut gpui::Window, cx: &mut App) {
     if cfg!(target_os = "macos") {
@@ -415,10 +460,13 @@ fn keep_frame(window: &mut gpui::Window, cx: &mut gpui::Context<Nimbra>) {
 /// The keys that stay as they are, whatever is changed in Settings › Shortcuts: Quit, copy,
 /// zoom, Escape, switching account. Every other key is in `shortcuts::TABLE`.
 pub fn fixed_bindings() -> Vec<KeyBinding> {
-    let bindings = vec![
+    let mut bindings = vec![
         // Copies text selected in the reader.
         crate::shortcuts::fixed("secondary-c", input::Copy, Some("Mail")),
         KeyBinding::new("ctrl-c", input::Copy, Some("Mail")),
+        // Windows' and Linux's older key for it (`input::insert_keys`).
+        #[cfg(not(target_os = "macos"))]
+        KeyBinding::new("ctrl-insert", input::Copy, Some("Mail")),
         // Selects all of the email that has the keyboard (the views the app draws: Linux's
         // WPE views, Blitz's).
         #[cfg(drawn_views)]
@@ -458,6 +506,15 @@ pub fn fixed_bindings() -> Vec<KeyBinding> {
         // link box). Its formatting and the composer's keys come from the table.
         KeyBinding::new("escape", gpui::NoAction, Some("Editor")),
     ];
+    // The search panel's switch had ⌥⇥ before it was a shortcut of the table: it stays on a
+    // Mac. Elsewhere Alt+Tab is the system's, and never comes here.
+    if cfg!(target_os = "macos") {
+        bindings.push(KeyBinding::new(
+            "alt-tab",
+            crate::app::SearchAnywhere,
+            Some(crate::shortcuts::FINDER),
+        ));
+    }
     crate::shortcuts::unique(bindings)
 }
 
@@ -477,6 +534,18 @@ pub fn fixed_keys() -> Vec<(String, SharedString)> {
             (key, fixed_name(binding.action().name()))
         })
         .collect()
+}
+
+/// `fixed_keys`, and the Spaces' while there are any, for a quick action's key: one does not
+/// take the place of a Space's (`spaces::space_key_label`).
+pub fn fixed_in_mail() -> Vec<(String, SharedString)> {
+    let mut keys = fixed_keys();
+    if app::spaces::space_keys_on() {
+        let spaces = app::spaces::space_keys();
+        let own = spaces.iter().filter(|key| !shortcuts::in_table(key));
+        keys.extend(own.map(|key| (key.to_string(), t!("shortcuts-fixed-go-space"))));
+    }
+    keys
 }
 
 /// What a fixed key does, as the conflict prompt says it.
@@ -508,6 +577,7 @@ fn fixed_name(action: &str) -> SharedString {
         "GoNumber" => t!("shortcuts-fixed-go-number"),
         "GoSpace" => t!("shortcuts-fixed-go-space"),
         "HideWindow" => t!("shortcuts-fixed-hide-window"),
+        "SearchAnywhere" => t!("shortcuts-action-search-anywhere"),
         _ => t!("shortcuts-fixed-other"),
     }
 }
@@ -725,6 +795,7 @@ pub fn apply_shortcuts(cx: &mut App) {
     cx.bind_keys(app::compose_pill_bindings());
     cx.bind_keys(app::label_sheet_bindings());
     cx.bind_keys(app::space_sheet_bindings());
+    cx.bind_keys(app::rule_sheet_bindings());
     cx.bind_keys(app::account_link_bindings());
     cx.bind_keys(app::settings_key_bindings());
     // Tab into the open conversation and through it; before the table, as below.
@@ -734,6 +805,8 @@ pub fn apply_shortcuts(cx: &mut App) {
     if app::spaces::space_keys_on() {
         cx.bind_keys(app::spaces::space_bindings());
     }
+    // Only those no shortcut has now (`quick_actions::key_of`).
+    cx.bind_keys(quick_actions::bindings());
     cx.bind_keys(shortcuts::bindings(&shortcuts::current()));
     cx.bind_keys(fixed_bindings());
     cx.set_menus(app_menus());
@@ -825,6 +898,12 @@ fn main() {
     update::remove_replaced();
     // Reads the account's sign-in and mail while the app and its window start.
     app::prefetch();
+    // Whether WebKit's sandbox runs here, tried while the window is made: the first web view
+    // waits for the answer.
+    #[cfg(target_os = "linux")]
+    let _ = std::thread::Builder::new()
+        .name("nimbra-sandbox".into())
+        .spawn(webview::wpe::chosen);
     // Assistants, if the user turned them on (`mcp`): their own thread.
     mcp::start_if_on();
     // The desktop widgets ask the running app what to show.
@@ -861,29 +940,8 @@ fn main() {
         app_icon::restore();
         app::install_system_actions(cx);
         cx.text_system()
-            .add_fonts(vec![
-                Cow::Borrowed(include_bytes!("../assets/fonts/Geist-Regular.ttf").as_slice()),
-                Cow::Borrowed(include_bytes!("../assets/fonts/Geist-Medium.ttf").as_slice()),
-                Cow::Borrowed(include_bytes!("../assets/fonts/Geist-SemiBold.ttf").as_slice()),
-                // Italic and bold italic, for the text the app draws itself (the reader):
-                // without them it is upright.
-                Cow::Borrowed(include_bytes!("../assets/fonts/Geist-Italic.ttf").as_slice()),
-                Cow::Borrowed(
-                    include_bytes!("../assets/fonts/Geist-SemiBoldItalic.ttf").as_slice(),
-                ),
-                Cow::Borrowed(include_bytes!("../assets/fonts/GeistMono-Regular.ttf").as_slice()),
-                Cow::Borrowed(include_bytes!("../assets/fonts/GeistMono-Medium.ttf").as_slice()),
-                // Only for Inbox zero's Classic headline and line of the day (`theme::serif`).
-                Cow::Borrowed(
-                    include_bytes!("../assets/fonts/InstrumentSerif-Regular.ttf").as_slice(),
-                ),
-                Cow::Borrowed(
-                    include_bytes!("../assets/fonts/InstrumentSerif-Italic.ttf").as_slice(),
-                ),
-            ])
+            .add_fonts(bundled_fonts())
             .expect("bundled fonts should load");
-        // Where Geist's capitals sit in a line, so avatars centre their initials.
-        crate::ui::measure_capitals(cx);
 
         // Arrows and the like go to a web view that has the keyboard, not through GPUI.
         webkeys::install();
@@ -915,7 +973,9 @@ fn main() {
         crate::notify::set_actions(&settings.notification_actions);
         // The keys and the menu bar, with the shortcuts changed on this Mac.
         shortcuts::set_current(shortcuts::load());
+        quick_actions::set_current(quick_actions::load());
         apply_shortcuts(cx);
+        question::init(cx);
 
         // The interface zoom and colours, before anything is sized or drawn: the size
         // picked, times the system's text size unless that is not followed.
@@ -1028,6 +1088,9 @@ pub(crate) fn open_main_window(cx: &mut App, app: Option<gpui::Entity<Nimbra>>) 
                 )
             },
             |window, cx| {
+                // Where Geist's capitals sit in a line, so avatars centre their initials. Not
+                // before the window is made: it waits for the system's fonts (Linux).
+                crate::ui::measure_capitals(cx);
                 blur::apply(window, crate::ui::sidebar_blur());
                 // The desktop switching between light and dark (macOS tells the app
                 // through AppKit, `integration`).
@@ -1068,6 +1131,7 @@ mod tests {
         keymap.add_bindings(app::compose_pill_bindings());
         keymap.add_bindings(app::label_sheet_bindings());
         keymap.add_bindings(app::space_sheet_bindings());
+        keymap.add_bindings(app::rule_sheet_bindings());
         keymap.add_bindings(app::reader_key_bindings());
         keymap.add_bindings(shortcuts::bindings(&Default::default()));
         keymap.add_bindings(fixed_bindings());
@@ -1125,6 +1189,10 @@ mod tests {
                 "cmd-shift-f",
                 "cmd-shift-s",
                 "cmd-z",
+                "cmd-shift-z",
+                "ctrl-y",
+                "ctrl-home",
+                "ctrl-end",
                 "cmd-f",
                 "cmd-backspace",
                 "cmd-1",
@@ -1146,6 +1214,62 @@ mod tests {
             .map(String::from),
         );
         keys
+    }
+
+    /// The characters `font` has a glyph for, by the ranges of its character maps (format 4,
+    /// the one the bundled fonts have). A range is taken whole, so it can only say more than
+    /// the font has.
+    fn mapped(font: &[u8]) -> Vec<std::ops::RangeInclusive<u32>> {
+        let u16_at = |at: usize| u32::from(u16::from_be_bytes([font[at], font[at + 1]]));
+        let u32_at = |at: usize| ((u16_at(at) << 16) | u16_at(at + 2)) as usize;
+        let cmap = (0..u16_at(4) as usize)
+            .map(|n| 12 + n * 16)
+            .find(|&at| &font[at..at + 4] == b"cmap")
+            .map(|at| u32_at(at + 8))
+            .expect("a character map");
+        (0..u16_at(cmap + 2) as usize)
+            .flat_map(|n| {
+                let map = cmap + u32_at(cmap + 4 + n * 8 + 4);
+                assert_eq!(u16_at(map), 4, "the character map's format");
+                // The ranges' ends, two bytes more, then their starts.
+                let size = u16_at(map + 6) as usize;
+                (0..size / 2).map(move |n| {
+                    let end = map + 14 + n * 2;
+                    u16_at(end + size + 2)..=u16_at(end)
+                })
+            })
+            .collect()
+    }
+
+    /// Geist comes with six Greek letters only, and draws ω as Ω ("ΓνΩστοποιήσεις"). They are
+    /// taken out of the fonts' character maps, so the system's font draws the whole word. A
+    /// new version of the fonts brings them back.
+    #[test]
+    fn no_bundled_font_has_a_few_greek_letters() {
+        // The micro sign is no Greek letter: Geist keeps its own ("µs").
+        let geist = mapped(&super::bundled_fonts()[0]);
+        assert!(geist.iter().any(|r| r.contains(&0xb5)));
+        for (n, font) in super::bundled_fonts().iter().enumerate() {
+            let mapped = mapped(font);
+            assert!(mapped.iter().any(|r| r.contains(&u32::from('A'))), "{n}");
+            for letter in 0x370..=0x3ff {
+                assert!(
+                    !mapped.iter().any(|r| r.contains(&letter)),
+                    "font {n} maps {letter:#x}"
+                );
+            }
+        }
+    }
+
+    /// A field's action for a key with the main modifier: `mac`'s with ⌘, `other`'s with
+    /// Ctrl on Linux and Windows.
+    fn by_system(mac: &str, other: &str) -> &'static str {
+        let name = if cfg!(target_os = "macos") {
+            mac
+        } else {
+            other
+        };
+        format!("text_input::{name}").leak()
     }
 
     #[test]
@@ -1176,8 +1300,14 @@ mod tests {
             ("alt-left", "text_input::WordLeft"),
             ("alt-shift-right", "text_input::SelectWordRight"),
             ("alt-backspace", "text_input::DeleteWordLeft"),
-            ("cmd-backspace", "text_input::DeleteToStart"),
-            ("shift-cmd-left", "text_input::SelectToStart"),
+            (
+                "cmd-backspace",
+                by_system("DeleteToStart", "DeleteWordLeft"),
+            ),
+            (
+                "shift-cmd-left",
+                by_system("SelectToStart", "SelectWordLeft"),
+            ),
         ] {
             assert_eq!(
                 run(&keymap, &[shortcuts::MODAL, "TextInput"], &[key]),
@@ -1220,7 +1350,8 @@ mod tests {
     #[test]
     fn a_field_keeps_its_word_and_line_keys() {
         // In the composer's fields and the search field, the field's own meaning wins:
-        // ⌘⌫ deletes to the start of the line there, and trashes only in the list.
+        // ⌘⌫ deletes to the start of the line there (Ctrl+Backspace, off a Mac, the word
+        // before), and trashes only in the list.
         let keymap = keymap();
         for path in [
             vec!["Mail", "Composer", "TextInput"],
@@ -1231,14 +1362,25 @@ mod tests {
                 ("alt-right", "text_input::WordRight"),
                 ("alt-shift-left", "text_input::SelectWordLeft"),
                 ("alt-shift-right", "text_input::SelectWordRight"),
-                ("shift-cmd-left", "text_input::SelectToStart"),
-                ("shift-cmd-right", "text_input::SelectToEnd"),
+                ("cmd-left", by_system("Home", "WordLeft")),
+                ("cmd-right", by_system("End", "WordRight")),
+                (
+                    "shift-cmd-left",
+                    by_system("SelectToStart", "SelectWordLeft"),
+                ),
+                (
+                    "shift-cmd-right",
+                    by_system("SelectToEnd", "SelectWordRight"),
+                ),
                 ("shift-home", "text_input::SelectToStart"),
                 ("shift-end", "text_input::SelectToEnd"),
                 ("alt-backspace", "text_input::DeleteWordLeft"),
                 ("alt-delete", "text_input::DeleteWordRight"),
-                ("cmd-backspace", "text_input::DeleteToStart"),
-                ("cmd-delete", "text_input::DeleteToEnd"),
+                (
+                    "cmd-backspace",
+                    by_system("DeleteToStart", "DeleteWordLeft"),
+                ),
+                ("cmd-delete", by_system("DeleteToEnd", "DeleteWordRight")),
                 ("ctrl-e", "text_input::End"),
                 ("ctrl-a", "text_input::SelectAll"),
             ] {

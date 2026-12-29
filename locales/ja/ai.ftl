@@ -19,7 +19,7 @@ ai-source-local = この{ -device }上
 
 settings-tab-ai = AI
 settings-ai-on = 文章作成サポート
-settings-ai-on-detail = 選んだモデルによる要約、翻訳、編集。Nimbraは独自のサーバーを持たず、リクエストは下で選んだ送信先にだけ送られます。
+settings-ai-on-detail = 選んだモデルによる要約、翻訳、編集。Nimbraは独自のサーバーを持たず、リクエストは選んだ送信先にだけ送られます。
 settings-ai-missing-model = 下でモデルを選んでください。それまでは、メールに文章作成サポートは表示されません。
 settings-ai-missing-key = 下で API キーを追加してください。それまでは、メールに文章作成サポートは表示されません。
 settings-ai-missing-program = Nimbra が探す場所にプログラムがインストールされていません。インストールしてサインインするか、別のプロバイダを選んでください。それまでは、メールに文章作成サポートは表示されません。
@@ -28,7 +28,7 @@ settings-ai-provider = リクエストの送信先
 settings-ai-provider-label = プロバイダ
 settings-ai-stays-local = この{ -device }内で完結し、メールはどこにも送信されません。
 # { $provider }: a company ("Anthropic") or a service's address.
-settings-ai-sends-to = 質問したメールを{ $provider }に送信します。送信先の利用規約が適用されます。
+settings-ai-sends-to = 質問したメールと、質問に答えるためにNimbraが見つけたメールを{ $provider }に送信します。送信先の利用規約が適用されます。
 settings-ai-voice = 自分らしく書く
 settings-ai-voice-detail-local = 送信済みのメールを最大10通モデルに見せ、あなたらしい文章にします。メールはこの{ -device }内にとどまります。
 # { $provider }: a company ("Anthropic") or a service's address.
@@ -81,7 +81,7 @@ settings-ai-try-worked = 動作しています:「{ $answer }」
 settings-ai-facts = しくみ
 settings-ai-fact-server = NimbraにはAIサービスも中継サーバーもありません。ご自身のキーやサインインで、選んだプロバイダと直接やり取りします。
 settings-ai-fact-review = モデルが何かを送信、移動、変更することはありません。答えはすべて先に表示され、残すものはご自身で選べます。
-settings-ai-fact-tools = モデルに渡るのは質問したテキストだけです。ツールもファイルもほかのメールも渡りません。
+settings-ai-fact-tools = モデルに渡るのは、質問したテキストか、質問に答えるためにNimbraが見つけたメールだけです。ツールもファイルも渡りません。
 
 ## The reader's card
 
@@ -172,3 +172,65 @@ ai-error-cancelled = 停止しました。
 # { $limit }: the limit in tokens, its thousands grouped ("10,000"); always a round number of thousands.
 ai-limit-reached = 回答が上限の{ $limit }トークンに達し、途中で止まりました。
 ai-limit-change = 上限を変更
+
+## The panel beside the mail (ask_panel.rs)
+
+ask-title = 質問
+ask-placeholder = 探したいメール、または質問…
+# The field once something was asked: a correction ("no, the whole year") or another question.
+ask-placeholder-next = 補足するか、ほかのことを質問…
+# Over questions about the email that is open. { $subject }: its subject.
+ask-about-open = 「{ $subject }」について
+# Over questions about every email.
+ask-about-all = すべてのメールから
+ask-new = 新しい会話
+ask-send = 質問する
+ask-stopped = 停止しました。
+ask-suggest-find = 先月の請求書を探して
+ask-suggest-week = 今週届いた大事なメールは？
+ask-suggest-todo = 私がやるべきことは？
+ask-suggest-reply = 返信の下書きを作って
+ask-needs-model = 答えるモデルを「設定 › AI」で選んでください。
+# { $provider }: a company ("Anthropic") or a service's address.
+ask-notice = 質問は{ $provider }に、その規約のもとで送信されます。答えるためにメールを読む必要があるときは、そのメールも送信されます。この確認は一度だけです。
+ask-replying = 返信を開きました。提案された文章がそこに入ります。送信する前に読んでください。
+ask-reply-busy = 先に、書きかけのメッセージを終えるか閉じてください。
+# The model's answer could not be used.
+ask-unclear = モデルが理解できませんでした。もう一度試すか、別の言い方にしてください。
+ask-looking = 検索中…
+ask-found = { $n ->
+   *[other] { $count }通のメールが見つかりました。リストに表示しています。
+}
+ask-found-about = 約{ $count }通のメールが見つかりました。リストに表示しています。
+ask-found-none = メールは見つかりませんでした。
+ask-wider-dates = 日付を問わず検索
+ask-wider-words = 言葉なしで検索
+ask-read = { $count ->
+    [0] AIが読んだメールはありません
+   *[other] AIが読んだメール：{ $count }通
+}
+# When not all that was found was read. { $found }: how many were found.
+ask-read-of = AIが読んだメール：{ $count }通（見つかったメール：{ $found }通）
+# { $found }: how many were counted, and there are more.
+ask-read-of-more = AIが読んだメール：{ $count }通（見つかったメール：{ $found }通以上）
+# A button: has the AI read { $count } more of the emails found, and answer again.
+ask-read-more = さらに{ $count }通読む
+# A button: opens a reply to { $name }, who wrote the email the answer comes from.
+ask-reply-to = { $name }に返信
+# { $provider }: the company whose model was asked, such as Anthropic.
+ask-sealed = { $count ->
+   *[other] 見つかったメールのうち{ $count }通は暗号化されているため、{ $provider }に送信していません。回答が不完全な可能性があります。
+}
+# { $what }: what was looked for, as the ask-with- messages say it: "from Orange, “invoice”".
+ask-step-searched = 検索：{ $what }
+ask-step-read = 「{ $subject }」を読んでいます
+ask-with-word = 「{ $word }」
+ask-with-from = 差出人 { $who }
+ask-with-to = 宛先 { $who }
+ask-with-person = { $who } とのやり取り
+ask-with-subject = 件名「{ $word }」
+ask-with-attachment = 添付ファイルあり
+ask-with-since = { $day }以降
+ask-with-before = { $day }より前
+ask-with-not = { $what }を除く
+ask-with-or = または

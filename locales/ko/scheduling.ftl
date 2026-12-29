@@ -16,10 +16,6 @@ scheduling-sent = 예약된 메시지를 보냈습니다: { $subject }
 scheduling-sent-now = 보냄: { $subject }
 scheduling-gone = “{ $subject }” 메시지가 더 이상 임시 보관함에 없습니다. 전송되었는지 보낸 편지함을 확인하십시오.
 scheduling-not-sent = “{ $subject }” 메시지를 보내지 못했습니다. 예약은 유지되며 예약된 시간에 다시 시도합니다.
-scheduling-maybe-sent =
-    { $n ->
-       *[other] 예약된 메시지 { $n }개가 이미 전송되었을 수 있습니다. 다시 보내기 전에 보낸 편지함을 확인하십시오. 임시 보관함에 있습니다.
-    }
 scheduling-not-saved = 예약을 저장할 수 없습니다.
 scheduling-not-cancelled = 예약을 취소할 수 없습니다.
 scheduling-cancelled = 예약을 취소했습니다. 임시 보관함에 있습니다.
@@ -31,7 +27,7 @@ scheduling-rescheduled = { $when }(으)로 예약을 변경했습니다.
 scheduling-opened-draft = 이 메시지는 { $when }에 보내도록 예약되어 있습니다. 편집해도 예약 시간은 유지되며, 보내기를 누르면 지금 보냅니다.
 
 # A scheduled message's row and toolbar. { $when } is a day and time, like "Mon 9:00 AM".
-scheduling-sends = { $when }에 보냄
+scheduling-sends = { $when }에 보낼 예정
 # Who it goes to, on its row: { $names } is a list of names.
 scheduling-to = 받는 사람: { $names }
 scheduling-to-nobody = 받는 사람: (수신자 없음)

@@ -16,11 +16,6 @@ scheduling-sent = Mensaje programado enviado: { $subject }
 scheduling-sent-now = Enviado: { $subject }
 scheduling-gone = «{ $subject }» ya no está en Borradores: mira en Enviados si salió.
 scheduling-not-sent = «{ $subject }» no se envió. Sigue programado y se volverá a intentar a su hora.
-scheduling-maybe-sent =
-    { $n ->
-        [one] Puede que un mensaje programado ya se haya enviado: revisa Enviados antes de volver a enviarlo. Está en Borradores.
-       *[other] Puede que { $n } mensajes programados ya se hayan enviado: revisa Enviados antes de volver a enviarlos. Están en Borradores.
-    }
 scheduling-not-saved = No se pudo guardar la programación.
 scheduling-not-cancelled = No se pudo cancelar la programación.
 scheduling-cancelled = Programación cancelada. Está en Borradores.

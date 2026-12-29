@@ -26,7 +26,12 @@ impl MenuKind {
 
 pub enum Popup {
     /// A menu, its left edge `x` points from the editor's.
-    Menu { kind: MenuKind, x: f32 },
+    /// Opened by a key, the keys go through its items: `at` is the one they are on.
+    Menu {
+        kind: MenuKind,
+        x: f32,
+        at: Option<usize>,
+    },
     /// The bar that takes a link's address, or a picture's alt text (`alt`: the picture's
     /// block): what is typed, and where the cursor is in it.
     Link {
@@ -116,6 +121,43 @@ pub const ALIGNS: [(Align, &str); 3] = [
 ];
 
 /// The swatches of the colour menu (the page's, row by row).
+/// How many colours a row of a grid has.
+pub const ACROSS: usize = 8;
+
+/// What a menu's items do, in the order they are drawn in.
+pub fn menu_items(kind: MenuKind) -> Vec<Action> {
+    let grid = |of: fn(Option<Rgba>) -> Action| {
+        std::iter::once(of(None)).chain(COLORS.iter().map(move |hex| of(Some(swatch(hex)))))
+    };
+    match kind {
+        MenuKind::Font => FAMILIES.iter().map(|(f, _)| Action::Font(*f)).collect(),
+        MenuKind::Size => SIZES.iter().map(|(s, ..)| Action::Size(*s)).collect(),
+        MenuKind::Align => ALIGNS.iter().map(|(a, _)| Action::Align(*a)).collect(),
+        MenuKind::Color => grid(Action::Highlight).chain(grid(Action::Text)).collect(),
+    }
+}
+
+/// Where `key` goes from item `at` of a menu: up and down go a row in a grid of colours,
+/// one item elsewhere. `None` for a key that moves nowhere.
+pub fn menu_step(kind: MenuKind, at: usize, key: &str) -> Option<usize> {
+    let last = menu_items(kind).len() - 1;
+    // Each grid of colours has the button that takes its colour off before it.
+    let row = if kind == MenuKind::Color && !at.is_multiple_of(COLORS.len() + 1) {
+        ACROSS
+    } else {
+        1
+    };
+    Some(match key {
+        "down" => (at + row).min(last),
+        "up" => at.saturating_sub(row),
+        "right" => (at + 1).min(last),
+        "left" => at.saturating_sub(1),
+        "home" => 0,
+        "end" => last,
+        _ => return None,
+    })
+}
+
 pub const COLORS: [&str; 64] = [
     "000000", "444444", "666666", "999999", "cccccc", "eeeeee", "f3f3f3", "ffffff", "ff0000",
     "ff9900", "ffff00", "00ff00", "00ffff", "0000ff", "9900ff", "ff00ff", "f4cccc", "fce5cd",
@@ -173,6 +215,23 @@ fn host_and_port(typed: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_go_through_a_menus_items() {
+        assert_eq!(menu_step(MenuKind::Font, 0, "down"), Some(1));
+        assert_eq!(menu_step(MenuKind::Font, 0, "up"), Some(0));
+        assert_eq!(
+            menu_step(MenuKind::Font, 1, "end"),
+            Some(FAMILIES.len() - 1)
+        );
+        assert_eq!(menu_step(MenuKind::Font, 1, "x"), None);
+        // In the grid a row down; from the button before it, into the grid.
+        assert_eq!(menu_step(MenuKind::Color, 0, "down"), Some(1));
+        assert_eq!(menu_step(MenuKind::Color, 1, "down"), Some(1 + ACROSS));
+        let items = menu_items(MenuKind::Color);
+        assert_eq!(items.len(), 2 * (COLORS.len() + 1));
+        assert_eq!(items[COLORS.len() + 1], Action::Text(None));
+    }
 
     #[test]
     fn typed_addresses_get_a_scheme() {

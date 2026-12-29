@@ -68,6 +68,8 @@ system-notification-trash = Slet
 system-notification-mark-read-failed = Kunne ikke markere beskeden som læst.
 system-notification-archive-failed = Kunne ikke arkivere beskeden.
 system-notification-trash-failed = Kunne ikke slette beskeden.
+system-notification-code-copied = Bekræftelseskoden er kopieret
+system-notification-code-failed = Kunne ikke kopiere koden.
 
 # Quitting when the unsent mail cannot be saved, because the key it is locked with cannot be read.
 system-quit-would-lose =
@@ -109,3 +111,5 @@ system-checking-too-slow = Mailserveren var for længe om at svare. Genindlæs f
 tray-open = Åbn Nimbra
 tray-check = Tjek for ny mail
 tray-quit = Slut Nimbra
+tray-still-running = Nimbra kører stadig
+tray-still-running-detail = Nimbra tjekker for ny mail og giver dig besked. Åbn Nimbra igen for at få vinduet tilbage, eller tryk på { -mod }Q i det for at slutte.

@@ -32,6 +32,8 @@ pub(super) enum PaletteRun {
     Go(SidebarRow),
     /// Shows a Space, by id, as its button in the switcher does.
     GoSpace(String),
+    /// Runs the quick action with this id on the open or picked conversations.
+    Quick(String),
     /// New Space (`space_sheet.rs`).
     NewSpace,
     /// The sample's next new mail, now (`sample_spaces.rs`): only in the sample with Spaces.
@@ -86,12 +88,16 @@ const COMMANDS: &[(&str, &str, bool)] = &[
     ("ai-summarize", "sparkles", true),
     ("ai-translate", "languages", true),
     ("ai-translate-to", "languages", true),
+    ("subscriptions", "news", false),
+    ("ai-ask", "wand-sparkles", false),
     ("open-in-window", "detach", true),
     ("print", "printer", true),
+    ("person", "user", true),
     ("find-from", "search", true),
     ("find-with", "users", true),
     ("find-subject", "file-text", true),
     ("copy-sender", "copy", true),
+    ("color-mail", "palette", true),
     ("reader-images", "image", true),
     // The menu a right-click on the open conversation's row opens, at the row.
     ("context-menu", "list", true),
@@ -117,9 +123,10 @@ const PALETTE_PAD: f32 = super::finder::FINDER_PAD;
 /// The height of a row of the bar.
 const PALETTE_ROW: f32 = 36.;
 
-/// How well `query` matches `text`: its characters in order, case aside, each one found
-/// as early as it can be. `None` when they are not all there; else a score (higher is
-/// better: runs of characters, the starts of words and an early first match count) and
+/// How well `query` matches `text`: its characters in order, case aside, from wherever in
+/// the text they match best ("personal" is the name in "Go to Space Personal", not the "p"
+/// of "Space" and what follows). `None` when they are not all there; else a score (higher
+/// is better: runs of characters, the starts of words and an early first match count) and
 /// the byte offsets of the characters matched.
 pub(super) fn fuzzy(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
     let wanted: Vec<char> = query
@@ -127,37 +134,51 @@ pub(super) fn fuzzy(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
         .filter(|c| !c.is_whitespace())
         .flat_map(char::to_lowercase)
         .collect();
-    if wanted.is_empty() {
+    let Some(first) = wanted.first() else {
         return Some((0, Vec::new()));
+    };
+    let mut best: Option<(i32, Vec<usize>)> = None;
+    for (start, ch) in text.chars().enumerate() {
+        if !ch.to_lowercase().eq(std::iter::once(*first)) {
+            continue;
+        }
+        // Not all there from here: nor from any place after it.
+        let Some(found) = fuzzy_from(&wanted, text, start) else {
+            break;
+        };
+        // As good from two places: the first.
+        if best.as_ref().is_none_or(|(score, _)| found.0 > *score) {
+            best = Some(found);
+        }
     }
+    best
+}
+
+/// `fuzzy` with the first character matched at the character `start` of `text`, and each
+/// after it as early as it can be.
+fn fuzzy_from(wanted: &[char], text: &str, start: usize) -> Option<(i32, Vec<usize>)> {
     let mut lit = Vec::with_capacity(wanted.len());
-    let mut score = 0;
-    let mut next = 0;
-    let mut previous: Option<(usize, char)> = None;
+    let mut score = -(start.min(20) as i32);
+    let mut previous: Option<char> = None;
     let mut last_lit: Option<usize> = None;
     for (index, (at, ch)) in text.char_indices().enumerate() {
-        if next == wanted.len() {
+        let Some(next) = wanted.get(lit.len()) else {
             break;
-        }
-        let starts_word = previous.is_none_or(|(_, p)| !p.is_alphanumeric());
-        if ch.to_lowercase().eq(std::iter::once(wanted[next])) {
+        };
+        if index >= start && ch.to_lowercase().eq(std::iter::once(*next)) {
             score += 1;
-            if starts_word {
+            if previous.is_none_or(|p| !p.is_alphanumeric()) {
                 score += 8;
             }
-            if last_lit == Some(index.wrapping_sub(1)) {
+            if last_lit.is_some_and(|last| last + 1 == index) {
                 score += 5;
-            }
-            if next == 0 {
-                score -= index.min(20) as i32;
             }
             lit.push(at);
             last_lit = Some(index);
-            next += 1;
         }
-        previous = Some((at, ch));
+        previous = Some(ch);
     }
-    (next == wanted.len()).then_some((score, lit))
+    (lit.len() == wanted.len()).then_some((score, lit))
 }
 
 /// `rows` that match `query`, best first (a stable sort: equal ones keep their order),
@@ -210,15 +231,25 @@ pub(super) fn view_icon(view: View) -> &'static str {
         View::Important => "pulse",
         View::Snoozed => "clock",
         View::Scheduled => "clock-arrow-up",
+        View::Screener => "hat-glasses",
         View::Drafts => "draft",
         View::Sent => "send",
         View::Done => "done",
+        View::Files => "clip",
         View::AllMail => "archive",
         View::Spam => "ban",
         View::Trash => "trash",
         View::Label(_) => "tag",
         _ => "inbox",
     }
+}
+
+/// The name a new folder or label starts with: what was typed to find where to move the
+/// mail, unless that was the row's own words (`label`, "New folder…").
+fn name_typed<'a>(label: &str, typed: &'a str) -> &'a str {
+    let typed = typed.trim();
+    let own = format!(" {}", label.to_lowercase()).contains(&format!(" {}", typed.to_lowercase()));
+    if own { "" } else { typed }
 }
 
 impl Nimbra {
@@ -255,14 +286,35 @@ impl Nimbra {
         }
     }
 
+    /// What its field says while it is empty.
+    fn palette_placeholder(&self) -> SharedString {
+        // How many are moving, now that the footer is the search panel's.
+        match (self.palette_mode, self.targets().len()) {
+            (PaletteMode::Commands, _) => t!("palette-placeholder"),
+            (PaletteMode::Move, n) => t!("palette-move-placeholder", n = n),
+        }
+    }
+
+    /// The same rows in the language now shown, with the same one lit.
+    pub(super) fn palette_language_changed(&mut self, cx: &mut Context<Self>) {
+        let placeholder = self.palette_placeholder();
+        self.palette_input
+            .update(cx, |input, cx| input.set_placeholder(&placeholder, cx));
+        let lit = self.palette_sel;
+        self.palette_changed(cx);
+        self.light_palette_row(lit);
+    }
+
+    /// Lights the row `lit`, or the last when there are fewer.
+    pub(super) fn light_palette_row(&mut self, lit: usize) {
+        self.palette_sel = lit.min(self.palette_rows.len().saturating_sub(1));
+        super::finder::reveal_row(&self.palette_scroll, self.palette_sel, PALETTE_PAD);
+    }
+
     /// Lists another kind of row, from an empty field.
     fn set_palette_mode(&mut self, mode: PaletteMode, cx: &mut Context<Self>) {
         self.palette_mode = mode;
-        // How many are moving, now that the footer is the search panel's.
-        let placeholder = match (mode, self.targets().len()) {
-            (PaletteMode::Commands, _) => t!("palette-placeholder"),
-            (PaletteMode::Move, n) => t!("palette-move-placeholder", n = n),
-        };
+        let placeholder = self.palette_placeholder();
         self.palette_input.update(cx, |input, cx| {
             input.set(String::new(), 0, cx);
             input.set_placeholder(&placeholder, cx);
@@ -311,9 +363,13 @@ impl Nimbra {
         cx.notify();
     }
 
-    /// The commands, mailboxes and labels `query` finds, and a search of mail for it.
+    /// The commands, mailboxes and labels `query` finds, and a search of mail for it. With
+    /// nothing typed, where to go is what the sidebar shows; words find what is folded away
+    /// or hidden there too.
     fn command_rows(&self, query: &str) -> Vec<PaletteRow> {
-        let open = !self.targets().is_empty() && !self.in_scheduled();
+        let words = query.trim();
+        // As in the menu bar, not with a conversation only first in line, none open or lit.
+        let open = !self.aimless() && !self.targets().is_empty() && !self.in_scheduled();
         let folders = self.targets_in_folders();
         let ai_on = crate::ai::settings::load().ready();
         let row = |icon: &'static str, label: String, key: SharedString, run| PaletteRow {
@@ -337,7 +393,15 @@ impl Nimbra {
                     "find-from" => super::finder::Related::From,
                     "find-with" => super::finder::Related::With,
                     "find-subject" => super::finder::Related::Subject,
-                    "copy-sender" => return self.sender_address_at(self.selected).is_some(),
+                    "copy-sender" | "person" => {
+                        return self.sender_address_at(self.selected).is_some();
+                    }
+                    // For one conversation, not several picked.
+                    "color-mail" => {
+                        return self
+                            .one_target()
+                            .is_some_and(|row| self.can_color_mail(row));
+                    }
                     _ => return true,
                 };
                 self.related_query_at(self.selected, related).is_some()
@@ -472,7 +536,13 @@ impl Nimbra {
             }
         }
         let (own, every) = (self.label_holders(false), self.label_holders(true));
-        for sidebar_row in self.sidebar_now().rows() {
+        let sidebar = self.sidebar_now();
+        let places = if words.is_empty() {
+            sidebar.rows()
+        } else {
+            sidebar.every_row()
+        };
+        for sidebar_row in places {
             let (icon, label, hint) = match &sidebar_row {
                 SidebarRow::AllInboxes => (
                     "inbox",
@@ -527,7 +597,6 @@ impl Nimbra {
             go_row.hint = hint;
             go.push(go_row);
         }
-        let words = query.trim();
         let mut rows = Vec::new();
         // The notice's button, first while the notice shows (`notices`).
         let notice = self.shown_notice_action().map(|(text, action)| PaletteRow {
@@ -539,13 +608,32 @@ impl Nimbra {
                 PaletteRun::Notice(action),
             )
         });
+        let quick: Vec<PaletteRow> = match open && self.quick_ready() {
+            true => crate::quick_actions::current(),
+            false => Vec::new(),
+        }
+        .into_iter()
+        .map(|action| PaletteRow {
+            hint: short(&action.steps_line(), 48).to_string(),
+            ..row(
+                "zap",
+                action.name.clone(),
+                crate::quick_actions::key_of(&action)
+                    .map(|key| crate::shortcuts::glyph(&key).into())
+                    .unwrap_or_default(),
+                PaletteRun::Quick(action.id),
+            )
+        })
+        .collect();
         if words.is_empty() {
             rows.extend(notice);
             rows.extend(headed(strip(this), t!("palette-head-conversation")));
+            rows.extend(headed(quick, t!("settings-quick-actions")));
             rows.extend(headed(strip(app), t!("palette-head-commands")));
             rows.extend(headed(go, t!("palette-head-go-to")));
         } else {
             let mut commands: Vec<PaletteRow> = notice.into_iter().collect();
+            commands.extend(quick);
             commands.extend(strip(this));
             commands.extend(strip(app));
             rows.extend(headed(ranked(commands, words), t!("palette-head-commands")));
@@ -697,12 +785,13 @@ impl Nimbra {
             }
             return;
         }
+        let typed = self.palette_input.read(cx).text();
         self.close_palette(cx);
         // Whatever the bar was opened for may have moved or gone while it was open.
         let meant = self.palette_for.take();
         let for_threads = matches!(
             row.run,
-            PaletteRun::Move(_) | PaletteRun::NewLabel | PaletteRun::Labels
+            PaletteRun::Move(_) | PaletteRun::NewLabel | PaletteRun::Labels | PaletteRun::Quick(_)
         );
         if for_threads && meant.is_some() && !self.still_meant(&meant, cx) {
             return;
@@ -741,12 +830,13 @@ impl Nimbra {
                 }
                 self.move_selected(target, cx)
             }
-            PaletteRun::NewLabel => self.open_new_label(true, cx),
+            PaletteRun::NewLabel => self.open_new_label(true, name_typed(&row.label, &typed), cx),
             PaletteRun::Search(words) => {
                 self.focus_search(cx);
                 self.search_for(&words, None, cx);
             }
             PaletteRun::Notice(action) => self.notice_acted(action, cx),
+            PaletteRun::Quick(id) => self.run_quick_action(&id, cx),
             PaletteRun::MoveMode => {}
         }
         cx.notify();
@@ -1036,7 +1126,7 @@ mod window_tests;
 
 #[cfg(test)]
 mod tests {
-    use super::{PaletteRow, PaletteRun, fuzzy, quick_key, split_path};
+    use super::{PaletteRow, PaletteRun, fuzzy, name_typed, quick_key, split_path};
 
     fn place(name: &str) -> PaletteRow {
         PaletteRow {
@@ -1048,6 +1138,15 @@ mod tests {
             hint: String::new(),
             key: Default::default(),
             run: PaletteRun::MoveMode,
+        }
+    }
+
+    #[test]
+    fn a_new_folder_starts_with_the_name_typed_but_not_with_its_rows_words() {
+        assert_eq!(name_typed("New folder…", " Bills "), "Bills");
+        assert_eq!(name_typed("New folder…", "old"), "old");
+        for own in ["", "new", "New folder", "folder", "New folder…"] {
+            assert_eq!(name_typed("New folder…", own), "", "{own}");
         }
     }
 
@@ -1079,6 +1178,16 @@ mod tests {
         let early = fuzzy("in", "Inbox").unwrap().0;
         let late = fuzzy("in", "Move to inbox").unwrap().0;
         assert!(early > late);
+    }
+
+    #[test]
+    fn a_name_is_matched_where_it_is_not_from_a_letter_before_it() {
+        let (_, lit) = fuzzy("personal", "Go to Space Personal").unwrap();
+        assert_eq!(lit, (12..20).collect::<Vec<_>>());
+        // No better further on: the first.
+        assert_eq!(fuzzy("a", "xa xa").unwrap().1, vec![1]);
+        // Byte offsets, past letters of more than one.
+        assert_eq!(fuzzy("b", "éb").unwrap().1, vec![2]);
     }
 
     #[test]
