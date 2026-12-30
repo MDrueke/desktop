@@ -9,6 +9,7 @@
 - **Go back and forward with your mouse's side buttons**, through the conversations you had open. With **No split**, back goes to the list and forward opens the conversation again. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Drag attachments out of Nimbra on Windows**, to the desktop or a folder in Explorer, to save them there, as on a Mac and on Linux with Wayland. In Files, those you picked go together. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Save attachments with a quick action.** **Save attachments to**, a new step in Settings › Shortcuts › Quick actions, saves a conversation's files to a folder on your computer or network before the action archives or moves it. If a file can't be saved, that conversation stays where it is and Nimbra names the file. Files already in the folder are never overwritten. Thanks, [kurrat](https://github.com/kurrat).
+- **Choose a sender's category from the list.** Right-click a conversation and choose **Always show in** to send all of a sender's mail to People, Notifications or Newsletters, or back to Automatic, without opening it. A note says where their mail goes now, with Undo. It is in the toolbar's ⋯ menu too, for the open conversation, and in a message's. On Gmail, where the mail moves on the server too, there is no Undo. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ### Changed
 

@@ -25,6 +25,8 @@ pub(super) enum MoreAction {
     AiTranslate,
     /// The conversation's note, to write or change (`note_card.rs`).
     Note,
+    /// The inbox categories for the sender of its latest message (`Menu::RowCategory`).
+    Category,
 }
 
 /// What a message's own ⋯ menu (in its header, beside Reply) can do, to that message.
@@ -91,6 +93,21 @@ impl MessageAction {
     }
 }
 
+/// A sender whose mail can be put in an inbox category, on `account`.
+pub(super) struct Sender {
+    address: String,
+    name: SharedString,
+    account: String,
+}
+
+/// A sender put in a category, as Undo takes it back: the category picked for them before.
+pub(super) struct CategoryPut {
+    address: String,
+    pub(super) account: String,
+    client: Arc<mail::Client>,
+    before: Option<nimbra_core::sorting::Category>,
+}
+
 /// What a row's right-click menu can do.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum RowAction {
@@ -108,6 +125,8 @@ pub(super) enum RowAction {
     /// Opens Move to or Labels beside the menu, for the thread (`row_sub`).
     MoveTo,
     Label,
+    /// Opens the inbox categories for the sender beside the menu, as Move to is.
+    Category,
     /// Opens the quick actions beside the menu, as Move to and Labels are.
     Quick,
     /// A colour rule for mail like it (`color_rule_sheet.rs`).
@@ -138,6 +157,7 @@ impl RowAction {
             RowAction::ReportSpam => ("ban", t!("actions-menu-report-spam")),
             RowAction::MoveTo => ("folder-input", t!("reading-move-to")),
             RowAction::Label => ("tag", t!("reading-add-label")),
+            RowAction::Category => ("inbox", t!("reading-person-show-in")),
             RowAction::Quick => ("zap", t!("settings-quick-actions")),
             RowAction::Color => ("palette", t!("shortcuts-action-color-mail")),
             RowAction::Note(false) => ("sticky-note", t!("notes-add")),
@@ -155,6 +175,7 @@ impl RowAction {
         match self {
             RowAction::MoveTo => Some(Menu::MoveTo),
             RowAction::Label => Some(Menu::Labels),
+            RowAction::Category => Some(Menu::RowCategory),
             RowAction::Quick => Some(Menu::Quick),
             _ => None,
         }
@@ -177,6 +198,7 @@ impl RowAction {
             RowAction::Find(super::finder::Related::Subject) => "find-subject",
             RowAction::MoveToInbox
             | RowAction::DeleteForever
+            | RowAction::Category
             | RowAction::Quick
             | RowAction::OpenInGmail
             | RowAction::CopyLink => return SharedString::default(),
@@ -215,7 +237,7 @@ impl Menu {
             // Drawn with its own (`draw_person`).
             Menu::Person(_) => SharedString::default(),
             Menu::Account => t!("actions-menu-account-a11y"),
-            Menu::Category(_) => t!("actions-menu-always-show-in"),
+            Menu::Category(_) | Menu::RowCategory => t!("reading-person-show-in"),
             Menu::FileKinds => t!("files-kinds-a11y"),
             Menu::FileSenders => t!("files-senders-a11y"),
             Menu::SubscriptionMailbox => t!("subscriptions-mailbox-a11y"),
@@ -290,6 +312,10 @@ pub(super) enum Menu {
     /// Automatic or a inbox category for a message's sender, from its ⋯
     /// (`choose_category`), by the message's place as `Message`'s.
     Category(usize),
+    /// The same for the sender of a conversation's latest message, beside its row's menu or
+    /// from the toolbar's ⋯
+    /// (`Nimbra::row_category`).
+    RowCategory,
     /// Files' type and sender filters, from their chips in the list header
     /// (`files_view.rs`).
     FileKinds,
@@ -3165,9 +3191,12 @@ impl Nimbra {
         }
         self.menu_for = match menu {
             Menu::Row(index) => Some(self.meant_for(&self.row_menu_rows(index))),
-            Menu::Labels | Menu::MoveTo | Menu::Quick | Menu::More | Menu::Message(_) => {
-                Some(self.meant_for(&self.targets()))
-            }
+            Menu::Labels
+            | Menu::MoveTo
+            | Menu::Quick
+            | Menu::RowCategory
+            | Menu::More
+            | Menu::Message(_) => Some(self.meant_for(&self.targets())),
             _ => None,
         };
         self.menu_message = match menu {
@@ -3337,24 +3366,16 @@ impl Nimbra {
                     }
                     None => (Vec::new(), None),
                 };
-                choices
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, choice)| {
-                        let (icon, label) = match choice {
-                            None => ("sparkles", t!("actions-menu-category-automatic")),
-                            Some((_, view)) => {
-                                (super::sidebar::category_icon(view), self.title(view))
-                            }
-                        };
-                        if picked == Some(i) {
-                            ("done", label, t.text)
-                        } else {
-                            (icon, label, t.text2)
-                        }
-                    })
-                    .collect()
+                self.category_items(&choices, picked, &t)
             }
+            Menu::RowCategory => match &self.row_category {
+                Some((sender, client)) => {
+                    let (choices, picked) =
+                        self.category_choices(&sender.address, &sender.account, client);
+                    self.category_items(&choices, picked, &t)
+                }
+                None => Vec::new(),
+            },
             // The one it is has a tick.
             Menu::Answer => {
                 let now = self.compose.as_ref().and_then(|c| c.answer_kind());
@@ -3558,6 +3579,10 @@ impl Nimbra {
                         actions.push(RowAction::Label);
                     }
                 }
+                let category = (!many).then(|| self.row_category_of(index)).flatten();
+                if category.is_some() {
+                    actions.push(RowAction::Category);
+                }
                 if self.quick_button() {
                     actions.push(RowAction::Quick);
                 }
@@ -3630,6 +3655,7 @@ impl Nimbra {
                 arrows = (0..actions.len())
                     .filter(|&i| actions[i].opens().is_some())
                     .collect();
+                self.row_category = category;
                 self.row_actions = actions;
                 items
             }
@@ -3907,6 +3933,7 @@ impl Nimbra {
             | Menu::Signature
             | Menu::Answer
             | Menu::Category(_)
+            | Menu::RowCategory
             | Menu::Copy
             | Menu::Email
             | Menu::Image
@@ -4556,6 +4583,13 @@ impl Nimbra {
             };
             items.push((MoreAction::Note, "sticky-note", label));
         }
+        if self.row_category_of(self.selected).is_some() {
+            items.push((
+                MoreAction::Category,
+                "inbox",
+                t!("actions-menu-always-show-in"),
+            ));
+        }
         // The whole conversation; each message prints alone from its own ⋯.
         let conversation = self
             .mails
@@ -4822,23 +4856,73 @@ impl Nimbra {
         (choices, picked)
     }
 
-    /// Opens the categories for the sender of the message at `at`, under its ⋯.
-    fn open_category_menu(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+    /// The choices of `category_choices` as a menu's items, the one picked with a tick.
+    fn category_items(
+        &self,
+        choices: &[Option<(nimbra_core::sorting::Category, View)>],
+        picked: Option<usize>,
+        t: &Theme,
+    ) -> Vec<(&'static str, SharedString, Hsla)> {
+        choices
+            .iter()
+            .enumerate()
+            .map(|(i, choice)| {
+                let (icon, label) = match choice {
+                    None => ("sparkles", t!("actions-menu-category-automatic")),
+                    Some((_, view)) => (super::sidebar::category_icon(*view), self.title(*view)),
+                };
+                if picked == Some(i) {
+                    ("done", label, t.text)
+                } else {
+                    (icon, label, t.text2)
+                }
+            })
+            .collect()
+    }
+
+    /// Whose mail the row's menu, or the toolbar's ⋯, puts in a category: the sender of the latest message of the
+    /// thread at `index`, when `category_sender_of` has a connection for them.
+    fn row_category_of(&self, index: usize) -> Option<(Sender, Arc<mail::Client>)> {
+        if self.in_drafts() || self.in_scheduled() {
+            return None;
+        }
+        let mail = self.mails.get(index)?;
+        let account = self.account_of(mail).to_string();
+        let from = crate::data::latest_writer(mail)?;
+        let (address, client) = self.category_sender_of(&from.address, &account)?;
+        let name = short(from.label(), 32);
+        Some((
+            Sender {
+                address,
+                name,
+                account,
+            },
+            client,
+        ))
+    }
+
+    /// Opens `menu`, a sender's categories, under the ⋯ that `from` opened from.
+    fn open_category_menu(
+        &mut self,
+        from: Menu,
+        menu: Menu,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let width = from_screen(crate::csd::content_size(window).width);
         let anchored = self
             .menu_anchors
             .borrow()
-            .get(&(window.window_handle().window_id(), Menu::Message(at)))
+            .get(&(window.window_handle().window_id(), from))
             .copied();
         self.menu_at = match anchored {
             Some((_, bottom, right)) => ((right - MENU_WIDTH).max(8.), bottom + 4.),
             None => ((width - MENU_WIDTH - 24.).max(8.), 56.),
         };
-        self.toggle_menu(Menu::Category(at), window, cx);
+        self.toggle_menu(menu, window, cx);
     }
 
-    /// Puts the sender of the message at `at` in a category (`None`: back to Automatic).
-    /// Their threads are sorted again, and the open mailbox and the counts checked.
+    /// Puts the sender of the message at `at` in a category (`put_sender_in`).
     fn choose_category(
         &mut self,
         at: usize,
@@ -4848,14 +4932,78 @@ impl Nimbra {
         let Some((address, client)) = self.category_sender(at) else {
             return;
         };
-        cx.spawn(async move |this, cx| {
-            let (sender, sorts) = (address.clone(), client.clone());
-            cx.background_spawn(async move { sorts.choose_category(&sender, category) })
-                .await;
-            this.update(cx, |this, cx| this.sender_sorted(&address, &client, cx))
-                .ok();
-        })
-        .detach();
+        let name = self
+            .message_header_at(at)
+            .map(|header| short(header.from.label(), 32))
+            .unwrap_or_else(|| address.clone().into());
+        let account = self.account_of(&self.mails[self.selected]).to_string();
+        let sender = Sender {
+            address,
+            name,
+            account,
+        };
+        self.put_sender_in(sender, client, category, cx);
+    }
+
+    /// Puts a sender's mail in a category (`None`: back to Automatic) and says so, with
+    /// Undo. Not on Gmail, where their threads are moved on the server too: going back to
+    /// Automatic leaves those where they are, so Undo would not be true.
+    fn put_sender_in(
+        &mut self,
+        sender: Sender,
+        client: Arc<mail::Client>,
+        category: Option<nimbra_core::sorting::Category>,
+        cx: &mut Context<Self>,
+    ) {
+        // A choice still to be made (`sort_sender`) is where their mail goes already.
+        let waiting = self
+            .person_sorts
+            .iter()
+            .find(|(who, of, _)| *who == sender.address && Arc::ptr_eq(of, &client))
+            .map(|(_, _, to)| *to);
+        let before = waiting.unwrap_or_else(|| client.chosen_category(&sender.address));
+        if before == category {
+            return;
+        }
+        let view = category.and_then(|category| {
+            menu_categories(self.category_style_of(&sender.account))
+                .iter()
+                .find(|(of, _)| *of == category)
+        });
+        let name = sender.name.clone();
+        let says = match view {
+            Some((_, view)) => t!(
+                "actions-menu-category-put",
+                name = name,
+                category = self.title(*view)
+            ),
+            None => t!("actions-menu-category-put-automatic", name = name),
+        };
+        let gmail = self
+            .account_ref(&sender.account)
+            .is_some_and(|a| a.kind() == nimbra_core::accounts::Kind::Gmail);
+        if gmail {
+            self.notice = Some(says);
+        } else {
+            self.offer_undo(says, cx);
+            // After the pill: offering it forgets what Z did before.
+            self.undo_category = Some(CategoryPut {
+                address: sender.address.clone(),
+                account: sender.account,
+                client: client.clone(),
+                before,
+            });
+        }
+        self.sort_sender(sender.address, client, category, cx);
+    }
+
+    /// Z after a sender was put in a category: their mail goes where it went before.
+    pub(super) fn undo_category_put(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(put) = self.undo_category.take() else {
+            return false;
+        };
+        self.sort_sender(put.address, put.client, put.before, cx);
+        true
     }
 
     /// The sender at `address` was put in a category, on `client`: their mail is listed
@@ -5067,6 +5215,14 @@ impl Nimbra {
                     }
                 }
                 Some(MoreAction::Remind) => self.open_remind_menu(cx),
+                Some(MoreAction::Category) => {
+                    self.row_category = self.row_category_of(self.selected);
+                    if self.row_category.is_some() {
+                        self.in_menu_host(cx, |this, window, cx| {
+                            this.open_category_menu(Menu::More, Menu::RowCategory, window, cx)
+                        })
+                    }
+                }
                 Some(MoreAction::Print) => {
                     self.print_selected(crate::print::Scope::Conversation, cx)
                 }
@@ -5161,7 +5317,7 @@ impl Nimbra {
                     self.in_menu_host(cx, move |this, window, cx| this.open_person(at, window, cx))
                 }
                 Some(MessageAction::Category) => self.in_menu_host(cx, move |this, window, cx| {
-                    this.open_category_menu(at, window, cx)
+                    this.open_category_menu(Menu::Message(at), Menu::Category(at), window, cx)
                 }),
                 None => {}
             },
@@ -5172,6 +5328,16 @@ impl Nimbra {
                     .and_then(|i| menu_categories(self.category_style()).get(i))
                     .map(|(category, _)| *category);
                 self.choose_category(at, category, cx)
+            }
+            (Menu::RowCategory, index) => {
+                let Some((sender, client)) = self.row_category.take() else {
+                    return;
+                };
+                let (choices, _) = self.category_choices(&sender.address, &sender.account, &client);
+                if let Some(choice) = choices.get(index) {
+                    let category = choice.map(|(category, _)| category);
+                    self.put_sender_in(sender, client, category, cx);
+                }
             }
             // The same list the menu showed (`toggle_menu`).
             (Menu::From, index) => match self.from_choices.get(index).cloned() {
@@ -5404,6 +5570,7 @@ impl Nimbra {
             | RowAction::Find(_)
             | RowAction::MoveTo
             | RowAction::Label
+            | RowAction::Category
             | RowAction::Quick => {}
         }
     }
@@ -5450,7 +5617,7 @@ impl Nimbra {
             RowAction::Color => self.color_mail(row, Some(self.menu_at), cx),
             RowAction::Note(_) => self.edit_note(row, cx),
             // Opened from `menu_choice`.
-            RowAction::MoveTo | RowAction::Label | RowAction::Quick => {}
+            RowAction::MoveTo | RowAction::Label | RowAction::Category | RowAction::Quick => {}
         }
         cx.notify();
     }
@@ -5526,6 +5693,7 @@ impl Nimbra {
         // Something else to undo now: Z no longer schedules a cancelled message again.
         self.undo_unscheduled = None;
         self.undo_answered = None;
+        self.undo_category = None;
         // A message being sent stays until it is sent (`show_sent`); this is in case it
         // never says.
         // An action's stays while it runs, and a few seconds after (`keep_undo`).
@@ -6244,6 +6412,7 @@ impl Nimbra {
             | Menu::Templates
             | Menu::Answer
             | Menu::Category(_)
+            | Menu::RowCategory
             | Menu::Copy
             | Menu::Email
             | Menu::Image

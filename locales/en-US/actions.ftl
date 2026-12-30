@@ -129,6 +129,10 @@ actions-menu-avatar-color = Avatar color
 actions-menu-always-show-in = Always show in…
 # The first of those choices: the category their mail says, as Nimbra sorts it.
 actions-menu-category-automatic = Automatic
+# Said once a sender's mail was put in one of them, with Undo beside it: $name is the sender, $category an inbox category (People, Notifications, Newsletters, Important, Other).
+actions-menu-category-put = { $name } will always show in { $category }
+# The same, once they went back to the first choice, Automatic.
+actions-menu-category-put-automatic = { $name } is sorted automatically again
 actions-menu-filter-like-this = Filter messages like this
 actions-menu-block-name = Block { $name }
 actions-menu-unblock-name = Unblock { $name }

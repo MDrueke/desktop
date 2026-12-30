@@ -1643,6 +1643,8 @@ pub struct Nimbra {
     screened_changes: HashMap<(String, String), screener::Done>,
     /// The Screener's answer Z takes back.
     undo_answered: Option<screener::Answered>,
+    /// The sender put in an inbox category last, that Z puts back (`put_sender_in`).
+    undo_category: Option<menus::CategoryPut>,
     /// The scheduled message Change time's menu is open for: (account, draft id).
     rescheduling: Option<(String, String)>,
     schedule_watch: bool,
@@ -2293,8 +2295,11 @@ pub struct Nimbra {
     /// was opened in.
     person_card: Option<person_card::PersonCard>,
     person_serial: u64,
-    /// Where someone's mail is to go, picked on their card and still to be made
-    /// (`sort_person`), and whether one is being made.
+    /// The sender a row's menu or the toolbar's ⋯ can put in a category
+    /// (`Menu::RowCategory`), as it opened.
+    row_category: Option<(menus::Sender, Arc<mail::Client>)>,
+    /// Where someone's mail is to go, picked on their card or in a menu and still to be made
+    /// (`sort_sender`), and whether one is being made.
     person_sorts: Vec<(
         String,
         Arc<mail::Client>,
@@ -3166,6 +3171,8 @@ impl Nimbra {
             screeners_asked: 0,
             screened_changes: HashMap::new(),
             undo_answered: None,
+            undo_category: None,
+            row_category: None,
             rescheduling: None,
             schedule_watch: false,
             details: None,

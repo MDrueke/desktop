@@ -237,6 +237,35 @@ pub(super) fn gatekeeper(f: &mut Flow) {
     f.listed("Only today", false);
 }
 
+/// Puts a sender in Notifications from their row's menu, takes it back, then does it from the
+/// toolbar's ⋯.
+pub(super) fn sender_category(f: &mut Flow) {
+    f.sorted();
+    f.right_clicks("ListBoxOption", "Studio Nord");
+    f.click("MenuItem", &t!("reading-person-show-in"));
+    f.click("MenuItem", &t!("app-view-updates"));
+    f.server("asked for Notifications", |server| {
+        server.chosen.lock().unwrap().len() == 1
+    });
+    f.keys("z");
+    f.server("asked for what it was", |server| {
+        server
+            .chosen
+            .lock()
+            .unwrap()
+            .last()
+            .is_some_and(|(_, to)| to.is_none())
+    });
+    // The same from the open conversation, in the toolbar's ⋯.
+    f.click("ListBoxOption", "Studio Nord");
+    f.click("Button", &t!("reading-more-actions"));
+    f.click("MenuItem", &t!("actions-menu-always-show-in"));
+    f.click("MenuItem", &t!("app-view-updates"));
+    f.server("asked for Notifications again", |server| {
+        server.chosen.lock().unwrap().len() == 3
+    });
+}
+
 /// Makes a filter, and finds it in the list. (What it then does to mail is the engine's own
 /// tests': it dates a filter by the real clock, not the flows'.)
 pub(super) fn filter(f: &mut Flow) {

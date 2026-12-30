@@ -975,6 +975,20 @@ impl Nimbra {
             return;
         };
         self.tell_person(self.person_serial, cx, |_, card| card.sorted = Some(at));
+        // Picked here since, it is what holds: Undo of a menu's choice would not be.
+        self.undo_category = None;
+        self.sort_sender(address, client, category, cx);
+    }
+
+    /// Puts `address`'s mail in `category` (`None`: back to Automatic): their threads are
+    /// sorted again, and the open mailbox and the counts checked.
+    pub(super) fn sort_sender(
+        &mut self,
+        address: String,
+        client: Arc<mail::Client>,
+        category: Option<nimbra_core::sorting::Category>,
+        cx: &mut Context<Self>,
+    ) {
         // One at a time, the last choice for someone in place of one still to be made: two
         // at once could end with the first (each moves their mail on Gmail).
         self.person_sorts
