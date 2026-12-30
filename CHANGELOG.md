@@ -31,6 +31,7 @@
 - **A password copied with a line break at its end no longer gets a space added when you paste it**, which could make the server refuse the sign-in. Thanks, [stickpro](https://github.com/stickpro).
 - **Writing help keeps a picture you put in first.** With only a picture in the message, Write and Reply took it out. The text now goes above it. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **The sidebar's section titles no longer flash as you scroll.** With nothing more to scroll, **Accounts**, **Mailbox** and **Labels** jumped to the top for a moment, over the search field and the first rows. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
+- **Tables stay tables when you paste them** into a message, from a web page, an email or a spreadsheet. Their cells ran together in one line. The signature editor still takes in only the text. Thanks, [1RB](https://github.com/1RB), and [janvier-s](https://github.com/janvier-s) for the report.
 
 ## [0.1.91] - 2026-12-30
 

@@ -365,8 +365,9 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // indents. Nothing that could load (a url) is.
   const STYLE = /^(color|background-color|font-(family|size|weight|style)|text-align|text-decoration(-line)?|(margin|padding)(-(top|right|bottom|left))?|border(-(top|right|bottom|left))?(-(width|style|color))?)$/;
   // A draft's own layout (Edit draft): its tables, with their sizes, colours, borders and
-  // corners, so what was saved goes out as it was. Pasted or dropped HTML still comes in
-  // plain, and nothing kept can load (no `background` picture, no url).
+  // corners, so what was saved goes out as it was. Pasted or dropped HTML keeps its tables
+  // too, the rest still comes in plain, and nothing kept can load (no `background` picture,
+  // no url).
   const LAYOUT = new Set(['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'CAPTION', 'COLGROUP', 'COL']);
   const LAYOUT_ATTR = ['width', 'height', 'align', 'valign', 'bgcolor', 'border', 'cellpadding', 'cellspacing', 'colspan', 'rowspan', 'span'];
   const LAYOUT_STYLE = /^(border(-(top|bottom)-(left|right))?-radius|(min-|max-)?(width|height)|line-height|vertical-align|border-(collapse|spacing)|table-layout|white-space)$/;
@@ -420,7 +421,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     }
     return body;
   }
-  function clean(html, layout = false) {
+  function clean(html, layout = false, tables = layout) {
     const out = document.createDocumentFragment();
     const walk = (from, into) => {
       for (const node of Array.from(from.childNodes)) {
@@ -461,7 +462,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
         } else if (node.nodeType === 1 && !DROP.has(node.tagName)) {
           const href = node.tagName === 'A' ? safeHref(node.getAttribute('href')) : null;
           // A link to anywhere else keeps its text but stops being a link.
-          const table = layout && LAYOUT.has(node.tagName);
+          const table = tables && LAYOUT.has(node.tagName);
           if ((KEEP.has(node.tagName) || table) && (node.tagName !== 'A' || href)) {
             const el = document.createElement(node.tagName);
             if (href) el.setAttribute('href', href);
@@ -472,7 +473,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
                 if (/^[\w#%.]{1,32}$/.test(value)) el.setAttribute(name, value);
               }
             }
-            keepStyle(node, el, layout);
+            keepStyle(node, el, layout || table);
             walk(node, el);
             into.appendChild(el);
           } else {
@@ -3450,13 +3451,21 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   editor.addEventListener('input', keepCaret);
   // Puts in HTML from elsewhere, cleaned. Browsers copy the page's white along with the
   // text: it is left behind, or the text would sit in a white box on the dark theme. A
-  // colour that barely shows here (black on the dark theme) is drawn in one that does.
+  // colour that barely shows here (black on the dark theme) is drawn in one that does. A
+  // table at the end gets an empty line after it, or the cursor could not leave its last cell.
   const insertForeign = (html) => {
     const box = document.createElement('div');
-    box.appendChild(clean(html));
+    box.appendChild(clean(html, false, !sigPictures));
     for (const el of box.querySelectorAll('[style]')) {
       if (/^(white|rgb\(255, 255, 255\))$/.test(el.style.backgroundColor)) el.style.removeProperty('background-color');
       if (!el.getAttribute('style')) el.removeAttribute('style');
+    }
+    const table = Array.from(box.querySelectorAll('table')).pop();
+    if (table) {
+      const rest = document.createRange();
+      rest.selectNodeContents(box);
+      rest.setStartAfter(table);
+      if (!rest.toString().trim()) box.insertAdjacentHTML('beforeend', '<div><br></div>');
     }
     document.execCommand('insertHTML', false, box.innerHTML);
     readable(editor);
