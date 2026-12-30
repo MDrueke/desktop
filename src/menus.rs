@@ -3321,7 +3321,7 @@ impl Nimbra {
             Menu::Copy => vec![("copy", t!("actions-menu-copy"), t.text2)],
             Menu::Ai(page) => {
                 self.ai_menu_window = Some(window.window_handle());
-                self.ai_menu_items(page, &t)
+                self.ai_menu_items(page, &t, cx)
             }
             Menu::Email => self.email_menu_items(&t),
             Menu::Image => super::image_menu::ImageAct::ALL

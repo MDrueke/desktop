@@ -23,7 +23,7 @@ pub struct Change {
 
 /// The longest pair of texts compared word by word, in words multiplied. Past it (a whole
 /// chapter with no line in common) the memory it takes is not worth it.
-const LARGEST: usize = 25_000_000;
+pub(super) const LARGEST: usize = 25_000_000;
 
 /// What turns `old` into `new`, first to last, never overlapping. `None` when they are too
 /// long to compare.
@@ -83,7 +83,7 @@ fn lines(text: &str) -> Vec<(usize, &str)> {
 
 /// A word, a run of spaces or line ends, or one sign. An apostrophe or a hyphen inside a word
 /// is part of it ("s’il", "dites-le-moi").
-fn words(text: &str) -> Vec<&str> {
+pub(super) fn words(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut rest = text;
     while let Some(first) = rest.chars().next() {
@@ -125,7 +125,7 @@ fn is_space(word: &str) -> bool {
 
 /// Whether two words are the same to a reader: a no-break space is a space, how many there
 /// are doesn't show, and where a line ends is not the model's to change.
-fn same(a: &str, b: &str) -> bool {
+pub(super) fn same(a: &str, b: &str) -> bool {
     a == b || (is_space(a) && is_space(b))
 }
 

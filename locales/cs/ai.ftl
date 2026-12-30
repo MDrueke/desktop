@@ -151,7 +151,7 @@ ai-review-go = Spustit
 ai-compose-tip = Pomoc s psaním
 ai-menu-write = Napsat…
 ai-menu-tone = Změnit tón…
-ai-menu-ask = Požádat…
+ai-menu-ask = Změnit…
 ai-menu-back = Zpět
 ai-action-write = Napsat
 ai-action-reply = Odpovědět
@@ -159,7 +159,7 @@ ai-action-improve = Vylepšit
 ai-action-fix-grammar = Opravit gramatiku
 ai-action-shorten = Zkrátit
 ai-action-expand = Rozvést
-ai-action-ask = Požádat
+ai-action-ask = Změnit
 ai-tone-friendlier = Přátelštěji
 ai-tone-more-formal = Formálněji
 ai-tone-more-direct = Přímočařeji
@@ -197,6 +197,19 @@ ai-fix-count = { $count ->
     [few] { $count } opravy
     [many] { $count } opravy
     *[other] { $count } oprav
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Změna
+ai-edit-previous = Předchozí změna
+ai-edit-next = Další změna
+ai-edit-accepted = Změny přijaty
+ai-edit-none = Není co měnit
+ai-edit-count = { $count ->
+    [one] { $count } změna
+    [few] { $count } změny
+    [many] { $count } změny
+    *[other] { $count } změn
 }
 
 ## What went wrong (`AiError`)

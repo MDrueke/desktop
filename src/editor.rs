@@ -122,8 +122,18 @@ pub enum EditorEvent {
 pub enum ProofreadAsks {
     /// The text to read: what was selected, or the whole message.
     Read(String),
+    /// The same as lines with their formatting, for what changes more than letters.
+    Lines(Vec<crate::ai::rewrite::Line>),
+    /// Nothing to read: the message is written anew.
+    New,
+    /// What the user typed in the bar's field (`ask_words`).
+    Words(String),
     Stop,
     Again,
+    /// The answer couldn't be put in the message.
+    Unmade,
+    /// Whether a change is on its way, or waits for a yes.
+    Reviewing(bool),
     /// Settings › AI.
     Settings,
 }
@@ -205,6 +215,8 @@ enum Raw {
         k: String,
         #[serde(default)]
         text: String,
+        #[serde(default)]
+        lines: Vec<crate::ai::rewrite::Line>,
     },
 }
 
@@ -293,12 +305,18 @@ fn parse(body: &str) -> Option<EditorEvent> {
         }
         Raw::Paste { s } => EditorEvent::Paste { session: s },
         Raw::Sel { s, text } => EditorEvent::Selection { session: s, text },
-        Raw::Fix { s, k, text } => EditorEvent::Proofread {
+        Raw::Fix { s, k, text, lines } => EditorEvent::Proofread {
             session: s,
             asks: match k.as_str() {
                 "text" => ProofreadAsks::Read(text),
+                "lines" => ProofreadAsks::Lines(lines),
+                "words" => ProofreadAsks::Words(text),
+                "new" => ProofreadAsks::New,
                 "stop" => ProofreadAsks::Stop,
                 "again" => ProofreadAsks::Again,
+                "unmade" => ProofreadAsks::Unmade,
+                "busy" => ProofreadAsks::Reviewing(true),
+                "free" => ProofreadAsks::Reviewing(false),
                 "settings" => ProofreadAsks::Settings,
                 _ => return None,
             },
@@ -453,6 +471,16 @@ fn page(nonce: &str) -> String {
         ("__FIX_CLOSE__", t!("ai-card-close")),
         ("__FIX_BACK__", t!("ai-fix-put-back")),
         ("__FIX_AGAIN__", t!("ai-fix-correct")),
+        // The same bar over a message changed any other way.
+        ("__EDIT_NAME__", t!("ai-card-title")),
+        ("__EDIT_WORD__", t!("ai-edit-word")),
+        ("__EDIT_WORKING__", t!("ai-card-thinking")),
+        ("__EDIT_PREVIOUS__", t!("ai-edit-previous")),
+        ("__EDIT_NEXT__", t!("ai-edit-next")),
+        ("__EDIT_ACCEPTED__", t!("ai-edit-accepted")),
+        ("__EDIT_NONE__", t!("ai-edit-none")),
+        ("__EDIT_AGAIN__", t!("compose-format-redo")),
+        ("__EDIT_OUT__", t!("compose-image-remove")),
     ];
     let page = include_str!("editor.html")
         .replace("__NONCE__", nonce)
@@ -726,9 +754,37 @@ mod platform {
 
         /// Starts a proofread in the message: the page answers with the text to read
         /// (`ProofreadAsks::Read`) and waits for one of the next two. `again`: of the same
-        /// text as the last one.
-        pub fn proofread(&self, again: bool) {
-            self.call("proofread", &[again.into()]);
+        /// text as the last one. `rewrite`: any other change, so with the text's formatting
+        /// (`ProofreadAsks::Lines`), and `rewrite_done` in place of `proofread_done`.
+        /// `words`: what the user asked for, which the bar shows. `anew`: nothing to read
+        /// (`ProofreadAsks::New`), and `written` in place of `proofread_done`.
+        pub fn proofread(&self, again: bool, rewrite: bool, words: &str, anew: bool) {
+            self.call(
+                "proofread",
+                &[again.into(), rewrite.into(), words.into(), anew.into()],
+            );
+        }
+
+        /// The same bar, first, with a field for the user's words and the keyboard in it
+        /// (`ProofreadAsks::Words`). `hint` is the field's, `go` the button's.
+        pub fn ask_words(&self, hint: &str, go: &str) {
+            self.call("askWords", &[hint.into(), go.into()]);
+        }
+
+        /// Puts a message written anew in (`html`, made from plain text), to keep or not.
+        /// `note`: what the bar says of it, when it isn't all there.
+        pub fn written(&self, html: &str, note: &str) {
+            self.call("written", &[html.into(), note.into()]);
+        }
+
+        /// The change in the message waits for an answer before anything else.
+        pub fn proofread_first(&self) {
+            self.call("proofreadFirst", &[]);
+        }
+
+        /// Makes `edits` in the message, as `proofread_done` does.
+        pub fn rewrite_done(&self, edits: &[crate::ai::rewrite::Edit], counts: Vec<String>) {
+            self.call("rewriteDone", &[serde_json::json!(edits), counts.into()]);
         }
 
         /// Makes a proofread's `changes` in the message, marked and to accept or reject.
@@ -744,6 +800,11 @@ mod platform {
         /// page asks for then ("again", "settings") and its label.
         pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
             self.call("proofreadSays", &[text.into(), serde_json::json!(buttons)]);
+        }
+
+        /// Ends a proofread with its changes kept, as something else is asked.
+        pub fn proofread_keep(&self) {
+            self.call("proofreadKeep", &[]);
         }
 
         /// Puts a template's `html` into the message: where its cursor was, or in place of a
@@ -941,9 +1002,14 @@ mod platform {
         pub fn pin_selection(&self) {}
         pub fn replace_selection(&self, _: &str) {}
         pub fn replace_body(&self, _: &str) {}
-        pub fn proofread(&self, _: bool) {}
+        pub fn proofread(&self, _: bool, _: bool, _: &str, _: bool) {}
+        pub fn ask_words(&self, _: &str, _: &str) {}
+        pub fn written(&self, _: &str, _: &str) {}
+        pub fn proofread_first(&self) {}
+        pub fn rewrite_done(&self, _: &[crate::ai::rewrite::Edit], _: Vec<String>) {}
         pub fn proofread_done(&self, _: &[crate::ai::changes::Change], _: Vec<String>) {}
         pub fn proofread_says(&self, _: &str, _: Vec<(&str, String)>) {}
+        pub fn proofread_keep(&self) {}
         pub fn insert_template(&self, _: &str) {}
         pub fn allow_images(&self, _: bool) {}
         pub fn signature_pictures(&self, _: bool) {}
@@ -1085,9 +1151,37 @@ mod drawn {
 
         /// Starts a proofread in the message: the page answers with the text to read
         /// (`ProofreadAsks::Read`) and waits for one of the next two. `again`: of the same
-        /// text as the last one.
-        pub fn proofread(&self, again: bool) {
-            self.call("proofread", &[again.into()]);
+        /// text as the last one. `rewrite`: any other change, so with the text's formatting
+        /// (`ProofreadAsks::Lines`), and `rewrite_done` in place of `proofread_done`.
+        /// `words`: what the user asked for, which the bar shows. `anew`: nothing to read
+        /// (`ProofreadAsks::New`), and `written` in place of `proofread_done`.
+        pub fn proofread(&self, again: bool, rewrite: bool, words: &str, anew: bool) {
+            self.call(
+                "proofread",
+                &[again.into(), rewrite.into(), words.into(), anew.into()],
+            );
+        }
+
+        /// The same bar, first, with a field for the user's words and the keyboard in it
+        /// (`ProofreadAsks::Words`). `hint` is the field's, `go` the button's.
+        pub fn ask_words(&self, hint: &str, go: &str) {
+            self.call("askWords", &[hint.into(), go.into()]);
+        }
+
+        /// Puts a message written anew in (`html`, made from plain text), to keep or not.
+        /// `note`: what the bar says of it, when it isn't all there.
+        pub fn written(&self, html: &str, note: &str) {
+            self.call("written", &[html.into(), note.into()]);
+        }
+
+        /// The change in the message waits for an answer before anything else.
+        pub fn proofread_first(&self) {
+            self.call("proofreadFirst", &[]);
+        }
+
+        /// Makes `edits` in the message, as `proofread_done` does.
+        pub fn rewrite_done(&self, edits: &[crate::ai::rewrite::Edit], counts: Vec<String>) {
+            self.call("rewriteDone", &[serde_json::json!(edits), counts.into()]);
         }
 
         /// Makes a proofread's `changes` in the message, marked and to accept or reject.
@@ -1103,6 +1197,11 @@ mod drawn {
         /// page asks for then ("again", "settings") and its label.
         pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
             self.call("proofreadSays", &[text.into(), serde_json::json!(buttons)]);
+        }
+
+        /// Ends a proofread with its changes kept, as something else is asked.
+        pub fn proofread_keep(&self) {
+            self.call("proofreadKeep", &[]);
         }
 
         pub fn insert_template(&self, html: &str) {
@@ -1277,6 +1376,18 @@ mod tests {
         assert!(!report.contains("aiRange.toString()"));
     }
 
+    /// Reads the page's source only, as above: a quote made again took the list in it along.
+    #[test]
+    fn a_changed_line_takes_nothing_else_with_it() {
+        let page = page("abc123");
+        let (_, slots) = page
+            .split_once("function lineSlots(")
+            .expect("the page makes lines");
+        let (slots, _) = slots.split_once("const lineFrom").expect("from pieces");
+        assert!(slots.contains("if (gone.some((node) => others(node, olds))) return [];"));
+        assert!(slots.contains("!others(box, olds)"));
+    }
+
     #[test]
     fn page_colour_is_read() {
         assert_eq!(rgba("rgba(22,21,28,1.000)"), Some((22, 21, 28, 255)));
@@ -1310,6 +1421,12 @@ mod tests {
             Some(EditorEvent::Proofread { session: 2, asks: ProofreadAsks::Read(text) }) if text == "un chein"
         ));
         assert!(parse(r#"{"t":"fix","s":2,"k":"else"}"#).is_none());
+        let lines = r#"{"t":"fix","s":2,"k":"lines","lines":[{"kind":"h2","solo":true,"sel":[0,2],"runs":[{"t":"Hi","f":1,"a":null}]}]}"#;
+        assert!(matches!(
+            parse(lines),
+            Some(EditorEvent::Proofread { session: 2, asks: ProofreadAsks::Lines(lines) })
+                if lines[0].solo && lines[0].sel == Some((0, 2)) && lines[0].runs[0].t == "Hi"
+        ));
         assert!(matches!(
             parse(r#"{"t":"change","s":3,"html":"<b>x</b>","text":"x"}"#),
             Some(EditorEvent::Content {

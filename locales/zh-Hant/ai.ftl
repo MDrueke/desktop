@@ -115,7 +115,7 @@ ai-review-go = 開始
 ai-compose-tip = 寫作輔助
 ai-menu-write = 撰寫…
 ai-menu-tone = 更改語氣…
-ai-menu-ask = 提出要求…
+ai-menu-ask = 修改…
 ai-menu-back = 返回
 ai-action-write = 撰寫
 ai-action-reply = 回覆
@@ -123,7 +123,7 @@ ai-action-improve = 潤飾
 ai-action-fix-grammar = 修正文法
 ai-action-shorten = 縮短
 ai-action-expand = 擴寫
-ai-action-ask = 提出要求
+ai-action-ask = 修改
 ai-tone-friendlier = 更友善
 ai-tone-more-formal = 更正式
 ai-tone-more-direct = 更直接
@@ -157,6 +157,14 @@ ai-fix-none = 未發現錯誤
 ai-fix-put-back = 還原
 ai-fix-correct = 更正
 ai-fix-count = { $count } 處更正
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = 一處修改
+ai-edit-previous = 上一處修改
+ai-edit-next = 下一處修改
+ai-edit-accepted = 已接受修改
+ai-edit-none = 沒有需要修改的地方
+ai-edit-count = { $count } 處修改
 
 ## What went wrong (`AiError`)
 

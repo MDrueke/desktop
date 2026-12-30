@@ -13,6 +13,7 @@
 ### Changed
 
 - **Unread stays open when nothing is unread.** Clearing your last unread email no longer jumps back to All, where the next key could act on an email you had already read. The list says nothing is unread, with nothing selected, and new mail shows there as it comes. You can pick Unread at any time. Thanks, [kzssc](https://github.com/kzssc) and [tomav](https://github.com/tomav), for the idea.
+- **Writing help changes your message in place.** Improve, Shorten, Expand, the tones and Translate now work as Fix grammar does: your headings, lists, bold, links and pictures stay, and each change is marked, to accept, reject or put back one by one. **Ask…** is now **Change…**, which can also work on the formatting, as in "make this a list" or "remove the logo". What you ask **Write** for goes straight into the message, to accept or reject. **Write…** shows while the message is empty, and **Change…** once you have started. Links are sent to your provider as only the site they go to, unless your text spells them out. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ### Fixed
 
@@ -28,6 +29,7 @@
 - **On Windows, a formatted email scrolls together with its header.** The email ran ahead of the lines around it while you scrolled, long newsletters too. Thanks, [LiukerSun](https://github.com/LiukerSun).
 - **On Windows, drop files on the text of your message.** A file dragged from Explorer or the desktop onto the text showed a no-entry sign. A picture now goes in where you drop it, and any other file is attached. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **A password copied with a line break at its end no longer gets a space added when you paste it**, which could make the server refuse the sign-in. Thanks, [stickpro](https://github.com/stickpro).
+- **Writing help keeps a picture you put in first.** With only a picture in the message, Write and Reply took it out. The text now goes above it. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ## [0.1.91] - 2026-12-30
 

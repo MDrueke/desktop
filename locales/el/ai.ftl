@@ -130,7 +130,7 @@ ai-review-go = Έναρξη
 ai-compose-tip = Βοήθεια γραφής
 ai-menu-write = Σύνταξη…
 ai-menu-tone = Αλλαγή ύφους…
-ai-menu-ask = Αίτημα…
+ai-menu-ask = Αλλαγή…
 ai-menu-back = Πίσω
 ai-action-write = Σύνταξη
 ai-action-reply = Απάντηση
@@ -138,7 +138,7 @@ ai-action-improve = Βελτίωση
 ai-action-fix-grammar = Διόρθωση γραμματικής
 ai-action-shorten = Συντόμευση
 ai-action-expand = Επέκταση
-ai-action-ask = Αίτημα
+ai-action-ask = Αλλαγή
 ai-tone-friendlier = Πιο φιλικό
 ai-tone-more-formal = Πιο επίσημο
 ai-tone-more-direct = Πιο άμεσο
@@ -174,6 +174,17 @@ ai-fix-correct = Διόρθωση
 ai-fix-count = { $count ->
     [one] { $count } διόρθωση
     *[other] { $count } διορθώσεις
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Μια αλλαγή
+ai-edit-previous = Προηγούμενη αλλαγή
+ai-edit-next = Επόμενη αλλαγή
+ai-edit-accepted = Οι αλλαγές έγιναν δεκτές
+ai-edit-none = Δεν υπάρχει κάτι να αλλάξει
+ai-edit-count = { $count ->
+    [one] { $count } αλλαγή
+    *[other] { $count } αλλαγές
 }
 
 ## What went wrong (`AiError`)

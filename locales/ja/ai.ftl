@@ -115,7 +115,7 @@ ai-review-go = 実行
 ai-compose-tip = 文章作成サポート
 ai-menu-write = 書く…
 ai-menu-tone = トーンを変える…
-ai-menu-ask = 指示する…
+ai-menu-ask = 変更する…
 ai-menu-back = 戻る
 ai-action-write = 書く
 ai-action-reply = 返信
@@ -123,7 +123,7 @@ ai-action-improve = 改善
 ai-action-fix-grammar = 文法を修正
 ai-action-shorten = 短くする
 ai-action-expand = 長くする
-ai-action-ask = 指示
+ai-action-ask = 変更
 ai-tone-friendlier = より親しみやすく
 ai-tone-more-formal = よりフォーマルに
 ai-tone-more-direct = より率直に
@@ -157,6 +157,14 @@ ai-fix-none = 間違いは見つかりませんでした
 ai-fix-put-back = 元に戻す
 ai-fix-correct = 修正する
 ai-fix-count = { $count }件の修正
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = 変更
+ai-edit-previous = 前の変更
+ai-edit-next = 次の変更
+ai-edit-accepted = 変更を承認しました
+ai-edit-none = 変更するところはありません
+ai-edit-count = { $count }件の変更
 
 ## What went wrong (`AiError`)
 

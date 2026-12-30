@@ -139,9 +139,8 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 #colormenu .grid button:nth-child(-n+16) { margin-bottom: 5px; }
 #colormenu .grid button:hover { outline: 2px solid var(--text); outline-offset: 0; }
 #colormenu .grid button.on { outline: 2px solid var(--link, var(--accent)); }
-/* A proofread (writing help's Fix grammar) works on the message itself: a light goes over it
-   while the model reads, then the words it changed are marked and a bar asks whether to
-   keep them. The marks are drawn under the text, never in it: what is sent has none. */
+/* Writing help changes the message itself: a light goes over it while the model reads, then
+   the words and lines it changed are marked and a bar asks whether to keep them. The marks are drawn under the text, never in it: what is sent has none. */
 #wrap { position: relative; z-index: 0; }
 #marks, #marks i { position: absolute; pointer-events: none; }
 #marks { inset: 0; z-index: -1; }
@@ -168,10 +167,29 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 #fixbar.open, #fixpop.open { display: flex; }
 #fixpop { gap: 10px; padding: 5px 5px 5px 12px; border-radius: 11px; white-space: nowrap; }
 #fixwas { overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+#fixwas:empty { display: none; }
+#fixpop:has(#fixwas:empty) { padding-left: 5px; }
+/* Whole lines, as they were. */
+#fixwas.lines { max-width: 380px; max-height: 180px; overflow-y: auto; white-space: normal; overflow-wrap: anywhere; }
+#fixwas.lines :is(ul, ol) { margin: 0; padding-left: 20px; }
+#fixwas.lines :is(h1, h2, h3) { margin: 0; font-size: inherit; }
+#fixwas.lines img { max-width: 100%; max-height: 60px; height: auto; }
 #fixwas.off { color: var(--rose, var(--dim)); text-decoration: line-through; }
+/* Where its new links go. */
+#fixto { overflow: hidden; text-overflow: ellipsis; max-width: 260px; color: var(--dim); }
+#fixto:empty { display: none; }
+#fixbusy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #fixsay { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 6px; font-weight: 700; }
 #fixsay.long { font-weight: 400; }
 #fixsay svg { flex: none; width: 16px; height: 16px; color: var(--mint, var(--accent)); }
+/* The words asked for: typed in the bar, then lit there while they are worked on. */
+#fixbar input { box-sizing: border-box; width: 330px; min-width: 0; flex: 0 1 auto; height: 32px; margin-left: -4px; padding: 0 8px 0 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
+#fixbar input::placeholder { color: var(--dim); opacity: 1; }
+#fixbar.ask { flex-wrap: nowrap; }
+#fixbar.ask #fixsay { padding-right: 0; }
+#fixsay .asked { width: min(330px, 50vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; -webkit-text-fill-color: transparent; background: linear-gradient(100deg, var(--text) 0 38%, #5e81ac 45%, #b06a9b 50%, #d08770 55%, var(--text) 62%) 100% 0 / 280% 100%; -webkit-background-clip: text; background-clip: text; animation: light 1.9s linear infinite; }
+#fixbar .gone { position: absolute; left: 36px; pointer-events: none; font-weight: 400; white-space: nowrap; }
+#fixbar button:disabled { opacity: .4; cursor: default; }
 #fixbar .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
 @media (max-width: 500px) { #fixbar .sep { display: none; } }
 #fixbar button, #fixpop button { box-sizing: border-box; min-height: 32px; padding: 5px 13px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
@@ -184,7 +202,8 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 #fixbar button.main:hover { filter: brightness(.92); }
 #fixpop button, #fixbar button.second { border-color: var(--line); background: color-mix(in srgb, var(--text) 5%, transparent); }
 @media (prefers-reduced-motion: reduce) {
-  #marks i, #marks.leave, #editor.lit.dim { animation: none !important; transition: none; }
+  #marks i, #marks.leave, #editor.lit.dim, #fixsay .asked { animation: none !important; transition: none; }
+  #fixsay .asked { -webkit-text-fill-color: currentcolor; background: none; }
   #editor.lit { animation: none; background: none; -webkit-text-fill-color: currentColor; opacity: .55; }
 }
 #url, #alt { width: 280px; border: 0; outline: none; background: transparent; color: var(--text); font: 13px Geist, -apple-system, sans-serif; padding: 4px 6px; }
@@ -227,8 +246,8 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   <button data-align="justifyCenter" title="__ALIGN_CENTER__"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 5H3M17 12H7M19 19H5"/></svg></button>
   <button data-align="justifyRight" title="__ALIGN_RIGHT__"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 5H3M21 12H9M21 19H7"/></svg></button>
 </div>
-<div id="fixpop" role="group" aria-label="__FIX_WORD__"><span id="fixwas"></span><button id="fixswap" data-back="__FIX_BACK__" data-again="__FIX_AGAIN__"></button></div>
-<div id="fixbar" role="group" aria-label="__FIX_NAME__" data-working="__FIX_WORKING__" data-stop="__FIX_STOP__" data-previous="__FIX_PREVIOUS__" data-next="__FIX_NEXT__" data-original="__FIX_ORIGINAL__" data-refuse="__FIX_REFUSE__" data-accept="__FIX_ACCEPT__" data-accepted="__FIX_ACCEPTED__" data-refused="__FIX_REFUSED__" data-none="__FIX_NONE__" data-undo="__FIX_UNDO__" data-close="__FIX_CLOSE__"><span id="fixsay" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0zM20 3v4M22 5h-4"/></svg><span></span></span><span id="fixdo" style="display: contents"></span></div>
+<div id="fixpop" role="group" aria-label="__FIX_WORD__"><span id="fixwas"></span><span id="fixto" dir="ltr"></span><button id="fixswap" data-back="__FIX_BACK__" data-again="__FIX_AGAIN__" data-edit-again="__EDIT_AGAIN__" data-out="__EDIT_OUT__"></button></div>
+<div id="fixbar" role="group" aria-label="__FIX_NAME__" data-name="__FIX_NAME__" data-word="__FIX_WORD__" data-working="__FIX_WORKING__" data-stop="__FIX_STOP__" data-previous="__FIX_PREVIOUS__" data-next="__FIX_NEXT__" data-original="__FIX_ORIGINAL__" data-refuse="__FIX_REFUSE__" data-accept="__FIX_ACCEPT__" data-accepted="__FIX_ACCEPTED__" data-refused="__FIX_REFUSED__" data-none="__FIX_NONE__" data-undo="__FIX_UNDO__" data-close="__FIX_CLOSE__" data-edit-name="__EDIT_NAME__" data-edit-word="__EDIT_WORD__" data-edit-working="__EDIT_WORKING__" data-edit-previous="__EDIT_PREVIOUS__" data-edit-next="__EDIT_NEXT__" data-edit-accepted="__EDIT_ACCEPTED__" data-edit-none="__EDIT_NONE__"><span id="fixsay" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0zM20 3v4M22 5h-4"/></svg><span id="fixbusy"></span><span></span></span><span id="fixdo" style="display: contents"></span></div>
 <div id="linkbar"><input id="url" aria-label="__LINK_PLACEHOLDER__" placeholder="__LINK_PLACEHOLDER__" autocomplete="off" spellcheck="false"></div>
 <div id="altbar"><input id="alt" aria-label="__IMAGE_ALT__" placeholder="__IMAGE_ALT_PLACEHOLDER__" autocomplete="off"></div>
 <script nonce="__NONCE__">
@@ -1315,6 +1334,8 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   editor.addEventListener('mousedown', (event) => {
     if (event.button !== 0 || event.target.tagName !== 'IMG') return;
     event.preventDefault();
+    // Writing help is reading the message: nothing in it moves.
+    if (fix?.at === 'wait') return;
     field = editor;
     editor.focus();
     picked = event.target;
@@ -1424,7 +1445,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     press = null;
     dropCaret.classList.remove('open');
     if (moving) point('');
-    if (!moving || !img.isConnected) return;
+    if (!moving || !img.isConnected || fix?.at === 'wait') return;
     let moved = img;
     if (to) {
       // Put in at its new place, then taken from the old: two steps Undo takes back.
@@ -1475,7 +1496,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   imgbar.addEventListener('mousedown', (event) => event.preventDefault());
   imgbar.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (!button || !picked) return;
+    if (!button || !picked || fix?.at === 'wait') return;
     if (button.dataset.size) {
       beginStep(editor);
       sizeTo(picked, widths(picked)[button.dataset.size]);
@@ -1926,14 +1947,18 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // with what to change (`ai::changes`). Only the letters that change are touched, inside
   // the text nodes they are in, so bold, links and pictures stay. Each change can be put
   // back on its own; Accept and Reject end it, and Undo takes it all back like any step.
+  // What changes more than letters (a list made, a line added) has marks that hold lines,
+  // as they were and as they are now: see `readLines`.
   const marks = document.getElementById('marks');
   const fixbar = document.getElementById('fixbar');
   const fixsay = document.getElementById('fixsay');
   const fixdo = document.getElementById('fixdo');
   const fixpop = document.getElementById('fixpop');
   const fixwas = document.getElementById('fixwas');
+  const fixto = document.getElementById('fixto');
+  const fixbusy = document.getElementById('fixbusy');
   const fixswap = document.getElementById('fixswap');
-  // `at`: 'wait', 'review', 'original', 'accepted', 'refused' or 'say' (nothing found, or
+  // `at`: 'ask' (for the user's words, in the bar itself), 'wait', 'review', 'original', 'accepted', 'refused' or 'say' (nothing found, or
   // what went wrong).
   let fix = null;
   let fixTimer = null;
@@ -1968,11 +1993,13 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     return { text, parts };
   }
   // The parts of text nodes that `length` units from `at` are in; for none, the end of the
-  // letter before (so a comma added takes its word's look), or the next one's start.
+  // letter before (so a comma added takes its word's look), or the next one's start. Never in
+  // a picture, which holds no letters.
   function placesOf(parts, at, length) {
     if (!length) {
-      const before = parts.find((p) => p.at < at && at <= p.at + p.length);
-      const here = before || parts.find((p) => p.at <= at && at <= p.at + p.length);
+      const words = parts.filter((p) => p.node.nodeType === 3);
+      const before = words.find((p) => p.at < at && at <= p.at + p.length);
+      const here = before || words.find((p) => p.at <= at && at <= p.at + p.length);
       return here ? [{ node: here.node, start: here.from + at - here.at, length: 0 }] : [];
     }
     const out = [];
@@ -1984,8 +2011,9 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   }
   const rangeOf = (node, start, end, last = node) => {
     const range = document.createRange();
-    range.setStart(node, start);
-    range.setEnd(last, end);
+    // A picture has no places in it: around it, then.
+    if (node.nodeType === 3) range.setStart(node, start); else range.setStartBefore(node);
+    if (last.nodeType === 3) range.setEnd(last, end); else range.setEndAfter(last);
     return range;
   };
   const plainText = (text) => text.replace(/\s+/g, ' ');
@@ -1993,6 +2021,16 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // what it puts goes in the first.
   function flip(mark, on) {
     if (mark.on === on) return;
+    if (mark.slots) {
+      for (const slot of mark.slots) {
+        const [out, back] = on ? [slot.olds, slot.news] : [slot.news, slot.olds];
+        out.forEach((node) => node.remove());
+        slot.anchor.after(...back);
+      }
+      mark.on = on;
+      mark.text = textOf(shownBy(mark));
+      return;
+    }
     mark.pieces.forEach((piece, i) => {
       const { startContainer: node, startOffset: start, endOffset: end } = piece.range;
       const put = on ? (i ? '' : mark.put) : piece.cut;
@@ -2006,7 +2044,14 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     if (mark.first) mark.range.setStart(first.startContainer, first.startOffset);
     if (mark.last) mark.range.setEnd(last.endContainer, last.endOffset);
   }
-  const holds = (mark) => editor.contains(mark.range.commonAncestorContainer)
+  // The nodes of a mark that holds lines, as they are now; and their text.
+  const shownBy = (mark, on = mark.on) => mark.slots.flatMap((slot) => (on ? slot.news : slot.olds));
+  // Its pictures too: one the user put in makes the lines their own.
+  const picturesIn = (node) => (node.nodeName === 'IMG' ? 1 : node.nodeType === 1 ? node.querySelectorAll('img').length : 0);
+  const textOf = (nodes) => nodes.map((node) => node.textContent + HOLD.repeat(picturesIn(node))).join('\n');
+  const holds = (mark) => mark.slots
+    ? mark.slots.every((slot) => editor.contains(slot.anchor)) && shownBy(mark).every((node) => editor.contains(node)) && textOf(shownBy(mark)) === mark.text
+    : editor.contains(mark.range.commonAncestorContainer)
     && plainText(mark.range.toString()) === plainText(mark.on ? mark.new : mark.old);
   const lay = (range) => [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
   const relay = (range, ends) => { range.setStart(ends[0], ends[1]); range.setEnd(ends[2], ends[3]); };
@@ -2015,7 +2060,8 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   function keepStage() {
     fix.stages.push({
       html: bare(editor),
-      marks: fix.marks.map((mark) => ({ mark, on: mark.on, range: lay(mark.range), pieces: mark.pieces.map((p) => lay(p.range)) })),
+      marks: fix.marks.map((mark) => (mark.slots ? { mark, on: mark.on }
+        : { mark, on: mark.on, range: lay(mark.range), pieces: mark.pieces.map((p) => lay(p.range)) })),
     });
   }
   // After an undo or a redo: the marks as they were then, or those still true.
@@ -2026,6 +2072,11 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     if (!stage) return fixTyped();
     fix.marks = stage.marks.map(({ mark, on, range, pieces }) => {
       mark.on = on;
+      // Undo puts back the very nodes it had.
+      if (mark.slots) {
+        mark.text = textOf(shownBy(mark));
+        return mark;
+      }
       relay(mark.range, range);
       pieces.forEach((ends, i) => relay(mark.pieces[i].range, ends));
       return mark;
@@ -2048,28 +2099,42 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     beginStep(editor);
     change();
     endStep();
+    if (fix.lines) readable(editor);
+    blank();
     keepStage();
     changed();
     state();
   }
-  function closeFix() {
+  // The app is told while a change is on its way or waits for a yes: only this page can take
+  // it back, so the message stays in it until then.
+  let busy = false;
+  function tellBusy(on) {
+    if (on === busy) return;
+    busy = on;
+    post({ t: 'fix', s: session, k: on ? 'busy' : 'free' });
+  }
+  // `back`: the keyboard goes from the bar to the message.
+  function closeFix(back = true) {
     if (!fix) return;
+    tellBusy(false);
     clearTimeout(fixTimer);
     const inBar = fixbar.contains(document.activeElement) || fixpop.contains(document.activeElement);
     fix = null;
+    fixbar.querySelector('.gone')?.remove();
     editor.classList.remove('lit', 'dim');
     document.body.classList.remove('fixing');
-    fixbar.classList.remove('open');
+    fixbar.classList.remove('open', 'ask');
     fixpop.classList.remove('open');
     marks.className = '';
     marks.replaceChildren();
-    if (inBar) restore();
+    if (inBar && back) restore();
+    else if (inBar) document.activeElement.blur();
   }
   // Leaves the message as the app or a key is about to change it: a proofread still on its
   // way is dropped, and the original shown for a look goes back to the corrected text.
-  function settleFix() {
+  function settleFix(back = true) {
     if (!fix) return;
-    if (fix.at === 'wait') { post({ t: 'fix', s: session, k: 'stop' }); closeFix(); }
+    if (fix.at === 'wait') { post({ t: 'fix', s: session, k: 'stop' }); closeFix(back); }
     else if (fix.at === 'original') showOriginal(false);
   }
   function showOriginal(on) {
@@ -2085,26 +2150,63 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // The review and its original have the same bar.
     const same = [fix.at, at].every((a) => a === 'review' || a === 'original');
     fix.at = at;
+    tellBusy(['wait', 'review', 'original'].includes(at));
     fix.since = performance.now();
     const inBar = fixbar.contains(document.activeElement);
     const width = same ? 0 : fixbar.offsetWidth;
+    const words = fixsay.lastChild.classList.contains('asked') ? fixsay.lastChild.textContent : '';
     drawFix();
+    const moves = innerWidth > 500 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    if (moves && at === 'ask' && !width) fixbar.animate([{ opacity: 0, transform: 'translate(-50%, 16px) scale(.95)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 300, easing: ease });
     // The bar grows to its new words rather than jump there.
-    if (width && at !== 'say' && innerWidth > 500 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (width && at !== 'say' && moves) {
       const line = { flexWrap: 'nowrap', whiteSpace: 'nowrap', overflow: 'hidden' };
-      fixbar.animate([{ width: width + 'px', ...line }, { width: fixbar.offsetWidth + 'px', ...line }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      // Once there is room for them.
-      for (const el of [fixsay, ...fixdo.children]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 110, fill: 'backwards' });
+      fixbar.animate([{ width: width + 'px', ...line }, { width: fixbar.offsetWidth + 'px', ...line }], { duration: fix.asks ? 380 : 240, easing: ease });
+      // Once there is room for them. What was typed stays where it is while it is worked on,
+      // then goes up as what came of it takes its place.
+      const typed = at === 'wait' && fix.words;
+      if (words && !typed && at !== 'ask') {
+        const gone = document.createElement('span');
+        gone.className = 'gone';
+        gone.setAttribute('aria-hidden', 'true');
+        gone.textContent = words;
+        fixbar.append(gone);
+        gone.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 190, easing: ease, fill: 'both' });
+        setTimeout(() => gone.remove(), 190);
+        fixsay.lastChild.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 90, easing: ease, fill: 'backwards' });
+      } else if (!typed) fixsay.lastChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 110, fill: 'backwards' });
+      Array.from(fixdo.children).forEach((el, i) => el.nodeName !== 'INPUT' && el.animate([{ opacity: 0, transform: fix.asks ? 'translateX(-10px)' : 'none' }, { opacity: 1, transform: 'none' }], { duration: fix.asks ? 280 : 180, delay: 110 + (fix.asks ? i * 25 : 0), easing: ease, fill: 'backwards' }));
     }
-    if (focus || inBar) (fixdo.querySelector('.main') || fixdo.querySelector('button')).focus({ preventScroll: true });
+    if (focus || inBar) fixMain().focus({ preventScroll: true });
     if (at === 'accepted' || at === 'refused') fixTimer = setTimeout(() => closeFix(), 6000);
   }
-  const ICONS = { previous: 'm15 18-6-6 6-6', next: 'm9 18 6-6-6-6' };
-  const fixButton = (act, look = '', label = fixbar.dataset[act]) => {
+  // Where the keyboard goes in the bar.
+  const fixMain = () => fixdo.querySelector('input') || fixdo.querySelector('.main') || fixdo.querySelector('button');
+  const ICONS = { close: 'M18 6 6 18M6 6l12 12', previous: 'm15 18-6-6 6-6', next: 'm9 18 6-6-6-6' };
+  // The bar's own words: Fix grammar's, or those of any other change.
+  const said = (name, from = fixbar) => (fix.lines && from.dataset['edit' + name[0].toUpperCase() + name.slice(1)]) || from.dataset[name];
+  function askFor(asks, words, part) {
+    fix = { at: 'ask', asks, words, part, lines: [], marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
+    fixTo('ask', true);
+  }
+  // The field in the bar, with what was typed when it comes back to it (Stop).
+  function askField() {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = fix.words;
+    input.placeholder = fix.asks.hint;
+    input.setAttribute('aria-label', fix.asks.hint);
+    input.addEventListener('input', () => { fixdo.querySelector('.main').disabled = !input.value.trim(); });
+    // The app gives the page the keyboard, as for the message.
+    input.addEventListener('focus', () => post({ t: 'focus', s: session }));
+    return input;
+  }
+  const fixButton = (act, look = '', label = said(act)) => {
     const button = document.createElement('button');
     button.dataset.act = act;
     button.className = look;
-    if (ICONS[act]) {
+    if (ICONS[act] && look === 'icon') {
       button.title = label;
       button.setAttribute('aria-label', label);
       button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[act]}"/></svg>`;
@@ -2114,15 +2216,27 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   function drawFix() {
     const at = fix.at;
     const reviewing = at === 'review' || at === 'original';
-    const said = {
-      wait: fixbar.dataset.working, accepted: fixbar.dataset.accepted, refused: fixbar.dataset.refused, say: fix.say,
-    }[at] ?? fix.counts[fix.marks.filter((mark) => (at === 'original' ? mark.kept : mark.on)).length];
+    const words = {
+      ask: '', wait: fix.words || said('working'), accepted: said('accepted'), refused: said('refused'), say: fix.say,
+    }[at] ?? (fix.anew ? fix.note || fixbar.dataset.editName : null) ?? fix.counts[fix.marks.filter((mark) => (at === 'original' ? mark.kept : mark.on)).length];
     // Said again only when it changes, so a screen reader doesn't repeat it.
-    if (fixsay.lastChild.textContent !== said) fixsay.lastChild.textContent = said;
-    fixsay.classList.toggle('long', at === 'say' && !!fix.buttons.length);
-    const buttons = at === 'wait' ? [fixButton('stop')]
+    if (fixsay.lastChild.textContent !== words) fixsay.lastChild.textContent = words;
+    const asked = at === 'wait' && !!fix.words;
+    fixsay.lastChild.classList.toggle('asked', asked);
+    // The user's own words say nothing of what goes on: that is said instead.
+    fixsay.lastChild.setAttribute('aria-hidden', String(asked));
+    const working = asked ? said('working') : '';
+    if (fixbusy.textContent !== working) fixbusy.textContent = working;
+    fixbar.classList.toggle('ask', at === 'ask');
+    fixbar.setAttribute('aria-label', said('name'));
+    fixpop.setAttribute('aria-label', said('word'));
+    fixsay.classList.toggle('long', (at === 'say' && !!fix.buttons.length) || (reviewing && !!fix.note));
+    const buttons = at === 'ask' ? [askField(), fixButton('close', 'icon'), Object.assign(fixButton('go', 'main', fix.asks.go), { disabled: !fix.words })]
+      : at === 'wait' ? [fixButton('stop')]
       : at === 'accepted' || at === 'refused' ? [fixButton('undo')]
         : at === 'say' ? [...fix.buttons.map(([act, label]) => fixButton(act, 'second', label)), fixButton('close')]
+          // Written anew, there is nothing to go through nor to compare it with.
+          : fix.anew ? [fixButton('refuse'), fixButton('accept', 'main')]
           : [fixButton('previous', 'icon'), fixButton('next', 'icon'), Object.assign(document.createElement('span'), { className: 'sep' }), fixButton('original'), fixButton('refuse'), fixButton('accept', 'main')];
     const toggle = buttons.find((b) => b.dataset.act === 'original');
     if (toggle) toggle.setAttribute('aria-pressed', String(at === 'original'));
@@ -2157,8 +2271,17 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       const { endContainer: end, endOffset } = range;
       // Not the space after the word.
       if (end.nodeType === 3 && endOffset > 1 && /\s/.test(end.data[endOffset - 1])) range.setEnd(end, endOffset - 1);
+      const rects = [];
       for (const rect of range.getClientRects()) {
         if (rect.width < 1) continue;
+        const last = rects[rects.length - 1];
+        // One box across a link's or bold's edge, not two that overlap.
+        if (fix.lines && last && Math.abs(rect.left - last.right) < 1 && rect.top < last.bottom - 4 && rect.bottom > last.top + 4) {
+          const top = Math.min(last.top, rect.top);
+          rects[rects.length - 1] = new DOMRect(last.left, top, rect.right - last.left, Math.max(last.bottom, rect.bottom) - top);
+        } else rects.push(rect);
+      }
+      for (const rect of rects) {
         fix.boxes.push({ rect, i });
         const el = document.createElement('i');
         el.className = look;
@@ -2166,10 +2289,10 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
         boxes.push(el);
       }
     };
-    if (fix.at === 'wait' && fix.part) box(fix.part, '', 0);
-    if (fix.at === 'review' || fix.at === 'accepted') {
+    if ((fix.at === 'wait' || fix.at === 'ask') && fix.part) box(fix.part, '', 0);
+    if (!fix.anew && (fix.at === 'review' || fix.at === 'accepted')) {
       fix.marks.forEach((mark, i) => {
-        if (mark.on || fix.at === 'review') box(mark.range, `${mark.on ? '' : 'off'} ${i === fix.current ? 'cur' : ''}`, i);
+        for (const range of mark.slots ? rangesOf(mark) : [mark.range]) if (mark.on || fix.at === 'review') box(range, `${mark.on ? '' : 'off'} ${i === fix.current ? 'cur' : ''}`, i);
       });
     }
     marks.replaceChildren(...boxes);
@@ -2177,12 +2300,32 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     const under = mark && fix.boxes.filter(({ i }) => i === fix.current).pop()?.rect;
     fixpop.classList.toggle('open', !!under);
     if (!under) return;
-    fixwas.textContent = mark.on ? mark.old : mark.new;
+    fixwas.classList.toggle('lines', !!mark.slots);
+    if (mark.slots) fixwas.replaceChildren(...lookOf(mark));
+    else fixwas.textContent = mark.on ? mark.old : mark.new;
     fixwas.classList.toggle('off', mark.on);
-    fixswap.textContent = mark.on ? fixswap.dataset.back : fixswap.dataset.again;
+    // Of what was only added there is nothing to show, nor to put back.
+    const added = mark.on && !fixwas.textContent.trim() && !fixwas.querySelector('img');
+    if (added) fixwas.replaceChildren();
+    fixto.textContent = mark.on && mark.slots ? newLinks(mark).map((href) => '→ ' + href).join(' ') : '';
+    fixto.title = fixto.textContent;
+    fixswap.textContent = added ? fixswap.dataset.out : said(mark.on ? 'back' : 'again', fixswap);
     const { offsetWidth: width, offsetHeight: height } = fixpop;
-    fixpop.style.left = Math.max(8, Math.min(under.left - 4, innerWidth - width - 8)) + 'px';
-    fixpop.style.top = (under.bottom + 6 + height < innerHeight - 60 ? under.bottom + 6 : Math.max(8, under.top - height - 6)) + 'px';
+    // After the first line that was added with room for it, clear of the bar; anything else
+    // under its mark, or above all of it.
+    const own = fix.boxes.filter(({ i }) => i === fix.current).map(({ rect }) => rect);
+    const beside = added && own.find((rect) => rect.right + 10 + width < innerWidth - 8 && rect.top > 8 && rect.bottom < innerHeight - 70);
+    const above = Math.min(...own.map((rect) => rect.top));
+    const top = beside ? (beside.top + beside.bottom - height) / 2 : under.bottom + 6 + height < innerHeight - 60 ? under.bottom + 6 : above - height - 6;
+    fixpop.style.left = (beside ? beside.right + 10 : Math.max(8, Math.min(under.left - 4, innerWidth - width - 8))) + 'px';
+    fixpop.style.top = Math.max(8, top) + 'px';
+  }
+  // The addresses of the links a mark puts on words that didn't have them.
+  function newLinks(mark) {
+    const links = (nodes) => nodes.flatMap((node) => (node.nodeType !== 1 ? [] : [...(node.nodeName === 'A' ? [node] : []), ...node.querySelectorAll('a[href]')]));
+    const key = (a) => a.getAttribute('href') + '\n' + a.textContent;
+    const had = new Set(links(shownBy(mark, false)).map(key));
+    return [...new Set(links(shownBy(mark, true)).filter((a) => !had.has(key(a))).map((a) => a.getAttribute('href')))];
   }
   function pickMark(i) {
     fix.current = i;
@@ -2198,14 +2341,32 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   function fixAct(act) {
     if (!fix) return;
     const { marks: all, current } = fix;
-    if (act === 'stop') { settleFix(); editor.focus(); }
+    if (act === 'go') {
+      const words = fixdo.querySelector('input').value.trim();
+      if (!words || fix.sent) return;
+      fix.sent = true;
+      fix.words = words;
+      post({ t: 'fix', s: session, k: 'words', text: words });
+    } else if (act === 'stop') {
+      // Back to what was typed, to say it another way.
+      if (fix.asks) {
+        post({ t: 'fix', s: session, k: 'stop' });
+        askFor(fix.asks, fix.words, fix.part);
+      } else {
+        settleFix();
+        editor.focus();
+      }
+    }
     else if (act === 'close') { closeFix(); editor.focus(); }
     else if (act === 'original') showOriginal(fix.at === 'review');
     else if (act === 'accept') {
       if (fix.at === 'original') showOriginal(false);
       fix.current = -1;
-      fixTo('accepted');
+      const { anew } = fix;
+      if (anew) closeFix(); else fixTo('accepted');
       editor.focus();
+      // To go on writing after it.
+      if (anew) { getSelection().selectAllChildren(editor); getSelection().collapseToEnd(); }
     } else if (act === 'refuse') {
       if (fix.at === 'original') showOriginal(false);
       all.forEach((mark) => { mark.kept = mark.on; });
@@ -2234,18 +2395,24 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     } else post({ t: 'fix', s: session, k: act });
   }
   for (const bar of [fixbar, fixpop]) {
-    bar.addEventListener('mousedown', (event) => event.preventDefault());
+    bar.addEventListener('mousedown', (event) => { if (event.target.nodeName !== 'INPUT') event.preventDefault(); });
     bar.addEventListener('click', (event) => {
       const button = event.target.closest('button');
       if (button) fixAct(button === fixswap ? 'swap' : button.dataset.act);
     });
     bar.addEventListener('keydown', (event) => {
+      // A language's own keyboard composes with these keys.
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') { event.preventDefault(); fixEscape(); return; }
       if (event.key === 'Tab') {
         event.preventDefault();
-        const stops = [...(fixpop.classList.contains('open') ? [fixswap] : []), ...fixdo.querySelectorAll('button')];
+        const stops = [...(fixpop.classList.contains('open') ? [fixswap] : []), ...fixdo.querySelectorAll('input, button:not(:disabled)')];
         const to = stops.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
         if (stops[to]) stops[to].focus(); else { restore(); }
+        return;
+      }
+      if (event.target.nodeName === 'INPUT') {
+        if (event.key === 'Enter') { event.preventDefault(); fixAct('go'); }
         return;
       }
       if (event.key === 'Enter' || event.key === ' ' || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
@@ -2281,7 +2448,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     const stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
     if (event.key === 'Escape') { stop(); fixEscape(); }
     // Writing help's key goes to the bar while it asks something.
-    else if (is(event, 'ai') && fixdo.querySelector('button')) { stop(); (fixdo.querySelector('.main') || fixdo.querySelector('button')).focus(); }
+    else if (is(event, 'ai') && fixdo.querySelector('button')) { stop(); fixMain().focus(); }
     // The page's own edits (a tab, a list, Undo) don't ask `beforeinput`.
     else if (fix.at === 'wait' && !['send', 'later', 'save', 'discard', 'full'].some((key) => is(event, key))
       && (event.key === 'Tab' || event.key === 'Enter' || event.key === 'Backspace' || event.metaKey || event.ctrlKey)) stop();
@@ -2298,22 +2465,521 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   addEventListener('scroll', () => { if (fix?.current >= 0) drawMarks(); }, { passive: true });
   addEventListener('resize', () => drawMarks());
 
+  // A change of words in one place, `parts` being where the text is.
+  function wordMark(parts, change) {
+    const pieces = placesOf(parts, change.at + change.skip, change.cut)
+      .map(({ node, start, length }) => ({ range: rangeOf(node, start, start + length), cut: node.data.slice(start, start + length) }));
+    const wide = placesOf(parts, change.at, change.old.length);
+    const [first, last] = [wide[0], wide[wide.length - 1]];
+    const words = (text) => text.replaceAll(HOLD, '');
+    return pieces.length && first && {
+      ...change, old: words(change.old), new: words(change.new), on: false, pieces,
+      first: change.skip === 0, last: change.skip + change.cut === change.old.length,
+      range: rangeOf(first.node, first.start, last.start + last.length, last.node),
+    };
+  }
+  // The marks are ready: what they change is changed, and shown.
+  function fixLand() {
+    if (!fix.marks.length) return window.nimbra.proofreadSays(said('none'), []);
+    keepStage();
+    fixStep(() => fix.marks.forEach((mark) => flip(mark, true)));
+    marks.classList.add('land');
+    setTimeout(() => marks.classList.remove('land'), 1600);
+    // Return accepts at once, unless the keyboard has gone elsewhere meanwhile.
+    fixTo('review', document.hasFocus() && [editor, document.body].includes(document.activeElement) || fixbar.contains(document.activeElement));
+  }
+
+  // --- The message as lines, for a change of more than letters ---
+  // The app reads the message as lines (`ai::rewrite::Line`), whatever elements they are in,
+  // and answers with what to change. A line that doesn't change keeps its nodes. Of one that
+  // does, the words that stay are drawn with the elements they were in, and the bold, links
+  // and kinds of line are the answer's. All of it is made here, from text: nothing is HTML.
+  const HOLD = '\ufffc';
+  const LINE = /^(P|DIV|LI|UL|OL|BLOCKQUOTE|H[1-6]|PRE|TABLE|THEAD|TBODY|TFOOT|TR|TD|TH|CAPTION|HR)$/;
+  const isList = (el) => el.nodeName === 'UL' || el.nodeName === 'OL';
+  const upFrom = (node) => {
+    const up = [];
+    for (let at = node.parentNode; at !== editor; at = at.parentNode) up.push(at);
+    return up;
+  };
+  // Every line of the message with something on it, those of `part` marked `sent`.
+  function readLines(part) {
+    const lines = [];
+    // How many lines each element is around.
+    const owners = new Map();
+    let line = null;
+    let blanks = [];
+    const leaf = (node, text) => {
+      if (!line) {
+        line = { leaves: [], text: '', blanks, br: null };
+        blanks = [];
+        lines.push(line);
+      }
+      line.leaves.push({ node, from: 0, at: line.text.length, length: text.length });
+      line.text += text;
+    };
+    const walk = (node) => {
+      if (node.nodeType === 3) {
+        const kept = getComputedStyle(node.parentElement).whiteSpace.startsWith('pre');
+        if (!node.data || (!kept && !node.data.trim() && (/[\n\t]/.test(node.data) || !line))) return;
+        leaf(node, node.data.replace(/[\n\r\t\ufffc]/g, ' '));
+      } else if (node.nodeName === 'IMG') {
+        leaf(node, HOLD);
+      } else if (node.nodeName === 'BR') {
+        if (line) { line.br = node; line = null; return; }
+        let top = node;
+        while (top.parentNode !== editor && !isList(top.parentNode) && !top.parentNode.textContent.trim() && !top.parentNode.querySelector('img')) top = top.parentNode;
+        if (!blanks.includes(top)) blanks.push(top);
+      } else if (node.nodeType === 1) {
+        const block = LINE.test(node.nodeName);
+        if (block) line = null;
+        if (node.nodeName === 'HR') leaf(node, HOLD);
+        else node.childNodes.forEach(walk);
+        if (block) line = null;
+      }
+    };
+    editor.childNodes.forEach(walk);
+    const real = [];
+    for (const each of lines) {
+      // Only spaces: an empty line.
+      if (!each.text.trim()) {
+        const next = lines[lines.indexOf(each) + 1];
+        const [first] = each.leaves;
+        const [box] = upFrom(first.node).filter((el) => LINE.test(el.nodeName));
+        if (next) next.blanks = [...each.blanks, ...(box && !box.textContent.trim() ? [box] : []), ...next.blanks];
+        continue;
+      }
+      for (const el of new Set(each.leaves.flatMap(({ node }) => upFrom(node)))) owners.set(el, (owners.get(el) || 0) + 1);
+      real.push(each);
+    }
+    const boxes = [];
+    let item = null;
+    real.forEach((each, i) => {
+      const all = (el) => each.leaves.every(({ node }) => el.contains(node));
+      const up = upFrom(each.leaves[0].node);
+      // What the line's own nodes are in.
+      let home = up.find((el) => all(el) && (LINE.test(el.nodeName) || owners.get(el) > 1)) || editor;
+      each.home = home;
+      const top = (node) => { while (node.parentNode !== home) node = node.parentNode; return node; };
+      const [from, to] = [top(each.leaves[0].node), top(each.leaves[each.leaves.length - 1].node)];
+      each.nodes = [];
+      for (let node = from; ; node = node.nextSibling) { each.nodes.push(node); if (node === to) break; }
+      if (each.br && each.br.parentNode !== home) each.br = null;
+      const table = up.filter((el) => el.nodeName === 'TABLE').pop();
+      const lists = up.filter(isList);
+      const quote = up.filter((el) => el.nodeName === 'BLOCKQUOTE').pop();
+      const li = up.find((el) => el.nodeName === 'LI');
+      const heading = up.find((el) => /^H[1-6]$/.test(el.nodeName));
+      const laid = table || up.find((el) => el.nodeName === 'PRE') || each.leaves.find(({ node }) => node.nodeName === 'HR');
+      each.kind = laid ? 'cell' : lists.length ? lists[0].nodeName.toLowerCase()
+        : heading ? 'h' + Math.min(3, heading.nodeName[1]) : quote ? 'quote' : 'p';
+      const inList = !laid && lists.length > 0;
+      each.depth = inList ? lists.length : 0;
+      each.cont = inList && li === item;
+      item = inList ? li : null;
+      each.box = laid ? table || null : lists[lists.length - 1] || quote || null;
+      if (each.box && !boxes.includes(each.box)) boxes.push(each.box);
+      each.within = each.box ? boxes.indexOf(each.box) + 1 : null;
+      // The largest element that is this line and no other.
+      each.solo = home !== editor && owners.get(home) === 1;
+      if (each.solo) {
+        let unit = home;
+        while (unit.parentNode !== editor && unit.parentNode !== each.box && !isList(unit.parentNode) && owners.get(unit.parentNode) === 1) unit = unit.parentNode;
+        if (inList && unit.nodeName !== 'LI') each.solo = false;
+        else each.unit = unit;
+      }
+      each.fixed = !!laid || (home !== editor && !LINE.test(home.nodeName))
+        || each.nodes.some((node) => owners.get(node) > 1);
+      each.i = i;
+    });
+    // What an edit must leave alone is told from all of them (`others`).
+    real.forEach((each) => { each.all = real; });
+    if (!part) return real;
+    for (const each of real) {
+      const at = each.leaves.filter(({ node }) => part.intersectsNode(node));
+      if (!at.length) { each.out = true; continue; }
+      const place = (leaf, container, offset, none) => leaf.at + (leaf.node === container ? offset : none);
+      const [first, last] = [at[0], at[at.length - 1]];
+      const from = place(first, part.startContainer, part.startOffset, 0);
+      const to = place(last, part.endContainer, part.endOffset, last.length);
+      if (!each.text.slice(from, to).trim()) { each.out = true; continue; }
+      const whole = !each.text.slice(0, from).trim() && !each.text.slice(to).trim();
+      each.sel = whole ? null : [from, to];
+    }
+    const sent = real.filter((each) => !each.out);
+    for (const each of real) each.part = !!each.box && real.some((other) => other.box === each.box && other.out);
+    return sent;
+  }
+  // Bold, italic, underlined and struck, as `ai::rewrite` counts them, and the element or the
+  // style that says so.
+  const LOOKS = { B: 1, STRONG: 1, I: 2, EM: 2, U: 4, S: 8, STRIKE: 8, DEL: 8 };
+  const STYLED = [
+    [1, 'font-weight', (v) => v === 'bold' || v === 'bolder' || v >= 600],
+    [2, 'font-style', (v) => v === 'italic' || v === 'oblique'],
+    [4, 'text-decoration-line', (v) => v.includes('underline')],
+    [8, 'text-decoration-line', (v) => v.includes('line-through')],
+  ];
+  // The inline elements around `node`, from the outside in.
+  const inlineOf = (node) => {
+    const up = upFrom(node);
+    const block = up.findIndex((el) => LINE.test(el.nodeName));
+    return (block < 0 ? up : up.slice(0, block)).reverse();
+  };
+  function lookAt(node) {
+    let f = 0;
+    let a = null;
+    for (const el of inlineOf(node)) {
+      if (el.nodeName === 'A') a = el.getAttribute('href');
+      f |= LOOKS[el.nodeName] || 0;
+      for (const [bit, name, is] of STYLED) {
+        const value = el.style.getPropertyValue(name);
+        if (value && is(value)) f |= bit;
+        else if (value && bit < 4) f &= ~bit;
+      }
+    }
+    return { f, a };
+  }
+  const asGiven = (line) => ({
+    kind: line.kind, depth: line.depth, cont: line.cont, within: line.within, whole: !line.part,
+    solo: line.solo, fixed: line.fixed, sel: line.sel || null,
+    runs: line.leaves.map(({ node, at, length }) => ({
+      t: line.text.slice(at, at + length), ...lookAt(node),
+      hold: line.text[at] === HOLD ? fix.pictures.push(node) : null,
+      alt: node.alt || null,
+    })),
+  });
+  // The marks for the app's `edits`: every new node is made before any is put in.
+  function makeEdits(edits) {
+    const { lines } = fix;
+    return edits.flatMap((edit) => {
+      if (edit.op === 'words') return edit.changes.map((change) => wordMark(lines[edit.line].leaves, change)).filter(Boolean);
+      const slots = edit.op === 'picture' ? pictureSlots(edit) : edit.op === 'content' ? contentSlots(edit) : lineSlots(edit);
+      if (!slots.length) return [];
+      const mark = { on: false, slots, touched: new Set(slots.flatMap((slot) => slot.touched || [])) };
+      mark.text = textOf(shownBy(mark));
+      return [mark];
+    });
+  }
+  // Where a mark's nodes go: right after an empty text node, which stays.
+  const slotAt = (before, olds, news, touched) => {
+    const anchor = document.createTextNode('');
+    before(anchor);
+    return { anchor, olds, news, touched };
+  };
+  function contentSlots({ line, segs }) {
+    const { nodes } = fix.lines[line];
+    const touched = [];
+    const news = inlineFrom(segs, touched, false);
+    return [slotAt((anchor) => nodes[0].before(anchor), nodes, news, touched)];
+  }
+  // A picture alone, with the link that is only around it.
+  function pictureSlots({ hold }) {
+    let node = held(hold);
+    while (node.parentNode.nodeName === 'A' && node.parentNode.childNodes.length === 1) node = node.parentNode;
+    return [slotAt((anchor) => node.before(anchor), [node], [], [])];
+  }
+  // The nodes of `segs`: their words with the elements they had, less what the answer says
+  // itself. New words look like those before them.
+  function inlineFrom(segs, touched, resized, near = null) {
+    const pieces = [];
+    for (const seg of segs) {
+      if (seg.line === null) {
+        pieces.push(seg.hold === null ? { ...seg, text: seg.t } : { ...seg, node: held(seg.hold) });
+        continue;
+      }
+      const { leaves } = fix.lines[seg.line];
+      for (const { node, start, length } of placesOf(leaves, seg.at, seg.n)) {
+        pieces.push(node.nodeType === 3 ? { ...seg, text: node.data.slice(start, start + length), like: node } : { ...seg, node, like: node });
+      }
+    }
+    let like = pieces.find((piece) => piece.like)?.like || near;
+    const out = document.createDocumentFragment();
+    let open = [];
+    for (const piece of pieces) {
+      if (piece.like) like = piece.like;
+      const wraps = wrapsOf(piece, like, resized);
+      let same = 0;
+      while (same < open.length && same < wraps.length && open[same].key === wraps[same].key) same += 1;
+      open = open.slice(0, same);
+      for (const { key, el } of wraps.slice(same)) {
+        (open.length ? open[open.length - 1].el : out).append(el);
+        open.push({ key, el });
+      }
+      const node = piece.node ? piece.node.cloneNode(false) : document.createTextNode(piece.text);
+      (open.length ? open[open.length - 1].el : out).append(node);
+      if (piece.new) touched.push(node);
+    }
+    return Array.from(out.childNodes);
+  }
+  const held = (id) => fix.pictures[id - 1];
+  const ids = new WeakMap();
+  let lastId = 0;
+  const idOf = (el) => { if (!ids.has(el)) ids.set(el, ++lastId); return ids.get(el); };
+  function wrapsOf({ f, a }, like, resized) {
+    const wraps = [];
+    let left = f;
+    let link = a;
+    for (const was of like ? inlineOf(like) : []) {
+      let el = was.cloneNode(false);
+      el.removeAttribute(DIM);
+      el.removeAttribute(CLEAR);
+      if (was.nodeName === 'A') {
+        if (link === null || was.getAttribute('href') !== link) continue;
+        link = null;
+      }
+      const look = LOOKS[was.nodeName];
+      if (look && !(f & look)) {
+        // Its colour or size stays.
+        const span = document.createElement('span');
+        if (el.getAttribute('style')) span.setAttribute('style', el.getAttribute('style'));
+        el = span;
+      } else if (look) left &= ~look;
+      for (const [bit, name, is] of STYLED) {
+        const value = el.style.getPropertyValue(name);
+        if (!value) continue;
+        if (is(value) && f & bit) left &= ~bit;
+        else if (is(value) || (bit < 4 && f & bit)) el.style.removeProperty(bit < 4 ? name : 'text-decoration');
+      }
+      if (resized) {
+        el.style.removeProperty('font-size');
+        el.removeAttribute('size');
+      }
+      if (!el.getAttribute('style')) el.removeAttribute('style');
+      if ((el.nodeName === 'SPAN' || el.nodeName === 'FONT') && !el.attributes.length) continue;
+      wraps.push({ key: `${idOf(was)} ${el.outerHTML}`, el });
+    }
+    if (link !== null) {
+      const el = document.createElement('a');
+      const href = safeHref(link);
+      if (href) { el.setAttribute('href', href); wraps.unshift({ key: 'a ' + href, el }); }
+    }
+    for (const [bit, tag] of [[1, 'b'], [2, 'i'], [4, 'u'], [8, 's']]) {
+      if (left & bit) wraps.push({ key: tag, el: document.createElement(tag) });
+    }
+    return wraps;
+  }
+  // The nodes that are line `i` and nothing else.
+  const nodesOf = (line) => (line.solo ? [line.unit] : line.br ? [...line.nodes, line.br] : line.nodes);
+  const blankLine = () => { const el = document.createElement('div'); el.append(document.createElement('br')); return el; };
+  // The largest element with nothing else in it than `node`, which would be left empty.
+  function aroundOnly(node) {
+    const alone = (el) => Array.from(el.childNodes).every((child) => child === node || (child.nodeType === 3 && !child.data.trim()));
+    while (node.parentNode !== editor && alone(node.parentNode)) node = node.parentNode;
+    return node;
+  }
+  // Whether something else than `lines` is in `node`: a list in a quote, a table in a list.
+  const others = (node, lines) => lines[0].all.some((line) => !lines.includes(line) && line.leaves.some((leaf) => node.contains(leaf.node)));
+  function lineSlots({ from, to, place, news }) {
+    const { lines } = fix;
+    const olds = lines.slice(from, to);
+    const near = olds[0] || lines[place.line];
+    // Between lines that have an empty one between them, so has a new one.
+    const next = lines[to];
+    const spaced = near.home.nodeName !== 'P' && (olds.length > 1 ? olds.slice(1).some((line) => line.blanks.length)
+      : [lines[place ? place.line : from], next, lines[lines.length - 1]].some((line) => line && line.i > 0 && line.blanks.length));
+    const touched = [];
+    if (place) {
+      const at = lines[place.line];
+      const nodes = place.outside && at.box && !others(at.box, lines.filter((line) => line.box === at.box)) ? [at.box] : nodesOf(at);
+      const made = place.outside ? blocksFrom(news, touched, spaced, at) : itemsFrom(news, touched, at);
+      const gap = place.outside && spaced ? [blankLine()] : [];
+      const all = place.after ? [...gap, ...made] : [...made, ...gap];
+      const last = nodes[nodes.length - 1];
+      return [slotAt((anchor) => (place.after ? (at.end || last).after(anchor) : nodes[0].before(anchor)), [], all, touched)]
+        .map((slot) => { if (place.after) at.end = slot.anchor; return slot; });
+    }
+    const gone = [];
+    const add = (node) => { if (!gone.some((one) => one.contains(node))) gone.push(node); };
+    const boxed = (box) => olds.filter((line) => line.box === box).length === lines.filter((line) => line.box === box).length && !olds.some((line) => line.box === box && line.part) && !others(box, olds);
+    olds.forEach((line, k) => {
+      if (k > 0) line.blanks.forEach(add);
+      if (line.box && boxed(line.box)) add(!news.length && line.box.nodeName === 'TABLE' ? aroundOnly(line.box) : line.box);
+      else nodesOf(line).forEach(add);
+    });
+    // Lines taken out take the empty one after them, or at the end the one before.
+    if (!news.length && !gone.some((node) => node.nodeName === 'LI')) {
+      if (next && (olds[0].blanks.length || olds[0].i === 0)) next.blanks.forEach(add);
+      else if (!next) olds[0].blanks.forEach(add);
+    }
+    // Never takes with it what the change is not about.
+    if (gone.some((node) => others(node, olds))) return [];
+    const inItem = gone[0].nodeName === 'LI';
+    const made = !news.length ? [] : inItem ? itemsFrom(news, touched, near) : blocksFrom(news, touched, spaced, near);
+    // Neighbours go together; the first place takes what is new.
+    gone.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const slots = [];
+    let run = [];
+    const end = () => {
+      if (!run.length) return;
+      const olds = run;
+      slots.push(slotAt((anchor) => olds[0].before(anchor), olds, slots.length ? [] : made, slots.length ? [] : touched));
+      run = [];
+    };
+    for (const node of gone) {
+      if (run.length && run[run.length - 1].nextSibling !== node) end();
+      run.push(node);
+    }
+    end();
+    return slots;
+  }
+  const lineFrom = (el, { segs, kind }, touched, near) => {
+    const from = segs.find((seg) => seg.line !== null);
+    const was = from && fix.lines[from.line].kind;
+    const resized = /^h/.test(kind) !== /^h/.test(was || kind);
+    const like = near.leaves.find(({ node }) => node.nodeType === 3)?.node;
+    el.append(...inlineFrom(segs, touched, resized, !from && !/^h/.test(near.kind) && !/^h/.test(kind) ? like : null));
+    return el;
+  };
+  function itemsFrom(news, touched, near) {
+    return news.map((line) => {
+      const li = document.createElement(near.unit && near.unit.nodeName === 'LI' ? 'li' : 'div');
+      return allNew(lineFrom(li, line, touched, near), line, touched);
+    });
+  }
+  // All of a line that was something else, or wasn't there, is marked.
+  function allNew(el, line, touched) {
+    const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (nodes.nextNode()) touched.push(nodes.currentNode);
+    return el;
+  }
+  function blocksFrom(news, touched, spaced, near) {
+    const out = [];
+    let lists = [];
+    let item = null;
+    for (const line of news) {
+      const list = line.kind === 'ul' || line.kind === 'ol';
+      if (!list) {
+        lists = [];
+        item = null;
+        const from = line.segs.find((seg) => seg.line !== null);
+        const old = from && fix.lines[from.line];
+        const same = old && old.kind === line.kind && old.solo;
+        const tag = line.kind === 'quote' ? 'blockquote' : /^h/.test(line.kind) ? line.kind : near.home.nodeName === 'P' ? 'p' : 'div';
+        const el = same ? old.unit.cloneNode(false) : document.createElement(tag);
+        const align = old && old.solo && old.home.style.textAlign;
+        if (!same && align) el.style.textAlign = align;
+        if (out.length && spaced) out.push(blankLine());
+        out.push(allNew(lineFrom(el, line, touched, near), line, touched));
+        continue;
+      }
+      if (line.cont && item) {
+        item.append(document.createElement('br'));
+        allNew(lineFrom(item, line, touched, near), line, touched);
+        continue;
+      }
+      const depth = Math.max(1, line.depth);
+      while (lists.length > depth) lists.pop();
+      if (lists.length === depth && lists[depth - 1].nodeName.toLowerCase() !== line.kind) lists.pop();
+      while (lists.length < depth) {
+        const el = document.createElement(line.kind);
+        const over = lists[lists.length - 1];
+        if (over) {
+          if (!over.lastChild) over.append(document.createElement('li'));
+          over.lastChild.append(el);
+        } else {
+          if (out.length && spaced) out.push(blankLine());
+          out.push(el);
+        }
+        lists.push(el);
+      }
+      item = document.createElement('li');
+      lists[depth - 1].append(item);
+      allNew(lineFrom(item, line, touched, near), line, touched);
+    }
+    return out;
+  }
+  // The text a mark that holds lines is over: what is new in it, or else all of it. One that
+  // took lines out is over the word beside them.
+  function rangesOf(mark) {
+    const texts = (nodes) => nodes.flatMap((node) => {
+      if (node.nodeType === 3) return [node];
+      const all = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      const found = [];
+      while (all.nextNode()) found.push(all.currentNode);
+      return found;
+    }).filter((node) => node.data.trim());
+    const here = texts(shownBy(mark));
+    const touched = mark.on ? here.filter((node) => mark.touched.has(node)) : here;
+    if (here.length) return (touched.length ? touched : here).map((node) => rangeOf(node, 0, node.length));
+    const { anchor } = mark.slots[0];
+    let before = null;
+    let after = null;
+    const all = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    while (all.nextNode() && !after) {
+      const node = all.currentNode;
+      if (!node.data.trim()) continue;
+      if (node.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING) before = node;
+      else after = node;
+    }
+    if (before) return [rangeOf(before, before.data.trimEnd().search(/\S+$/), before.data.trimEnd().length)];
+    return after ? [rangeOf(after, 0, after.data.length - after.data.trimStart().length + after.data.trimStart().match(/^\S+/)[0].length)] : [];
+  }
+  // How a mark's lines were (or would be), for its box.
+  const lookOf = (mark) => {
+    const nodes = shownBy(mark, !mark.on).map((node) => node.cloneNode(true));
+    const items = nodes.some((node) => node.nodeName === 'LI');
+    if (!items) return nodes;
+    const list = document.createElement('ul');
+    list.append(...nodes);
+    return [list];
+  };
+
   window.nimbra = {
     // Starts a proofread of what was selected when writing help's menu opened, or of the
     // whole message, and gives the app its text. `again`: of the same as last time.
-    proofread(again) {
+    // `rewrite`: any other change, for which the app gets the lines and their formatting.
+    // `words`: what the user asked for, shown in the bar meanwhile. `anew`: the message is
+    // written rather than changed, and there is nothing to read.
+    proofread(again, rewrite, words = '', anew = false) {
       const part = again && fix ? fix.part
         : aiPinned && editor.contains(aiPinned.commonAncestorContainer) && aiPinned.toString().trim() ? aiPinned.cloneRange() : null;
-      closeFix();
+      const asks = words && fix?.asks || null;
+      // The bar that asked goes on; the keyboard waits in the message.
+      if (fix?.at === 'ask') restore(); else closeFix();
       closeMenus();
       pick(null);
+      if (anew) {
+        fix = { at: 'wait', anew, asks, words, part: null, lines: [], marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
+        fixTo('wait');
+        post({ t: 'fix', s: session, k: 'new' });
+        return;
+      }
       const whole = document.createRange();
       whole.selectNodeContents(editor);
+      if (rewrite) {
+        const lines = readLines(part);
+        fix = { at: 'wait', asks, words, part, lines, pictures: [], marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
+        fixTo('wait');
+        post({ t: 'fix', s: session, k: 'lines', lines: lines.map(asGiven) });
+        return;
+      }
       const { text, parts } = readText(part || whole);
       if (!text.trim()) return;
       fix = { at: 'wait', part, parts, text, marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
       fixTo('wait');
       post({ t: 'fix', s: session, k: 'text', text });
+    },
+    // The bar with a field for the user's words, and the keyboard in it.
+    askWords(hint, go) {
+      settleFix();
+      closeFix();
+      closeMenus();
+      pick(null);
+      const part = aiPinned && editor.contains(aiPinned.commonAncestorContainer) && aiPinned.toString().trim() ? aiPinned.cloneRange() : null;
+      askFor({ hint, go }, '', part);
+    },
+    // A message written anew (`html`, of plain text): in place of the empty one, or over
+    // the pictures there are.
+    // `note`: what the bar says of it, when it isn't all there.
+    written(html, note = '') {
+      if (fix?.at !== 'wait' || !fix.anew) return;
+      fix.note = note;
+      const news = Array.from(clean(String(html), true).childNodes);
+      const empty = !editor.textContent.trim() && !editor.querySelector('img');
+      if (!empty) news.push(blankLine());
+      const slot = slotAt((anchor) => editor.prepend(anchor), empty ? Array.from(editor.childNodes) : [], news, []);
+      fix.marks = [{ on: false, slots: [slot], touched: new Set(), text: textOf(slot.olds) }];
+      fixLand();
     },
     // What to change (`ai::changes::Change`), and the bar's words for each number of
     // corrections, from none.
@@ -2321,24 +2987,23 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       if (fix?.at !== 'wait') return;
       const { parts } = fix;
       fix.counts = counts;
-      fix.marks = changes.map((change) => {
-        const pieces = placesOf(parts, change.at + change.skip, change.cut)
-          .map(({ node, start, length }) => ({ range: rangeOf(node, start, start + length), cut: node.data.slice(start, start + length) }));
-        const wide = placesOf(parts, change.at, change.old.length);
-        const [first, last] = [wide[0], wide[wide.length - 1]];
-        return pieces.length && first && {
-          ...change, on: false, pieces,
-          first: change.skip === 0, last: change.skip + change.cut === change.old.length,
-          range: rangeOf(first.node, first.start, last.start + last.length, last.node),
-        };
-      }).filter(Boolean);
-      if (!fix.marks.length) return window.nimbra.proofreadSays(fixbar.dataset.none, []);
-      keepStage();
-      fixStep(() => fix.marks.forEach((mark) => flip(mark, true)));
-      marks.classList.add('land');
-      setTimeout(() => marks.classList.remove('land'), 1600);
-      // Return accepts at once, unless the keyboard has gone elsewhere meanwhile.
-      fixTo('review', document.hasFocus() && [editor, document.body].includes(document.activeElement) || fixbar.contains(document.activeElement));
+      fix.marks = changes.map((change) => wordMark(parts, change)).filter(Boolean);
+      fixLand();
+    },
+    // The same for any other change (`ai::rewrite::Edit`).
+    rewriteDone(edits, counts) {
+      if (fix?.at !== 'wait') return;
+      fix.counts = counts;
+      // The message is as it was read, or what is to change in it is no longer there.
+      try {
+        if (!fix.lines.every((line) => line.leaves.every(({ node }) => editor.contains(node)))) throw new Error('changed meanwhile');
+        fix.marks = makeEdits(edits);
+      } catch {
+        fix.marks = null;
+        post({ t: 'fix', s: session, k: 'unmade' });
+        return;
+      }
+      fixLand();
     },
     // Nothing to change, or what went wrong, with what can be done about it (`[act, label]`).
     proofreadSays(text, buttons) {
@@ -2348,6 +3013,19 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       fix.buttons = buttons;
       fixTo('say');
       if (!buttons.length) fixTimer = setTimeout(() => closeFix(), 6000);
+    },
+    // Something else is asked of writing help: the changes stay as they are, for Undo.
+    // The keyboard goes to what asks it.
+    proofreadKeep() {
+      settleFix(false);
+      closeFix(false);
+    },
+    // The message can't leave this page before the change in it is answered: the bar says so.
+    proofreadFirst() {
+      if (!fix) return post({ t: 'fix', s: session, k: 'free' });
+      fixMain()?.focus({ preventScroll: true });
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      fixbar.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 260, easing: 'ease-out' });
     },
     keys(given) {
       if (given && typeof given === 'object') keys = given;
@@ -2553,15 +3231,20 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     },
     // In place of everything written: only the message, never the signature or the quote
     // (they are fields of their own). One step, as above.
+    // Pictures with no words yet stay, under what comes in.
     replaceBody(html) {
       settleFix();
+      const pictures = editor.textContent.trim() === '' && editor.querySelector('img');
       editor.focus();
       const range = document.createRange();
       range.selectNodeContents(editor);
+      if (pictures) range.collapse(true);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      document.execCommand('insertHTML', false, String(html));
+      // The line after it is what the browser joins to a picture, not the last words.
+      const after = pictures ? '<div><br></div>' : '';
+      document.execCommand('insertHTML', false, String(html) + after);
       aiRange = null;
       changed();
       state();
@@ -2650,6 +3333,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     },
     focus() {
       if (source.style.display === 'block') source.focus();
+      else if (fix?.at === 'ask') fixMain().focus({ preventScroll: true });
       else restore();
     },
   };

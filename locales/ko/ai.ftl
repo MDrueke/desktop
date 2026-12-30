@@ -115,7 +115,7 @@ ai-review-go = 실행
 ai-compose-tip = 글쓰기 도우미
 ai-menu-write = 쓰기…
 ai-menu-tone = 어조 바꾸기…
-ai-menu-ask = 요청…
+ai-menu-ask = 변경…
 ai-menu-back = 뒤로
 ai-action-write = 쓰기
 ai-action-reply = 답장
@@ -123,7 +123,7 @@ ai-action-improve = 다듬기
 ai-action-fix-grammar = 문법 교정
 ai-action-shorten = 줄이기
 ai-action-expand = 늘리기
-ai-action-ask = 요청
+ai-action-ask = 변경
 ai-tone-friendlier = 더 친근하게
 ai-tone-more-formal = 더 격식 있게
 ai-tone-more-direct = 더 직접적으로
@@ -157,6 +157,14 @@ ai-fix-none = 오류가 없습니다
 ai-fix-put-back = 되돌리기
 ai-fix-correct = 수정
 ai-fix-count = 수정 { $count }개
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = 변경 사항
+ai-edit-previous = 이전 변경 사항
+ai-edit-next = 다음 변경 사항
+ai-edit-accepted = 변경 사항을 수락했습니다
+ai-edit-none = 변경할 내용이 없습니다
+ai-edit-count = 변경 { $count }개
 
 ## What went wrong (`AiError`)
 

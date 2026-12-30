@@ -116,7 +116,7 @@ ai-review-go = Kör
 ai-compose-tip = Skrivhjälp
 ai-menu-write = Skriv…
 ai-menu-tone = Ändra ton…
-ai-menu-ask = Fråga…
+ai-menu-ask = Ändra…
 ai-menu-back = Bakåt
 ai-action-write = Skriv
 ai-action-reply = Svara
@@ -124,7 +124,7 @@ ai-action-improve = Förbättra
 ai-action-fix-grammar = Rätta grammatiken
 ai-action-shorten = Korta ner
 ai-action-expand = Bygg ut
-ai-action-ask = Fråga
+ai-action-ask = Ändra
 ai-tone-friendlier = Vänligare
 ai-tone-more-formal = Mer formell
 ai-tone-more-direct = Mer rak
@@ -160,6 +160,17 @@ ai-fix-correct = Rätta
 ai-fix-count = { $count ->
     [one] { $count } rättelse
     *[other] { $count } rättelser
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = En ändring
+ai-edit-previous = Föregående ändring
+ai-edit-next = Nästa ändring
+ai-edit-accepted = Ändringarna godkändes
+ai-edit-none = Inget att ändra
+ai-edit-count = { $count ->
+    [one] { $count } ändring
+    *[other] { $count } ändringar
 }
 
 ## What went wrong (`AiError`)
