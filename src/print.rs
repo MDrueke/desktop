@@ -499,7 +499,7 @@ body{margin:0;font:14px/1.5 Geist,-apple-system,'Helvetica Neue',sans-serif;colo
 -webkit-font-smoothing:antialiased;overflow-wrap:break-word}\
 .np-mast{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;\
 border-bottom:1px solid #dcdae0;margin-bottom:28px}\
-.np-word{display:block;height:16px;width:auto}\
+.np-word{display:block;height:10px;width:auto}\
 .np-kind{font:500 10px/1.4 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;\
 text-transform:uppercase;color:#8c8a95}\
 .np-subject{font:600 24px/30px Geist,-apple-system,'Helvetica Neue',sans-serif;margin:0;\

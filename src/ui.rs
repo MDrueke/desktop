@@ -314,13 +314,15 @@ pub fn apply_zoom(window: &mut Window) {
 
 use crate::theme::{MONO, Theme, Tone, c, gradient};
 
-/// Nimbra's name as its logo: Instrument Serif's letters, outlined (so the font is not
+/// Nimbra's name as its logo: Proxima Nova Bold's capitals, outlined (so the font is not
 /// shipped for it), as the About page shows it.
 pub fn wordmark(color: Hsla) -> Svg {
+    const WIDTH: f32 = 114.;
     svg()
         .path("icons/wordmark.svg")
-        .w(dp(114.))
-        .h(dp(33.))
+        .w(dp(WIDTH))
+        // As the drawing's own shape.
+        .h(dp(WIDTH * 85.38 / 510.21))
         .flex_none()
         .text_color(color)
 }
