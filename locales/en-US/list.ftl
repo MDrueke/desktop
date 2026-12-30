@@ -140,7 +140,7 @@ list-section-rest = EVERYTHING ELSE
 
 ## Dragging conversations
 
-list-drag-other-account = Those conversations belong to another account.
+list-drag-other-account = Those conversations belong to another account, and this one can’t take them.
 list-drag-already-in-inbox = Already in the inbox.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Me

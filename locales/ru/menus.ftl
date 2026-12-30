@@ -141,3 +141,49 @@ palette-count-a11y =
         [many] { $n } совпадений
        *[other] { $n } совпадения
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Перемещение в «{ $folder }» в { $account }…
+palette-across-moved = Перемещено в «{ $folder }» в { $account }. Отмена вернёт только оригинал.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Скопировано в «{ $folder }» в { $account }. За это время что-то изменилось, поэтому оригинал не перемещён ({ $n }).
+        [few] Скопировано в «{ $folder }» в { $account }. За это время изменились { $n }, поэтому их оригиналы не перемещены.
+        [many] Скопировано в «{ $folder }» в { $account }. За это время изменилось { $n }, поэтому их оригиналы не перемещены.
+       *[other] Скопировано в «{ $folder }» в { $account }. За это время изменилось { $n }, поэтому их оригиналы не перемещены.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Перемещено в «{ $folder }» в { $account }. Оригинал в корзине.
+palette-across-failed = Не перемещено в { $account }, оригинал не изменён: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Часть писем цепочки уже в { $account }.
+palette-across-not-connected = Аккаунт { $account } не подключён.
+palette-across-copy-badge = Копировать в
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Папка в другом аккаунте для копии
+        [1] Папка в другом аккаунте для копии
+        [one] Папка в другом аккаунте для копий { $n } цепочки
+        [few] Папка в другом аккаунте для копий { $n } цепочек
+        [many] Папка в другом аккаунте для копий { $n } цепочек
+       *[other] Папка в другом аккаунте для копий { $n } цепочки
+    }
+palette-across-enter-copy = Копировать
+palette-across-copying = Копирование в «{ $folder }» в { $account }…
+palette-across-copy-done = Скопировано в «{ $folder }» в { $account }. Оригинал остаётся на месте.
+palette-across-copy-failed = Не скопировано в { $account }: { $why }
+palette-across-into-placeholder = Папка в { $account }
+palette-across-menu-account = В { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = В этой цепочке есть неотправленный черновик. Сначала отправьте или удалите его либо скопируйте цепочку.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = В этой цепочке нет писем, которые можно переместить или скопировать.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] В { $account } уже есть { $n }, остальные остались как были: { $why }
+        [few] В { $account } уже есть { $n }, остальные остались как были: { $why }
+        [many] В { $account } уже есть { $n }, остальные остались как были: { $why }
+       *[other] В { $account } уже есть { $n }, остальные остались как были: { $why }
+    }

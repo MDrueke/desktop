@@ -6,6 +6,9 @@ errors-signed-out = Срок входа истёк
 errors-rate-limited = Gmail сейчас занят (слишком много запросов). Повторите через минуту.
 errors-busy = Почтовый сервер сейчас занят. Повторите чуть позже.
 errors-other-mailbox = Пока нельзя перемещать письма между общим почтовым ящиком и другим ящиком.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = У этого письма нет Message-ID, поэтому его нельзя поместить в другой аккаунт.
+errors-not-kept = Сервер принял это письмо, но в этой папке его нет.
 errors-all-mail-hidden = Gmail не может убрать письма из ящика, пока «Вся почта» скрыта от IMAP. В настройках Gmail, в разделе «Ярлыки», включите «Показывать в IMAP» для «Вся почта».
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

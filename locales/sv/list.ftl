@@ -132,7 +132,7 @@ list-section-rest = ALLT ANNAT
 
 ## Dragging threads
 
-list-drag-other-account = De konversationerna hör till ett annat konto.
+list-drag-other-account = De konversationerna hör till ett annat konto, och det här kan inte ta emot dem.
 list-drag-already-in-inbox = Redan i inkorgen.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Jag

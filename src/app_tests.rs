@@ -6683,11 +6683,20 @@ impl mail::Provider for DedupFake {
             && let Some(last) = messages.last_mut()
         {
             last.message_id = msg_id.clone();
+            last.unread = summary.unread;
         }
         Ok(messages)
     }
     fn download(&self, message_id: &str, attachment_id: &str) -> anyhow::Result<Vec<u8>> {
         self.0.download(message_id, attachment_id)
+    }
+    fn import_message(
+        &self,
+        raw: &[u8],
+        label: &str,
+        state: &mail::Carried,
+    ) -> anyhow::Result<String> {
+        self.0.import_message(raw, label, state)
     }
     fn change(&self, id: &str, change: mail::Change) -> anyhow::Result<()> {
         self.0.change(id, change)

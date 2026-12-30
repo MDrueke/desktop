@@ -142,7 +142,7 @@ list-section-rest = ВСЁ ОСТАЛЬНОЕ
 
 ## Dragging threads
 
-list-drag-other-account = Эти цепочки принадлежат другому аккаунту.
+list-drag-other-account = Эти цепочки принадлежат другому аккаунту, а этот не может их принять.
 list-drag-already-in-inbox = Уже во входящих.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Я

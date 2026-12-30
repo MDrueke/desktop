@@ -142,7 +142,7 @@ list-section-rest = TOUT LE RESTE
 
 ## Dragging threads
 
-list-drag-other-account = Ces conversations appartiennent à un autre compte.
+list-drag-other-account = Ces conversations appartiennent à un autre compte, et celui-ci ne peut pas les recevoir.
 list-drag-already-in-inbox = Déjà dans la boîte de réception.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Moi

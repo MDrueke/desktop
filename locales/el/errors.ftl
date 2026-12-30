@@ -6,6 +6,9 @@ errors-signed-out = Η σύνδεσή σας έληξε
 errors-rate-limited = Το Gmail είναι απασχολημένο αυτή τη στιγμή (πάρα πολλά αιτήματα). Δοκιμάστε ξανά σε ένα λεπτό.
 errors-busy = Ο διακομιστής αλληλογραφίας είναι απασχολημένος. Δοκιμάστε ξανά σε λίγο.
 errors-other-mailbox = Δεν είναι ακόμη δυνατή η μετακίνηση μηνυμάτων μεταξύ ενός κοινόχρηστου γραμματοκιβωτίου και άλλου γραμματοκιβωτίου.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Αυτό το μήνυμα δεν έχει Message-ID, οπότε δεν μπορεί να μπει σε άλλον λογαριασμό.
+errors-not-kept = Ο διακομιστής δέχτηκε αυτό το μήνυμα, αλλά δεν βρίσκεται σε αυτόν τον φάκελο.
 errors-all-mail-hidden = Το Gmail δεν μπορεί να βγάλει μηνύματα από ένα γραμματοκιβώτιο όσο τα Όλα τα μηνύματα είναι κρυμμένα από το IMAP. Στις ρυθμίσεις του Gmail, στις Ετικέτες, ενεργοποιήστε την Εμφάνιση σε IMAP για τα Όλα τα μηνύματα.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

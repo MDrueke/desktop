@@ -6,6 +6,9 @@ errors-signed-out = Oturumunuzun süresi doldu
 errors-rate-limited = Gmail şu anda meşgul (çok fazla istek). Bir dakika sonra yeniden deneyin.
 errors-busy = Posta sunucusu meşgul. Biraz sonra yeniden deneyin.
 errors-other-mailbox = Postalar henüz paylaşılan bir posta kutusu ile başka bir posta kutusu arasında taşınamaz.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Bu iletinin Message-ID’si yok, bu yüzden başka bir hesaba konulamaz.
+errors-not-kept = Sunucu bu iletiyi kabul etti, ancak ileti o klasörde değil.
 errors-all-mail-hidden = Tüm Postalar IMAP'te gizliyken Gmail bir posta kutusundan posta çıkaramaz. Gmail ayarlarında, Etiketler altında Tüm Postalar için IMAP'te göster'i açın.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

@@ -137,7 +137,7 @@ list-section-rest = TOATE CELELALTE
 
 ## Dragging threads
 
-list-drag-other-account = Acele conversații aparțin altui cont.
+list-drag-other-account = Acele conversații aparțin altui cont, iar acesta nu le poate primi.
 list-drag-already-in-inbox = Deja în Inbox.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Eu

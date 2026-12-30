@@ -6,6 +6,9 @@ errors-signed-out = Påloggingen din er utløpt
 errors-rate-limited = Gmail er opptatt akkurat nå (for mange forespørsler). Prøv igjen om et minutt.
 errors-busy = E-postserveren er opptatt. Prøv igjen om litt.
 errors-other-mailbox = E-post kan ikke flyttes mellom en felles postboks og en annen postboks ennå.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Denne meldingen har ingen Message-ID og kan derfor ikke legges i en annen konto.
+errors-not-kept = Serveren tok imot denne meldingen, men den er ikke i den mappen.
 errors-all-mail-hidden = Gmail kan ikke ta e-post ut av en postboks mens All e-post er skjult i IMAP. Slå på Vis i IMAP for All e-post under Etiketter i Gmail-innstillingene.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

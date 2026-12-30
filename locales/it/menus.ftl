@@ -136,3 +136,42 @@ palette-count-a11y =
         [one] { $n } risultato
        *[other] { $n } risultati
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Spostamento in { $folder } di { $account }…
+palette-across-moved = Spostata in { $folder } di { $account }. Annulla ripristina solo l’originale.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Copiata in { $folder } di { $account }. Nel frattempo qualcosa è cambiato, quindi l’originale non è stato spostato.
+       *[other] Copiate in { $folder } di { $account }. { $n } sono cambiate nel frattempo, quindi i loro originali non sono stati spostati.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Spostata in { $folder } di { $account }. L’originale è nel Cestino.
+palette-across-failed = Non spostata in { $account }, l’originale è invariato: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Alcuni dei suoi messaggi sono già in { $account }.
+palette-across-not-connected = { $account } non è connesso.
+palette-across-copy-badge = Copia in
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Cartella di un altro account per una copia
+        [one] Cartella di un altro account per una copia
+       *[other] Cartella di un altro account per copiare { $n } conversazioni
+    }
+palette-across-enter-copy = Copia
+palette-across-copying = Copia in { $folder } di { $account }…
+palette-across-copy-done = Copiata in { $folder } di { $account }. L’originale resta dov’è.
+palette-across-copy-failed = Non copiata in { $account }: { $why }
+palette-across-into-placeholder = Cartella in { $account }
+palette-across-menu-account = In { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Questa conversazione ha una bozza non inviata. Inviala o eliminala prima, oppure copia la conversazione.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Questa conversazione non ha messaggi da spostare o copiare.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Una è in { $account }, le altre restano com’erano: { $why }
+       *[other] { $n } sono in { $account }, le altre restano com’erano: { $why }
+    }

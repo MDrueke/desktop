@@ -142,7 +142,7 @@ list-section-rest = РЕШТА
 
 ## Dragging threads
 
-list-drag-other-account = Ці розмови належать іншому обліковому запису.
+list-drag-other-account = Ці розмови належать іншому обліковому запису, а цей не може їх прийняти.
 list-drag-already-in-inbox = Уже у «Вхідних».
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Я

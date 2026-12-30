@@ -10,6 +10,9 @@ errors-rate-limited = Gmail is busy right now (too many requests). Try again in 
 errors-busy = The mail server is busy. Try again in a moment.
 # A move or label between a shared mailbox and the account's own (or another shared one).
 errors-other-mailbox = Mail can’t be moved between a shared mailbox and another mailbox yet.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = This message has no Message-ID, so it can’t be put in another account.
+errors-not-kept = The server took this message, but it is not in that folder.
 # Gmail over IMAP with All Mail's Show in IMAP turned off: Done (or removing a label) had no copy to change.
 errors-all-mail-hidden = Gmail can’t take mail out of a mailbox while All Mail is hidden from IMAP. In Gmail’s settings, under Labels, turn on Show in IMAP for All Mail.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,

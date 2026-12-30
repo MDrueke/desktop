@@ -135,3 +135,40 @@ palette-count-a11y =
     { $n ->
        *[other] { $n } 個相符項目
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = 正在移到 { $account } 的「{ $folder }」…
+palette-across-moved = 已移到 { $account } 的「{ $folder }」。還原只會復原原本的對話。
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+       *[other] 已複製到 { $account } 的「{ $folder }」。期間有變動，因此 { $n } 個原本的對話未移動。
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = 已移到 { $account } 的「{ $folder }」。原本的對話在垃圾桶中。
+palette-across-failed = 未移到 { $account }，原本的對話維持不變：{ $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = 其中部分郵件已在 { $account } 中。
+palette-across-not-connected = { $account } 未連線。
+palette-across-copy-badge = 複製到
+palette-across-copy-placeholder =
+    { $n ->
+        [0] 選擇另一個帳號中的資料夾存放副本
+        [1] 選擇另一個帳號中的資料夾存放副本
+       *[other] 選擇另一個帳號中的資料夾存放 { $n } 個對話的副本
+    }
+palette-across-enter-copy = 複製
+palette-across-copying = 正在複製到 { $account } 的「{ $folder }」…
+palette-across-copy-done = 已複製到 { $account } 的「{ $folder }」。原本的對話留在原處。
+palette-across-copy-failed = 未複製到 { $account }：{ $why }
+palette-across-into-placeholder = { $account } 中的資料夾
+palette-across-menu-account = 到 { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = 此對話有一封未傳送的草稿。請先傳送或捨棄它，或者複製此對話。
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = 此對話沒有可移動或複製的郵件。
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+       *[other] { $n } 個已在 { $account } 中，其餘維持不變：{ $why }
+    }

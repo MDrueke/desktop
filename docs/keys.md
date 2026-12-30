@@ -185,15 +185,17 @@ for it, as the label's menu in the sidebar does.
 
 `V` (or **Move to…** in the palette) opens the same bar on the places the open or picked threads can go: their
 account's labels or folders, the inbox, Spam, and **New label…**. The last ones you moved to come first, on `1` `2`
-`3`. A thread only moves within its own account.
+`3`. Below those are the folders of your other accounts in the same Space, each account's under its address: the
+thread is put there, and its original goes to the trash. `Tab` switches to **Copy to**, which leaves it where it is.
 
 | Key | What it does |
 | --- | --- |
 | type | Find an action, a mailbox or label, or (in Move to) a place |
 | `↑` `↓` or `Tab` `⇧Tab` | Move through the rows |
+| `Tab` | In Move to, when another account can take the thread: switch between Move to and Copy to |
 | `↵` | Run the action, open the mailbox, or move there |
 | `1` `2` `3` | In Move to, with nothing typed: the places moved to lately |
-| `⌫` | In Move to, with nothing typed: back to the commands |
+| `⌫` | In Move to, with nothing typed: back to the commands (from one account's folders, back to Move to) |
 | `esc` or `⌘K` | Close it |
 
 ## Snooze and Send later

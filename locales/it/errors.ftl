@@ -6,6 +6,9 @@ errors-signed-out = Il tuo accesso è scaduto
 errors-rate-limited = Gmail è occupato in questo momento (troppe richieste). Riprova tra un minuto.
 errors-busy = Il server di posta è occupato. Riprova tra un momento.
 errors-other-mailbox = Non è ancora possibile spostare la posta tra una casella condivisa e un’altra casella.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Questo messaggio non ha un Message-ID, quindi non può essere messo in un altro account.
+errors-not-kept = Il server ha accettato questo messaggio, ma non è in quella cartella.
 errors-all-mail-hidden = Gmail non può togliere la posta da una casella finché Tutti i messaggi è nascosto in IMAP. Nelle impostazioni di Gmail, in Etichette, attiva Mostra in IMAP per Tutti i messaggi.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

@@ -136,3 +136,42 @@ palette-count-a11y =
         [one] { $n } osuma
        *[other] { $n } osumaa
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Siirretään kansioon { $folder } tilillä { $account }…
+palette-across-moved = Siirretty kansioon { $folder } tilillä { $account }. Kumoa palauttaa vain alkuperäisen.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Kopioitu kansioon { $folder } tilillä { $account }. Jokin muuttui sillä välin, joten alkuperäistä ei siirretty.
+       *[other] Kopioitu kansioon { $folder } tilillä { $account }. { $n } keskustelua muuttui sillä välin, joten niiden alkuperäisiä ei siirretty.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Siirretty kansioon { $folder } tilillä { $account }. Alkuperäinen on roskakorissa.
+palette-across-failed = Ei siirretty tilille { $account }, alkuperäinen on ennallaan: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Osa sen viesteistä on jo tilillä { $account }.
+palette-across-not-connected = { $account } ei ole yhteydessä.
+palette-across-copy-badge = Kopioi
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Toisen tilin kansio kopiolle
+        [one] Toisen tilin kansio kopiolle
+       *[other] Toisen tilin kansio { $n } keskustelun kopioille
+    }
+palette-across-enter-copy = Kopioi
+palette-across-copying = Kopioidaan kansioon { $folder } tilillä { $account }…
+palette-across-copy-done = Kopioitu kansioon { $folder } tilillä { $account }. Alkuperäinen pysyy paikallaan.
+palette-across-copy-failed = Ei kopioitu tilille { $account }: { $why }
+palette-across-into-placeholder = Kansio tilillä { $account }
+palette-across-menu-account = Tilille { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Tässä keskustelussa on lähettämätön luonnos. Lähetä tai hylkää se ensin, tai kopioi keskustelu.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Tässä keskustelussa ei ole siirrettävää tai kopioitavaa viestiä.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Yksi on tilillä { $account }, loput pysyvät ennallaan: { $why }
+       *[other] { $n } on tilillä { $account }, loput pysyvät ennallaan: { $why }
+    }

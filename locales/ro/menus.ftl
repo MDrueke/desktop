@@ -138,3 +138,45 @@ palette-count-a11y =
         [few] { $n } rezultate
        *[other] { $n } de rezultate
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Se mută în { $folder } din { $account }…
+palette-across-moved = Mutată în { $folder } din { $account }. Anularea readuce doar originalul.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Copiată în { $folder } din { $account }. Între timp s-a schimbat ceva, așa că originalul nu a fost mutat.
+        [few] Copiate în { $folder } din { $account }. { $n } s-au schimbat între timp, așa că originalele lor nu au fost mutate.
+       *[other] Copiate în { $folder } din { $account }. { $n } dintre ele s-au schimbat între timp, așa că originalele lor nu au fost mutate.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Mutată în { $folder } din { $account }. Originalul este la coș.
+palette-across-failed = Nu a fost mutată în { $account }, originalul este neschimbat: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Unele dintre mesajele ei sunt deja în { $account }.
+palette-across-not-connected = { $account } nu este conectat.
+palette-across-copy-badge = Copiază în
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Dosar din alt cont pentru o copie
+        [one] Dosar din alt cont pentru o copie
+        [few] Dosar din alt cont pentru copiile a { $n } conversații
+       *[other] Dosar din alt cont pentru copiile a { $n } de conversații
+    }
+palette-across-enter-copy = Copiază
+palette-across-copying = Se copiază în { $folder } din { $account }…
+palette-across-copy-done = Copiată în { $folder } din { $account }. Originalul rămâne unde este.
+palette-across-copy-failed = Nu a fost copiată în { $account }: { $why }
+palette-across-into-placeholder = Dosar din { $account }
+palette-across-menu-account = În { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Această conversație are o ciornă netrimisă. Trimite-o sau renunță la ea mai întâi, sau copiază conversația.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Această conversație nu are niciun mesaj de mutat sau de copiat.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Una este în { $account }, restul rămân cum erau: { $why }
+        [few] { $n } sunt în { $account }, restul rămân cum erau: { $why }
+       *[other] { $n } sunt în { $account }, restul rămân cum erau: { $why }
+    }

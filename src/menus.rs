@@ -3310,6 +3310,21 @@ impl Nimbra {
                 if targets_account.is_some() && !self.is_demo() && new_label {
                     items.push(("folder", t!("actions-menu-create-new"), t.text2));
                 }
+                // Then each other account that can take them: its folders are picked in
+                // the bar (`open_palette_into`).
+                let others = match targets_account.as_deref() {
+                    Some(own) if !self.in_drafts() => self.across_accounts(own),
+                    _ => Vec::new(),
+                };
+                if !others.is_empty() {
+                    breaks.push(items.len());
+                }
+                self.move_accounts = (items.len(), others.clone());
+                for id in others {
+                    let address = self.email_of(&id).unwrap_or(id);
+                    let label = t!("palette-across-menu-account", account = address.as_str());
+                    items.push(("folder-input", label, t.text2));
+                }
                 nowhere = items.is_empty();
                 if nowhere {
                     vec![("folder", t!("actions-menu-nowhere"), t.text3)]
@@ -5111,7 +5126,8 @@ impl Nimbra {
             }
             let new_label = match menu {
                 Menu::Labels => index == self.menu_labels.len(),
-                Menu::MoveTo => index == self.move_targets.len(),
+                // And another account's row: its folder is picked next, for the open one.
+                Menu::MoveTo => index >= self.move_targets.len(),
                 _ => false,
             };
             let group = meant.as_ref().is_some_and(|m| m.group);
@@ -5170,6 +5186,22 @@ impl Nimbra {
                 }
             }
             (Menu::Account, 1) => self.open_account_page(self.menu_account.clone(), cx),
+            (Menu::MoveTo, index)
+                if index >= self.move_accounts.0 && !self.move_accounts.1.is_empty() =>
+            {
+                let account = self
+                    .move_accounts
+                    .1
+                    .get(index - self.move_accounts.0)
+                    .cloned();
+                if let Some(account) = account
+                    && !self.open_palette_into(&account, cx)
+                    && !self.takes_across(&account)
+                {
+                    self.notice = Some(t!("list-drag-other-account"));
+                    cx.notify();
+                }
+            }
             (Menu::MoveTo, index) if index == self.move_targets.len() => {
                 self.open_new_label(true, "", cx)
             }

@@ -136,3 +136,42 @@ palette-count-a11y =
         [one] { $n } αποτέλεσμα
        *[other] { $n } αποτελέσματα
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Μετακίνηση στο { $folder } στον { $account }…
+palette-across-moved = Μετακινήθηκε στο { $folder } στον { $account }. Η αναίρεση επαναφέρει μόνο το πρωτότυπο.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Αντιγράφηκε στο { $folder } στον { $account }. Κάτι άλλαξε στο μεταξύ, οπότε το πρωτότυπο δεν μετακινήθηκε.
+       *[other] Αντιγράφηκαν στο { $folder } στον { $account }. { $n } από αυτές άλλαξαν στο μεταξύ, οπότε τα πρωτότυπά τους δεν μετακινήθηκαν.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Μετακινήθηκε στο { $folder } στον { $account }. Το πρωτότυπο είναι στον Κάδο.
+palette-across-failed = Δεν μετακινήθηκε στον { $account }, το πρωτότυπο παραμένει ως έχει: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Ορισμένα μηνύματά της είναι ήδη στον { $account }.
+palette-across-not-connected = Ο { $account } δεν είναι συνδεδεμένος.
+palette-across-copy-badge = Αντιγραφή σε
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Φάκελος σε άλλον λογαριασμό για ένα αντίγραφο
+        [one] Φάκελος σε άλλον λογαριασμό για ένα αντίγραφο
+       *[other] Φάκελος σε άλλον λογαριασμό για αντίγραφα { $n } συζητήσεων
+    }
+palette-across-enter-copy = Αντιγραφή
+palette-across-copying = Αντιγραφή στο { $folder } στον { $account }…
+palette-across-copy-done = Αντιγράφηκε στο { $folder } στον { $account }. Το πρωτότυπο μένει στη θέση του.
+palette-across-copy-failed = Δεν αντιγράφηκε στον { $account }: { $why }
+palette-across-into-placeholder = Φάκελος στον { $account }
+palette-across-menu-account = Στον { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Αυτή η συζήτηση έχει ένα πρόχειρο που δεν έχει σταλεί. Στείλτε το ή απορρίψτε το πρώτα, ή αντιγράψτε τη συζήτηση.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Αυτή η συζήτηση δεν έχει μήνυμα για μετακίνηση ή αντιγραφή.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Μία είναι στον { $account }, οι υπόλοιπες μένουν όπως ήταν: { $why }
+       *[other] { $n } είναι στον { $account }, οι υπόλοιπες μένουν όπως ήταν: { $why }
+    }

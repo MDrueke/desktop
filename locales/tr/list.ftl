@@ -132,7 +132,7 @@ list-section-rest = DİĞER HER ŞEY
 
 ## Dragging threads
 
-list-drag-other-account = Bu görüşmeler başka bir hesaba ait.
+list-drag-other-account = Bu görüşmeler başka bir hesaba ait ve bu hesap onları alamıyor.
 list-drag-already-in-inbox = Zaten gelen kutusunda.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Ben

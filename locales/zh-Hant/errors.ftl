@@ -6,6 +6,9 @@ errors-signed-out = 你的登入已過期
 errors-rate-limited = Gmail 目前忙碌中（請求過多）。請過一分鐘再試一次。
 errors-busy = 郵件伺服器忙碌中。請稍後再試一次。
 errors-other-mailbox = 目前還無法在共用信箱與其他信箱之間移動郵件。
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = 此郵件沒有 Message-ID，因此無法放入另一個帳號。
+errors-not-kept = 伺服器接受了此郵件，但它不在該資料夾中。
 errors-all-mail-hidden = 在 IMAP 中隱藏「所有郵件」時，Gmail 無法將郵件移出信箱。請在 Gmail 設定的「標籤」中，為「所有郵件」開啟「在 IMAP 中顯示」。
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

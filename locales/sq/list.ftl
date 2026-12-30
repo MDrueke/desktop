@@ -132,7 +132,7 @@ list-section-rest = GJITHÇKA TJETËR
 
 ## Dragging threads
 
-list-drag-other-account = Ato biseda i përkasin një llogarie tjetër.
+list-drag-other-account = Ato biseda i përkasin një llogarie tjetër, dhe kjo nuk mund t’i pranojë.
 list-drag-already-in-inbox = Është tashmë në kutinë hyrëse.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Unë

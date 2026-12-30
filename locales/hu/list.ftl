@@ -132,7 +132,7 @@ list-section-rest = MINDEN MÁS
 
 ## Dragging threads
 
-list-drag-other-account = Ezek a beszélgetések egy másik fiókhoz tartoznak.
+list-drag-other-account = Ezek a beszélgetések egy másik fiókhoz tartoznak, és ez a fiók nem tudja fogadni őket.
 list-drag-already-in-inbox = Már a Bejövőben van.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Én

@@ -136,3 +136,42 @@ palette-count-a11y =
         [one] { $n } resultat
        *[other] { $n } resultater
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Flytter til { $folder } i { $account }…
+palette-across-moved = Flyttet til { $folder } i { $account }. Fortryd henter kun originalen tilbage.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Kopieret til { $folder } i { $account }. Noget ændrede sig imens, så originalen blev ikke flyttet.
+       *[other] Kopieret til { $folder } i { $account }. { $n } af dem ændrede sig imens, så deres originaler blev ikke flyttet.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Flyttet til { $folder } i { $account }. Originalen ligger i papirkurven.
+palette-across-failed = Ikke flyttet til { $account }, originalen er uændret: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Nogle af dens mails er allerede i { $account }.
+palette-across-not-connected = { $account } er ikke forbundet.
+palette-across-copy-badge = Kopiér til
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Mappe i en anden konto til en kopi
+        [one] Mappe i en anden konto til en kopi
+       *[other] Mappe i en anden konto til kopier af { $n } samtaler
+    }
+palette-across-enter-copy = Kopiér
+palette-across-copying = Kopierer til { $folder } i { $account }…
+palette-across-copy-done = Kopieret til { $folder } i { $account }. Originalen bliver, hvor den er.
+palette-across-copy-failed = Ikke kopieret til { $account }: { $why }
+palette-across-into-placeholder = Mappe i { $account }
+palette-across-menu-account = Til { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Denne samtale har en kladde, der ikke er sendt. Send eller kassér den først, eller kopiér samtalen.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Denne samtale har ingen mail at flytte eller kopiere.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Én er i { $account }, resten er, som de var: { $why }
+       *[other] { $n } er i { $account }, resten er, som de var: { $why }
+    }

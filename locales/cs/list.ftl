@@ -142,7 +142,7 @@ list-section-rest = VŠE OSTATNÍ
 
 ## Dragging threads
 
-list-drag-other-account = Tyto konverzace patří k jinému účtu.
+list-drag-other-account = Tyto konverzace patří k jinému účtu a tento je nemůže přijmout.
 list-drag-already-in-inbox = Už je v doručené poště.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Já

@@ -2402,6 +2402,33 @@ impl Nimbra {
         }
     }
 
+    /// Takes `rows` off the list and to Trash, as one Undo, once they are in another account
+    /// (`move_across.rs`). In their own account alone: another account's copy that a row
+    /// stands for may be the one just put there. They are no longer picked; what is open
+    /// stays, unless it was one of them.
+    pub(super) fn trash_moved(&mut self, rows: &[usize], cx: &mut Context<Self>) {
+        if rows.is_empty() {
+            return;
+        }
+        let picked = self.picked.len();
+        self.picked.retain(|row| !rows.contains(row));
+        if self.picked.len() < 2 {
+            self.picked.clear();
+        }
+        let shown = rows.contains(&self.selected) || self.picked.len() != picked;
+        match rows {
+            [row] => self.remove_row_with(*row, mail::Change::Trash, false, cx),
+            _ => {
+                self.targets_for = Some(rows.to_vec());
+                self.remove_picked_with(mail::Change::Trash, false, cx);
+                self.targets_for = None;
+            }
+        }
+        if shown {
+            self.load_selected(cx);
+        }
+    }
+
     /// Takes one thread off the list and sends the change. Opens nothing.
     fn remove_row(&mut self, index: usize, change: mail::Change, cx: &mut Context<Self>) {
         self.remove_row_with(index, change, true, cx);

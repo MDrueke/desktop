@@ -132,7 +132,7 @@ list-section-rest = KAIKKI MUU
 
 ## Dragging threads
 
-list-drag-other-account = Nuo keskustelut kuuluvat toiselle tilille.
+list-drag-other-account = Nuo keskustelut kuuluvat toiselle tilille, eikä tämä tili voi vastaanottaa niitä.
 list-drag-already-in-inbox = Jo saapuneissa.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Minä

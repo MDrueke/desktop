@@ -410,6 +410,7 @@ impl Nimbra {
     fn ready_to_convert(&self, account: &str) -> Result<Arc<Store>, SharedString> {
         let current = self.account_id == account;
         if self.writes.any()
+            || !self.moving_across.is_empty()
             || self.steps.all().iter().any(|step| step.account == account)
             || self.composers().next().is_some()
             || self.parked.iter().any(|(_, composer)| {

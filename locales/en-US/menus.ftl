@@ -139,3 +139,42 @@ palette-count-a11y =
         [one] { $n } match
        *[other] { $n } matches
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Moving to { $folder } in { $account }…
+palette-across-moved = Moved to { $folder } in { $account }. Undo brings back only the original.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Copied to { $folder } in { $account }. It changed meanwhile, so the original was not moved.
+       *[other] Copied to { $folder } in { $account }. { $n } of them changed meanwhile, so their originals were not moved.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Moved to { $folder } in { $account }. The original is in Trash.
+palette-across-failed = Not moved to { $account }, the original is unchanged: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Some of its messages are already in { $account }.
+palette-across-not-connected = { $account } is not connected.
+palette-across-copy-badge = Copy to
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Folder in another account for a copy
+        [one] Folder in another account for a copy
+       *[other] Folder in another account for copies of { $n } conversations
+    }
+palette-across-enter-copy = Copy
+palette-across-copying = Copying to { $folder } in { $account }…
+palette-across-copy-done = Copied to { $folder } in { $account }. The original stays where it is.
+palette-across-copy-failed = Not copied to { $account }: { $why }
+palette-across-into-placeholder = Folder in { $account }
+palette-across-menu-account = To { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = This conversation has a draft that was not sent. Send or discard it first, or copy the conversation.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = This conversation has no message to move or copy.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] One is in { $account }, the rest stay as they were: { $why }
+       *[other] { $n } are in { $account }, the rest stay as they were: { $why }
+    }

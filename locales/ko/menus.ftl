@@ -135,3 +135,40 @@ palette-count-a11y =
     { $n ->
        *[other] 일치 항목 { $n }개
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = { $account }의 { $folder }(으)로 이동 중…
+palette-across-moved = { $account }의 { $folder }(으)로 이동했습니다. 실행 취소하면 원본만 돌아옵니다.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+       *[other] { $account }의 { $folder }(으)로 복사했습니다. 그사이 변경된 내용이 있어 대화 { $n }개의 원본은 이동하지 않았습니다.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = { $account }의 { $folder }(으)로 이동했습니다. 원본은 휴지통에 있습니다.
+palette-across-failed = { $account }(으)로 이동하지 못했습니다. 원본은 그대로입니다: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = 일부 메일은 이미 { $account }에 있습니다.
+palette-across-not-connected = { $account }이(가) 연결되어 있지 않습니다.
+palette-across-copy-badge = 복사
+palette-across-copy-placeholder =
+    { $n ->
+        [0] 사본을 넣을 다른 계정의 폴더
+        [1] 사본을 넣을 다른 계정의 폴더
+       *[other] 대화 { $n }개의 사본을 넣을 다른 계정의 폴더
+    }
+palette-across-enter-copy = 복사
+palette-across-copying = { $account }의 { $folder }(으)로 복사 중…
+palette-across-copy-done = { $account }의 { $folder }(으)로 복사했습니다. 원본은 그대로 있습니다.
+palette-across-copy-failed = { $account }(으)로 복사하지 못했습니다: { $why }
+palette-across-into-placeholder = { $account }의 폴더
+palette-across-menu-account = { $account }(으)로…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = 이 대화에는 보내지 않은 임시 저장 메일이 있습니다. 먼저 보내거나 삭제하거나, 대화를 복사하세요.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = 이 대화에는 이동하거나 복사할 메일이 없습니다.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+       *[other] { $n }개는 { $account }에 있고 나머지는 그대로입니다: { $why }
+    }

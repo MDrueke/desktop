@@ -135,3 +135,40 @@ palette-count-a11y =
     { $n ->
        *[other] { $n }件の一致
     }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = { $account }の「{ $folder }」に移動中…
+palette-across-moved = { $account }の「{ $folder }」に移動しました。取り消しで戻るのは元の会話だけです。
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+       *[other] { $account }の「{ $folder }」にコピーしました。その間に変更があったため、{ $n }件の元の会話は移動していません。
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = { $account }の「{ $folder }」に移動しました。元の会話はゴミ箱にあります。
+palette-across-failed = { $account }に移動できませんでした。元の会話はそのままです: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = 一部のメッセージはすでに{ $account }にあります。
+palette-across-not-connected = { $account }は接続されていません。
+palette-across-copy-badge = コピー先
+palette-across-copy-placeholder =
+    { $n ->
+        [0] コピー先にする別のアカウントのフォルダ
+        [1] コピー先にする別のアカウントのフォルダ
+       *[other] { $n }件の会話のコピー先にする別のアカウントのフォルダ
+    }
+palette-across-enter-copy = コピー
+palette-across-copying = { $account }の「{ $folder }」にコピー中…
+palette-across-copy-done = { $account }の「{ $folder }」にコピーしました。元の会話はそのまま残ります。
+palette-across-copy-failed = { $account }にコピーできませんでした: { $why }
+palette-across-into-placeholder = { $account }のフォルダ
+palette-across-menu-account = { $account }へ…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = この会話には未送信の下書きがあります。先に送信または破棄するか、会話をコピーしてください。
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = この会話には移動またはコピーできるメッセージがありません。
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+       *[other] { $n }件は{ $account }にあります。残りはそのままです: { $why }
+    }
