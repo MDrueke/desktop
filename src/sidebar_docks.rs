@@ -116,11 +116,13 @@ impl Nimbra {
         keys.iter().map(|key| tops.get(key).copied()).collect()
     }
 
-    /// How far the sidebar is scrolled down, and how tall it is.
+    /// How far the sidebar is scrolled down, and how tall it is. A wheel past an end leaves the
+    /// offset out there until the sidebar is laid out: this is where it will be.
     fn sidebar_view(&self) -> (f32, f32) {
         let scroll = &self.sidebar_scroll;
+        let end = scroll.max_offset().y.max(px(0.));
         (
-            from_screen(-scroll.offset().y),
+            from_screen((-scroll.offset().y).clamp(px(0.), end)),
             from_screen(scroll.bounds().size.height),
         )
     }
