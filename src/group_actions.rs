@@ -112,6 +112,18 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// Every account's copy of the conversations that a group's open question is about.
+    pub(super) fn asked_of_group(&self) -> HashSet<ThreadKey> {
+        let Some(Ask::DoneGroup(ask) | Ask::TrashGroup(ask) | Ask::DeleteGroupForever(ask)) =
+            &self.confirm
+        else {
+            return HashSet::new();
+        };
+        let rows = ask.threads.iter();
+        let rows: Vec<usize> = rows.filter_map(|(id, of)| self.row_of(id, of)).collect();
+        self.delete_keys(&rows).into_iter().collect()
+    }
+
     fn still_listed(&self, threads: &[ThreadKey]) -> Vec<usize> {
         let mut rows: Vec<usize> = threads
             .iter()

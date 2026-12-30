@@ -400,10 +400,14 @@ impl Nimbra {
     }
 
     /// The mailbox was checked: what was found stays only in the group that is open.
-    pub(super) fn forget_found_mail(&mut self) {
+    /// So do the `asked` ones, which a group's question counts.
+    pub(super) fn forget_found_mail(&mut self, asked: &HashSet<ThreadKey>) {
         let open = self.open_entry().map(str::to_string);
         let mut found = std::mem::take(&mut self.found_mail);
         found.retain(|mail| {
+            if asked.contains(&self.thread_key(mail)) {
+                return true;
+            }
             let own = self.own_addresses(self.account_of(mail));
             open.is_some() && grouping::entry_of(&mail.row, &own) == open
         });

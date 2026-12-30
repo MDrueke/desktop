@@ -516,3 +516,37 @@ fn a_group_all_of_which_is_known_asks_for_nothing() {
     assert_eq!(requests(&fake), before);
     assert_eq!(in_reader(&nimbra, cx), None);
 }
+
+/// A question asked from the row of a closed group counts the older ones found in it: a mail
+/// check that passes before the answer leaves none of them out.
+#[test]
+fn a_mail_check_while_a_group_s_question_is_open_leaves_none_of_it_out() {
+    let fake = long("me@example.com", "m");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    grouped(&nimbra, cx);
+    add_older(&fake, "old", ANA, 20, 300);
+    open(&nimbra, cx, ANA);
+    settle(cx);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.close_group(cx);
+        let rows = nimbra.group_at(0).expect("hers").rows;
+        let meant = nimbra.meant_for(&rows);
+        nimbra.group_action(RowAction::Trash, &meant, cx);
+    });
+    let asked = nimbra.read_with(cx, |nimbra, _| match &nimbra.confirm {
+        Some(Ask::TrashGroup(ask)) => ask.threads.len(),
+        _ => 0,
+    });
+    assert_eq!(asked, 22);
+    changed(&fake, "m5");
+    check(&nimbra, cx);
+    settle(cx);
+    nimbra.update(cx, |nimbra, cx| nimbra.confirm_yes(cx));
+    settle(cx);
+    let hers = (0..20)
+        .map(|n| format!("old{n}"))
+        .chain(["m0".into(), "m1".into()]);
+    let trashed = hers.filter(|id| !super::app_tests::asked_of(&fake, id).is_empty());
+    assert_eq!(trashed.count(), asked);
+}
