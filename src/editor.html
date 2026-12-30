@@ -584,6 +584,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // Copied (or cut) from the message: its formatting goes with it, as it is sent, so not
   // the theme's text colour or page. The formatting the selection sits in (a colour, a
   // font, a link) is wrapped around it.
+  let copiedHere = ''; // The message's HTML copied last: pasted back, it is what the user chose.
   function copied(event) {
     const selection = window.getSelection();
     if (!selection.rangeCount || selection.isCollapsed) return;
@@ -600,7 +601,9 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     const box = document.createElement('div');
     box.appendChild(content);
     event.preventDefault();
-    event.clipboardData.setData('text/html', sendable(box).innerHTML);
+    const html = sendable(box).innerHTML;
+    copiedHere = into === editor ? html : '';
+    event.clipboardData.setData('text/html', html);
     event.clipboardData.setData('text/plain', selection.toString());
     if (event.type === 'cut') {
       document.execCommand('delete');
@@ -3449,6 +3452,32 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   document.documentElement.addEventListener('pointerleave', () => point(''));
 
   editor.addEventListener('input', keepCaret);
+  // Black, white and grey text in a message's paste loses that colour: it came with the page
+  // it was copied from, and would be sent as it is, white on the reader's white page. On a
+  // background it stays, and inside a colour, or the text would take that one. So does one
+  // picked here, copied or cut from the message itself (`copiedHere`).
+  const plainInk = (box) => {
+    const walk = (from, taken) => {
+      for (const el of from.children) {
+        const own = el.style.color || el.getAttribute('color');
+        const ink = getComputedStyle(el);
+        const [, , , alpha = 1] = parseRgb(ink.backgroundColor);
+        if (alpha) {
+          if (taken && !own) el.style.color = taken;
+          continue;
+        }
+        if (own) {
+          if (!/^rgb/.test(ink.color) || !grey(parseRgb(ink.color).slice(0, 3))) continue;
+          el.style.removeProperty('color');
+          el.removeAttribute('color');
+        }
+        walk(el, own || taken);
+      }
+    };
+    document.body.appendChild(box); // For its computed colours.
+    walk(box, '');
+    box.remove();
+  };
   // Puts in HTML from elsewhere, cleaned. Browsers copy the page's white along with the
   // text: it is left behind, or the text would sit in a white box on the dark theme. A
   // colour that barely shows here (black on the dark theme) is drawn in one that does. A
@@ -3458,8 +3487,9 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     box.appendChild(clean(html, false, !sigPictures));
     for (const el of box.querySelectorAll('[style]')) {
       if (/^(white|rgb\(255, 255, 255\))$/.test(el.style.backgroundColor)) el.style.removeProperty('background-color');
-      if (!el.getAttribute('style')) el.removeAttribute('style');
     }
+    if (!sigPictures && !(copiedHere && html.includes(copiedHere))) plainInk(box);
+    for (const el of box.querySelectorAll('[style=""]')) el.removeAttribute('style');
     const table = Array.from(box.querySelectorAll('table')).pop();
     if (table) {
       const rest = document.createRange();
