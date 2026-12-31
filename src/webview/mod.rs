@@ -62,9 +62,14 @@
 /// subject and sender above it have (in line with the toolbar's first icon), whatever margins the email sets (many set none, and
 /// their content would touch the edges). It is the page's padding, so the email's own
 /// background still fills the view (a body's background spreads to the whole page).
+///
+/// A list item holding a paragraph also wins over `white-space:pre`, which Google Docs mail
+/// sets on each one: the line breaks around the paragraph would be drawn, and the bullet
+/// would sit a line above its text. The words keep the spacing their own spans give them.
 const DEFAULTS: &str = ":where(html){font:14px/1.5 Geist,-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}\
 html{padding:20px!important}body{margin:0!important}:where(body){display:flow-root}\
-:where(pre,code,tt){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.92em}";
+:where(pre,code,tt){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.92em}\
+li:has(>p){white-space:normal!important}";
 
 /// How much an email in its own formatting is zoomed at the mail text size: as much larger
 /// or smaller than Default as the reader's text is (1 at Default).
@@ -691,15 +696,28 @@ mod tests {
         assert!(policy < blocked.find("<p>Hi</p>").unwrap());
         assert!(!blocked.contains("<body>"));
         // Our defaults never outrank the email's own styles or touch its layout, except for
-        // the space around it (the page's padding and the body's margin).
-        let space = ["html{padding:20px!important", "body{margin:0!important"];
+        // the space around it (the page's padding and the body's margin) and a list item's
+        // line breaks around its paragraph.
+        let own = [
+            "html{padding:20px!important",
+            "body{margin:0!important",
+            "li:has(>p){white-space:normal!important",
+        ];
         assert!(
             DEFAULTS
                 .split('}')
                 .filter(|rule| !rule.is_empty())
-                .all(|rule| rule.starts_with(":where(") || space.contains(&rule))
+                .all(|rule| rule.starts_with(":where(") || own.contains(&rule))
         );
         assert!(!DEFAULTS.contains("max-width") && !DEFAULTS.contains("overflow-wrap"));
+    }
+
+    /// Google Docs mail says `white-space:pre` on each list item, around a paragraph on a
+    /// line of its own: kept, those line breaks put the bullet a line above its text.
+    #[test]
+    fn a_list_items_paragraph_starts_beside_its_bullet() {
+        let mail = "<ul><li style=\"white-space:pre\">\n<p>Hi</p>\n</li></ul>";
+        assert!(document(mail, false).contains("li:has(>p){white-space:normal!important}"));
     }
 
     #[test]

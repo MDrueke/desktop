@@ -554,7 +554,8 @@ color:#8c8a95;break-inside:avoid}";
 const MAIL: &str = ":host{display:block;color:#17161c;overflow-wrap:break-word;\
 font:14px/1.5 Geist,-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;\
 color-scheme:light only}\
-:where(pre,code,tt){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.92em}";
+:where(pre,code,tt){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.92em}\
+li:has(>p){white-space:normal!important}";
 
 #[cfg(test)]
 mod tests {
@@ -687,6 +688,11 @@ mod tests {
         };
         assert!(text(std::slice::from_ref(&remote), false).contains("[Chart]"));
         assert!(text(&[remote], true).contains("<img src=\"https://example.com/a.png\""));
+    }
+
+    #[test]
+    fn a_printed_list_items_paragraph_starts_beside_its_bullet() {
+        assert!(MAIL.contains("li:has(>p){white-space:normal!important}"));
     }
 
     #[test]
