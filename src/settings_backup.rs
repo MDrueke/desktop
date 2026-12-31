@@ -30,6 +30,7 @@ const SWIPES: &str = "swipes";
 const SIDEBAR: &str = "sidebar";
 const APP_ICON: &str = "app_icon";
 const LIST: &str = "list";
+const CONVERSATIONS: &str = "conversations";
 const SCROLLBARS: &str = "scrollbars";
 const TRAY: &str = "tray";
 const SAVING: &str = "saving";
@@ -110,6 +111,7 @@ impl Nimbra {
             sidebar: Some(self.sidebar_prefs),
             icon: Some(crate::app_icon::current().to_string()),
             list: Some(self.look),
+            conversations: Some(self.settings.conversations),
             scrollbars: Some(crate::scrollbars::ScrollbarPrefs {
                 shown: crate::scrollbars::shown(),
             }),
@@ -222,6 +224,10 @@ impl Nimbra {
         }
         if let Some(look) = part.list {
             self.set_look(look, cx);
+        }
+        // Lists the mailbox again when it changes.
+        if let Some(on) = part.conversations {
+            self.set_conversations(on, cx);
         }
         if let Some(prefs) = part.scrollbars {
             crate::scrollbars::set_shown(prefs.shown);
@@ -565,6 +571,9 @@ struct AppPart {
     icon: Option<String>,
     /// Settings › Appearance: the list's layout and Inbox zero (`list_look.rs`).
     list: Option<crate::list_look::ListLook>,
+    /// Settings › Appearance: messages grouped into conversations. The engine's part of a
+    /// backup doesn't have it.
+    conversations: Option<bool>,
     scrollbars: Option<crate::scrollbars::ScrollbarPrefs>,
     tray: Option<crate::tray::TrayPrefs>,
     /// Where attachments are saved (`SaveTo::here` once read).
@@ -624,6 +633,7 @@ fn app_values(
         (SIDEBAR, json(&part.sidebar)?),
         (APP_ICON, json(&part.icon)?),
         (LIST, json(&part.list)?),
+        (CONVERSATIONS, json(&part.conversations)?),
         (SCROLLBARS, json(&part.scrollbars)?),
         (TRAY, json(&part.tray)?),
         (SAVING, json(&part.saving)?),
@@ -661,6 +671,7 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
         sidebar: read(app, SIDEBAR),
         icon: read(app, APP_ICON),
         list: read(app, LIST),
+        conversations: read(app, CONVERSATIONS),
         scrollbars: read(app, SCROLLBARS),
         tray: read(app, TRAY),
         saving: read(app, SAVING),
@@ -1120,6 +1131,7 @@ mod tests {
                 landing: crate::list_look::Landing::Middle,
                 ..Default::default()
             }),
+            conversations: Some(false),
             scrollbars: Some(crate::scrollbars::ScrollbarPrefs { shown: true }),
             tray: Some(crate::tray::TrayPrefs {
                 keep_in_tray: false,

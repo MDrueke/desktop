@@ -246,7 +246,7 @@ fn buttons_for(
             },
             SwipeAction::Star => Button {
                 action,
-                icon: if mail.starred { "star-minus" } else { "star" },
+                icon: crate::flags::icon(if mail.starred { "star-minus" } else { "star" }),
                 label: if mail.starred {
                     t!("actions-swipe-button-unstar")
                 } else {

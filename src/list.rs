@@ -4,7 +4,7 @@
 use super::finder::{found_preview, lit};
 use super::group_row::GroupLook;
 use super::*;
-use crate::list_look::{Density, Landing, Separation, ZeroLook};
+use crate::list_look::{Density, Landing, MailboxNames, Separation, ZeroLook};
 use crate::when::Age;
 use nimbra_core::settings::RowButton;
 use std::rc::Rc;
@@ -264,8 +264,11 @@ impl Nimbra {
             };
         let drafts = self.mailbox.base() == View::Drafts;
         let quick = if self.quick_button() { 32. } else { 0. };
-        let narrow =
-            width < super::reading::worded_bulk(extra, drafts, &self.done_word(), cx) + quick;
+        let needs = super::reading::worded_bulk(extra, drafts, &self.done_word(), cx) + quick;
+        let narrow = width < needs;
+        let worded = self.look.worded_buttons
+            && !drafts
+            && width >= needs + super::reading::worded_last(!self.targets_in_folders(), cx);
         let words = |label: String, color: Hsla| {
             div()
                 .flex_none()
@@ -310,7 +313,7 @@ impl Nimbra {
                 )
             })
             .child(div().flex_1())
-            .map(|d| self.last_actions(d, t, starred, cx))
+            .map(|d| self.last_actions(d, t, starred, worded, cx))
             // The picked conversations' toolbar, for a screen reader, named by how many.
             .id("list-bulk-bar")
             .role(gpui::Role::Toolbar)
@@ -573,8 +576,13 @@ impl Nimbra {
                                 )
                             })
                             .child(
-                                action("bulk-star", "star", t!("list-star"), "toggle-star")
-                                    .on_click(cx.listener(|this, _, _, cx| this.toggle_star(cx))),
+                                action(
+                                    "bulk-star",
+                                    crate::flags::icon("star"),
+                                    t!("list-star"),
+                                    "toggle-star",
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| this.toggle_star(cx))),
                             ),
                     )
                     .child(
@@ -1138,7 +1146,8 @@ impl Nimbra {
     }
 
     /// A row's picture (its two people's, stacked: `row_faces`), which turns into its
-    /// checkbox under the pointer, and on every row while any is picked. A click on it
+    /// checkbox under the pointer, and on every row while any is picked, or always
+    /// (Settings › Appearance). A click on it
     /// picks the row (or not) without opening it.
     fn pick_box(
         &self,
@@ -1150,7 +1159,7 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let m = &self.mails[i];
-        let picking = !self.picked.is_empty();
+        let picking = self.look.checkboxes || !self.picked.is_empty();
         let side = (size * 0.64).round();
         let mark = div()
             .flex()
@@ -1363,7 +1372,13 @@ impl Nimbra {
         let search = self.mailbox.base() == View::Search;
         let roomy = width - 120. >= 36. * 7.4;
         let place = search
-            .then(|| mailbox_of(&m.labels, m.tag.is_some() || self.first_label(m).is_some()))
+            .then(|| {
+                mailbox_of(
+                    &m.labels,
+                    m.tag.is_some() || self.first_label(m).is_some(),
+                    self.look.names,
+                )
+            })
             .flatten()
             .filter(|_| roomy);
         // One of its messages was never sent. Drafts among a search's mailboxes says it
@@ -1885,7 +1900,9 @@ impl Nimbra {
                             })
                             // Filled, like the reader's star. Centred as is: its middle sits
                             // level with the name's letters.
-                            .when(m.starred, |d| d.child(icon("star-fill", 13., t.amber)))
+                            .when(m.starred, |d| {
+                                d.child(icon(crate::flags::icon("star-fill"), 13., t.amber))
+                            })
                             // Half a point up: measured, its box and letters sat a third of a
                             // point below the name's middle, and its lowercase looked lower.
                             // Every account's results: whose each is.
@@ -2503,6 +2520,10 @@ impl Nimbra {
             .children(self.search_heading(t, cx))
             .children(self.manage_subscriptions(t, cx))
             .children(self.group_heading(t, shown.len(), cx))
+            .children(
+                self.column_titles(t)
+                    .filter(|_| !files && !self.unread_empty()),
+            )
             .map(|d| {
                 if files {
                     d.children(self.files_find_row(t, cx))
@@ -3147,6 +3168,40 @@ impl Nimbra {
                 crate::shortcuts::label("compose"),
             )
             .on_click(cx.listener(|this, _, _, cx| this.open_compose(ComposeKind::New, cx)))
+    }
+
+    /// Over rows of one line, what each column is (Settings › Appearance), in line with
+    /// them: who, the subject, and when.
+    fn column_titles(&self, t: &Theme) -> Option<Stateful<Div>> {
+        let text = self.row_text();
+        if !self.look.column_titles || !text.one_line {
+            return None;
+        }
+        let who = match self.mailbox.base() {
+            View::Sent | View::Drafts | View::Scheduled => t!("compose-to"),
+            _ => t!("smart-field-from"),
+        };
+        let title = |words: SharedString| div().flex_none().child(words);
+        Some(
+            div()
+                .id("column-titles")
+                .debug_selector(|| "column-titles".into())
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(dp(8.))
+                .h(dp(28.))
+                .pl(dp(LIST_LEFT + 2. * ROW_PAD + text.avatar))
+                .pr(dp(LIST_RIGHT + ROW_PAD))
+                .border_b_1()
+                .border_color(t.border)
+                .text_size(dp(12.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(t.text3)
+                .child(title(who).w(dp(sender_column(self.list_w()))))
+                .child(title(t!("smart-field-subject")).flex_1())
+                .child(title(t!("list-column-received"))),
+        )
     }
 
     /// A search's own line above its results: what was searched for (the search field in
@@ -3996,28 +4051,34 @@ pub(super) fn row_tag(
 /// labels every account gives a thread (an IMAP account's folders are given Gmail's): where
 /// it really is first (Scheduled to send from here, Trash, Spam), then Inbox, Drafts, Sent,
 /// and otherwise Done, unless it is `filed` under a label or folder of its own, which
-/// says where it is better. A thread with no labels at all is not guessed at.
-pub(super) fn mailbox_of(labels: &[String], filed: bool) -> Option<(&'static str, SharedString)> {
+/// says where it is better. A thread with no labels at all is not guessed at. `names`: the
+/// app they are called as in (Settings › Appearance).
+pub(super) fn mailbox_of(
+    labels: &[String],
+    filed: bool,
+    names: MailboxNames,
+) -> Option<(&'static str, SharedString)> {
     if labels.is_empty() {
         return None;
     }
     let has = |label: &str| labels.iter().any(|l| l == label);
+    let called = |view: View, own: SharedString| names.called(view).unwrap_or(own);
     Some(if has(SCHEDULED_LABEL) {
         ("clock-arrow-up", t!("list-mailbox-scheduled"))
     } else if has("TRASH") {
-        ("trash", t!("list-mailbox-trash"))
+        ("trash", called(View::Trash, t!("list-mailbox-trash")))
     } else if has("SPAM") {
-        ("ban", t!("list-mailbox-spam"))
+        ("ban", called(View::Spam, t!("list-mailbox-spam")))
     } else if has("INBOX") {
         ("inbox", t!("list-mailbox-inbox"))
     } else if has("DRAFT") {
         ("draft", t!("list-mailbox-drafts"))
     } else if has("SENT") {
-        ("send", t!("list-mailbox-sent"))
+        ("send", called(View::Sent, t!("list-mailbox-sent")))
     } else if filed {
         return None;
     } else {
-        ("done", t!("list-mailbox-done"))
+        ("done", called(View::Done, t!("list-mailbox-done")))
     })
 }
 
@@ -5192,10 +5253,16 @@ impl Nimbra {
                         t!("actions-menu-mark-unread"),
                         key("mark-unread"),
                     ),
-                    RowButton::Star if mail.starred => {
-                        ("star-minus", t!("actions-menu-unstar"), key("toggle-star"))
-                    }
-                    RowButton::Star => ("star", t!("actions-menu-star"), key("toggle-star")),
+                    RowButton::Star if mail.starred => (
+                        crate::flags::icon("star-minus"),
+                        t!("actions-menu-unstar"),
+                        key("toggle-star"),
+                    ),
+                    RowButton::Star => (
+                        crate::flags::icon("star"),
+                        t!("actions-menu-star"),
+                        key("toggle-star"),
+                    ),
                     RowButton::Trash if base == View::Trash => {
                         ("trash", t!("actions-menu-delete-forever"), key("trash"))
                     }
@@ -5353,6 +5420,7 @@ mod tests {
             mailbox_of(
                 &labels.iter().map(|l| l.to_string()).collect::<Vec<_>>(),
                 filed,
+                MailboxNames::Nimbra,
             )
             .map(|(_, name)| name.to_string())
         };

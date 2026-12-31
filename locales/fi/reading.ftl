@@ -8,6 +8,10 @@ reading-delete = Poista
 reading-mark-done = Merkitse valmiiksi
 reading-snooze = Torkuta
 reading-star = Lisää tähti
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Luettu
+reading-word-unread = Lukematon
+reading-word-move = Siirrä
 reading-remove-star = Poista tähti
 reading-add-label = Lisää tunniste
 reading-add-tag = Lisää avainsana

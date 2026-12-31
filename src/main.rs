@@ -37,6 +37,7 @@ mod edge_scroll;
 mod editor;
 mod eml_files;
 mod erase;
+mod flags;
 mod folders;
 mod frames;
 #[cfg(target_os = "linux")]
@@ -204,6 +205,9 @@ static ICONS: &[(&str, &[u8])] = icons![
     "star",
     "star-fill",
     "star-minus",
+    "flag",
+    "flag-fill",
+    "flag-off",
     "clock",
     "clock-arrow-up",
     "send",

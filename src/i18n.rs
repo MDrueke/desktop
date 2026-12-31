@@ -519,8 +519,10 @@ pub fn os() -> &'static str {
     }
 }
 
-/// The message `key` in the language shown (`t!`), else in English, else the key.
+/// The message `key` in the language shown (`t!`), else in English, else the key. One about
+/// the star says flag where it is one (`flags`).
 pub fn lookup(key: &str, args: Option<&FluentArgs>) -> SharedString {
+    let key = crate::flags::said(key);
     let text = looked_up(key, args);
     #[cfg(test)]
     said::note(&text, key, args);

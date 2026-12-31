@@ -945,23 +945,26 @@ impl Render for MessageWindow {
                     }))
             })
             .child(
-                icon_button(&t, if m.starred { "star-fill" } else { "star" })
-                    .id("message-window-star")
-                    .accessibility_id("message-window-star")
-                    .aria_toggled(if m.starred {
-                        gpui::Toggled::True
-                    } else {
-                        gpui::Toggled::False
-                    })
-                    .press(&t)
-                    .role(gpui::Role::Button)
-                    .labelled_tip(
-                        t.dark,
-                        t!("reading-star"),
-                        crate::shortcuts::label("toggle-star"),
-                    )
-                    .when(m.starred, |d| d.bg(t.selected))
-                    .on_click(cx.listener(|this, _, window, cx| this.star(window, cx))),
+                icon_button(
+                    &t,
+                    crate::flags::icon(if m.starred { "star-fill" } else { "star" }),
+                )
+                .id("message-window-star")
+                .accessibility_id("message-window-star")
+                .aria_toggled(if m.starred {
+                    gpui::Toggled::True
+                } else {
+                    gpui::Toggled::False
+                })
+                .press(&t)
+                .role(gpui::Role::Button)
+                .labelled_tip(
+                    t.dark,
+                    t!("reading-star"),
+                    crate::shortcuts::label("toggle-star"),
+                )
+                .when(m.starred, |d| d.bg(t.selected))
+                .on_click(cx.listener(|this, _, window, cx| this.star(window, cx))),
             )
             // No Label where the mail is in folders: there it would move it, as Move to does.
             .when(!folders, |d| {

@@ -28,6 +28,8 @@ list-move-to-inbox = Flytta till inkorgen
 list-read-or-unread = Läst eller oläst
 list-star = Stjärnmärk
 list-label = Etikett
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Mottaget
 list-move-to = Flytta till
 list-snooze = Snooza
 list-spam = Skräppost

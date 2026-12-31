@@ -331,6 +331,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Dielli dhe hëna
 settings-inbox-zero-classic = Klasik
 settings-row-buttons = Butonat te një bisedë, deri në katër
+settings-worded-buttons = Fjalë te butonat e shiritit të veglave
+settings-worded-buttons-detail = Ku ka vend, bashkë me Përgjigju, Përgjigju të gjithëve dhe Përcill.
+settings-column-titles = Titujt e kolonave
+settings-column-titles-detail = Dërguesi, Subjekti dhe Marrë më mbi listë.
+settings-checkboxes = Shfaq gjithmonë kutitë e zgjedhjes
+settings-checkboxes-detail = Në vend të fotove të dërguesve, jo vetëm nën kursor.
+settings-mailbox-names = Emrat e kutive
+settings-mailbox-names-detail = Si quhen Të dërguarat, Kryer, Spam dhe Koshi. Në server nuk ndryshon asgjë.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Yll apo flamur
+settings-mark-detail = Si shfaqet një email që e shënoni për t’iu kthyer. Në aplikacionet e tjera të postës të dyja janë e njëjta shenjë.
+settings-mark-star = Yll
+settings-mark-flag = Flamur
 settings-row-button-done = Shëno si të kryer
 settings-row-button-snooze = Shtyje
 settings-row-button-remind = Më kujto nëse nuk ka përgjigje
@@ -344,6 +357,23 @@ settings-conversations = Grupo mesazhet në biseda
 settings-conversations-detail = Përgjigjet qëndrojnë bashkë në një rresht. Kur është çaktivizuar, lista tregon çdo mesazh më vete.
 settings-group-by-sender = Grupo emailet sipas dërguesit
 settings-group-by-sender-detail = Bisedat me një person ose shërbim ndajnë një rresht.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Paracaktimet
+settings-presets-detail = Një paraqitje nga e cila të nisni. Cakton panelin e leximit, listën, shiritin e veglave dhe emrat e kutive, si dhe bisedat, renditjen e mesazheve dhe ku hapet një mesazh i ri. Pastaj mund të ndryshoni secilën.
+settings-presets-changed =
+    { $n ->
+        [one] Një cilësim i ndryshuar nga { $preset }
+       *[other] { $n } cilësime të ndryshuara nga { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Të përdoret paracaktimi { $preset }?
+settings-presets-confirm = Përdor { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Zëvendëson cilësimin e paraqitjes që ndryshuat.
+       *[other] Zëvendëson { $n } cilësimet e paraqitjes që ndryshuat.
+    }
 settings-deduplicate-mail = Bashko emailet e dyfishta
 settings-deduplicate-mail-detail = Kur i njëjti email arrin në disa nga llogaritë e tua, te Të gjitha kutitë hyrëse shfaqet si një rresht dhe njoftohesh vetëm një herë. Çfarë bën me të vlen për çdo kopje.
 settings-pictures = Fotot e profilit

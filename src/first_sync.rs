@@ -375,7 +375,8 @@ impl Nimbra {
     /// Inbox zero shows, waiting, rather than the skeleton or the loading screen: an empty
     /// inbox or tab being checked; one opening to what was empty last time; or a tab opened
     /// with the mail on this Mac holding none of it (it would have shown at once), unless
-    /// the account is new and its mail is still coming down for the first time.
+    /// the account is new and its mail is still coming down for the first time, or it lists
+    /// messages one by one, which may not be kept yet.
     pub(super) fn zero_while_loading(&self) -> bool {
         // Only an inbox with nothing listed: mail that is there but read, hidden by Unread,
         // is "Nothing unread", not Inbox zero, while it is checked too.
@@ -389,7 +390,10 @@ impl Nimbra {
                 self.opening_to_zero()
                     || (nimbra_core::listing::inbox_like(self.mailbox)
                         && self.store.is_some()
-                        && self.first_sync.is_none())
+                        && self.first_sync.is_none()
+                        // Messages listed one by one are kept only once they were listed so:
+                        // none of them here says nothing of the inbox.
+                        && !self.messages_in(self.mailbox))
             }
             _ => false,
         }

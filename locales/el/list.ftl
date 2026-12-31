@@ -28,6 +28,8 @@ list-move-to-inbox = Μετακίνηση στα Εισερχόμενα
 list-read-or-unread = Αναγνωσμένο ή μη
 list-star = Αστέρι
 list-label = Ετικέτα
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Λήψη
 list-move-to = Μετακίνηση σε
 list-snooze = Αναβολή
 list-spam = Ανεπιθύμητο

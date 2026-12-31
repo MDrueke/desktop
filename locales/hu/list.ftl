@@ -28,6 +28,8 @@ list-move-to-inbox = Áthelyezés a Bejövőbe
 list-read-or-unread = Olvasott vagy olvasatlan
 list-star = Csillagozás
 list-label = Címke
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Érkezett
 list-move-to = Áthelyezés
 list-snooze = Halasztás
 list-spam = Spam

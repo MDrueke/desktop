@@ -8,6 +8,10 @@ reading-delete = Radera
 reading-mark-done = Markera som klar
 reading-snooze = Snooza
 reading-star = Stjärnmärk
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Läst
+reading-word-unread = Oläst
+reading-word-move = Flytta
 reading-remove-star = Ta bort stjärna
 reading-add-label = Lägg till en etikett
 reading-add-tag = Lägg till en tagg

@@ -2159,7 +2159,16 @@ impl Nimbra {
     /// (`done_instead`): how wide the toolbar is with it.
     pub(super) fn done_word(&self) -> SharedString {
         self.done_instead(&self.targets())
-            .map_or_else(|| t!("reading-done"), |(_, word)| word)
+            .map_or_else(|| self.done_said(), |(_, word)| word)
+    }
+
+    /// Done's word on the toolbar: Archive with another mail app's names, which have that
+    /// for the mailbox it goes to.
+    pub(super) fn done_said(&self) -> SharedString {
+        self.look
+            .names
+            .called(View::Done)
+            .unwrap_or_else(|| t!("reading-done"))
     }
 
     /// Whether Done, for these rows, moves them to the inbox (`move_to_inbox`) instead of

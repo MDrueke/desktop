@@ -26,6 +26,8 @@ list-move-to-inbox = 受信ボックスに移動
 list-read-or-unread = 既読/未読
 list-star = スター
 list-label = ラベル
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = 受信日時
 list-move-to = 移動
 list-snooze = スヌーズ
 list-spam = 迷惑メール

@@ -8,6 +8,10 @@ reading-delete = Fshi
 reading-mark-done = Shëno si të kryer
 reading-snooze = Shtyj
 reading-star = Shëno me yll
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = E lexuar
+reading-word-unread = E palexuar
+reading-word-move = Zhvendos
 reading-remove-star = Hiq yllin
 reading-add-label = Shto një etiketë
 reading-add-tag = Shto një shenjë

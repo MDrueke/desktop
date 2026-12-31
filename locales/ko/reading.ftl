@@ -8,6 +8,10 @@ reading-delete = 삭제
 reading-mark-done = 완료로 표시
 reading-snooze = 다시 알림
 reading-star = 별표 표시
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = 읽음
+reading-word-unread = 읽지 않음
+reading-word-move = 이동
 reading-remove-star = 별표 제거
 reading-add-label = 라벨 추가
 reading-add-tag = 태그 추가

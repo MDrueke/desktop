@@ -8,6 +8,10 @@ reading-delete = Smazat
 reading-mark-done = Označit jako hotové
 reading-snooze = Odložit
 reading-star = Označit hvězdičkou
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Přečtené
+reading-word-unread = Nepřečtené
+reading-word-move = Přesunout
 reading-remove-star = Odebrat hvězdičku
 reading-add-label = Přidat štítek
 reading-add-tag = Přidat značku

@@ -32,6 +32,8 @@ list-move-to-inbox = Mover para a caixa de entrada
 list-read-or-unread = Lida ou não lida
 list-star = Marcar com estrela
 list-label = Etiquetar
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Recebido
 list-move-to = Mover para
 list-snooze = Adiar
 list-spam = Spam

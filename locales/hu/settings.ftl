@@ -316,6 +316,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Nap és hold
 settings-inbox-zero-classic = Klasszikus
 settings-row-buttons = Gombok egy beszélgetésen, legfeljebb négy
+settings-worded-buttons = Feliratok az eszköztár gombjain
+settings-worded-buttons-detail = Ahol van hely, köztük ezekkel is: Válasz, Válasz mindenkinek és Továbbítás.
+settings-column-titles = Oszlopcímek
+settings-column-titles-detail = Feladó, Tárgy és Érkezett a lista fölött.
+settings-checkboxes = Jelölőnégyzetek állandó megjelenítése
+settings-checkboxes-detail = A feladók képe helyén, nem csak a mutató alatt.
+settings-mailbox-names = Postafiókok neve
+settings-mailbox-names-detail = Mi legyen ezek neve: Elküldött, Kész, Spam és Kuka. A kiszolgálón semmi sem változik.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Csillag vagy zászló
+settings-mark-detail = Hogyan jelenjen meg az az e-mail, amelyet megjelöl, hogy visszatérjen hozzá. Más levelezőalkalmazásokban a kettő ugyanaz a jelölés.
+settings-mark-star = Csillag
+settings-mark-flag = Zászló
 settings-row-button-done = Késznek jelölés
 settings-row-button-snooze = Elhalasztás
 settings-row-button-remind = Emlékeztessen, ha nem jön válasz
@@ -329,6 +342,23 @@ settings-conversations = Üzenetek csoportosítása beszélgetésekbe
 settings-conversations-detail = A válaszok egy sorban vannak együtt. Kikapcsolva a lista minden e-mailt külön mutat.
 settings-group-by-sender = Levelek csoportosítása feladó szerint
 settings-group-by-sender-detail = Az egy személlyel vagy szolgáltatással folytatott beszélgetések egy sorba kerülnek.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Kész elrendezések
+settings-presets-detail = Kiinduló elrendezés. Beállítja az olvasóablakot, a listát, az eszköztárat és a postafiókok nevét, valamint a beszélgetéseket, az üzenetek sorrendjét és azt, hol nyíljon meg az új üzenet. Utána mindegyik külön módosítható.
+settings-presets-changed =
+    { $n ->
+        [one] Egy beállítás eltér ettől: { $preset }
+       *[other] { $n } beállítás eltér ettől: { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Használja ezt az elrendezést: { $preset }?
+settings-presets-confirm = { $preset } használata
+settings-presets-asks =
+    { $n ->
+        [one] Lecseréli az egy módosított elrendezési beállítást.
+       *[other] Lecseréli a(z) { $n } módosított elrendezési beállítást.
+    }
 settings-deduplicate-mail = Ismétlődő e-mailek összevonása
 settings-deduplicate-mail-detail = Ha ugyanaz az e-mail több fiókjába is megérkezik, az Összes bejövő nézetben egyetlen sorként jelenik meg, és csak egy értesítés érkezik róla. Amit vele tesz, az minden másolatra érvényes.
 settings-pictures = Profilképek

@@ -119,6 +119,60 @@ fn a_switch_is_named_by_its_row_and_says_when_it_flips() {
 }
 
 #[test]
+fn the_layout_presets_say_which_is_used_and_what_was_changed_from_it() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Appearance);
+    let tree = A11yTree::of(&mut scx);
+    let group = tree.expect("RadioGroup", &t!("settings-presets"));
+    assert_eq!(
+        group.description(),
+        Some(t!("settings-presets-detail").as_ref())
+    );
+    // The colors have a tile called Nimbra too: these are the group's own.
+    let tiles: Vec<_> = tree
+        .children(&group)
+        .iter()
+        .map(|tile| {
+            (
+                tile.label().unwrap_or_default().to_string(),
+                tile.selected(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        tiles,
+        [
+            ("Nimbra", true),
+            ("Gmail", false),
+            ("Apple Mail", false),
+            ("Outlook", false)
+        ]
+        .map(|(name, on)| (name.to_string(), Some(on)))
+    );
+    // Each choice and switch is named by its row.
+    tree.expect("RadioGroup", &t!("settings-mark"));
+    tree.expect("RadioGroup", &t!("settings-mailbox-names"));
+    tree.expect("Switch", &t!("settings-worded-buttons"));
+    let checkboxes = tree.expect("Switch", &t!("settings-checkboxes"));
+    let changed = |tree: &A11yTree| {
+        tree.by_element_id("layout-preset-changed")
+            .map(|n| [n.label(), n.live()].map(|said| said.map(str::to_string)))
+    };
+    assert_eq!(changed(&tree), None);
+
+    // One changed by hand: said politely, from wherever the focus is.
+    press(&mut scx, &checkboxes);
+    redraw(&mut scx);
+    let said = t!("settings-presets-changed", n = 1, preset = "Nimbra").to_string();
+    assert_eq!(
+        changed(&A11yTree::of(&mut scx)),
+        Some([Some(said), Some("Polite".to_string())])
+    );
+}
+
+#[test]
 fn greyed_controls_say_they_are_unavailable() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);

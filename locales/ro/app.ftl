@@ -46,6 +46,12 @@ app-view-archive = Arhivă
 app-view-important = Importante
 app-view-spam = Spam
 app-view-trash = Coș de gunoi
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Nedorite
+app-view-junk-email = E-mail nedorit
+app-view-sent-items = Elemente trimise
+app-view-deleted-items = Elemente șterse
 app-view-search = Căutare
 # A label whose name is not known yet.
 app-view-label = Etichetă

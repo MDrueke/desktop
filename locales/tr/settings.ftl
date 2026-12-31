@@ -316,6 +316,19 @@ settings-inbox-zero = Gelen kutusu sıfır
 settings-inbox-zero-daylight = Güneş ve ay
 settings-inbox-zero-classic = Klasik
 settings-row-buttons = Bir görüşmedeki düğmeler, en fazla dört
+settings-worded-buttons = Araç çubuğu düğmelerinde yazı
+settings-worded-buttons-detail = Yer olduğunda; Yanıtla, Tümünü yanıtla ve İlet de aralarında olur.
+settings-column-titles = Sütun başlıkları
+settings-column-titles-detail = Listenin üstünde Gönderen, Konu ve Alındı.
+settings-checkboxes = Onay kutularını her zaman göster
+settings-checkboxes-detail = Yalnızca imlecin altında değil, gönderenlerin resimlerinin yerinde.
+settings-mailbox-names = Posta kutusu adları
+settings-mailbox-names-detail = Gönderilenler, Bitenler, Spam ve Çöp Kutusu kutularının adları. Sunucuda hiçbir şey değişmez.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Yıldız ya da bayrak
+settings-mark-detail = Geri dönmek için işaretlediğiniz bir e-postanın nasıl gösterileceği. Diğer posta uygulamalarında ikisi aynı işarettir.
+settings-mark-star = Yıldız
+settings-mark-flag = Bayrak
 settings-row-button-done = Bitti olarak işaretle
 settings-row-button-snooze = Ertele
 settings-row-button-remind = Yanıt gelmezse anımsat
@@ -329,6 +342,23 @@ settings-conversations = İletileri görüşmeler halinde grupla
 settings-conversations-detail = Yanıtlar tek bir satırda bir arada durur. Kapalıyken liste her e-postayı ayrı gösterir.
 settings-group-by-sender = Postaları gönderene göre grupla
 settings-group-by-sender-detail = Tek bir kişi veya hizmetle yapılan görüşmeler tek satırda görünür.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Hazır düzenler
+settings-presets-detail = Başlangıç için bir düzen. Okuma bölmesini, listeyi, araç çubuğunu ve posta kutusu adlarını; ayrıca görüşmeleri, iletilerin sırasını ve yeni iletinin nerede açılacağını ayarlar. Sonra her birini değiştirebilirsiniz.
+settings-presets-changed =
+    { $n ->
+        [one] { $preset } düzeninden bir ayar değişti
+       *[other] { $preset } düzeninden { $n } ayar değişti
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = { $preset } düzeni kullanılsın mı?
+settings-presets-confirm = { $preset } düzenini kullan
+settings-presets-asks =
+    { $n ->
+        [one] Değiştirdiğiniz tek düzen ayarının yerini alır.
+       *[other] Değiştirdiğiniz { $n } düzen ayarının yerini alır.
+    }
 settings-deduplicate-mail = Yinelenen e-postaları birleştir
 settings-deduplicate-mail-detail = Aynı e-posta birden fazla hesabınıza geldiğinde Tüm gelen kutularında tek satır olarak gösterilir ve yalnızca bir kez bildirim alırsınız. Onunla yaptıklarınız tüm kopyalara uygulanır.
 settings-pictures = Profil Resimleri

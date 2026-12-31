@@ -344,6 +344,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Słońce i księżyc
 settings-inbox-zero-classic = Klasyczny
 settings-row-buttons = Przyciski przy wątku, do czterech
+settings-worded-buttons = Napisy na przyciskach paska narzędzi
+settings-worded-buttons-detail = Gdzie jest miejsce, także z przyciskami Odpowiedz, Odpowiedz wszystkim i Przekaż dalej.
+settings-column-titles = Tytuły kolumn
+settings-column-titles-detail = Nadawca, Temat i Odebrano nad listą.
+settings-checkboxes = Zawsze pokazuj pola wyboru
+settings-checkboxes-detail = Zamiast zdjęć nadawców, nie tylko pod wskaźnikiem.
+settings-mailbox-names = Nazwy skrzynek
+settings-mailbox-names-detail = Jak nazywają się Wysłane, Gotowe, Spam i Kosz. Na serwerze nic się nie zmienia.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Gwiazdka czy flaga
+settings-mark-detail = Jak wygląda wiadomość oznaczona, aby do niej wrócić. W innych aplikacjach pocztowych to ten sam znak.
+settings-mark-star = Gwiazdka
+settings-mark-flag = Flaga
 settings-row-button-done = Oznacz jako gotowe
 settings-row-button-snooze = Odłóż
 settings-row-button-remind = Przypomnij, jeśli nie będzie odpowiedzi
@@ -357,6 +370,27 @@ settings-conversations = Grupuj wiadomości w wątki
 settings-conversations-detail = Odpowiedzi są razem w jednym wierszu. Po wyłączeniu lista pokazuje każdą wiadomość osobno.
 settings-group-by-sender = Grupuj pocztę według nadawcy
 settings-group-by-sender-detail = Wątki z jedną osobą lub usługą zajmują jeden wiersz.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Gotowe układy
+settings-presets-detail = Układ na początek. Ustawia panel odczytu, listę, pasek narzędzi i nazwy skrzynek, a także wątki, kolejność wiadomości i miejsce otwierania nowej wiadomości. Potem możesz zmienić każde z nich.
+settings-presets-changed =
+    { $n ->
+        [one] Jedno ustawienie zmienione względem układu { $preset }
+        [few] { $n } ustawienia zmienione względem układu { $preset }
+        [many] { $n } ustawień zmienionych względem układu { $preset }
+       *[other] { $n } ustawienia zmienione względem układu { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Użyć układu { $preset }?
+settings-presets-confirm = Użyj { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Zastąpi jedyne zmienione przez ciebie ustawienie układu.
+        [few] Zastąpi { $n } zmienione przez ciebie ustawienia układu.
+        [many] Zastąpi { $n } zmienionych przez ciebie ustawień układu.
+       *[other] Zastąpi { $n } zmienionego przez ciebie ustawienia układu.
+    }
 settings-deduplicate-mail = Łącz zduplikowane e-maile
 settings-deduplicate-mail-detail = Gdy ten sam e-mail trafia na kilka Twoich kont, we Wszystkich odebranych jest widoczny jako jeden wiersz, a powiadomienie przychodzi tylko raz. To, co z nim zrobisz, dotyczy każdej kopii.
 settings-pictures = Zdjęcia profilowe

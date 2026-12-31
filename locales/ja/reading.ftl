@@ -8,6 +8,10 @@ reading-delete = 削除
 reading-mark-done = 完了にする
 reading-snooze = スヌーズ
 reading-star = スターを付ける
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = 既読
+reading-word-unread = 未読
+reading-word-move = 移動
 reading-remove-star = スターを外す
 reading-add-label = ラベルを追加
 reading-add-tag = タグを追加

@@ -8,6 +8,10 @@ reading-delete = Usuń
 reading-mark-done = Oznacz jako gotowe
 reading-snooze = Odłóż
 reading-star = Oznacz gwiazdką
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Przeczytane
+reading-word-unread = Nieprzeczytane
+reading-word-move = Przenieś
 reading-remove-star = Usuń gwiazdkę
 reading-add-label = Dodaj etykietę
 reading-add-tag = Dodaj znacznik

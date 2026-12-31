@@ -311,6 +311,19 @@ settings-inbox-zero = 收件箱清空
 settings-inbox-zero-daylight = 太阳和月亮
 settings-inbox-zero-classic = 经典
 settings-row-buttons = 对话上的按钮，最多四个
+settings-worded-buttons = 工具栏按钮显示文字
+settings-worded-buttons-detail = 空间足够时显示，并包括回复、全部回复和转发。
+settings-column-titles = 列标题
+settings-column-titles-detail = 在列表上方显示发件人、主题和接收时间。
+settings-checkboxes = 始终显示复选框
+settings-checkboxes-detail = 始终显示在发件人头像的位置，而不只是在指针下。
+settings-mailbox-names = 邮箱名称
+settings-mailbox-names-detail = 已发送、已完成、垃圾邮件和废纸篓的叫法。服务器上不会有任何变化。
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = 星标或旗标
+settings-mark-detail = 你标记以便稍后查看的邮件如何显示。在其他邮件应用中，两者是同一种标记。
+settings-mark-star = 星标
+settings-mark-flag = 旗标
 settings-row-button-done = 标记为已完成
 settings-row-button-snooze = 稍后提醒
 settings-row-button-remind = 无回复时提醒我
@@ -324,6 +337,23 @@ settings-conversations = 将邮件分组为对话
 settings-conversations-detail = 回复合并在同一行。关闭后，列表会单独显示每封邮件。
 settings-group-by-sender = 按发件人分组邮件
 settings-group-by-sender-detail = 与同一个人或服务的对话合并为一行。
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = 预设
+settings-presets-detail = 可作为起点的布局。它会设置阅读窗格、列表、工具栏和邮箱名称，以及对话、邮件顺序和新邮件的打开位置。之后你可以逐项更改。
+settings-presets-changed =
+    { $n ->
+        [1] 有一项设置与 { $preset } 的不同
+       *[other] 有 { $n } 项设置与 { $preset } 的不同
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = 要使用 { $preset } 预设吗？
+settings-presets-confirm = 使用 { $preset }
+settings-presets-asks =
+    { $n ->
+        [1] 它会替换你更改的那项布局设置。
+       *[other] 它会替换你更改的 { $n } 项布局设置。
+    }
 settings-deduplicate-mail = 合并重复邮件
 settings-deduplicate-mail-detail = 同一封邮件到达您的多个账户时，“所有收件箱”会将其显示为一行，并仅通知一次。您对它的操作会应用于所有副本。
 settings-pictures = 头像

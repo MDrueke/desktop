@@ -28,6 +28,8 @@ list-move-to-inbox = Zhvendos te kutia hyrëse
 list-read-or-unread = E lexuar ose e palexuar
 list-star = Yll
 list-label = Etiketë
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Marrë më
 list-move-to = Zhvendos te
 list-snooze = Shtyj
 list-spam = Spam

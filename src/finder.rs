@@ -809,7 +809,7 @@ impl Nimbra {
             View::Done => ("in:done".to_string(), "done"),
             View::Spam => ("in:spam".to_string(), "ban"),
             View::Trash => ("in:trash".to_string(), "trash"),
-            View::Starred => ("is:starred".to_string(), "star"),
+            View::Starred => ("is:starred".to_string(), crate::flags::icon("star")),
             // By its whole name, which search finds it by (its title may be without the
             // inbox's or Proton Mail Bridge's part); as the sidebar draws it: a folder on
             // accounts that keep folders.
@@ -917,7 +917,7 @@ impl Nimbra {
             (View::Sent, "in:sent", "send"),
             (View::Drafts, "in:drafts", "draft"),
             (View::Done, "in:done", "done"),
-            (View::Starred, "is:starred", "star"),
+            (View::Starred, "is:starred", crate::flags::icon("star")),
             (View::Spam, "in:spam", "ban"),
             (View::Trash, "in:trash", "trash"),
         ]
@@ -2411,11 +2411,14 @@ impl Nimbra {
                                             let filed = mail.tag.is_some() || first.is_some();
                                             let tint = |index| self.label_tint(t, account, index);
                                             d.children(
-                                                super::list::mailbox_of(&mail.labels, filed).map(
-                                                    |(icon_name, name)| {
-                                                        super::list::place_chip(t, icon_name, &name)
-                                                    },
-                                                ),
+                                                super::list::mailbox_of(
+                                                    &mail.labels,
+                                                    filed,
+                                                    self.look.names,
+                                                )
+                                                .map(|(icon_name, name)| {
+                                                    super::list::place_chip(t, icon_name, &name)
+                                                }),
                                             )
                                             .children(
                                                 super::list::row_tag(

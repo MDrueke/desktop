@@ -328,6 +328,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Sol e lua
 settings-inbox-zero-classic = Clássico
 settings-row-buttons = Botões em uma conversa, até quatro
+settings-worded-buttons = Texto nos botões da barra de ferramentas
+settings-worded-buttons-detail = Onde houver espaço, com Responder, Responder a todos e Encaminhar entre eles.
+settings-column-titles = Títulos das colunas
+settings-column-titles-detail = Remetente, Assunto e Recebido acima da lista.
+settings-checkboxes = Sempre mostrar caixas de seleção
+settings-checkboxes-detail = No lugar das fotos dos remetentes, não só sob o ponteiro.
+settings-mailbox-names = Nomes das caixas
+settings-mailbox-names-detail = Como se chamam Enviados, Concluídos, Spam e Lixeira. Nada muda no servidor.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Estrela ou bandeira
+settings-mark-detail = Como aparece um e-mail que você marca para voltar a ele. Em outros apps de e-mail, as duas são a mesma marca.
+settings-mark-star = Estrela
+settings-mark-flag = Bandeira
 settings-row-button-done = Marcar como concluído
 settings-row-button-snooze = Adiar
 settings-row-button-remind = Lembrar se não houver resposta
@@ -341,6 +354,23 @@ settings-conversations = Agrupar mensagens em conversas
 settings-conversations-detail = As respostas ficam juntas em uma linha. Desativado, a lista mostra cada e-mail separadamente.
 settings-group-by-sender = Agrupar e-mails por remetente
 settings-group-by-sender-detail = Conversas com uma só pessoa ou serviço compartilham uma linha.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Predefinições
+settings-presets-detail = Um layout para começar. Define o painel de leitura, a lista, a barra de ferramentas e os nomes das caixas, e também as conversas, a ordem das mensagens e onde uma nova mensagem abre. Depois você pode mudar cada um.
+settings-presets-changed =
+    { $n ->
+        [one] Um ajuste alterado em relação ao { $preset }
+       *[other] { $n } ajustes alterados em relação ao { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Usar a predefinição { $preset }?
+settings-presets-confirm = Usar { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Ela substitui o ajuste de layout que você alterou.
+       *[other] Ela substitui os { $n } ajustes de layout que você alterou.
+    }
 settings-deduplicate-mail = Combinar e-mails duplicados
 settings-deduplicate-mail-detail = Quando o mesmo e-mail chega a várias das suas contas, Todas as caixas de entrada o mostra em uma única linha, e você recebe uma única notificação. O que você fizer com ele vale para todas as cópias.
 settings-pictures = Fotos de perfil

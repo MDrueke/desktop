@@ -328,6 +328,19 @@ settings-inbox-zero = Tom innboks
 settings-inbox-zero-daylight = Sol og måne
 settings-inbox-zero-classic = Klassisk
 settings-row-buttons = Knapper på en samtale, opptil fire
+settings-worded-buttons = Tekst på knappene i verktøylinjen
+settings-worded-buttons-detail = Der det er plass, også med Svar, Svar alle og Videresend.
+settings-column-titles = Kolonnetitler
+settings-column-titles-detail = Fra, Emne og Mottatt over listen.
+settings-checkboxes = Vis alltid avkrysningsbokser
+settings-checkboxes-detail = I stedet for avsendernes bilder, ikke bare under pekeren.
+settings-mailbox-names = Navn på postbokser
+settings-mailbox-names-detail = Hva Sendt, Ferdig, Søppelpost og Papirkurv heter. Ingenting endres på serveren.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Stjerne eller flagg
+settings-mark-detail = Hvordan en e-post du merker for å komme tilbake til, vises. I andre e-postapper er de samme merke.
+settings-mark-star = Stjerne
+settings-mark-flag = Flagg
 settings-row-button-done = Marker som ferdig
 settings-row-button-snooze = Utsett
 settings-row-button-remind = Påminn meg hvis det ikke kommer svar
@@ -341,6 +354,23 @@ settings-conversations = Grupper meldinger i samtaler
 settings-conversations-detail = Svar står samlet på én rad. Slått av viser listen hver e-post for seg.
 settings-group-by-sender = Grupper e-post etter avsender
 settings-group-by-sender-detail = Samtaler med én person eller tjeneste deler én rad.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Forhåndsvalg
+settings-presets-detail = Et oppsett å begynne med. Det bestemmer leseruten, listen, verktøylinjen og navnene på postboksene, og også samtaler, rekkefølgen på meldinger og hvor en ny melding åpnes. Du kan endre hver av dem etterpå.
+settings-presets-changed =
+    { $n ->
+        [one] Én innstilling endret fra { $preset }
+       *[other] { $n } innstillinger endret fra { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Vil du bruke forhåndsvalget { $preset }?
+settings-presets-confirm = Bruk { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Det erstatter den ene oppsettinnstillingen du endret.
+       *[other] Det erstatter de { $n } oppsettinnstillingene du endret.
+    }
 settings-deduplicate-mail = Slå sammen duplikate e-poster
 settings-deduplicate-mail-detail = Når den samme e-posten kommer til flere av kontoene dine, vises den som én rad i Alle innbokser, og du varsles bare én gang. Det du gjør med den, gjelder for alle kopiene.
 settings-pictures = Profilbilder

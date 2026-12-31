@@ -46,6 +46,12 @@ app-view-archive = Arkisto
 app-view-important = Tärkeät
 app-view-spam = Roskaposti
 app-view-trash = Roskakori
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Roskaposti
+app-view-junk-email = Roskaposti
+app-view-sent-items = Lähetetyt
+app-view-deleted-items = Poistetut
 app-view-search = Haku
 # A label whose name is not known yet.
 app-view-label = Tunniste

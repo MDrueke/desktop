@@ -46,6 +46,12 @@ app-view-archive = Αρχείο
 app-view-important = Σημαντικά
 app-view-spam = Ανεπιθύμητα
 app-view-trash = Κάδος
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Ανεπιθύμητη αλληλογραφία
+app-view-junk-email = Ανεπιθύμητη αλληλογραφία
+app-view-sent-items = Απεσταλμένα
+app-view-deleted-items = Διαγραμμένα
 app-view-search = Αναζήτηση
 # A label whose name is not known yet.
 app-view-label = Ετικέτα

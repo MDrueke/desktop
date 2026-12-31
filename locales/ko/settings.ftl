@@ -311,6 +311,19 @@ settings-inbox-zero = 받은 편지함 비움
 settings-inbox-zero-daylight = 해와 달
 settings-inbox-zero-classic = 클래식
 settings-row-buttons = 대화의 버튼, 최대 4개
+settings-worded-buttons = 도구 막대 버튼에 글자 표시
+settings-worded-buttons-detail = 공간이 있을 때 표시되며 답장, 전체 답장, 전달 버튼도 함께 나타납니다.
+settings-column-titles = 열 제목
+settings-column-titles-detail = 목록 위에 보낸 사람, 제목, 받은 날짜를 표시합니다.
+settings-checkboxes = 체크상자 항상 표시
+settings-checkboxes-detail = 포인터를 올렸을 때만이 아니라 항상 보낸 사람 사진 자리에 표시합니다.
+settings-mailbox-names = 메일함 이름
+settings-mailbox-names-detail = 보낸 편지함, 완료, 스팸, 휴지통의 이름입니다. 서버에서는 아무것도 바뀌지 않습니다.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = 별표 또는 플래그
+settings-mark-detail = 나중에 다시 보려고 표시한 이메일이 보이는 방식입니다. 다른 메일 앱에서는 둘 다 같은 표시입니다.
+settings-mark-star = 별표
+settings-mark-flag = 플래그
 settings-row-button-done = 완료로 표시
 settings-row-button-snooze = 다시 알림
 settings-row-button-remind = 답장이 없으면 알림
@@ -324,6 +337,21 @@ settings-conversations = 메시지를 대화로 묶기
 settings-conversations-detail = 답장이 한 줄에 함께 표시됩니다. 끄면 목록에 이메일이 하나씩 따로 표시됩니다.
 settings-group-by-sender = 보낸 사람별로 메일 묶기
 settings-group-by-sender-detail = 한 사람 또는 한 서비스와 주고받은 대화를 한 줄로 표시합니다.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = 프리셋
+settings-presets-detail = 시작점으로 삼을 레이아웃입니다. 읽기 패널, 목록, 도구 막대, 메일함 이름과 함께 대화, 메시지 순서, 새 메시지가 열리는 위치도 설정합니다. 이후 각각 바꿀 수 있습니다.
+settings-presets-changed =
+    { $n ->
+       *[other] { $preset } 기준에서 설정 { $n }개 변경됨
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = { $preset } 프리셋을 사용하겠습니까?
+settings-presets-confirm = { $preset } 사용
+settings-presets-asks =
+    { $n ->
+       *[other] 변경한 레이아웃 설정 { $n }개가 바뀝니다.
+    }
 settings-deduplicate-mail = 중복 이메일 합치기
 settings-deduplicate-mail-detail = 같은 이메일이 여러 계정에 도착하면 모든 받은 편지함에서 한 줄로 표시하고 알림은 한 번만 보냅니다. 이 이메일에 한 작업은 모든 사본에 적용됩니다.
 settings-pictures = 프로필 사진

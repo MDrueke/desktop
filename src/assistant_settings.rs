@@ -8,8 +8,10 @@
 //! where files are saved, whether Nimbra stays in the tray), and what names people, accounts,
 //! servers, folders or labels, quick actions too.
 
+use super::layout_presets::Layout;
 use super::*;
 use crate::mcp::settings_json::{SettingChange, SettingsAsked, SettingsNow};
+use crate::shortcuts::Preset;
 use nimbra_core::backup::Backup;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -50,6 +52,7 @@ const OFFERED: [(&str, &[&str]); 2] = [
             // Only a Mac shows it.
             #[cfg(target_os = "macos")]
             "app_icon",
+            "conversations",
             "display",
             "list",
             "scrollbars",
@@ -116,6 +119,7 @@ const TITLES: &[(&str, &str, &str)] = &[
     ),
     #[cfg(target_os = "macos")]
     ("app.app_icon", "settings-app-icon", "settings-app-icon-"),
+    ("app.conversations", "settings-conversations", ""),
     (
         "app.display.contrast",
         "settings-contrast",
@@ -146,6 +150,11 @@ const TITLES: &[(&str, &str, &str)] = &[
     ("app.list.starred_first", "settings-inbox-starred-first", ""),
     ("app.list.two_line_preview", "settings-two-line-preview", ""),
     ("app.list.unread_stand_out", "settings-unread-stand-out", ""),
+    ("app.list.checkboxes", "settings-checkboxes", ""),
+    ("app.list.column_titles", "settings-column-titles", ""),
+    ("app.list.mark", "settings-mark", "settings-mark-"),
+    ("app.list.names", "settings-mailbox-names", ""),
+    ("app.list.worded_buttons", "settings-worded-buttons", ""),
     (
         "app.list.zero",
         "settings-inbox-zero",
@@ -223,6 +232,14 @@ const CHECK_EVERY: [Option<u64>; 4] = [Some(10), Some(30), Some(60), Some(300)];
 /// The most changes at once, and characters in a value: the user is shown all of it.
 const MOST_CHANGES: usize = 40;
 const MOST_CHARS: usize = 300;
+
+/// Settings › Appearance › Presets, each as the change that puts it in place.
+fn layout_presets() -> BTreeMap<String, Value> {
+    Layout::PRESETS
+        .into_iter()
+        .map(|app| (app.name().to_string(), Layout::of(app).as_settings()))
+        .collect()
+}
 
 /// The parts of the settings file `all` that assistants may read and ask to change.
 fn offered(all: &Value) -> Value {
@@ -405,6 +422,7 @@ impl Nimbra {
             return Ok(SettingsNow {
                 settings,
                 shortcuts: crate::shortcuts::all_keys(),
+                layout_presets: layout_presets(),
                 changes: Vec::new(),
             });
         };
@@ -449,6 +467,7 @@ impl Nimbra {
         Ok(SettingsNow {
             settings,
             shortcuts: crate::shortcuts::all_keys(),
+            layout_presets: layout_presets(),
             changes,
         })
     }
@@ -626,6 +645,11 @@ impl SettingChange {
             ("app.display.interface_size", Value::Number(percent)) => {
                 return format!("{percent}%");
             }
+            ("app.list.names", Value::String(app)) => match app.as_str() {
+                "applemail" => return Preset::AppleMail.name().into(),
+                "outlook" => return Preset::Outlook.name().into(),
+                _ => return Preset::Nimbra.name().into(),
+            },
             ("app.list.note_color", color) => {
                 let color = color.as_u64().unwrap_or(crate::notes::YELLOW.into());
                 return format!("#{color:06x}");
@@ -879,6 +903,29 @@ pub(super) mod tests {
         }
         for (_, title) in MAILBOXES {
             assert!(lookup_in(Language::English, title).is_some(), "{title}");
+        }
+    }
+
+    #[test]
+    fn a_layout_preset_is_one_change_it_can_ask_for() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = launched(&mut app);
+        for preset in Layout::PRESETS.into_iter().rev() {
+            nimbra.update(cx, |n, cx| {
+                let now = n.settings_for_assistant(None).unwrap();
+                let change = &now.layout_presets[preset.name()];
+                let told = n.settings_for_assistant(Some(change)).unwrap();
+                let names = told
+                    .changes
+                    .iter()
+                    .find(|c| c.at.ends_with(&["names".into()]));
+                if preset == Preset::Outlook {
+                    assert_eq!(names.unwrap().values(), "Nimbra → Outlook");
+                }
+                assert!(n.change_settings_for_assistant(&told.changes, cx));
+                assert_eq!(Layout::now(n).nearest(), (preset, 0));
+            });
+            cx.run_until_parked();
         }
     }
 

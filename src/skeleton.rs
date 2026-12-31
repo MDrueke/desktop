@@ -400,16 +400,15 @@ impl Nimbra {
     }
 
     fn skeleton_reading(&self, t: &Theme, cx: &App) -> Div {
-        use super::reading::{action_button, toolbar_rule, trash_word, worded_toolbar};
+        use super::reading::{ANSWERS, action_button, answer_word, toolbar_rule, trash_word};
         // As the real toolbar (`reading.rs`), so nothing in it moves as the mail comes.
         let drafts = self.in_drafts();
         let quick = self.quick_button();
-        let needs = worded_toolbar(drafts, &t!("reading-done"), cx)
-            + if quick { 32. } else { 0. }
-            + if self.asks() { 32. } else { 0. };
-        let worded = self.frame.is_none_or(|f| {
-            from_screen(f.size.width) - self.pane_left() - self.ask_room() >= needs
+        let pane_w = self.frame.map_or(f32::MAX, |f| {
+            from_screen(f.size.width) - self.pane_left() - self.ask_room()
         });
+        let words = self.toolbar_words(pane_w, cx);
+        let worded = words.first;
         let labels = !self.only_folders(&self.account_id);
         let tools = div()
             .flex()
@@ -428,25 +427,40 @@ impl Nimbra {
             .child(icon_button(t, "list"))
             .child(toolbar_rule(t, 7., if worded { 9. } else { 7. }))
             .when(!drafts, |d| {
-                d.child(action_button(t, "done", &t!("reading-done"), worded))
+                d.child(action_button(t, "done", &self.done_said(), worded))
             })
             .child(action_button(t, "trash", &trash_word(drafts), worded))
             .when(!drafts, |d| {
                 d.child(action_button(t, "clock", &t!("reading-snooze"), worded))
             })
+            .when(words.answers, |d| {
+                d.child(toolbar_rule(t, 9., 9.)).children(
+                    ANSWERS.map(|(name, _, kind)| action_button(t, name, &answer_word(kind), true)),
+                )
+            })
             .child(div().flex_1())
             .children(
                 [
-                    (!drafts).then_some("mail-dot"),
-                    Some("star"),
-                    labels.then_some("tag"),
-                    Some("folder-input"),
-                    quick.then_some("zap"),
-                    Some("more"),
+                    (!drafts).then(|| ("mail-dot", t!("reading-word-unread"))),
+                    Some((crate::flags::icon("star"), t!("reading-star"))),
+                    labels.then(|| ("tag", t!("list-label"))),
+                    Some(("folder-input", t!("reading-word-move"))),
                 ]
                 .into_iter()
                 .flatten()
-                .map(|name| icon_button(t, name)),
+                .map(|(name, word)| {
+                    if words.last {
+                        action_button(t, name, &word, true)
+                    } else {
+                        icon_button(t, name)
+                    }
+                }),
+            )
+            .children(
+                [quick.then_some("zap"), Some("more")]
+                    .into_iter()
+                    .flatten()
+                    .map(|name| icon_button(t, name)),
             )
             .when(worded, |d| {
                 d.child(toolbar_rule(t, 7., 7.))

@@ -46,6 +46,12 @@ app-view-archive = Archívum
 app-view-important = Fontos
 app-view-spam = Spam
 app-view-trash = Kuka
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Levélszemét
+app-view-junk-email = Levélszemét
+app-view-sent-items = Elküldött elemek
+app-view-deleted-items = Törölt elemek
 app-view-search = Keresés
 # A label whose name is not known yet.
 app-view-label = Címke

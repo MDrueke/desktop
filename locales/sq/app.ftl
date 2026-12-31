@@ -46,6 +46,12 @@ app-view-archive = Arkivi
 app-view-important = Të rëndësishme
 app-view-spam = Spam
 app-view-trash = Koshi
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Të padëshiruarat
+app-view-junk-email = Posta e padëshiruar
+app-view-sent-items = Artikujt e dërguar
+app-view-deleted-items = Artikujt e fshirë
 app-view-search = Kërkim
 # A label whose name is not known yet.
 app-view-label = Etiketë

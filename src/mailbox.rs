@@ -463,6 +463,9 @@ impl Nimbra {
         let view = self.mailbox;
         self.mails.clear();
         self.done.clear();
+        // Rows of the list before: none of them is a row of this one.
+        self.back.clear();
+        self.forward.clear();
         self.forget_undo();
         self.selected = 0;
         self.status = Status::Loading;
@@ -715,7 +718,9 @@ impl Nimbra {
                         }
                     }
                     listing::sort_newest_first(&mut mails);
-                    found.then_some((mails, pages, whole))
+                    // Nothing from the accounts that have a list, and others have none yet:
+                    // not known to be empty, so it loads.
+                    (found && (whole || !mails.is_empty())).then_some((mails, pages, whole))
                 })
                 .await;
             this.update(cx, |this, cx| this.stored_read(serial, mails, cx))

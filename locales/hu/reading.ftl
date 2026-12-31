@@ -8,6 +8,10 @@ reading-delete = Törlés
 reading-mark-done = Késznek jelölés
 reading-snooze = Halasztás
 reading-star = Csillagozás
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Olvasott
+reading-word-unread = Olvasatlan
+reading-word-move = Áthelyezés
 reading-remove-star = Csillag eltávolítása
 reading-add-label = Címke hozzáadása
 reading-add-tag = Kulcsszó hozzáadása

@@ -328,6 +328,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Aurinko ja kuu
 settings-inbox-zero-classic = Klassinen
 settings-row-buttons = Keskustelun painikkeet, enintään neljä
+settings-worded-buttons = Tekstit työkalurivin painikkeissa
+settings-worded-buttons-detail = Kun tilaa on, mukana myös Vastaa, Vastaa kaikille ja Välitä.
+settings-column-titles = Sarakeotsikot
+settings-column-titles-detail = Lähettäjä, Aihe ja Vastaanotettu luettelon yläpuolella.
+settings-checkboxes = Näytä valintaruudut aina
+settings-checkboxes-detail = Lähettäjien kuvien paikalla, ei vain osoittimen alla.
+settings-mailbox-names = Postilaatikoiden nimet
+settings-mailbox-names-detail = Millä nimillä Lähetetyt, Valmiit, Roskaposti ja Roskakori näkyvät. Palvelimella mikään ei muutu.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Tähti vai lippu
+settings-mark-detail = Miltä näyttää viesti, jonka merkitset palataksesi siihen. Muissa sähköpostisovelluksissa ne ovat sama merkintä.
+settings-mark-star = Tähti
+settings-mark-flag = Lippu
 settings-row-button-done = Merkitse valmiiksi
 settings-row-button-snooze = Torkuta
 settings-row-button-remind = Muistuta, jos vastausta ei tule
@@ -341,6 +354,23 @@ settings-conversations = Ryhmittele viestit keskusteluiksi
 settings-conversations-detail = Vastaukset ovat yhdessä samalla rivillä. Pois päältä lista näyttää jokaisen viestin erikseen.
 settings-group-by-sender = Ryhmittele viestit lähettäjän mukaan
 settings-group-by-sender-detail = Yhden henkilön tai palvelun kanssa käydyt keskustelut ovat samalla rivillä.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Valmiit asettelut
+settings-presets-detail = Asettelu, josta aloittaa. Se määrittää lukuruudun, luettelon, työkalurivin ja postilaatikoiden nimet sekä keskustelut, viestien järjestyksen ja sen, missä uusi viesti avautuu. Voit muuttaa kutakin jälkeenpäin.
+settings-presets-changed =
+    { $n ->
+        [one] Yksi asetus poikkeaa asettelusta { $preset }
+       *[other] { $n } asetusta poikkeaa asettelusta { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Käytetäänkö asettelua { $preset }?
+settings-presets-confirm = Käytä: { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Se korvaa yhden muuttamasi asetteluasetuksen.
+       *[other] Se korvaa { $n } muuttamaasi asetteluasetusta.
+    }
 settings-deduplicate-mail = Yhdistä kaksoiskappaleet
 settings-deduplicate-mail-detail = Kun sama sähköposti saapuu usealle tilillesi, se näkyy Kaikissa saapuneissa yhtenä rivinä, ja saat siitä vain yhden ilmoituksen. Se, mitä teet sille, koskee kaikkia kopioita.
 settings-pictures = Profiilikuvat

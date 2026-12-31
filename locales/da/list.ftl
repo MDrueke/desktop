@@ -28,6 +28,8 @@ list-move-to-inbox = Flyt til indbakke
 list-read-or-unread = Læst eller ulæst
 list-star = Stjernemarker
 list-label = Etiket
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Modtaget
 list-move-to = Flyt til
 list-snooze = Udsæt
 list-spam = Spam

@@ -8,6 +8,10 @@ reading-delete = 删除
 reading-mark-done = 标记为完成
 reading-snooze = 延后
 reading-star = 加星标
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = 已读
+reading-word-unread = 未读
+reading-word-move = 移动
 reading-remove-star = 移除星标
 reading-add-label = 添加标签
 reading-add-tag = 添加标记

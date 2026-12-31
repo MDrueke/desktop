@@ -328,6 +328,19 @@ settings-inbox-zero = Inbox zero
 settings-inbox-zero-daylight = Sol och måne
 settings-inbox-zero-classic = Klassisk
 settings-row-buttons = Knappar på en konversation, upp till fyra
+settings-worded-buttons = Text på verktygsfältets knappar
+settings-worded-buttons-detail = Där det finns plats, även med Svara, Svara alla och Vidarebefordra.
+settings-column-titles = Kolumnrubriker
+settings-column-titles-detail = Avsändare, Ämne och Mottaget ovanför listan.
+settings-checkboxes = Visa alltid kryssrutor
+settings-checkboxes-detail = I stället för avsändarnas bilder, inte bara under pekaren.
+settings-mailbox-names = Brevlådornas namn
+settings-mailbox-names-detail = Vad Skickat, Klart, Skräppost och Papperskorg kallas. Inget ändras på servern.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Stjärna eller flagga
+settings-mark-detail = Hur ett mejl som du märker för att återkomma till visas. I andra mejlappar är de samma markering.
+settings-mark-star = Stjärna
+settings-mark-flag = Flagga
 settings-row-button-done = Markera som klar
 settings-row-button-snooze = Snooza
 settings-row-button-remind = Påminn mig om inget svar kommer
@@ -341,6 +354,23 @@ settings-conversations = Gruppera meddelanden i konversationer
 settings-conversations-detail = Svar hamnar tillsammans på en rad. Avstängt visar listan varje mejl för sig.
 settings-group-by-sender = Gruppera e-post efter avsändare
 settings-group-by-sender-detail = Konversationer med en person eller tjänst delar en rad.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Förval
+settings-presets-detail = En layout att börja med. Den ställer in läsrutan, listan, verktygsfältet och brevlådornas namn, och även konversationer, meddelandenas ordning och var ett nytt meddelande öppnas. Du kan ändra var och en efteråt.
+settings-presets-changed =
+    { $n ->
+        [one] En inställning ändrad från { $preset }
+       *[other] { $n } inställningar ändrade från { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Använda förvalet { $preset }?
+settings-presets-confirm = Använd { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Det ersätter den layoutinställning du ändrade.
+       *[other] Det ersätter de { $n } layoutinställningar du ändrade.
+    }
 settings-deduplicate-mail = Slå ihop duplicerade mejl
 settings-deduplicate-mail-detail = När samma mejl når flera av dina konton visas det som en rad i Alla inkorgar och du aviseras bara en gång. Det du gör med det gäller alla kopior.
 settings-pictures = Profilbilder

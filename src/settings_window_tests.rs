@@ -4032,3 +4032,110 @@ fn a_new_template_never_replaces_another() {
         ["Lunch", "Thanks", untitled.as_ref(), second.as_str()]
     );
 }
+
+#[test]
+fn a_layout_preset_asks_first_over_settings_changed_by_hand() {
+    use crate::shortcuts::Preset;
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = open_settings(&nimbra, cx);
+    settings
+        .update(cx, |s, _, cx| {
+            s.show(Tab::Appearance, None, cx);
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let nearest =
+        |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| Layout::now(n).nearest());
+    let place = |app: Preset| Layout::PRESETS.iter().position(|a| *a == app).unwrap();
+    let asks = |cx: &mut VisualTestContext| settings.read_with(cx, |s, _| s.confirm_layout);
+    // Nothing changed by hand: at once.
+    press(
+        settings,
+        cx,
+        ("layout-preset", place(Preset::Gmail)),
+        "enter",
+    );
+    assert_eq!(asks(cx).unwrap(), None);
+    assert_eq!(nearest(cx), (Preset::Gmail, 0));
+    nimbra.update(cx, |n, cx| {
+        let look = ListLook {
+            checkboxes: false,
+            ..n.look
+        };
+        n.set_look(look, cx);
+    });
+    cx.run_until_parked();
+    press(
+        settings,
+        cx,
+        ("layout-preset", place(Preset::Outlook)),
+        "enter",
+    );
+    assert_eq!(asks(cx).unwrap(), Some(Preset::Outlook));
+    assert_eq!(nearest(cx), (Preset::Gmail, 1));
+    keys(settings, cx, "escape");
+    assert_eq!(asks(cx).unwrap(), None);
+    assert_eq!(nearest(cx), (Preset::Gmail, 1));
+    // The keyboard is back where it was.
+    let on_outlook = |cx: &mut VisualTestContext| {
+        settings
+            .update(cx, |s, window, cx| {
+                s.stops
+                    .handle(("layout-preset", place(Preset::Outlook)), cx)
+                    .is_focused(window)
+            })
+            .unwrap()
+    };
+    assert!(on_outlook(cx));
+    press(
+        settings,
+        cx,
+        ("layout-preset", place(Preset::Outlook)),
+        "enter",
+    );
+    keys(settings, cx, "enter");
+    assert_eq!(asks(cx).unwrap(), None);
+    assert_eq!(nearest(cx), (Preset::Outlook, 0));
+    assert!(on_outlook(cx));
+}
+
+#[test]
+fn every_setting_a_preset_sets_is_changed_with_the_keyboard() {
+    use crate::shortcuts::Preset;
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    // Column titles are only for rows of one line, as Outlook's are.
+    nimbra.update(cx, |n, cx| n.use_layout(Preset::Outlook, cx));
+    let settings = open_settings(&nimbra, cx);
+    settings
+        .update(cx, |s, _, cx| {
+            s.show(Tab::Appearance, None, cx);
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let look = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.look);
+    let on = |cx: &mut VisualTestContext| {
+        let look = look(cx);
+        [look.column_titles, look.checkboxes, look.worded_buttons]
+    };
+    for (i, id) in ["column-titles", "checkboxes", "worded-buttons"]
+        .into_iter()
+        .enumerate()
+    {
+        let mut wanted = on(cx);
+        wanted[i] = !wanted[i];
+        press(settings, cx, id, "space");
+        assert_eq!(on(cx), wanted, "{id}");
+    }
+    assert_eq!(look(cx).mark, Mark::Flag);
+    press(settings, cx, "star-or-flag", "left");
+    assert_eq!(look(cx).mark, Mark::Star);
+    press(settings, cx, "star-or-flag", "right");
+    assert_eq!(look(cx).mark, Mark::Flag);
+    assert_eq!(look(cx).names, MailboxNames::Outlook);
+    press(settings, cx, "mailbox-names", "left");
+    assert_eq!(look(cx).names, MailboxNames::AppleMail);
+}

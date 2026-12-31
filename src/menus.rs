@@ -158,8 +158,8 @@ impl RowAction {
         match self {
             RowAction::MarkRead => ("mail-open", t!("actions-menu-mark-read")),
             RowAction::MarkUnread => ("mail-dot", t!("actions-menu-mark-unread")),
-            RowAction::Star => ("star", t!("actions-menu-star")),
-            RowAction::Unstar => ("star-minus", t!("actions-menu-unstar")),
+            RowAction::Star => (crate::flags::icon("star"), t!("actions-menu-star")),
+            RowAction::Unstar => (crate::flags::icon("star-minus"), t!("actions-menu-unstar")),
             RowAction::Done => ("done", t!("actions-menu-mark-done")),
             RowAction::MoveToInbox => ("inbox", t!("actions-menu-move-to-inbox")),
             RowAction::Trash => ("trash", t!("actions-menu-move-to-trash")),

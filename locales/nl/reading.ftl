@@ -8,6 +8,10 @@ reading-delete = Verwijder
 reading-mark-done = Markeer als klaar
 reading-snooze = Stel uit
 reading-star = Markeer met ster
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Gelezen
+reading-word-unread = Ongelezen
+reading-word-move = Verplaats
 reading-remove-star = Verwijder ster
 reading-add-label = Voeg een label toe
 reading-add-tag = Voeg een tag toe

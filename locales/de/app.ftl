@@ -46,6 +46,12 @@ app-view-archive = Archiv
 app-view-important = Wichtig
 app-view-spam = Spam
 app-view-trash = Papierkorb
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Werbung
+app-view-junk-email = Junk-E-Mail
+app-view-sent-items = Gesendete Elemente
+app-view-deleted-items = Gelöschte Elemente
 app-view-search = Suche
 # A label whose name is not known yet.
 app-view-label = Label

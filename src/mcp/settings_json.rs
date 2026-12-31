@@ -24,6 +24,8 @@ pub struct SettingsNow {
     pub settings: Value,
     /// Every action that can have keys, with those it has.
     pub shortcuts: BTreeMap<String, Vec<String>>,
+    /// Each layout preset, as the change that puts it in place.
+    pub layout_presets: BTreeMap<String, Value>,
     /// What the change asked for would change, each checked. Empty: it is all so already.
     pub changes: Vec<SettingChange>,
 }
@@ -45,6 +47,9 @@ pub struct SettingsJsonOut {
     /// Every action that can have a keyboard shortcut, with the keys it has now. In
     /// `settings`, `app.shortcuts` has only those the user changed.
     pub shortcuts: BTreeMap<String, Vec<String>>,
+    /// The layouts of Settings › Appearance › Presets, by name. Give one as
+    /// change_settings_json's `settings` to lay Nimbra out like it.
+    pub layout_presets: BTreeMap<String, Value>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -89,6 +94,7 @@ async fn ask_settings(change: Option<Value>) -> Result<SettingsNow, String> {
     Ok(SettingsNow {
         settings: serde_json::json!({"preferences": {"theme": "light"}, "app": {}}),
         shortcuts: BTreeMap::new(),
+        layout_presets: BTreeMap::new(),
         changes: changes.into_iter().collect(),
     })
 }
@@ -96,7 +102,7 @@ async fn ask_settings(change: Option<Value>) -> Result<SettingsNow, String> {
 #[tool_router(router = settings_json_router, vis = "pub(super)")]
 impl Tools {
     #[tool(
-        description = "Nimbra's settings as JSON: appearance, reading, writing, the list, the sidebar, swipes and keyboard shortcuts. Read it before change_settings_json. What guards the user or names people, accounts or folders (remote pictures, undo send, notifications, AI, accounts, quick actions) isn't in it, and is theirs to change in Nimbra › Settings.",
+        description = "Nimbra's settings as JSON: appearance, reading, writing, the list, the sidebar, swipes and keyboard shortcuts, and the layout presets (Nimbra, Gmail, Apple Mail, Outlook). Read it before change_settings_json. What guards the user or names people, accounts or folders (remote pictures, undo send, notifications, AI, accounts, quick actions) isn't in it, and is theirs to change in Nimbra › Settings.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn read_settings_json(&self) -> Result<Json<SettingsJsonOut>, String> {
@@ -110,6 +116,7 @@ impl Tools {
             Ok(Json(SettingsJsonOut {
                 settings,
                 shortcuts: now.shortcuts,
+                layout_presets: now.layout_presets,
             }))
         }
         .await;

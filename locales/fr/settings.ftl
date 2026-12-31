@@ -330,6 +330,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Soleil et lune
 settings-inbox-zero-classic = Classique
 settings-row-buttons = Boutons sur une conversation, jusqu’à quatre
+settings-worded-buttons = Texte sur les boutons de la barre d’outils
+settings-worded-buttons-detail = Quand il y a la place, avec Réponse, Réponse à tous et Transfert parmi eux.
+settings-column-titles = Titres des colonnes
+settings-column-titles-detail = De, Objet et Reçu au-dessus de la liste.
+settings-checkboxes = Toujours afficher les cases à cocher
+settings-checkboxes-detail = À la place des photos des expéditeurs, et pas seulement sous le pointeur.
+settings-mailbox-names = Noms des boîtes
+settings-mailbox-names-detail = Comment s’appellent Envoyés, Terminés, Spam et Corbeille. Rien ne change sur le serveur.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Étoile ou drapeau
+settings-mark-detail = Comment s’affiche un e-mail que vous marquez pour y revenir. Dans les autres applications, les deux sont la même marque.
+settings-mark-star = Étoile
+settings-mark-flag = Drapeau
 settings-row-button-done = Marquer comme terminé
 settings-row-button-snooze = Reporter
 settings-row-button-remind = Me rappeler sans réponse
@@ -343,6 +356,23 @@ settings-conversations = Regrouper les messages en conversations
 settings-conversations-detail = Les réponses sont réunies sur une seule ligne. Désactivé, la liste affiche chaque e-mail séparément.
 settings-group-by-sender = Regrouper les e-mails par expéditeur
 settings-group-by-sender-detail = Les conversations avec une seule personne ou un seul service partagent une ligne.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Préréglages
+settings-presets-detail = Une disposition de départ. Elle règle le volet de lecture, la liste, la barre d’outils et les noms des boîtes, ainsi que les conversations, l’ordre des messages et l’endroit où s’ouvre un nouveau message. Vous pouvez ensuite changer chaque réglage.
+settings-presets-changed =
+    { $n ->
+        [one] Un réglage modifié par rapport à { $preset }
+       *[other] { $n } réglages modifiés par rapport à { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Utiliser le préréglage { $preset } ?
+settings-presets-confirm = Utiliser { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Il remplace le réglage de disposition que vous avez modifié.
+       *[other] Il remplace les { $n } réglages de disposition que vous avez modifiés.
+    }
 settings-deduplicate-mail = Regrouper les e-mails en double
 settings-deduplicate-mail-detail = Quand le même e-mail arrive dans plusieurs de vos comptes, Toutes les boîtes de réception l’affiche sur une seule ligne et vous n’êtes averti qu’une fois. Ce que vous en faites s’applique à toutes les copies.
 settings-pictures = Photos de profil

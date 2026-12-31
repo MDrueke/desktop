@@ -2246,7 +2246,7 @@ impl Nimbra {
                             .map(|n| n.to_string()),
                     )
                 }
-                View::Starred => ("star", None),
+                View::Starred => (crate::flags::icon("star"), None),
                 View::Important => ("pulse", None),
                 View::Snoozed => ("clock", fake("3")),
                 View::Reminders => ("bell", fake("2")),

@@ -8,6 +8,10 @@ reading-delete = Удалить
 reading-mark-done = Отметить готовым
 reading-snooze = Отложить
 reading-star = Пометить
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Прочитано
+reading-word-unread = Не прочитано
+reading-word-move = Переместить
 reading-remove-star = Снять пометку
 reading-add-label = Добавить ярлык
 reading-add-tag = Добавить тег

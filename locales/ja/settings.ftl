@@ -311,6 +311,19 @@ settings-inbox-zero = インボックスゼロ
 settings-inbox-zero-daylight = 太陽と月
 settings-inbox-zero-classic = クラシック
 settings-row-buttons = 会話のボタン（最大4つ）
+settings-worded-buttons = ツールバーのボタンに文字を表示
+settings-worded-buttons-detail = 余裕があるときに表示します。返信、全員に返信、転送も並びます。
+settings-column-titles = 列の見出し
+settings-column-titles-detail = リストの上に差出人、件名、受信日時を表示します。
+settings-checkboxes = チェックボックスを常に表示
+settings-checkboxes-detail = ポインタを合わせたときだけでなく、常に差出人の画像の代わりに表示します。
+settings-mailbox-names = メールボックスの名前
+settings-mailbox-names-detail = 送信済み、完了、迷惑メール、ゴミ箱の呼び方です。サーバー上では何も変わりません。
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = スターまたはフラグ
+settings-mark-detail = 後で見返すために印を付けたメールの表示方法です。ほかのメールアプリではどちらも同じ印です。
+settings-mark-star = スター
+settings-mark-flag = フラグ
 settings-row-button-done = 完了にする
 settings-row-button-snooze = スヌーズ
 settings-row-button-remind = 返信がなければリマインド
@@ -324,6 +337,21 @@ settings-conversations = メッセージを会話にまとめる
 settings-conversations-detail = 返信を1行にまとめて表示します。オフにすると、メールを1通ずつ表示します。
 settings-group-by-sender = 送信者ごとにメールをまとめる
 settings-group-by-sender-detail = 同じ相手や同じサービスとの会話を1行にまとめます。
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = プリセット
+settings-presets-detail = 出発点になるレイアウトです。閲覧ウインドウ、リスト、ツールバー、メールボックスの名前に加え、会話、メッセージの順序、新規メッセージを開く場所を設定します。あとから個別に変更できます。
+settings-presets-changed =
+    { $n ->
+       *[other] { $preset }から{ $n }個の設定を変更済み
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = { $preset }のプリセットを使用しますか？
+settings-presets-confirm = { $preset }を使用
+settings-presets-asks =
+    { $n ->
+       *[other] 変更した{ $n }個のレイアウト設定が置き換えられます。
+    }
 settings-deduplicate-mail = 重複したメールをまとめる
 settings-deduplicate-mail-detail = 同じメールが複数のアカウントに届いたとき、「すべての受信ボックス」では1行で表示し、通知は1回だけ届きます。そのメールへの操作は、すべてのコピーに適用されます。
 settings-pictures = プロフィール画像

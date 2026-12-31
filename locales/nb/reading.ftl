@@ -8,6 +8,10 @@ reading-delete = Slett
 reading-mark-done = Marker som ferdig
 reading-snooze = Slumre
 reading-star = Stjernemerk
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Lest
+reading-word-unread = Ulest
+reading-word-move = Flytt
 reading-remove-star = Fjern stjerne
 reading-add-label = Legg til en etikett
 reading-add-tag = Legg til et stikkord

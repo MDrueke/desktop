@@ -328,6 +328,19 @@ settings-inbox-zero = Inbox zero
 settings-inbox-zero-daylight = Zon en maan
 settings-inbox-zero-classic = Klassiek
 settings-row-buttons = Knoppen bij een gesprek, maximaal vier
+settings-worded-buttons = Tekst op de knoppen van de knoppenbalk
+settings-worded-buttons-detail = Waar ruimte is, met ook Beantwoord, Beantwoord allen en Stuur door.
+settings-column-titles = Kolomtitels
+settings-column-titles-detail = Afzender, Onderwerp en Ontvangen boven de lijst.
+settings-checkboxes = Selectievakjes altijd tonen
+settings-checkboxes-detail = In plaats van de foto’s van afzenders, niet alleen onder de aanwijzer.
+settings-mailbox-names = Namen van mailboxen
+settings-mailbox-names-detail = Hoe Verstuurd, Klaar, Spam en Prullenmand heten. Op de server verandert niets.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Ster of vlag
+settings-mark-detail = Hoe een e-mail die je markeert om op terug te komen eruitziet. In andere mailapps zijn het dezelfde markering.
+settings-mark-star = Ster
+settings-mark-flag = Vlag
 settings-row-button-done = Markeren als klaar
 settings-row-button-snooze = Uitstellen
 settings-row-button-remind = Herinner me als er geen antwoord komt
@@ -341,6 +354,23 @@ settings-conversations = Berichten groeperen in gesprekken
 settings-conversations-detail = Antwoorden staan samen op één rij. Uit, toont de lijst elke e-mail apart.
 settings-group-by-sender = E-mail groeperen op afzender
 settings-group-by-sender-detail = Gesprekken met één persoon of dienst delen één rij.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Voorinstellingen
+settings-presets-detail = Een indeling om mee te beginnen. Bepaalt het leesvenster, de lijst, de knoppenbalk en de namen van mailboxen, en ook gesprekken, de volgorde van berichten en waar een nieuw bericht opent. Daarna kun je alles apart wijzigen.
+settings-presets-changed =
+    { $n ->
+        [one] Eén instelling gewijzigd ten opzichte van { $preset }
+       *[other] { $n } instellingen gewijzigd ten opzichte van { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Voorinstelling { $preset } gebruiken?
+settings-presets-confirm = Gebruik { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Dit vervangt de ene indelingsinstelling die je hebt gewijzigd.
+       *[other] Dit vervangt de { $n } indelingsinstellingen die je hebt gewijzigd.
+    }
 settings-deduplicate-mail = Dubbele e-mails samenvoegen
 settings-deduplicate-mail-detail = Als dezelfde e-mail in meerdere van je accounts aankomt, toont Alle inboxen die als één rij en krijg je maar één melding. Wat je ermee doet, geldt voor elke kopie.
 settings-pictures = Profielfoto’s

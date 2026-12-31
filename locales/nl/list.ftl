@@ -28,6 +28,8 @@ list-move-to-inbox = Verplaats naar inbox
 list-read-or-unread = Gelezen of ongelezen
 list-star = Ster
 list-label = Label
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Ontvangen
 list-move-to = Verplaats naar
 list-snooze = Stel uit
 list-spam = Spam

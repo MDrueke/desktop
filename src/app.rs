@@ -92,6 +92,8 @@ mod attachments_out;
 mod file_pictures;
 #[path = "files_view.rs"]
 mod files_view;
+#[path = "layout_presets.rs"]
+mod layout_presets;
 #[path = "new_senders.rs"]
 mod new_senders;
 #[path = "scheduled_view.rs"]
@@ -311,6 +313,9 @@ mod group_actions_tests;
 #[cfg(test)]
 #[path = "kept_rows_tests.rs"]
 mod kept_rows_tests;
+#[cfg(test)]
+#[path = "layout_presets_tests.rs"]
+mod layout_presets_tests;
 #[cfg(test)]
 #[path = "local_drafts_tests.rs"]
 mod local_drafts_tests;
@@ -3508,6 +3513,7 @@ impl Nimbra {
                 let mut look = crate::list_look::load();
                 // NIMBRA_SCREEN=grouped and its like show the sample grouped.
                 look.group_by_sender |= screen.contains("grouped");
+                crate::flags::follow(look.mark, cx);
                 look
             },
             group_cursor: None,
@@ -4335,6 +4341,9 @@ impl Nimbra {
     }
 
     fn title(&self, view: View) -> SharedString {
+        if let Some(name) = self.look.names.called(view) {
+            return name;
+        }
         match view {
             View::ALL_INBOXES => t!("app-view-all-inboxes"),
             // Every account's: named as each account's is, a label by its shared name.
@@ -5217,6 +5226,7 @@ impl Nimbra {
             self.reset_list();
         }
         self.look = look;
+        crate::flags::follow(look.mark, cx);
         cx.background_spawn(async move { crate::list_look::save(look) })
             .detach();
         cx.notify();

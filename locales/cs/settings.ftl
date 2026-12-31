@@ -352,6 +352,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Slunce a měsíc
 settings-inbox-zero-classic = Klasický
 settings-row-buttons = Tlačítka u konverzace, nejvýše čtyři
+settings-worded-buttons = Popisky na tlačítkách panelu nástrojů
+settings-worded-buttons-detail = Kde je místo, i s tlačítky Odpovědět, Odpovědět všem a Přeposlat.
+settings-column-titles = Názvy sloupců
+settings-column-titles-detail = Od, Předmět a Přijato nad seznamem.
+settings-checkboxes = Vždy zobrazovat zaškrtávací políčka
+settings-checkboxes-detail = Místo obrázků odesílatelů, nejen pod ukazatelem.
+settings-mailbox-names = Názvy schránek
+settings-mailbox-names-detail = Jak se jmenují Odeslané, Hotovo, Spam a Koš. Na serveru se nic nezmění.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Hvězdička, nebo vlaječka
+settings-mark-detail = Jak vypadá e-mail, který si označíte, abyste se k němu vrátili. V jiných poštovních aplikacích jde o stejnou značku.
+settings-mark-star = Hvězdička
+settings-mark-flag = Vlaječka
 settings-row-button-done = Označit jako hotové
 settings-row-button-snooze = Odložit
 settings-row-button-remind = Připomenout, pokud nikdo neodpoví
@@ -365,6 +378,27 @@ settings-conversations = Seskupovat zprávy do konverzací
 settings-conversations-detail = Odpovědi jsou spolu v jednom řádku. Když je vypnuto, seznam ukazuje každý e-mail zvlášť.
 settings-group-by-sender = Seskupovat poštu podle odesílatele
 settings-group-by-sender-detail = Konverzace s jedním člověkem nebo službou sdílejí jeden řádek.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Předvolby
+settings-presets-detail = Rozvržení, ze kterého vyjít. Nastaví panel čtení, seznam, panel nástrojů a názvy schránek a také konverzace, pořadí zpráv a místo, kde se otevře nová zpráva. Potom můžete každé z nich změnit.
+settings-presets-changed =
+    { $n ->
+        [one] Jedno nastavení změněné oproti předvolbě { $preset }
+        [few] { $n } nastavení změněná oproti předvolbě { $preset }
+        [many] { $n } nastavení změněného oproti předvolbě { $preset }
+       *[other] { $n } nastavení změněných oproti předvolbě { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Použít předvolbu { $preset }?
+settings-presets-confirm = Použít { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Nahradí jediné nastavení rozvržení, které jste změnili.
+        [few] Nahradí { $n } nastavení rozvržení, která jste změnili.
+        [many] Nahradí { $n } nastavení rozvržení, které jste změnili.
+       *[other] Nahradí { $n } nastavení rozvržení, která jste změnili.
+    }
 settings-deduplicate-mail = Sloučit duplicitní e-maily
 settings-deduplicate-mail-detail = Když stejný e-mail dorazí na více tvých účtů, ve Všech doručených se zobrazí jako jeden řádek a upozornění přijde jen jednou. Co s ním uděláš, platí pro všechny kopie.
 settings-pictures = Profilové obrázky

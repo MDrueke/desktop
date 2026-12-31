@@ -314,6 +314,19 @@ settings-inbox-zero = 收件匣清空
 settings-inbox-zero-daylight = 太陽和月亮
 settings-inbox-zero-classic = 經典
 settings-row-buttons = 對話上的按鈕，最多四個
+settings-worded-buttons = 工具列按鈕顯示文字
+settings-worded-buttons-detail = 空間足夠時顯示，並包括回覆、全部回覆和轉寄。
+settings-column-titles = 欄標題
+settings-column-titles-detail = 在列表上方顯示寄件人、主旨和收到時間。
+settings-checkboxes = 一律顯示核取方塊
+settings-checkboxes-detail = 一律顯示在寄件人圖片的位置，而不只是在指標下。
+settings-mailbox-names = 信箱名稱
+settings-mailbox-names-detail = 寄件備份、完成、垃圾郵件和垃圾桶的稱呼。伺服器上不會有任何變更。
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = 星號或旗標
+settings-mark-detail = 你標記以便稍後查看的郵件如何顯示。在其他郵件 App 中，兩者是同一種標記。
+settings-mark-star = 星號
+settings-mark-flag = 旗標
 settings-row-button-done = 標示為已完成
 settings-row-button-snooze = 稍後提醒
 settings-row-button-remind = 無回覆時提醒我
@@ -327,6 +340,22 @@ settings-conversations = 將郵件分組為對話
 settings-conversations-detail = 回覆會合併在同一列。關閉後，列表會個別顯示每封郵件。
 settings-group-by-sender = 依寄件者將郵件分組
 settings-group-by-sender-detail = 與同一個人或服務的對話合併為一列。
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = 預設組合
+settings-presets-detail = 可作為起點的版面配置。它會設定閱讀窗格、列表、工具列和信箱名稱，以及對話、郵件順序和新郵件的開啟位置。之後你可以逐項更改。
+settings-presets-changed =
+    { $n ->
+       *[other] 有 { $n } 項設定與 { $preset } 不同
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = 要使用 { $preset } 預設組合嗎？
+settings-presets-confirm = 使用 { $preset }
+settings-presets-asks =
+    { $n ->
+        [1] 它會取代你更改過的那項版面設定。
+       *[other] 它會取代你更改過的 { $n } 項版面設定。
+    }
 settings-deduplicate-mail = 合併重複郵件
 settings-deduplicate-mail-detail = 同一封郵件送達您的多個帳號時，「所有收件匣」會將其顯示為一行，並僅通知一次。您對它的操作會套用到所有副本。
 settings-pictures = 個人資料圖片

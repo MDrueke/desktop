@@ -32,6 +32,8 @@ list-move-to-inbox = Přesunout do doručené pošty
 list-read-or-unread = Přečtené nebo nepřečtené
 list-star = Hvězdička
 list-label = Štítek
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Přijato
 list-move-to = Přesunout do
 list-snooze = Odložit
 list-spam = Spam

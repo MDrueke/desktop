@@ -8,6 +8,10 @@ reading-delete = Διαγραφή
 reading-mark-done = Ολοκλήρωση
 reading-snooze = Αναβολή
 reading-star = Αστέρι
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Αναγνωσμένο
+reading-word-unread = Μη αναγνωσμένο
+reading-word-move = Μετακίνηση
 reading-remove-star = Αφαίρεση αστεριού
 reading-add-label = Προσθήκη ετικέτας
 reading-add-tag = Προσθήκη σήμανσης

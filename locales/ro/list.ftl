@@ -30,6 +30,8 @@ list-move-to-inbox = Mută în Inbox
 list-read-or-unread = Citit sau necitit
 list-star = Stea
 list-label = Etichetă
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Primit
 list-move-to = Mută în
 list-snooze = Amână
 list-spam = Spam

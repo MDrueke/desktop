@@ -8,6 +8,10 @@ reading-delete = Löschen
 reading-mark-done = Als erledigt markieren
 reading-snooze = Zurückstellen
 reading-star = Mit Stern markieren
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Gelesen
+reading-word-unread = Ungelesen
+reading-word-move = Verschieben
 reading-remove-star = Stern entfernen
 reading-add-label = Label hinzufügen
 reading-add-tag = Schlagwort hinzufügen

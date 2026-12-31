@@ -28,6 +28,8 @@ list-move-to-inbox = Move to inbox
 list-read-or-unread = Read or unread
 list-star = Star
 list-label = Label
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Received
 list-move-to = Move to
 list-snooze = Snooze
 list-spam = Spam

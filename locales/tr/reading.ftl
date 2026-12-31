@@ -8,6 +8,10 @@ reading-delete = Sil
 reading-mark-done = Bitti olarak işaretle
 reading-snooze = Ertele
 reading-star = Yıldızla
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Okundu
+reading-word-unread = Okunmadı
+reading-word-move = Taşı
 reading-remove-star = Yıldızı kaldır
 reading-add-label = Etiket ekle
 reading-add-tag = İşaret ekle

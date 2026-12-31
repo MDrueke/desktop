@@ -8,6 +8,10 @@ reading-delete = Șterge
 reading-mark-done = Marchează ca finalizat
 reading-snooze = Amână
 reading-star = Adaugă stea
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Citit
+reading-word-unread = Necitit
+reading-word-move = Mută
 reading-remove-star = Elimină steaua
 reading-add-label = Adaugă o etichetă
 reading-add-tag = Adaugă un marcaj

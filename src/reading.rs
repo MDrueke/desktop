@@ -3306,7 +3306,7 @@ impl Nimbra {
             }
             None => (
                 "done",
-                t!("reading-done"),
+                self.done_said(),
                 t!("reading-mark-done"),
                 crate::shortcuts::label("mark-done"),
             ),
@@ -3377,14 +3377,46 @@ impl Nimbra {
         })
     }
 
+    /// Reply, Reply all and Forward on the reading toolbar, after a line: the open
+    /// conversation's latest message, as their keys do (`ToolbarWords`).
+    fn answers(&self, d: Div, t: &Theme, cx: &mut Context<Self>) -> Div {
+        d.child(toolbar_rule(t, 9., 9.))
+            .children(ANSWERS.into_iter().map(|(name, shortcut, kind)| {
+                let word = answer_word(kind);
+                action_button(t, name, &word, true)
+                    .id(SharedString::from(format!("toolbar-{name}")))
+                    .accessibility_id(SharedString::from(format!("reader-{name}")))
+                    .press(t)
+                    .role(gpui::Role::Button)
+                    .labelled_tip(t.dark, word, crate::shortcuts::label(shortcut))
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_compose(kind, cx)))
+            }))
+    }
+
+    /// Which of the reading toolbar's buttons have their words in a pane `pane_w` wide.
+    pub(super) fn toolbar_words(&self, pane_w: f32, cx: &App) -> ToolbarWords {
+        let drafts = self.in_drafts();
+        let first = worded_toolbar(drafts, &self.done_word(), cx)
+            + if self.quick_button() { 32. } else { 0. }
+            + if self.asks() { 32. } else { 0. };
+        let wanted = self.look.worded_buttons && !drafts && !self.in_scheduled();
+        let answers = first + worded_answers(cx);
+        ToolbarWords {
+            first: pane_w >= first,
+            answers: wanted && pane_w >= answers,
+            last: wanted && pane_w >= answers + worded_last(!self.targets_in_folders(), cx),
+        }
+    }
+
     /// Mark as read or unread, Star (lit when `starred`), Label, Move to, quick actions (once there is one)
     /// and More: the reading toolbar's icons on its right, for the open thread or the picked ones. No
-    /// Label where they are in folders.
+    /// Label where they are in folders. The first four with their words when `worded`.
     pub(super) fn last_actions(
         &self,
         d: Div,
         t: &Theme,
         starred: bool,
+        worded: bool,
         cx: &mut Context<Self>,
     ) -> Div {
         // Mark as unread for what is read (an open conversation, nearly always), else Mark as
@@ -3394,10 +3426,25 @@ impl Nimbra {
         } else {
             self.mails.get(self.selected).is_some_and(|m| m.unread)
         };
-        let (read_icon, read_key) = if unread {
-            ("mail-open", "actions-menu-mark-read")
+        let (read_icon, read_key, read_word) = if unread {
+            (
+                "mail-open",
+                "actions-menu-mark-read",
+                t!("reading-word-read"),
+            )
         } else {
-            ("mail-dot", "actions-menu-mark-unread")
+            (
+                "mail-dot",
+                "actions-menu-mark-unread",
+                t!("reading-word-unread"),
+            )
+        };
+        let button = |name: &str, word: SharedString| {
+            if worded {
+                action_button(t, name, &word, true)
+            } else {
+                icon_button(t, name)
+            }
         };
         let star = if starred {
             "reading-remove-star"
@@ -3406,7 +3453,7 @@ impl Nimbra {
         };
         d.when(!self.in_scheduled() && !self.in_drafts(), |d| {
             d.child(
-                icon_button(t, read_icon)
+                button(read_icon, read_word)
                     .id("toggle-read")
                     .accessibility_id("reader-toggle-read")
                     .press(t)
@@ -3420,22 +3467,25 @@ impl Nimbra {
             )
         })
         .child(
-            icon_button(t, if starred { "star-fill" } else { "star" })
-                .id("star")
-                .accessibility_id("reader-star")
-                .press(t)
-                .role(gpui::Role::Button)
-                .labelled_tip(
-                    t.dark,
-                    crate::i18n::lookup(star, None),
-                    crate::shortcuts::label("toggle-star"),
-                )
-                .when(starred, |d| d.bg(t.selected))
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_star(cx))),
+            button(
+                crate::flags::icon(if starred { "star-fill" } else { "star" }),
+                t!("reading-star"),
+            )
+            .id("star")
+            .accessibility_id("reader-star")
+            .press(t)
+            .role(gpui::Role::Button)
+            .labelled_tip(
+                t.dark,
+                crate::i18n::lookup(star, None),
+                crate::shortcuts::label("toggle-star"),
+            )
+            .when(starred, |d| d.bg(t.selected))
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_star(cx))),
         )
         .when(!self.targets_in_folders(), |d| {
             d.child(
-                icon_button(t, "tag")
+                button("tag", t!("list-label"))
                     .id("label")
                     .accessibility_id("reader-label")
                     .aria_expanded(self.menu == Some(Menu::Labels))
@@ -3455,7 +3505,7 @@ impl Nimbra {
             )
         })
         .child(
-            icon_button(t, "folder-input")
+            button("folder-input", t!("reading-word-move"))
                 .id("move-to")
                 .accessibility_id("reader-move-to")
                 .aria_expanded(self.menu == Some(Menu::MoveTo))
@@ -3520,10 +3570,8 @@ impl Nimbra {
         // drops them); replying is each message's own (its header's buttons, R, A and F). A narrow
         // pane also drops the previous and next arrows (the list, J and K do that too). Show
         // original is in More actions (and V).
-        let narrow = pane_w
-            < worded_toolbar(self.in_drafts(), &self.done_word(), cx)
-                + if self.quick_button() { 32. } else { 0. }
-                + if self.asks() { 32. } else { 0. };
+        let words = self.toolbar_words(pane_w, cx);
+        let narrow = !words.first;
         // Edit draft leaves no room for Ask in the narrowest pane; its keys still open it.
         let ask_fits = self.mailbox.base() != View::Drafts || pane_w >= list::READER_MIN + 32.;
         let stops = self.stops();
@@ -3700,8 +3748,9 @@ impl Nimbra {
                         })
                         .child(toolbar_rule(t, 7., if narrow { 7. } else { 9. }))
                         .map(|d| self.first_actions(d, t, narrow, cx))
+                        .when(words.answers, |d| self.answers(d, t, cx))
                         .child(div().flex_1())
-                        .map(|d| self.last_actions(d, t, m.starred, cx))
+                        .map(|d| self.last_actions(d, t, m.starred, words.last, cx))
                         // The previous and next thread (also J and K, and the list).
                         .when(!narrow, |d| {
                             d.child(toolbar_rule(t, 7., 7.))
@@ -9120,6 +9169,56 @@ pub(super) fn worded_toolbar(draft: bool, done: &str, cx: &App) -> f32 {
         width += 6. + button + after + 3. * 2.;
     }
     width
+}
+
+/// Which of the reading toolbar's buttons have their words, as the pane leaves room for
+/// them (`Nimbra::toolbar_words`): Done, Delete and Snooze; then Reply, Reply all and
+/// Forward, only there with them; then the ones on its right.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct ToolbarWords {
+    pub(super) first: bool,
+    pub(super) answers: bool,
+    pub(super) last: bool,
+}
+
+/// The toolbar's answers: their icon, their shortcut, and what they write.
+pub(super) const ANSWERS: [(&str, &str, ComposeKind); 3] = [
+    ("reply", "reply", ComposeKind::Reply),
+    ("reply-all", "reply-all", ComposeKind::ReplyAll),
+    ("forward", "forward-message", ComposeKind::Forward),
+];
+
+pub(super) fn answer_word(kind: ComposeKind) -> SharedString {
+    match kind {
+        ComposeKind::ReplyAll => t!("compose-answer-reply-all"),
+        ComposeKind::Forward => t!("compose-answer-forward"),
+        _ => t!("compose-answer-reply"),
+    }
+}
+
+/// How wide the toolbar's answers are, with the line before them.
+fn worded_answers(cx: &App) -> f32 {
+    ANSWERS
+        .iter()
+        .map(|(_, _, kind)| worded_action(&answer_word(*kind), cx) + 2.)
+        .sum::<f32>()
+        + rule(9., 9.)
+        + 2.
+}
+
+/// How much wider the actions on the toolbar's right are with their words, Label among
+/// them where there are `labels`.
+pub(super) fn worded_last(labels: bool, cx: &App) -> f32 {
+    [
+        Some(t!("reading-word-unread")),
+        Some(t!("reading-star")),
+        labels.then(|| t!("list-label")),
+        Some(t!("reading-word-move")),
+    ]
+    .iter()
+    .flatten()
+    .map(|word| worded_action(word, cx) - 30.)
+    .sum()
 }
 
 /// The toolbar's Delete as a word: Discard in Drafts, where it deletes the drafts for good.

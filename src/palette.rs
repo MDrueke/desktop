@@ -237,7 +237,7 @@ pub(super) fn view_icon(view: View) -> &'static str {
         }
         View::Reminders => "bell",
         View::Social => "news",
-        View::Starred => "star",
+        View::Starred => crate::flags::icon("star"),
         View::Important => "pulse",
         View::Snoozed => "clock",
         View::Scheduled => "clock-arrow-up",
@@ -474,6 +474,7 @@ impl Nimbra {
                     _ => (crate::shortcuts::find(id)?.name(), PaletteRun::Command(id)),
                 };
                 let key = crate::shortcuts::label(id);
+                let icon = crate::flags::icon(icon);
                 Some((conversation, row(icon, name.to_string(), key, run)))
             })
             .partition(|(conversation, _)| *conversation);
