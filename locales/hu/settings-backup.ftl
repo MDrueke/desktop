@@ -3,7 +3,7 @@
 settings-backup = Biztonsági mentés
 settings-backup-title = Beállítások mentése
 # Shown under the buttons until one is used.
-settings-backup-detail = Beállítások, fiókok, aláírások, sablonok, szűrők, címek, jegyzetek, címkeszínek, színszabályok, billentyűparancsok, gyorsműveletek és húzási műveletek, egy fájlban. A színszabályok tartalmazzák a bennük megadott címeket és a tárgyban keresett szavakat. A jelszavak, a bejelentkezések és a levelek kimaradnak. A fájl nincs titkosítva.
+settings-backup-detail = Beállítások, fiókok, aláírások, sablonok, szűrők, címek, jegyzetek, címkeszínek, színszabályok, intelligens postafiókok, billentyűparancsok, gyorsműveletek és húzási műveletek, egy fájlban. A színszabályok és az intelligens postafiókok tartalmazzák a bennük megadott címeket és szavakat. A jelszavak, a bejelentkezések és a levelek kimaradnak. A fájl nincs titkosítva.
 settings-backup-export = Exportálás…
 settings-backup-import = Importálás…
 # The button of the system's Open dialog.
@@ -43,9 +43,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Lecseréli a beállításait?
 settings-backup-replace = Csere
 # { $name } is the file's name.
-settings-backup-replace-detail = A beállításai, színszabályai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek: „{ $name }”.
+settings-backup-replace-detail = A beállításai, színszabályai, intelligens postafiókjai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek: „{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = A beállításai, színszabályai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek („{ $name }”), és ugyanígy ezek aláírásai, címei és címkeszínei is: { $accounts }.
+settings-backup-replace-detail-accounts = A beállításai, színszabályai, intelligens postafiókjai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek („{ $name }”), és ugyanígy ezek aláírásai, címei és címkeszínei is: { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

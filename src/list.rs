@@ -3017,7 +3017,7 @@ impl Nimbra {
     /// A search's own line above its results: what was searched for (the search field in
     /// the sidebar cuts a long one), and how many results there are in all.
     fn search_heading(&self, t: &Theme, cx: &mut Context<Self>) -> Option<Div> {
-        if self.mailbox.base() != View::Search {
+        if self.mailbox.base() != View::Search || self.smart_shown().is_some() {
             return None;
         }
         // A filter for new mail like what was found (Settings › Filters), in the account

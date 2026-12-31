@@ -3,7 +3,7 @@
 settings-backup = Backup
 settings-backup-title = Backup delle impostazioni
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferenze, account, firme, modelli, filtri, indirizzi, note, colori delle etichette, regole di colore, scorciatoie, azioni rapide e azioni di scorrimento, in un unico file. Le regole di colore contengono gli indirizzi e le parole dell’oggetto che hai indicato. Password, accessi e posta restano fuori. Il file non è crittografato.
+settings-backup-detail = Preferenze, account, firme, modelli, filtri, indirizzi, note, colori delle etichette, regole di colore, caselle smart, scorciatoie, azioni rapide e azioni di scorrimento, in un unico file. Le regole di colore e le caselle smart contengono gli indirizzi e le parole che hai indicato. Password, accessi e posta restano fuori. Il file non è crittografato.
 settings-backup-export = Esporta…
 settings-backup-import = Importa…
 # The button of the system's Open dialog.
@@ -50,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Sostituire le tue impostazioni?
 settings-backup-replace = Sostituisci
 # { $name } is the file's name.
-settings-backup-replace-detail = Preferenze, regole di colore, scorciatoie, azioni rapide e azioni di scorrimento diventano quelle di «{ $name }».
+settings-backup-replace-detail = Preferenze, regole di colore, caselle smart, scorciatoie, azioni rapide e azioni di scorrimento diventano quelle di «{ $name }».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Preferenze, regole di colore, scorciatoie, azioni rapide e azioni di scorrimento diventano quelle di «{ $name }», così come firme, indirizzi e colori delle etichette di { $accounts }.
+settings-backup-replace-detail-accounts = Preferenze, regole di colore, caselle smart, scorciatoie, azioni rapide e azioni di scorrimento diventano quelle di «{ $name }», così come firme, indirizzi e colori delle etichette di { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

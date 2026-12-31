@@ -3,7 +3,7 @@
 settings-backup = Cópia de segurança
 settings-backup-title = Fazer cópia das definições
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferências, contas, assinaturas, modelos, filtros, endereços, notas, cores das etiquetas, regras de cor, atalhos, ações rápidas e ações de deslizar, num só ficheiro. As regras de cor contêm os endereços e as palavras do assunto que lhes deu. Palavras-passe, credenciais e e-mail ficam de fora. O ficheiro não está encriptado.
+settings-backup-detail = Preferências, contas, assinaturas, modelos, filtros, endereços, notas, cores das etiquetas, regras de cor, caixas de correio inteligentes, atalhos, ações rápidas e ações de deslizar, num só ficheiro. As regras de cor e as caixas de correio inteligentes contêm os endereços e as palavras que lhes deu. Palavras-passe, credenciais e e-mail ficam de fora. O ficheiro não está encriptado.
 settings-backup-export = Exportar…
 settings-backup-import = Importar…
 # The button of the system's Open dialog.
@@ -50,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Substituir as definições?
 settings-backup-replace = Substituir
 # { $name } is the file's name.
-settings-backup-replace-detail = As preferências, regras de cor, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”.
+settings-backup-replace-detail = As preferências, regras de cor, caixas de correio inteligentes, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = As preferências, regras de cor, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”, tal como as assinaturas, endereços e cores das etiquetas de { $accounts }.
+settings-backup-replace-detail-accounts = As preferências, regras de cor, caixas de correio inteligentes, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”, tal como as assinaturas, endereços e cores das etiquetas de { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

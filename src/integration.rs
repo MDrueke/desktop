@@ -112,6 +112,8 @@ pub enum Event {
     Notes,
     /// The colour rules were read, or changed (`color_rules_kept`).
     ColorRules,
+    /// The smart mailboxes were read, or changed (`smart_mailboxes`).
+    SmartMailboxes,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1407,6 +1407,7 @@ impl Nimbra {
             || self.new_label.is_some()
             || self.space_sheet_here()
             || self.rule_sheet_here()
+            || self.smart_sheet.is_some()
             || self.space_menu.is_some()
             || self.home_menu.is_some()
             || self.news.is_some()

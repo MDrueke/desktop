@@ -3,7 +3,7 @@
 settings-backup = Kopja rezervë
 settings-backup-title = Ruani një kopje të preferencave
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferencat, llogaritë, nënshkrimet, shabllonet, filtrat, adresat, shënimet, ngjyrat e etiketave, rregullat e ngjyrave, shkurtoret, veprimet e shpejta dhe veprimet me rrëshqitje, në një skedar. Rregullat e ngjyrave mbajnë adresat dhe fjalët e subjektit që u keni dhënë. Fjalëkalimet, hyrjet dhe posta mbeten jashtë. Skedari nuk është i enkriptuar.
+settings-backup-detail = Preferencat, llogaritë, nënshkrimet, shabllonet, filtrat, adresat, shënimet, ngjyrat e etiketave, rregullat e ngjyrave, kutitë inteligjente, shkurtoret, veprimet e shpejta dhe veprimet me rrëshqitje, në një skedar. Rregullat e ngjyrave dhe kutitë inteligjente mbajnë adresat dhe fjalët që u keni dhënë. Fjalëkalimet, hyrjet dhe posta mbeten jashtë. Skedari nuk është i enkriptuar.
 settings-backup-export = Eksporto…
 settings-backup-import = Importo…
 # The button of the system's Open dialog.
@@ -50,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Të zëvendësohen preferencat tuaja?
 settings-backup-replace = Zëvendëso
 # { $name } is the file's name.
-settings-backup-replace-detail = Preferencat, rregullat e ngjyrave, shkurtoret, veprimet e shpejta dhe veprimet tuaja me rrëshqitje bëhen ato të “{ $name }”.
+settings-backup-replace-detail = Preferencat, rregullat e ngjyrave, kutitë inteligjente, shkurtoret, veprimet e shpejta dhe veprimet tuaja me rrëshqitje bëhen ato të “{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Preferencat, rregullat e ngjyrave, shkurtoret, veprimet e shpejta dhe veprimet tuaja me rrëshqitje bëhen ato të “{ $name }”, po ashtu edhe nënshkrimet, adresat dhe ngjyrat e etiketave të { $accounts }.
+settings-backup-replace-detail-accounts = Preferencat, rregullat e ngjyrave, kutitë inteligjente, shkurtoret, veprimet e shpejta dhe veprimet tuaja me rrëshqitje bëhen ato të “{ $name }”, po ashtu edhe nënshkrimet, adresat dhe ngjyrat e etiketave të { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

@@ -3137,6 +3137,9 @@ impl Nimbra {
         if switched {
             self.filter_gen += 1;
             self.filter_switched = Some(std::time::Instant::now());
+            if self.list_smart_unread(unread_only, cx) {
+                return;
+            }
         }
         let open = self.mails.get(self.selected).map(|m| self.thread_key(m));
         if switched && unread_only {

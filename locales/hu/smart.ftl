@@ -1,0 +1,59 @@
+# Smart mailboxes: searches kept under a name in the sidebar, and the sheet they are made in.
+
+sidebar-section-smart = INTELLIGENS POSTAFIÓKOK
+smart-new = Új intelligens postafiók
+smart-edit = Intelligens postafiók szerkesztése…
+smart-delete = Intelligens postafiók törlése
+
+smart-title-new = Új intelligens postafiók
+smart-title-edit = Intelligens postafiók szerkesztése
+smart-name = Név
+smart-name-hint = Az intelligens postafiók neve
+# Before and after the choice between any and all.
+smart-match-before = Olyan üzeneteket tartalmaz, amelyek megfelelnek
+smart-match-after = alábbi feltételnek:
+smart-match = Hány feltételnek kell teljesülnie
+smart-any = bármely
+smart-all = az összes
+smart-field = Mit vizsgáljon
+smart-how = Hogyan egyezzen
+smart-value = Érték
+smart-value-hint = Érték
+smart-choose = Válasszon…
+# After a number of days.
+smart-days = napban
+smart-condition-a11y = { $n }. feltétel
+smart-remove = { $n }. feltétel eltávolítása
+smart-add = Feltétel hozzáadása
+smart-include-trash = A Kukában lévő üzenetekkel együtt
+smart-include-sent = Az Elküldött üzenetekkel együtt
+smart-save = Mentés
+
+## What a condition looks at
+
+smart-field-message = Teljes üzenet
+smart-field-from = Feladó
+smart-field-recipient = Bármelyik címzett
+smart-field-subject = Tárgy
+smart-field-received = Érkezés dátuma
+smart-field-account = Fiók
+smart-field-flagged = Az üzenet csillagozott
+smart-field-unflagged = Az üzenet nem csillagozott
+smart-field-read = Az üzenet olvasott
+smart-field-unread = Az üzenet olvasatlan
+smart-field-in-mailbox = Ebben a postafiókban van
+smart-field-not-in-mailbox = Nincs ebben a postafiókban
+smart-field-attachments = Mellékletet tartalmaz
+smart-field-attachment-name = Bármelyik melléklet neve
+
+## How it matches
+
+smart-how-contains = tartalmazza ezt
+smart-how-contains-not = nem tartalmazza ezt
+smart-how-begins = ezzel kezdődik
+smart-how-ends = ezzel végződik
+smart-how-is = pontosan ez
+smart-how-is-not = nem ez
+smart-how-today = a mai nap
+smart-how-within = az elmúlt
+smart-how-not-within = nem az elmúlt

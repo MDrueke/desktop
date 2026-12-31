@@ -470,6 +470,10 @@ impl Nimbra {
             spaces: self.spaces_shown(),
             keeps_tags: !every && self.keeps_tags(&self.account_id),
             archive_labels: self.archive_labels(every),
+            smart: (crate::smart_mailboxes::all().into_iter())
+                .map(|m| m.id)
+                .collect(),
+            smart_open: self.smart_shown().map(|m| m.id.clone()),
         }
     }
 
@@ -760,6 +764,7 @@ impl Nimbra {
             SidebarRow::AllInboxes => self.select_mailbox(View::ALL_INBOXES, cx),
             SidebarRow::Mailbox(view) => self.select_mailbox(view, cx),
             SidebarRow::Subscriptions => self.show_subscriptions(cx),
+            SidebarRow::Smart(id) => self.open_smart(&id, cx),
             SidebarRow::Account(id) => self.show_account(id, cx),
             SidebarRow::Spaces => self.open_band_item(cx),
             SidebarRow::Settings => self.open_shown_account_settings(cx),
@@ -858,6 +863,7 @@ impl Nimbra {
             || self.new_label.is_some()
             || self.space_sheet_here()
             || self.rule_sheet_here()
+            || self.smart_sheet.is_some()
             || self.space_menu.is_some()
             || self.home_menu.is_some()
             || self.account_sheet_over_main()
@@ -1668,7 +1674,9 @@ impl Nimbra {
         // row: `cursor_on`), mint while a search is on and you are elsewhere. Neither while
         // the finder is open over it: that shows where you are.
         let shown = !self.finder_open;
-        let on = shown && self.mailbox.base() == View::Search;
+        // A smart mailbox's search is its own: the field stays free for another.
+        let searching = !self.query.is_empty() && self.smart_shown().is_none();
+        let on = shown && self.mailbox.base() == View::Search && searching;
         let focused = shown && cursor == Some(&SidebarRow::Search);
         let key = crate::shortcuts::label("focus-search");
         crate::ui::search_frame(t, on, focused)
@@ -1682,7 +1690,7 @@ impl Nimbra {
             .when(!key.is_empty(), |d| {
                 d.aria_keyshortcuts(crate::shortcuts::shown(&key))
             })
-            .when(!self.query.is_empty(), |d| d.aria_value(self.typed_query()))
+            .when(searching, |d| d.aria_value(self.typed_query()))
             .when_some(cursor.filter(|_| self.sidebar_claims_focus()), |d, row| {
                 d.when(*row == SidebarRow::Search, |d| d.aria_active_descendant())
             })
@@ -1707,19 +1715,15 @@ impl Nimbra {
                     .min_w(dp(0.))
                     .whitespace_nowrap()
                     .overflow_hidden()
-                    .text_color(if self.query.is_empty() {
-                        t.text3
-                    } else {
-                        t.text
-                    })
-                    .child(if self.query.is_empty() {
+                    .text_color(if !searching { t.text3 } else { t.text })
+                    .child(if !searching {
                         t!("sidebar-search")
                     } else {
                         short(&self.typed_query(), 24)
                     }),
             )
             // A search is on: ✕ ends it (back to where it started), in place of /.
-            .child(if self.query.is_empty() {
+            .child(if !searching {
                 div()
                     .when(!key.is_empty(), |d| d.child(kbd(t, &key)))
                     .into_any_element()
@@ -1808,13 +1812,16 @@ impl Nimbra {
         let accounts_toggle = many.then(|| {
             self.section_toggle(t, "accounts", t!("sidebar-section-accounts"), &cursor, cx)
         });
+        // A smart mailbox is marked itself, not the accounts it looks in.
+        let smart = self.smart_shown().is_some();
+        let every_shown = self.mailbox.is_every() && !smart;
         let account_rows: Vec<AnyElement> = if many {
             self.settings
                 .space_accounts()
                 .enumerate()
                 .filter_map(|(i, account)| {
                     // Not under every account's mailboxes: All inboxes is the one highlighted then.
-                    let shown = account.id == self.account_id && !self.mailbox.is_every();
+                    let shown = account.id == self.account_id && !self.mailbox.is_every() && !smart;
                     let id = account.id.clone();
                     // Its nickname, if it has one, else its address.
                     let shown_name = account.shown_name().to_string();
@@ -1993,6 +2000,48 @@ impl Nimbra {
         };
         let mailbox_toggle =
             self.section_toggle(t, "mailbox", t!("sidebar-section-mailbox"), &cursor, cx);
+        let smart_toggle =
+            self.section_toggle(t, "smart", t!("sidebar-section-smart"), &cursor, cx);
+        let new_smart = |id: &'static str, cx: &mut Context<Self>| {
+            let open = |this: &mut Self, cx: &mut Context<Self>| this.open_smart_sheet(None, cx);
+            self.new_label_button(t, id, t!("smart-new"), open, cx)
+        };
+        let smart_rows: Vec<AnyElement> = (crate::smart_mailboxes::all().into_iter().enumerate())
+            .filter_map(|(at, mailbox)| {
+                let open = bar.smart_open.as_ref() == Some(&mailbox.id);
+                let unread = self.smart_counts.get(&mailbox.id).copied().unwrap_or(0);
+                let count = (unread > 0).then(|| unread.to_string());
+                let said = count_said(count.as_deref(), true);
+                let of = SidebarRow::Smart(mailbox.id.clone());
+                let name: SharedString = mailbox.name.into();
+                let id = mailbox.id;
+                let row = nav(t, "funnel", &name, count, open, None)
+                    .when(unread > 0, bold)
+                    .id(("sidebar-smart", at))
+                    .map(|d| tree_item(d, name, 2, open, said))
+                    .map(|d| self.keyed_row(d, &cursor, &of))
+                    .press(t)
+                    .when(cursor.as_ref() == Some(&of), |d| {
+                        d.relative().child(super::keyboard_menus::keyed_place(
+                            super::keyboard_menus::Keyed::Smart(at),
+                        ))
+                    })
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                            this.open_smart_menu(at, event.position, window, cx);
+                        }),
+                    )
+                    .map(|d| {
+                        super::keyboard_menus::on_show_menu(d, cx, move |this, window, cx| {
+                            this.open_smart_menu_by_keys(at, window, cx)
+                        })
+                    })
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_smart(&id, cx)));
+                let row = self.cursor_on(row, t, &cursor, of, open, NAV_RADIUS);
+                self.fold_row("smart", open, 2000 + at, row.into_any_element())
+            })
+            .collect();
         let say_folder = self.shows_folders();
         let labels_toggle = self.section_toggle(
             t,
@@ -2381,7 +2430,7 @@ impl Nimbra {
                         "inbox",
                         &t!("sidebar-all-inboxes"),
                         Some(all_unread).filter(|n| *n > 0).map(|n| n.to_string()),
-                        self.mailbox.is_every(),
+                        every_shown,
                         None,
                     )
                     .when(all_unread > 0, bold)
@@ -2390,13 +2439,7 @@ impl Nimbra {
                     .map(|d| {
                         let said = (all_unread > 0)
                             .then(|| t!("system-taskbar-unread", n = all_unread as u64));
-                        tree_item(
-                            d,
-                            t!("sidebar-all-inboxes"),
-                            1,
-                            self.mailbox.is_every(),
-                            said,
-                        )
+                        tree_item(d, t!("sidebar-all-inboxes"), 1, every_shown, said)
                     })
                     .map(|d| self.keyed_row(d, &cursor, &SidebarRow::AllInboxes))
                     .press(t)
@@ -2424,7 +2467,7 @@ impl Nimbra {
                             t,
                             &cursor,
                             SidebarRow::AllInboxes,
-                            self.mailbox.is_every(),
+                            every_shown,
                             NAV_RADIUS,
                         )
                     }),
@@ -2469,9 +2512,28 @@ impl Nimbra {
                 ))
             })
             .children(split_hidden)
-            .child(mailbox_toggle)
+            // The first smart mailbox is made here; then they have a section, with its own +.
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .child(mailbox_toggle.flex_1())
+                    .when(bar.smart.is_empty(), |d| {
+                        d.child(new_smart("new-smart-first", cx))
+                    }),
+            )
             .children(mailbox_rows)
             .children(mailbox_hidden)
+            .when(!bar.smart.is_empty(), |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .child(smart_toggle.flex_1())
+                        .child(new_smart("new-smart-sidebar", cx)),
+                )
+            })
+            .children(smart_rows)
             .child(
                 div()
                     .flex()
@@ -2618,6 +2680,7 @@ impl Nimbra {
                     "tags" if !proton => t!("sidebar-section-tags"),
                     "labels" | "tags" => t!("sidebar-section-labels"),
                     "shared" => t!("sidebar-section-shared"),
+                    "smart" => t!("sidebar-section-smart"),
                     _ => t!("sidebar-section-mailbox"),
                 };
                 (key, title)
@@ -3484,6 +3547,7 @@ pub(super) fn view_key_for_section(key: &str) -> usize {
         "tags" => 4,
         // The shared mailboxes, after both.
         "shared" => 5,
+        "smart" => 6,
         // Its own: shared with Labels, a click on either title went astray.
         _ => 3,
     }

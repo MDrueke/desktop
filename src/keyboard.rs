@@ -22,10 +22,12 @@ pub enum Row {
     Mailbox(View),
     /// The Subscriptions page, among the mailboxes (`Listed::Subscriptions`).
     Subscriptions,
+    /// A smart mailbox, by its id.
+    Smart(String),
     /// The Space switcher, between the rows and Settings: ← and → move along its Spaces.
     Spaces,
     Settings,
-    /// A section's title ("accounts", "split", "mailbox", "labels", "tags", "shared"):
+    /// A section's title ("accounts", "split", "mailbox", "smart", "labels", "tags", "shared"):
     /// Return folds its rows away, or back.
     Section(&'static str),
 }
@@ -130,6 +132,9 @@ pub struct Sidebar<'a> {
     /// their mail is in Done, so they are not listed among the labels unless open. Under
     /// All inboxes, by name, where every account with that name chose it.
     pub archive_labels: Vec<usize>,
+    /// The smart mailboxes, by id, and the one open.
+    pub smart: Vec<String>,
+    pub smart_open: Option<String>,
 }
 
 /// A label as the sidebar's tree has it (`Sidebar::label_tree`): nested labels ("Finance",
@@ -385,6 +390,7 @@ impl Sidebar<'_> {
             "accounts" => self.several(),
             "split" => (self.demo || !self.split.is_empty()) && !self.every,
             "mailbox" | "labels" => true,
+            "smart" => !self.smart.is_empty(),
             "tags" => self.proton() || (!self.demo && (self.has_tags() || self.keeps_tags)),
             "shared" => !self.demo && !self.shared_groups().is_empty(),
             _ => false,
@@ -393,10 +399,12 @@ impl Sidebar<'_> {
 
     /// The sections with a title, in the order they are drawn.
     pub fn titles(&self) -> Vec<&'static str> {
-        ["accounts", "split", "mailbox", "labels", "tags", "shared"]
-            .into_iter()
-            .filter(|section| self.titled(section))
-            .collect()
+        [
+            "accounts", "split", "mailbox", "smart", "labels", "tags", "shared",
+        ]
+        .into_iter()
+        .filter(|section| self.titled(section))
+        .collect()
     }
 
     /// The section's mailboxes in their default order. Under All inboxes, every account's,
@@ -993,12 +1001,16 @@ impl Sidebar<'_> {
                 .collect()
         };
         let inbox_kept = holds.is_some() && self.inbox_kept();
-        for key in ["split", "mailbox", "labels", "tags"] {
+        for key in ["split", "mailbox", "smart", "labels", "tags"] {
             if self.titled(key) {
                 rows.push(Row::Section(key));
             }
             let of = |(view, kept)| (Row::Mailbox(view), kept);
-            let listed: Vec<(Row, bool)> = if key == "labels" {
+            let listed: Vec<(Row, bool)> = if key == "smart" {
+                (self.smart.iter())
+                    .map(|id| (Row::Smart(id.clone()), self.smart_open.as_ref() == Some(id)))
+                    .collect()
+            } else if key == "labels" {
                 labels(false, false).into_iter().map(of).collect()
             } else if key == "tags" {
                 labels(false, true).into_iter().map(of).collect()
@@ -1063,7 +1075,10 @@ impl Sidebar<'_> {
     pub fn here(&self) -> Row {
         match self.mailbox {
             _ if self.subscriptions_open => Row::Subscriptions,
-            view if view.base() == View::Search => Row::Search,
+            view if view.base() == View::Search => match &self.smart_open {
+                Some(id) => Row::Smart(id.clone()),
+                None => Row::Search,
+            },
             View::ALL_INBOXES if !self.several() => Row::Mailbox(View::Inbox),
             View::ALL_INBOXES => Row::AllInboxes,
             view => Row::Mailbox(view),
@@ -1354,6 +1369,8 @@ mod tests {
             spaces: false,
             keeps_tags: false,
             archive_labels: Vec::new(),
+            smart: Vec::new(),
+            smart_open: None,
         }
     }
 

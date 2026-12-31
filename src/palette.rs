@@ -39,6 +39,7 @@ pub(super) enum PaletteRun {
     Quick(String),
     /// New Space (`space_sheet.rs`).
     NewSpace,
+    NewSmart,
     /// Gives an assistant's question the keyboard (`send_window`).
     AnswerQuestion,
     /// The sample's next new mail, now (`sample_spaces.rs`): only in the sample with Spaces.
@@ -540,6 +541,15 @@ impl Nimbra {
                 ));
             }
         }
+        app.push((
+            false,
+            row(
+                "plus",
+                t!("smart-new").to_string(),
+                SharedString::default(),
+                PaletteRun::NewSmart,
+            ),
+        ));
         if !self.is_demo() {
             app.push((
                 false,
@@ -594,6 +604,13 @@ impl Nimbra {
                     t!("palette-all-inboxes").to_string(),
                     String::new(),
                 ),
+                SidebarRow::Smart(id) => {
+                    let mut all = crate::smart_mailboxes::all().into_iter();
+                    let Some(mailbox) = all.find(|m| m.id == *id) else {
+                        continue;
+                    };
+                    ("funnel", mailbox.name, String::new())
+                }
                 SidebarRow::Account(id) => (
                     "users",
                     self.account_address(id),
@@ -960,6 +977,7 @@ impl Nimbra {
             PaletteRun::Go(sidebar_row) => self.go_to_row(sidebar_row, cx),
             PaletteRun::GoSpace(id) => self.switch_space(&id, cx),
             PaletteRun::NewSpace => self.open_space_sheet(None, cx),
+            PaletteRun::NewSmart => self.open_smart_sheet(None, cx),
             PaletteRun::AnswerQuestion => self.answer_question(cx),
             PaletteRun::DeliverSample => {
                 self.deliver_sample_mail(cx);

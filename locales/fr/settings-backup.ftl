@@ -3,7 +3,7 @@
 settings-backup = Sauvegarde
 settings-backup-title = Sauvegarder les réglages
 # Shown under the buttons until one is used.
-settings-backup-detail = Préférences, comptes, signatures, modèles, filtres, adresses, notes, couleurs des libellés, règles de couleur, raccourcis, actions rapides et actions de balayage, dans un seul fichier. Les règles de couleur contiennent les adresses et les mots d’objet que vous leur avez donnés. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
+settings-backup-detail = Préférences, comptes, signatures, modèles, filtres, adresses, notes, couleurs des libellés, règles de couleur, boîtes aux lettres intelligentes, raccourcis, actions rapides et actions de balayage, dans un seul fichier. Les règles de couleur et les boîtes aux lettres intelligentes contiennent les adresses et les mots que vous leur avez donnés. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
 settings-backup-export = Exporter…
 settings-backup-import = Importer…
 # The button of the system's Open dialog.
@@ -50,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Remplacer vos réglages ?
 settings-backup-replace = Remplacer
 # { $name } is the file's name.
-settings-backup-replace-detail = Vos préférences, règles de couleur, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } ».
+settings-backup-replace-detail = Vos préférences, règles de couleur, boîtes aux lettres intelligentes, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } ».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Vos préférences, règles de couleur, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } », tout comme les signatures, adresses et couleurs des libellés de { $accounts }.
+settings-backup-replace-detail-accounts = Vos préférences, règles de couleur, boîtes aux lettres intelligentes, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } », tout comme les signatures, adresses et couleurs des libellés de { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

@@ -40,6 +40,8 @@ pub(super) enum Keyed {
     Account(u64),
     /// A Space in the switcher, by its place.
     Space(usize),
+    /// A smart mailbox in the sidebar, by its place.
+    Smart(usize),
 }
 
 impl Keyed {
@@ -49,17 +51,18 @@ impl Keyed {
             Keyed::Sidebar(_) => 1,
             Keyed::Space(_) => 2,
             Keyed::Account(_) => 3,
+            Keyed::Smart(_) => 4,
         }
     }
 }
 
 /// Where the item the keys are on was drawn, by kind (`Keyed::slot`).
-type Places = [Option<(Keyed, Bounds<Pixels>)>; 4];
+type Places = [Option<(Keyed, Bounds<Pixels>)>; 5];
 
 thread_local! {
     /// Where each kind's keyed item was last drawn (window pixels): one of each, so it costs
     /// nothing per row.
-    static PLACES: Cell<Places> = const { Cell::new([None; 4]) };
+    static PLACES: Cell<Places> = const { Cell::new([None; 5]) };
 }
 
 /// Laid over the item the keys are on: notes where it is drawn, for its menu.
@@ -237,6 +240,12 @@ impl Nimbra {
         match self.pane {
             Pane::Sidebar => match self.keyed_sidebar_row() {
                 Some(SidebarRow::Account(id)) => self.open_account_menu_by_keys(id, window, cx),
+                Some(SidebarRow::Smart(id)) => {
+                    let mut all = crate::smart_mailboxes::all().into_iter();
+                    if let Some(at) = all.position(|mailbox| mailbox.id == id) {
+                        self.open_smart_menu_by_keys(at, window, cx);
+                    }
+                }
                 _ => {
                     if let Some(row) = self.keyed_listed() {
                         self.open_sidebar_menu_by_keys(row, window, cx);
@@ -307,6 +316,18 @@ impl Nimbra {
     ) {
         let at = menu_place(Keyed::Account(crate::glide::key_of(&id)), window);
         self.open_account_menu(id, at, window, cx);
+        self.light_first_item(cx);
+    }
+
+    /// The menu of the smart mailbox at place `at`, from a key or a screen reader, at its row.
+    pub(super) fn open_smart_menu_by_keys(
+        &mut self,
+        at: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let place = menu_place(Keyed::Smart(at), window);
+        self.open_smart_menu(at, place, window, cx);
         self.light_first_item(cx);
     }
 

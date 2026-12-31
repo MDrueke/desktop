@@ -513,6 +513,7 @@ impl Nimbra {
         cx.observe_self(|this, cx| {
             crate::quitting::set_would_lose(this.would_lose(cx));
             this.update_badge();
+            this.follow_smart_counts(cx);
             #[cfg(target_os = "macos")]
             this.follow_widgets(cx);
             if !this.pending_notes.is_empty() {
@@ -643,6 +644,7 @@ impl Nimbra {
             #[cfg(target_os = "windows")]
             Event::Wallpaper => self.notify_sidebar(cx),
             Event::Notes | Event::ColorRules => cx.refresh_windows(),
+            Event::SmartMailboxes => self.smart_changed(cx),
             Event::Appearance => self.apply_theme(cx),
             // Settings says when macOS has turned these off.
             Event::BadgeSetting => {

@@ -3,7 +3,7 @@
 settings-backup = Säkerhetskopia
 settings-backup-title = Säkerhetskopiera inställningar
 # Shown under the buttons until one is used.
-settings-backup-detail = Inställningar, konton, signaturer, mallar, filter, adresser, anteckningar, etikettfärger, färgregler, kortkommandon, snabbåtgärder och svepåtgärder, i en fil. Färgregler innehåller de adresser och ord i ämnet som du har angett. Lösenord, inloggningar och e-post ingår inte. Filen är inte krypterad.
+settings-backup-detail = Inställningar, konton, signaturer, mallar, filter, adresser, anteckningar, etikettfärger, färgregler, smarta brevlådor, kortkommandon, snabbåtgärder och svepåtgärder, i en fil. Färgregler och smarta brevlådor innehåller de adresser och ord som du har angett. Lösenord, inloggningar och e-post ingår inte. Filen är inte krypterad.
 settings-backup-export = Exportera…
 settings-backup-import = Importera…
 # The button of the system's Open dialog.
@@ -46,9 +46,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Ersätta dina inställningar?
 settings-backup-replace = Ersätt
 # { $name } is the file's name.
-settings-backup-replace-detail = Dina inställningar, färgregler, kortkommandon, snabbåtgärder och svepåtgärder ersätts med dem i ”{ $name }”.
+settings-backup-replace-detail = Dina inställningar, färgregler, smarta brevlådor, kortkommandon, snabbåtgärder och svepåtgärder ersätts med dem i ”{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Dina inställningar, färgregler, kortkommandon, snabbåtgärder och svepåtgärder ersätts med dem i ”{ $name }”, liksom signaturer, adresser och etikettfärger för { $accounts }.
+settings-backup-replace-detail-accounts = Dina inställningar, färgregler, smarta brevlådor, kortkommandon, snabbåtgärder och svepåtgärder ersätts med dem i ”{ $name }”, liksom signaturer, adresser och etikettfärger för { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

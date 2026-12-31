@@ -36,6 +36,7 @@ const SAVING: &str = "saving";
 const AI: &str = "ai";
 const NOTES: &str = "notes";
 const COLOR_RULES: &str = "color_rules";
+const SMART_MAILBOXES: &str = "smart_mailboxes";
 const DISPLAY: &str = "display";
 
 /// The stores the accounts' filters are kept in (`Nimbra::filter_stores`).
@@ -109,6 +110,7 @@ impl Nimbra {
             ai: Some(crate::ai::settings::load().for_backup()),
             notes: crate::notes::read(|notes| notes.for_backup(note_accounts(&self.settings))),
             color_rules: crate::color_rules_kept::read(Clone::clone),
+            smart_mailboxes: crate::smart_mailboxes::for_backup(),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::current(),
                 interface_size: Some(crate::ui::interface_size(self.settings.interface_zoom)),
@@ -206,6 +208,9 @@ impl Nimbra {
         }
         if let Some(rules) = part.color_rules {
             crate::color_rules_kept::restore(rules);
+        }
+        if let Some(mailboxes) = part.smart_mailboxes {
+            crate::smart_mailboxes::change(|list| *list = mailboxes);
         }
         if let Some(display) = part.display {
             // The engine keeps interface sizes to its own steps (175% at most): the app's
@@ -519,6 +524,8 @@ struct AppPart {
     notes: Option<crate::notes::Notes>,
     /// Colour rules, written whole; importing replaces those here (`color_rules_kept::restore`).
     color_rules: Option<crate::color_rules::ColorRules>,
+    /// Smart mailboxes, written whole; importing replaces those here.
+    smart_mailboxes: Option<Vec<crate::smart_mailboxes::SmartMailbox>>,
     /// Settings › Appearance: the system's text size followed, the contrast, and the
     /// interface size as picked (`display_prefs.rs`).
     display: Option<DisplayPart>,
@@ -555,6 +562,7 @@ fn app_values(
         (AI, json(&part.ai)?),
         (NOTES, json(&part.notes)?),
         (COLOR_RULES, json(&part.color_rules)?),
+        (SMART_MAILBOXES, json(&part.smart_mailboxes)?),
         (DISPLAY, json(&part.display)?),
     ];
     Ok(parts
@@ -591,6 +599,7 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
         ai: read(app, AI),
         notes: read(app, NOTES),
         color_rules: read(app, COLOR_RULES),
+        smart_mailboxes: read(app, SMART_MAILBOXES),
         display: read(app, DISPLAY),
     }
 }
@@ -935,7 +944,7 @@ mod tests {
         };
         assert_eq!(
             replace_detail(&plan(&[], &[], &[]), "b.json", 0),
-            "Your preferences, color rules, shortcuts, quick actions and swipe actions become the ones in “b.json”."
+            "Your preferences, color rules, smart mailboxes, shortcuts, quick actions and swipe actions become the ones in “b.json”."
         );
         assert_eq!(
             replace_detail(
@@ -948,7 +957,7 @@ mod tests {
                 0
             ),
             format!(
-                "Your preferences, color rules, shortcuts, quick actions and swipe actions become the ones in “b.json”, and so do \
+                "Your preferences, color rules, smart mailboxes, shortcuts, quick actions and swipe actions become the ones in “b.json”, and so do \
                  the signatures, addresses and label colors of a@x.example and b@x.example. \
                  m@x.example is not on this {device}: add it, then import again to bring back its \
                  signatures. It also adds c@x.example, signed out: sign in once it is done."
@@ -1070,6 +1079,7 @@ mod tests {
                     when: crate::color_rules::When::Search("from:ana@example.com".into()),
                 }],
             }),
+            smart_mailboxes: Some(crate::smart_mailboxes::samples()),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::DisplayPrefs {
                     follow_text_size: false,
@@ -1102,6 +1112,21 @@ mod tests {
         assert_eq!(back, rules);
         // Every part set, as a computer someone set up would have it.
         assert_eq!(app_part(&app_values(&every_part()).unwrap()), every_part());
+    }
+
+    #[test]
+    fn smart_mailboxes_go_out_and_come_back_and_damaged_ones_leave_those_here() {
+        let samples = crate::smart_mailboxes::samples();
+        let part = AppPart {
+            smart_mailboxes: Some(samples.clone()),
+            ..Default::default()
+        };
+        let mut app = app_values(&part).unwrap();
+        assert_eq!(app_part(&app).smart_mailboxes, Some(samples));
+        app.insert(SMART_MAILBOXES.into(), serde_json::json!("nonsense"));
+        assert_eq!(app_part(&app).smart_mailboxes, None);
+        app.remove(SMART_MAILBOXES);
+        assert_eq!(app_part(&app).smart_mailboxes, None);
     }
 
     #[test]

@@ -1039,7 +1039,11 @@ impl Nimbra {
         self.finder_index = None;
         self.finder_scope = None;
         self.finder_place = self.place_here();
-        let query = self.typed_query();
+        // A smart mailbox's search was never typed.
+        let query = match self.smart_shown() {
+            Some(_) => String::new(),
+            None => self.typed_query(),
+        };
         self.finder.update(cx, |input, cx| {
             input.set_label(t!("search-a11y"));
             input.set(query, usize::MAX, cx)

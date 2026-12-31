@@ -3,7 +3,7 @@
 settings-backup = バックアップ
 settings-backup-title = 設定をバックアップ
 # Shown under the buttons until one is used.
-settings-backup-detail = 環境設定、アカウント、署名、テンプレート、フィルタ、アドレス、メモ、ラベルのカラー、カラールール、ショートカット、クイックアクション、スワイプアクションを1つのファイルにまとめます。カラールールには、指定したアドレスと件名の言葉が含まれます。パスワード、サインイン情報、メールは含まれません。ファイルは暗号化されません。
+settings-backup-detail = 環境設定、アカウント、署名、テンプレート、フィルタ、アドレス、メモ、ラベルのカラー、カラールール、スマートメールボックス、ショートカット、クイックアクション、スワイプアクションを1つのファイルにまとめます。カラールールとスマートメールボックスには、指定したアドレスと言葉が含まれます。パスワード、サインイン情報、メールは含まれません。ファイルは暗号化されません。
 settings-backup-export = 書き出す…
 settings-backup-import = 読み込む…
 # The button of the system's Open dialog.
@@ -41,9 +41,9 @@ settings-backup-list-separator = 、
 settings-backup-replace-title = 設定を置き換えますか？
 settings-backup-replace = 置き換える
 # { $name } is the file's name.
-settings-backup-replace-detail = 環境設定、カラールール、ショートカット、クイックアクション、スワイプアクションが「{ $name }」の内容になります。
+settings-backup-replace-detail = 環境設定、カラールール、スマートメールボックス、ショートカット、クイックアクション、スワイプアクションが「{ $name }」の内容になります。
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = 環境設定、カラールール、ショートカット、クイックアクション、スワイプアクションが「{ $name }」の内容になります。{ $accounts }の署名、アドレス、ラベルのカラーも同様です。
+settings-backup-replace-detail-accounts = 環境設定、カラールール、スマートメールボックス、ショートカット、クイックアクション、スワイプアクションが「{ $name }」の内容になります。{ $accounts }の署名、アドレス、ラベルのカラーも同様です。
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

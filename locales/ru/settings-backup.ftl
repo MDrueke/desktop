@@ -3,7 +3,7 @@
 settings-backup = Резервная копия
 settings-backup-title = Резервная копия настроек
 # Shown under the buttons until one is used.
-settings-backup-detail = Параметры, аккаунты, подписи, шаблоны, фильтры, адреса, заметки, цвета ярлыков, правила цветов, сочетания клавиш, быстрые действия и действия смахивания в одном файле. Правила цветов содержат указанные вами адреса и слова из темы. Пароли, данные входа и почта в него не попадают. Файл не зашифрован.
+settings-backup-detail = Параметры, аккаунты, подписи, шаблоны, фильтры, адреса, заметки, цвета ярлыков, правила цветов, смарт-ящики, сочетания клавиш, быстрые действия и действия смахивания в одном файле. Правила цветов и смарт-ящики содержат указанные вами адреса и слова. Пароли, данные входа и почта в него не попадают. Файл не зашифрован.
 settings-backup-export = Экспорт…
 settings-backup-import = Импорт…
 # The button of the system's Open dialog.
@@ -52,9 +52,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Заменить настройки?
 settings-backup-replace = Заменить
 # { $name } is the file's name.
-settings-backup-replace-detail = Ваши параметры, правила цветов, сочетания клавиш, быстрые действия и действия смахивания будут заменены на те, что в «{ $name }».
+settings-backup-replace-detail = Ваши параметры, правила цветов, смарт-ящики, сочетания клавиш, быстрые действия и действия смахивания будут заменены на те, что в «{ $name }».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Ваши параметры, правила цветов, сочетания клавиш, быстрые действия и действия смахивания будут заменены на те, что в «{ $name }», как и подписи, адреса и цвета ярлыков для { $accounts }.
+settings-backup-replace-detail-accounts = Ваши параметры, правила цветов, смарт-ящики, сочетания клавиш, быстрые действия и действия смахивания будут заменены на те, что в «{ $name }», как и подписи, адреса и цвета ярлыков для { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

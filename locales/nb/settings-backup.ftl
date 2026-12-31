@@ -3,7 +3,7 @@
 settings-backup = Sikkerhetskopi
 settings-backup-title = Sikkerhetskopier innstillinger
 # Shown under the buttons until one is used.
-settings-backup-detail = Valg, kontoer, signaturer, maler, filtre, adresser, notater, etikettfarger, fargeregler, snarveier, hurtighandlinger og sveipehandlinger, i én fil. Fargeregler inneholder adressene og ordene fra emnet du har gitt dem. Passord, pålogginger og e-post er ikke med. Filen er ikke kryptert.
+settings-backup-detail = Valg, kontoer, signaturer, maler, filtre, adresser, notater, etikettfarger, fargeregler, smarte postbokser, snarveier, hurtighandlinger og sveipehandlinger, i én fil. Fargeregler og smarte postbokser inneholder adressene og ordene du har gitt dem. Passord, pålogginger og e-post er ikke med. Filen er ikke kryptert.
 settings-backup-export = Eksporter…
 settings-backup-import = Importer…
 # The button of the system's Open dialog.
@@ -50,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Vil du erstatte innstillingene dine?
 settings-backup-replace = Erstatt
 # { $name } is the file's name.
-settings-backup-replace-detail = Valgene, fargereglene, snarveiene, hurtighandlingene og sveipehandlingene dine blir de som er i «{ $name }».
+settings-backup-replace-detail = Valgene, fargereglene, de smarte postboksene, snarveiene, hurtighandlingene og sveipehandlingene dine blir de som er i «{ $name }».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Valgene, fargereglene, snarveiene, hurtighandlingene og sveipehandlingene dine blir de som er i «{ $name }», og det samme gjelder signaturene, adressene og etikettfargene til { $accounts }.
+settings-backup-replace-detail-accounts = Valgene, fargereglene, de smarte postboksene, snarveiene, hurtighandlingene og sveipehandlingene dine blir de som er i «{ $name }», og det samme gjelder signaturene, adressene og etikettfargene til { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

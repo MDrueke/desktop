@@ -3,7 +3,7 @@
 settings-backup = Varmuuskopio
 settings-backup-title = Varmuuskopioi asetukset
 # Shown under the buttons until one is used.
-settings-backup-detail = Asetukset, tilit, allekirjoitukset, mallipohjat, suodattimet, osoitteet, muistiinpanot, tunnisteiden värit, värisäännöt, pikanäppäimet, pikatoiminnot ja pyyhkäisytoiminnot yhdessä tiedostossa. Värisäännöt sisältävät niihin antamasi osoitteet ja aiheen sanat. Salasanat, kirjautumiset ja viestit jäävät pois. Tiedostoa ei salata.
+settings-backup-detail = Asetukset, tilit, allekirjoitukset, mallipohjat, suodattimet, osoitteet, muistiinpanot, tunnisteiden värit, värisäännöt, älykkäät postilaatikot, pikanäppäimet, pikatoiminnot ja pyyhkäisytoiminnot yhdessä tiedostossa. Värisäännöt ja älykkäät postilaatikot sisältävät niihin antamasi osoitteet ja sanat. Salasanat, kirjautumiset ja viestit jäävät pois. Tiedostoa ei salata.
 settings-backup-export = Vie…
 settings-backup-import = Tuo…
 # The button of the system's Open dialog.
@@ -43,9 +43,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Korvataanko asetuksesi?
 settings-backup-replace = Korvaa
 # { $name } is the file's name.
-settings-backup-replace-detail = Asetuksesi, värisääntösi, pikanäppäimesi, pikatoimintosi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla.
+settings-backup-replace-detail = Asetuksesi, värisääntösi, älykkäät postilaatikkosi, pikanäppäimesi, pikatoimintosi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Asetuksesi, värisääntösi, pikanäppäimesi, pikatoimintosi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla, samoin näiden tilien allekirjoitukset, osoitteet ja tunnisteiden värit: { $accounts }.
+settings-backup-replace-detail-accounts = Asetuksesi, värisääntösi, älykkäät postilaatikkosi, pikanäppäimesi, pikatoimintosi ja pyyhkäisytoimintosi korvataan tiedoston ”{ $name }” vastaavilla, samoin näiden tilien allekirjoitukset, osoitteet ja tunnisteiden värit: { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

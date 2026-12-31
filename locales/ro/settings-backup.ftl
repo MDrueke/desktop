@@ -3,7 +3,7 @@
 settings-backup = Backup
 settings-backup-title = Fă backup setărilor
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferințe, conturi, semnături, șabloane, filtre, adrese, note, culorile etichetelor, reguli de culoare, scurtături, acțiuni rapide și acțiuni de glisare, într-un singur fișier. Regulile de culoare conțin adresele și cuvintele din subiect pe care le-ați dat. Parolele, conectările și e-mailurile nu sunt incluse. Fișierul nu este criptat.
+settings-backup-detail = Preferințe, conturi, semnături, șabloane, filtre, adrese, note, culorile etichetelor, reguli de culoare, căsuțe poștale inteligente, scurtături, acțiuni rapide și acțiuni de glisare, într-un singur fișier. Regulile de culoare și căsuțele poștale inteligente conțin adresele și cuvintele pe care le-ați dat. Parolele, conectările și e-mailurile nu sunt incluse. Fișierul nu este criptat.
 settings-backup-export = Exportă…
 settings-backup-import = Importă…
 # The button of the system's Open dialog.
@@ -54,9 +54,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Înlocuiți setările?
 settings-backup-replace = Înlocuiește
 # { $name } is the file's name.
-settings-backup-replace-detail = Preferințele, regulile de culoare, scurtăturile, acțiunile rapide și acțiunile de glisare devin cele din „{ $name }”.
+settings-backup-replace-detail = Preferințele, regulile de culoare, căsuțele poștale inteligente, scurtăturile, acțiunile rapide și acțiunile de glisare devin cele din „{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Preferințele, regulile de culoare, scurtăturile, acțiunile rapide și acțiunile de glisare devin cele din „{ $name }”, la fel și semnăturile, adresele și culorile etichetelor pentru { $accounts }.
+settings-backup-replace-detail-accounts = Preferințele, regulile de culoare, căsuțele poștale inteligente, scurtăturile, acțiunile rapide și acțiunile de glisare devin cele din „{ $name }”, la fel și semnăturile, adresele și culorile etichetelor pentru { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->
