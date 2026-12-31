@@ -238,8 +238,20 @@ impl Nimbra {
     /// one reads it from there (`load_body`). But for the open thread and those `prefetch`
     /// would otherwise download again on the way back.
     pub(super) fn listed_light(&self) -> Vec<Mail> {
-        let keep: HashSet<usize> = self
-            .own_rows()
+        // Each account's copy on its own, as the changes made to one find it.
+        let mut listed = crate::data::flatten_mails(self.light_from(0));
+        listed.retain(|copy| !copy.beyond);
+        listed
+    }
+
+    /// The rows from `from` on for `listed_light`.
+    fn light_from(&self, from: usize) -> Vec<Mail> {
+        let own = if from == 0 {
+            self.own_rows()
+        } else {
+            Vec::new()
+        };
+        let keep: HashSet<usize> = own
             .into_iter()
             .take(PREFETCH_AHEAD)
             .chain([self.selected])
@@ -249,13 +261,9 @@ impl Nimbra {
         let listed_there = self.lists_kept(self.mailbox);
         let cutoff = kept::window_of(&self.settings, &self.account_id)
             .cutoff_ms(chrono::Utc::now().timestamp_millis());
-        // Each account's copy on its own, as the changes made to one find it.
-        let mut listed =
-            crate::data::flatten_mails(light(&self.mails, &self.done, &keep, |mail| {
-                listed_there && in_store(mail, cutoff)
-            }));
-        listed.retain(|copy| !copy.beyond);
-        listed
+        light(&self.mails, &self.done, from, &keep, |mail| {
+            listed_there && in_store(mail, cutoff)
+        })
     }
 
     /// Saves the current listing (minus threads cleared from it) for a later return, as the
@@ -5437,6 +5445,8 @@ impl Nimbra {
         } else {
             30
         };
+        // Each account's share of what a page of one mailbox would be.
+        let most = (kept::kept_page(self.mails.len()) / asked.len()).max(count);
         let query = self.query.clone();
         let started = pages.clone();
         let messages = self.messages_in(view);
@@ -5455,26 +5465,28 @@ impl Nimbra {
                             view.base(),
                             label.as_deref(),
                             count,
+                            most,
                             from.as_deref(),
                             messages,
                         )
                     });
                     async move {
-                        let (listing, refills) = match listing.await {
-                            Ok((listed, refills)) => (Ok(listed), refills),
-                            Err(error) => (Err(error), false),
+                        let (listing, refills, here) = match listing.await {
+                            Ok((listed, refills, here)) => (Ok(listed), refills, here),
+                            Err(error) => (Err(error), false, false),
                         };
-                        ((id, page, listing), refills)
+                        ((id, page, listing), refills, here)
                     }
                 },
             ))
             .await;
             let refilled: Vec<String> = results
                 .iter()
-                .filter(|(_, refills)| *refills)
-                .map(|((id, _, _), _)| id.clone())
+                .filter(|(_, refills, _)| *refills)
+                .map(|((id, _, _), ..)| id.clone())
                 .collect();
-            let results: Vec<kept::MoreOf> = results.into_iter().map(|(more, _)| more).collect();
+            let here = results.iter().all(|(.., here)| *here);
+            let results: Vec<kept::MoreOf> = results.into_iter().map(|(more, ..)| more).collect();
             this.update(cx, |this, cx| {
                 if this.account_gen != generation {
                     return;
@@ -5493,6 +5505,7 @@ impl Nimbra {
                     return;
                 }
                 let mut pages = this.all_next.get(&view).cloned().unwrap_or_default();
+                this.pages_here = here;
                 let mut list = crate::data::flatten_mails(this.listed());
                 let before = list.len();
                 // A listing made meanwhile has other pages: what is not from them is left.
@@ -5520,10 +5533,16 @@ impl Nimbra {
         .detach();
     }
 
-    /// The ids of the threads the list has loaded, which a page does not list twice.
-    pub(super) fn loaded_ids(&self) -> HashSet<String> {
+    /// Those of a page's `ids` the list has loaded, which it does not list twice. Looked for
+    /// from the page's side: a long list's every id was copied for each page of it.
+    pub(super) fn loaded_among<'a>(&self, ids: impl Iterator<Item = &'a str>) -> HashSet<String> {
+        let ids: HashSet<&str> = ids.collect();
         let loaded = self.mails.iter().filter(|mail| !mail.beyond);
-        loaded.filter_map(|mail| mail.id.clone()).collect()
+        loaded
+            .filter_map(|mail| mail.id.as_ref())
+            .filter(|id| ids.contains(id.as_str()))
+            .cloned()
+            .collect()
     }
 
     /// The next page's rows at the end of the list. With rows further down there for a
@@ -5535,9 +5554,30 @@ impl Nimbra {
             self.put_on_screen(list, false, cx);
             return;
         }
+        let from = self.mails.len();
         self.done.extend(std::iter::repeat_n(false, fresh.len()));
         self.mails.extend(fresh);
-        self.cache.insert(self.mailbox, self.listed_light());
+        self.keep_page(from);
+    }
+
+    /// Adds the rows listed from `from` on to the copy kept of the mailbox. The whole list
+    /// was copied for each page, so a page took longer the further down it was. It still is
+    /// when the copy is not of the rows above it: a cleared thread, the copies of one message.
+    pub(super) fn keep_page(&mut self, from: usize) {
+        let above = self.done[..from].iter().filter(|done| !**done).count();
+        let combined = |mail: &Mail| !mail.duplicates.is_empty();
+        let as_listed = self
+            .cache
+            .get(&self.mailbox)
+            .is_some_and(|kept| kept.len() == above);
+        if !as_listed || self.mails[from..].iter().any(combined) {
+            self.cache.insert(self.mailbox, self.listed_light());
+            return;
+        }
+        let page = self.light_from(from);
+        if let Some(kept) = self.cache.get_mut(&self.mailbox) {
+            kept.extend(page);
+        }
     }
 
     /// Waits a moment with the next page: changes are still on their way.
@@ -5567,6 +5607,19 @@ impl Nimbra {
         let left =
             from_screen(self.list_scroll.max_offset().y) + from_screen(self.list_scroll.offset().y);
         page_due(left, from_screen(self.list_scroll.bounds().size.height))
+    }
+
+    /// As `near_list_end`, for the mailbox's own pages. Read from the mail kept here they
+    /// cost next to nothing, so as much is kept ready below as was scrolled through: a long
+    /// throw, or the scroll bar dragged down, does not stop at the end of a page.
+    pub(super) fn page_near(&self) -> bool {
+        if self.near_list_end() {
+            return true;
+        }
+        let down = -from_screen(self.list_scroll.offset().y);
+        let left = from_screen(self.list_scroll.max_offset().y) - down;
+        let view_h = from_screen(self.list_scroll.bounds().size.height);
+        self.pages_here && self.open_group.is_none() && left < ready_ahead(down, view_h)
     }
 
     /// Whether the list has a height yet (it is laid out once drawn).
@@ -5672,11 +5725,12 @@ impl Nimbra {
                 match result {
                     Ok((threads, next)) => {
                         this.page_failures = 0;
+                        this.pages_here = false;
                         match next {
                             Some(page) => this.next_pages.insert(view, page),
                             None => this.next_pages.remove(&view),
                         };
-                        let known = this.loaded_ids();
+                        let known = this.loaded_among(threads.iter().map(|s| s.id.as_str()));
                         let fresh: Vec<Mail> = threads
                             .into_iter()
                             .filter(|s| !known.contains(&s.id))
@@ -5983,9 +6037,10 @@ fn every_kept(
 }
 
 /// One account's next page in every account's `view`, from `from` (the top when `None`):
-/// from its kept mail when the token is the store's, else from the server. Rows marked with
-/// the account, and whether a list of messages was kept (`kept::refills`). Blocking
-/// (network).
+/// from its kept mail when the token is the store's (`most` rows of it where they are all
+/// kept, `count` elsewhere), else from the server. Rows marked with the account, whether a
+/// list of messages was kept (`kept::refills`), and whether the page is all from the kept
+/// mail. Blocking (network).
 #[allow(clippy::too_many_arguments)]
 fn more_of_account(
     client: &mail::Client,
@@ -5995,14 +6050,23 @@ fn more_of_account(
     view: View,
     label_id: Option<&str>,
     count: usize,
+    most: usize,
     from: Option<&str>,
     messages: bool,
-) -> anyhow::Result<(kept::NextPage, bool)> {
+) -> anyhow::Result<(kept::NextPage, bool, bool)> {
     let kept = from.map_or(Some(None), |from| kept::as_kept(from).map(Some));
     if let (Some(db), Some(cursor)) = (db, kept)
         && nimbra_core::mailstore::stored_name(view, label_id).is_some()
     {
-        let mut page = kept::page_of(client, db, view, label_id, cursor, count, messages)?;
+        let (mut page, here) = match cursor {
+            Some(cursor) => {
+                kept::page_after(client, db, view, label_id, cursor, most, count, messages)?
+            }
+            None => {
+                let page = kept::page_of(client, db, view, label_id, None, count, messages)?;
+                (page, false)
+            }
+        };
         screened_new(client, store, view, &mut page.rows, from.is_none());
         let refills = kept::refills(&page, messages);
         let rows = page
@@ -6010,7 +6074,8 @@ fn more_of_account(
             .into_iter()
             .map(|row| kept::kept_mail(row, Some(account)))
             .collect();
-        return Ok(((rows, kept::next_token(page.more, page.cursor)), refills));
+        let next = kept::next_token(page.more, page.cursor);
+        return Ok(((rows, next), refills, here));
     }
     // A cursor of kept mail that is not open any more: never sent to the server.
     if from.is_some_and(|from| kept::as_kept(from).is_some()) {
@@ -6022,7 +6087,7 @@ fn more_of_account(
         .map(|summary| Mail::of_account(summary, account))
         .collect();
     screened(store, view, &mut rows);
-    Ok(((rows, next), false))
+    Ok(((rows, next), false, false))
 }
 
 /// Whether a row is of the conversation `id` names (a thread's id, or one of its messages'
@@ -6785,6 +6850,7 @@ pub(super) fn loaded(rows: Vec<crate::data::Row>) -> Vec<Mail> {
 fn light(
     mails: &[Mail],
     done: &[bool],
+    from: usize,
     keep: &HashSet<usize>,
     held: impl Fn(&Mail) -> bool,
 ) -> Vec<Mail> {
@@ -6792,6 +6858,7 @@ fn light(
         .iter()
         .enumerate()
         .zip(done)
+        .skip(from)
         .filter(|((_, mail), done)| !**done && !mail.beyond)
         .map(|((i, mail), _)| {
             let mut mail = mail.clone();
@@ -6863,7 +6930,7 @@ mod light_tests {
         let mails = threads();
         let mut done = vec![false; mails.len()];
         done[2] = true;
-        let kept = light(&mails, &done, &HashSet::from([1]), |_| true);
+        let kept = light(&mails, &done, 0, &HashSet::from([1]), |_| true);
         assert_eq!(kept.len(), mails.len() - 1, "a thread done is left out");
         assert!(!kept[0].loaded && kept[0].html.is_none());
         assert!(kept[0].body.is_empty() && !kept[0].has_html());
@@ -6885,7 +6952,13 @@ mod light_tests {
     #[test]
     fn a_cached_list_keeps_every_message_s_headers() {
         let mails = threads();
-        let kept = light(&mails, &vec![false; mails.len()], &HashSet::new(), |_| true);
+        let kept = light(
+            &mails,
+            &vec![false; mails.len()],
+            0,
+            &HashSet::new(),
+            |_| true,
+        );
         let headers = |m: &Mail| -> Vec<crate::data::Header> {
             m.earlier.iter().map(|e| e.header.clone()).collect()
         };
@@ -6926,7 +6999,7 @@ mod light_tests {
         mails[0].id = Some(id.into());
         mails[0].labels = vec!["DRAFT".into()];
         assert!(!in_store(&mails[0], None), "only in memory");
-        let kept = light(&mails, &vec![false; mails.len()], &HashSet::new(), |m| {
+        let kept = light(&mails, &vec![false; mails.len()], 0, &HashSet::new(), |m| {
             in_store(m, None)
         });
         assert!(kept[0].loaded && kept[0].body.len() == mails[0].body.len());
@@ -6948,12 +7021,14 @@ mod light_tests {
         assert!(in_store(&mails[0], None), "a window of everything");
         assert!(!in_store(&mails[3], None));
         let all = vec![false; mails.len()];
-        let kept = light(&mails, &all, &HashSet::new(), |m| in_store(m, Some(cutoff)));
+        let kept = light(&mails, &all, 0, &HashSet::new(), |m| {
+            in_store(m, Some(cutoff))
+        });
         assert!(kept[0].loaded && kept[0].html == mails[0].html);
         assert!(!kept[1].loaded && !kept[2].loaded);
         assert!(kept[3].loaded);
         // A mailbox the store does not list (Snoozed, a label not known yet): all whole.
-        let kept = light(&mails, &all, &HashSet::new(), |_| false);
+        let kept = light(&mails, &all, 0, &HashSet::new(), |_| false);
         assert!(kept.iter().zip(&mails).all(|(k, m)| k.loaded == m.loaded
             && k.body.len() == m.body.len()
             && k.html == m.html));
@@ -6967,6 +7042,9 @@ const PREFETCH_AHEAD: usize = 3;
 /// How many of the list's own heights before its end the next page starts loading: far
 /// enough ahead that a page is there before a steady scroll reaches the end.
 const LOOKAHEAD_SCREENS: f32 = 2.5;
+
+/// The most of its own heights kept ready below a list kept here (`page_near`).
+const READY_SCREENS: f32 = 60.;
 
 /// Drops what an account blocks from a page of an inbox (`crate::blocking::Screen`: the Blocked
 /// label and the blocked senders, from its store), so blocked mail never shows in one, not
@@ -7010,6 +7088,11 @@ pub(super) fn screened_new<T: listing::Listed>(
 /// `view_h` points tall. Not before the list has a height: it would always look due.
 fn page_due(left: f32, view_h: f32) -> bool {
     view_h > 0. && left < view_h * LOOKAHEAD_SCREENS
+}
+
+/// How much of a list kept here is ready below its view, scrolled `down` points.
+fn ready_ahead(down: f32, view_h: f32) -> f32 {
+    down.min(view_h * READY_SCREENS)
 }
 
 /// Whether a page asked for from `asked` still follows the list: a check that listed the
@@ -7507,6 +7590,13 @@ mod paging_tests {
     fn the_reach_grows_with_the_list() {
         assert!(!page_due(1500., 500.));
         assert!(page_due(1500., 1000.));
+    }
+
+    #[test]
+    fn a_list_kept_here_is_ready_as_far_as_it_was_scrolled() {
+        assert_eq!(ready_ahead(0., 800.), 0.);
+        assert_eq!(ready_ahead(9_000., 800.), 9_000.);
+        assert_eq!(ready_ahead(900_000., 800.), 48_000.);
     }
 
     #[test]

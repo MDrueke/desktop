@@ -2867,6 +2867,9 @@ impl Nimbra {
         // Each note under its row (`note_card.rs`).
         let note_h = super::note_card::noted_h(&self.row_text()) - SLOT_GAP;
         crate::notes::read(|notes| {
+            if notes.is_empty() {
+                return None;
+            }
             let mut with = Vec::with_capacity(slots.len());
             for &slot in &slots {
                 with.push(slot);
@@ -2878,8 +2881,9 @@ impl Nimbra {
                     }
                 }
             }
-            with
+            Some(with)
         })
+        .flatten()
         .unwrap_or(slots)
     }
 

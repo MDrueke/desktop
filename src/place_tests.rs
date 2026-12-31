@@ -85,6 +85,98 @@ fn stepping_past_the_bottom_lands_where_it_is_set_to() {
     assert!(whole > half, "{whole}, not more than {half}");
 }
 
+/// The further down a mailbox kept here, the more rows a page has, so its end is a few pages
+/// away; every conversation is listed once, in order, and the copy kept for a later return
+/// has each page as it comes.
+#[test]
+fn the_pages_of_a_long_kept_list_grow_and_its_copy_has_them() {
+    let fake = inbox_of("me@example.com", "t", 900);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    downloaded(&nimbra, cx);
+    let mut pages = Vec::new();
+    for _ in 0..40 {
+        let before = rows(&nimbra, cx).len();
+        nimbra.update(cx, |nimbra, cx| nimbra.load_more(cx));
+        cx.run_until_parked();
+        let page = rows(&nimbra, cx).len() - before;
+        if page == 0 {
+            break;
+        }
+        pages.push(page);
+        nimbra.read_with(cx, |nimbra, _| {
+            let ids = |mails: &[Mail]| mails.iter().map(|m| m.id.clone()).collect::<Vec<_>>();
+            let kept = &nimbra.cache[&nimbra.mailbox];
+            assert_eq!(ids(kept), ids(&nimbra.listed_light()));
+        });
+    }
+    assert_eq!(rows(&nimbra, cx), named("t", 900));
+    assert!(pages.len() < 12, "{pages:?}");
+    assert!(pages.iter().any(|&page| page >= 200), "{pages:?}");
+}
+
+/// The same under All inboxes: larger pages, each account's mail in its place, none twice.
+#[test]
+fn the_pages_of_all_inboxes_grow_too() {
+    let servers = [
+        inbox_of("me@work.example", "w", 500),
+        inbox_of("me@home.example", "h", 400),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_after(&mut app, &servers, |ids| {
+        left_on_all_inboxes(&ids[0]);
+    });
+    downloaded(&nimbra, cx);
+    let mut pages = 0;
+    while rows(&nimbra, cx).len() < 900 {
+        nimbra.update(cx, |nimbra, cx| nimbra.load_more(cx));
+        cx.run_until_parked();
+        pages += 1;
+        assert!(pages < 14, "{} listed", rows(&nimbra, cx).len());
+    }
+    nimbra.read_with(cx, |nimbra, _| {
+        assert!(nimbra.mailbox.is_every());
+        let newest_first = |two: &[Mail]| two[0].timestamp_ms >= two[1].timestamp_ms;
+        assert!(nimbra.mails.windows(2).all(newest_first));
+    });
+    let mut listed = rows(&nimbra, cx);
+    listed.sort();
+    listed.dedup();
+    assert_eq!(listed.len(), 900, "none twice");
+}
+
+/// The scroll bar's thumb held at the bottom goes all the way down a list, each page
+/// followed as it lands, with the pointer still.
+#[test]
+fn the_scroll_bar_held_at_the_bottom_reaches_the_end() {
+    struct Bars;
+    impl Drop for Bars {
+        fn drop(&mut self) {
+            crate::scrollbars::set_shown(false);
+        }
+    }
+    let fake = inbox_of("me@example.com", "t", 900);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    downloaded(&nimbra, cx);
+    let _bars = Bars;
+    crate::scrollbars::set_shown(true);
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let list = nimbra.read_with(cx, |nimbra, _| nimbra.list_scroll.bounds());
+    let at = |y: gpui::Pixels| gpui::point(list.right() - px(7.), y);
+    let left = gpui::MouseButton::Left;
+    cx.simulate_mouse_down(at(list.top() + px(10.)), left, gpui::Modifiers::none());
+    cx.simulate_mouse_move(at(list.bottom()), left, gpui::Modifiers::none());
+    super::app_tests::frames(cx, 60);
+    assert_eq!(rows(&nimbra, cx).len(), 900, "all of it listed");
+    nimbra.read_with(cx, |nimbra, _| {
+        let scroll = &nimbra.list_scroll;
+        assert_eq!(scroll.offset().y, -scroll.max_offset().y, "at its end");
+    });
+    cx.simulate_mouse_up(at(list.bottom()), left, gpui::Modifiers::none());
+}
+
 #[test]
 fn a_check_keeps_a_long_list_as_far_as_it_was_scrolled() {
     let fake = inbox_of("me@example.com", "t", 900);

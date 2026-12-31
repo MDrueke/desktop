@@ -44,6 +44,18 @@ pub(super) struct KeptGroups {
     checked: bool,
 }
 
+/// What a frame asks of the whole list many times over, worked out once for it: a list of
+/// 100,000 conversations was walked through a dozen times a frame.
+#[derive(Default)]
+pub(super) struct FrameRows {
+    visible: Option<(RowsOf, Rc<[usize]>)>,
+    unread: Option<(RowsOf, usize)>,
+}
+
+/// What the rows shown depend on that a frame might change as it is drawn: the open
+/// conversation's row, the mailbox, the Unread filter, and how many are listed.
+type RowsOf = (usize, View, bool, usize);
+
 /// How many lists of rows have their groups kept: a frame asks about the rows shown, and
 /// about them with the groups' mail beyond the list.
 const MADE_KEPT: usize = 3;
@@ -141,14 +153,57 @@ impl Nimbra {
             return;
         }
         (kept.in_frame, kept.checked) = (true, false);
+        self.frame_rows.replace(Some(FrameRows::default()));
         let this = cx.entity().downgrade();
         cx.defer(move |cx| {
             this.update(cx, |this, _| {
+                this.frame_rows.replace(None);
                 let mut kept = this.kept_groups.borrow_mut();
                 (kept.in_frame, kept.checked) = (false, false);
             })
             .ok();
         });
+    }
+
+    fn rows_of_now(&self) -> RowsOf {
+        let listed = self.mails.len();
+        (self.selected, self.mailbox, self.unread_only, listed)
+    }
+
+    /// `visible`, worked out once a frame.
+    pub(super) fn visible(&self) -> Vec<usize> {
+        let of = self.rows_of_now();
+        if let Some(frame) = &*self.frame_rows.borrow()
+            && let Some((kept_of, rows)) = &frame.visible
+            && *kept_of == of
+        {
+            return rows.to_vec();
+        }
+        let rows = self.work_out_visible();
+        if let Some(frame) = &mut *self.frame_rows.borrow_mut() {
+            frame.visible = Some((of, rows.as_slice().into()));
+        }
+        rows
+    }
+
+    /// How many listed threads are unread, a folded section's too. Worked out once a frame.
+    pub(super) fn unread_listed(&self) -> usize {
+        let of = self.rows_of_now();
+        if let Some(frame) = &*self.frame_rows.borrow()
+            && let Some((kept_of, unread)) = frame.unread
+            && kept_of == of
+        {
+            return unread;
+        }
+        let query = self.demo_query();
+        let unread = (0..self.mails.len())
+            .filter(|&i| self.mails[i].unread && !self.mails[i].beyond)
+            .filter(|&i| self.shows(i, &query))
+            .count();
+        if let Some(frame) = &mut *self.frame_rows.borrow_mut() {
+            frame.unread = Some((of, unread));
+        }
+        unread
     }
 
     /// Whom each row is with, as the mail is now. None where mail is not grouped.

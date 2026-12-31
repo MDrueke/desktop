@@ -2593,6 +2593,10 @@ pub struct Nimbra {
     whole_groups: std::collections::HashSet<String>,
     groups_opened: u64,
     kept_groups: std::cell::RefCell<grouped_list::KeptGroups>,
+    frame_rows: std::cell::RefCell<Option<grouped_list::FrameRows>>,
+    /// The last page added to the list was read whole from the mail kept here: the next
+    /// ones are asked for further ahead (`page_near`).
+    pages_here: bool,
     /// Where the composer opens, as last left (`composer_place.rs`).
     composer_place: crate::composer_place::ComposerPlace,
     /// The swipes' actions (Settings › General), and the row being swiped (`swiping.rs`).
@@ -3476,6 +3480,8 @@ impl Nimbra {
             whole_groups: Default::default(),
             groups_opened: 0,
             kept_groups: Default::default(),
+            frame_rows: Default::default(),
+            pages_here: false,
             composer_place: crate::composer_place::load(),
             swipes: crate::swipe::load(),
             sidebar_prefs: crate::sidebar_prefs::load(),
@@ -5475,7 +5481,8 @@ impl Nimbra {
         Theme::of(self.dark)
     }
 
-    fn visible(&self) -> Vec<usize> {
+    /// The rows listed, in the list's order: `visible` keeps them for the frame.
+    fn work_out_visible(&self) -> Vec<usize> {
         let query = self.demo_query();
         let mut rows: Vec<usize> = (0..self.mails.len())
             .filter(|&i| self.shows(i, &query))
@@ -5513,15 +5520,6 @@ impl Nimbra {
             && self.shows(i, &self.demo_query())
             && !self.is_beyond_the_list(i)
             && (i == self.selected || !self.folded_away(self.section_at(i)) || !self.in_sections())
-    }
-
-    /// How many listed threads are unread, a folded section's too.
-    fn unread_listed(&self) -> usize {
-        let query = self.demo_query();
-        (0..self.mails.len())
-            .filter(|&i| self.mails[i].unread && !self.mails[i].beyond)
-            .filter(|&i| self.shows(i, &query))
-            .count()
     }
 
     /// The Unread filter's number: the unread listed, or while more of the mailbox is still
@@ -7121,7 +7119,7 @@ impl Nimbra {
             && (seeking || !(self.in_sections() && self.folded_away(list::Section::Rest)))
             && (seeking
                 || !self.list_laid_out()
-                || self.near_list_end()
+                || self.page_near()
                 || self.next_page_coming()
                 || self.selecting_all.is_some())
         {
@@ -7133,7 +7131,7 @@ impl Nimbra {
                     // Select all picks each page as it lands, and asks for the next.
                     let selecting = this.keep_selecting_all(cx);
                     if selecting
-                        || this.near_list_end()
+                        || this.page_near()
                         || this.next_page_coming()
                         || this.seeking_unread()
                     {

@@ -44,6 +44,41 @@ type StartFill = fn(Arc<mail::Client>, Arc<MailStore>, Pace) -> Backfill;
 /// A page of the store's rows asked for at once while scrolling.
 const KEPT_PAGE: usize = 50;
 
+/// How many rows to ask the store for with `listed` above them: more the further down the
+/// list is, so that a long mailbox is not hundreds of pages to scroll through.
+pub(super) fn kept_page(listed: usize) -> usize {
+    (listed / 2).clamp(KEPT_PAGE, MOST_AT_ONCE)
+}
+
+/// The page of a mailbox after `cursor`, and whether it is all from the mail kept here:
+/// then `most` rows, or all that are left. Past what is kept each conversation is a request
+/// to the server, so there it is `usual` rows (`page_of`). Blocking (network).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn page_after(
+    client: &mail::Client,
+    db: &MailStore,
+    view: View,
+    label_id: Option<&str>,
+    cursor: &str,
+    most: usize,
+    usual: usize,
+    messages: bool,
+) -> anyhow::Result<(mailstore::Page, bool)> {
+    let own = messages && client.lists_messages();
+    let kept = db.page_of(view, label_id, Some(cursor), most, own)?;
+    if kept.rows.len() == most || (kept.end && !kept.rows.is_empty()) {
+        let page = mailstore::Page {
+            rows: kept.rows,
+            more: !kept.end,
+            cursor: kept.cursor,
+            ..Default::default()
+        };
+        return Ok((page, true));
+    }
+    let page = page_of(client, db, view, label_id, Some(cursor), usual, messages)?;
+    Ok((page, false))
+}
+
 /// How often the sidebar and Settings are redrawn while a fill is under way.
 const FILL_TICK: Duration = Duration::from_secs(2);
 /// How long the sidebar says the download finished before it folds the note away.
@@ -1741,15 +1776,17 @@ impl Nimbra {
         let messages = self.messages_in(view);
         let generation = self.account_gen;
         let store = self.store.clone();
+        let most = kept_page(self.mails.len());
         cx.spawn(async move |this, cx| {
             let result = within(cx.background_executor(), move || {
-                let mut page = crate::checking::interactive_if(jmap, || {
-                    page_of(
+                let (mut page, here) = crate::checking::interactive_if(jmap, || {
+                    page_after(
                         &*client,
                         &db,
                         view,
                         label.as_deref(),
-                        Some(&cursor),
+                        &cursor,
+                        most,
                         KEPT_PAGE,
                         messages,
                     )
@@ -1767,7 +1804,7 @@ impl Nimbra {
                     .into_iter()
                     .map(|row| kept_mail(row, None))
                     .collect();
-                anyhow::Ok((rows, next_token(page.more, page.cursor), refills))
+                anyhow::Ok((rows, next_token(page.more, page.cursor), refills, here))
             })
             .await;
             this.update(cx, |this, cx| {
@@ -1776,7 +1813,7 @@ impl Nimbra {
                 }
                 this.loading_more = false;
                 let refilled = match &result {
-                    Ok((_, _, true)) => vec![this.account_id.clone()],
+                    Ok((_, _, true, _)) => vec![this.account_id.clone()],
                     _ => Vec::new(),
                 };
                 this.refill(&refilled, cx);
@@ -1789,13 +1826,14 @@ impl Nimbra {
                     return;
                 }
                 match result {
-                    Ok((rows, next, _)) => {
+                    Ok((rows, next, _, here)) => {
                         this.page_failures = 0;
+                        this.pages_here = here;
                         match next {
                             Some(next) => this.next_pages.insert(view, next),
                             None => this.next_pages.remove(&view),
                         };
-                        let known = this.loaded_ids();
+                        let known = this.loaded_among(rows.iter().filter_map(|m| m.id.as_deref()));
                         let fresh: Vec<Mail> = rows
                             .into_iter()
                             .filter(|m| m.id.as_ref().is_none_or(|id| !known.contains(id)))
@@ -1841,6 +1879,7 @@ impl Nimbra {
         let every = view.is_every();
         let shown = self.account_id.clone();
         let generation = self.account_gen;
+        let count = kept_page(self.mails.len()).max(listing::PAGE);
         self.loading_more = true;
         // Read from the store: no account's download waits for it.
         self.pause_fills(Vec::new());
@@ -1854,10 +1893,10 @@ impl Nimbra {
                         let label = |name: &str| labels.id(Some(&account), name);
                         let request = with_me(&request, &own, &account);
                         let rows = match &at {
-                            Some(last) => db.search_after(&request, listing::PAGE, label, last),
-                            None => db.search(&request, listing::PAGE, label),
+                            Some(last) => db.search_after(&request, count, label, last),
+                            None => db.search(&request, count, label),
                         }?;
-                        if rows.len() < listing::PAGE {
+                        if rows.len() < count {
                             ended.insert(account.clone());
                         }
                         let mark = (every || account != shown).then_some(account.as_str());
@@ -1865,8 +1904,8 @@ impl Nimbra {
                     }
                     mails.sort_by_key(|mail| std::cmp::Reverse(mail.timestamp_ms));
                     // Past the page: an account's rows not taken are asked for again next.
-                    let cut = mails.len() > listing::PAGE;
-                    mails.truncate(listing::PAGE);
+                    let cut = mails.len() > count;
+                    mails.truncate(count);
                     if cut {
                         ended.clear();
                     }
@@ -1887,6 +1926,7 @@ impl Nimbra {
                 }
                 match found {
                     Ok((mails, ended)) => {
+                        this.pages_here = true;
                         let next = cursors_after(
                             &cursors,
                             &mails,
@@ -1906,9 +1946,10 @@ impl Nimbra {
                                     && !known.contains(&this.thread_key(m))
                             })
                             .collect();
+                        let from = this.mails.len();
                         this.done.extend(std::iter::repeat_n(false, fresh.len()));
                         this.mails.extend(fresh);
-                        this.cache.insert(this.mailbox, this.listed_light());
+                        this.keep_page(from);
                     }
                     Err(error) => this.page_failed(view, error, cx),
                 }
@@ -2429,6 +2470,13 @@ fn hidden_from_search(labels: &[String]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_of_the_kept_mail_grows_with_the_list() {
+        for (listed, page) in [(0, 50), (50, 50), (100, 50), (300, 150), (90_000, 500)] {
+            assert_eq!(kept_page(listed), page, "{listed} listed");
+        }
+    }
 
     #[test]
     fn a_search_of_kept_mail_fills_its_page_past_newer_trash() {

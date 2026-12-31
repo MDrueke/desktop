@@ -1580,6 +1580,75 @@ fn the_time_of_a_frame_of_20_000_conversations() {
     frames("a group open", cx);
 }
 
+/// How a long list holds up: a frame, and a page added at its end, at three lengths.
+/// Run by hand: `cargo test --profile flows long_list_costs -- --ignored --nocapture`
+#[test]
+#[ignore = "a measurement, not a check"]
+fn long_list_costs() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[mixed()]);
+    let rows = |first: i64, count: i64| -> Vec<Mail> {
+        (first..first + count)
+            .map(|n| {
+                let address = format!("p{}@example.org", n * 7919 % 4_000);
+                let at = 200_000 * MINUTE - n * MINUTE;
+                let mut row = from(&format!("t{n}"), &address, &["INBOX"], at);
+                (row.has_attachments, row.has_invite) = (Some(false), Some(false));
+                Mail::from(crate::data::Row::from_summary(row))
+            })
+            .collect()
+    };
+    for count in [1_000, 20_000, 100_000] {
+        nimbra.update(cx, |nimbra, _| {
+            nimbra.look.group_by_sender = false;
+            nimbra.mails = rows(0, count);
+            nimbra.done = vec![false; nimbra.mails.len()];
+        });
+        let mut frames: Vec<f64> = (0..40)
+            .map(|_| {
+                let start = std::time::Instant::now();
+                nimbra.update(cx, |_, cx| cx.notify());
+                start.elapsed().as_secs_f64() * 1000.
+            })
+            .collect();
+        frames.sort_by(f64::total_cmp);
+        // A scroll draws the list alone (`panes.rs`).
+        let list = nimbra.read_with(cx, |n, _| n.panes.clone().expect("drawn").list);
+        let mut scrolls: Vec<f64> = (0..40)
+            .map(|k| {
+                let start = std::time::Instant::now();
+                nimbra.read_with(cx, |n, _| {
+                    let down = gpui::px(-40. * (count / 2 + k) as f32);
+                    n.list_scroll.set_offset(gpui::point(gpui::px(0.), down));
+                });
+                list.update(cx, |_, cx| cx.notify());
+                start.elapsed().as_secs_f64() * 1000.
+            })
+            .collect();
+        scrolls.sort_by(f64::total_cmp);
+        let mut pages: Vec<f64> = (0..10)
+            .map(|k| {
+                let fresh = rows(count + k * 50, 50);
+                nimbra.update(cx, |nimbra, cx| {
+                    let start = std::time::Instant::now();
+                    let known = nimbra.loaded_among(fresh.iter().filter_map(|m| m.id.as_deref()));
+                    let fresh = fresh
+                        .into_iter()
+                        .filter(|m| m.id.as_ref().is_none_or(|id| !known.contains(id)))
+                        .collect();
+                    nimbra.append_page(fresh, cx);
+                    start.elapsed().as_secs_f64() * 1000.
+                })
+            })
+            .collect();
+        pages.sort_by(f64::total_cmp);
+        println!(
+            "{count} rows: frame {:.2} ms, scroll {:.2} ms (longest {:.2}), page {:.2} ms",
+            frames[20], scrolls[20], scrolls[39], pages[5]
+        );
+    }
+}
+
 /// What was kept for the groups while conversations were on is not added to the messages.
 #[test]
 fn with_conversations_turned_off_a_group_is_its_messages_alone() {

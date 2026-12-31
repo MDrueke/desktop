@@ -30,6 +30,11 @@ pub struct Note {
 pub struct Notes(HashMap<String, HashMap<String, Note>>);
 
 impl Notes {
+    /// Whether there is no note at all: a long list then asks about none of its rows.
+    pub fn is_empty(&self) -> bool {
+        self.0.values().all(HashMap::is_empty)
+    }
+
     pub fn get(&self, account: &str, thread: &str) -> Option<&Note> {
         self.0.get(account)?.get(thread)
     }
