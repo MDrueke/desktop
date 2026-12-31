@@ -16,6 +16,7 @@
 - **Choose a sender's category from the list.** Right-click a conversation and choose **Always show in** to send all of a sender's mail to People, Notifications or Newsletters, or back to Automatic, without opening it. A note says where their mail goes now, with Undo. It is in the toolbar's ⋯ menu too, for the open conversation, and in a message's. On Gmail, where the mail moves on the server too, there is no Undo. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Smart mailboxes.** Keep a search in the sidebar under a name of your own: pick conditions, like who an email is from or to, its subject, date or attachments, and whether all or any of them have to match. The mail stays where it is, in your inbox too. Press **+** beside **Mailbox** in the sidebar to make one, and right-click it to change or delete it. Your settings backup includes them. Thanks, [sb4m](https://github.com/sb4m).
 - **Assistants can help you set Nimbra up.** An assistant you connected can make, change or delete a smart mailbox, and change a few settings of how mail looks and reads, like the theme, the text size or when mail is marked read. Nimbra shows you each change first, and only your yes makes it. Accounts, sign-ins, signatures and what assistants may do stay yours alone. Thanks, [sb4m](https://github.com/sb4m).
+- **Assistants can move mail out of Spam.** With the Triage level, an assistant can mark a conversation as not spam, which puts it back in the inbox, or report one as spam. Thanks, [jsardev](https://github.com/jsardev), for the idea.
 
 ### Changed
 

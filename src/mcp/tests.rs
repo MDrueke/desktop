@@ -571,6 +571,33 @@ async fn drafts_and_triage_follow_the_level_and_their_writer() {
     .await;
     assert_eq!(whole.is_error, Some(true));
 
+    // Spam and not spam, each undoing the other: whole threads only.
+    mail.add(Fake::thread("junk", &["SPAM"], 3_000));
+    for (change, into, out_of) in [("not_spam", "INBOX", "SPAM"), ("spam", "SPAM", "INBOX")] {
+        let moved = structured(
+            &call(
+                &writer,
+                "change_threads",
+                json!({"account": "me@example.com", "thread_ids": ["junk"], "change": change}),
+            )
+            .await,
+        );
+        assert_eq!(moved["changed"], json!(["junk"]), "{change}");
+        let labels = mail.labels_of("junk");
+        assert!(labels.contains(&into.to_string()), "{change}: {labels:?}");
+        assert!(
+            !labels.contains(&out_of.to_string()),
+            "{change}: {labels:?}"
+        );
+        let one = call(
+            &writer,
+            "change_messages",
+            json!({"account": "me@example.com", "thread_id": "t9", "message_ids": ["m2"], "change": change}),
+        )
+        .await;
+        assert_eq!(one.is_error, Some(true), "{change}");
+    }
+
     // A note: written, read with its thread, found by a word, and removed; never on a
     // thread that isn't there.
     crate::notes::load();

@@ -29,7 +29,7 @@ Each level includes the ones before it.
 | ------ | ----------------------------------------------------------------------------- |
 | Off    | Nothing. It doesn't see the account at all.                                   |
 | Read   | List mailboxes and threads, search, read threads and their attachments, and see which email you have open. |
-| Triage | Also archive, trash, star and mark threads or single messages read or unread, and add or remove the account's labels. |
+| Triage | Also archive, trash, star and mark threads or single messages read or unread, report threads as spam or not spam, and add or remove the account's labels. |
 | Drafts | Also write drafts, and change or delete the drafts it wrote, until you schedule them. |
 | Send   | Also ask you to send a draft it wrote (see [Sending](#sending)).              |
 
@@ -109,7 +109,7 @@ Accounts are named by their email address.
 | `search_notes`     | Read   | Your private notes on conversations, by words or all of them.   |
 | `list_filters`     | Read   | The account's filters (Settings › Filters): each a search and what it does to new mail. |
 | `show_mail`        | Read   | Shows emails in the conversation, grouped as your request needs ([Emails in the conversation](#emails-in-the-conversation)). |
-| `change_threads`   | Triage | Archive, unarchive, trash, untrash, star, unstar, read, unread. |
+| `change_threads`   | Triage | Archive, unarchive, trash, untrash, spam, not spam, star, unstar, read, unread. |
 | `change_messages`  | Triage | Trash, untrash, star, unstar, read or unread single messages of a thread. |
 | `label_threads`    | Triage | Adds one of the account's labels to threads, or removes it ([Labels](#labels)). |
 | `snooze_threads`   | Triage | Snoozes threads until a time, or one of Nimbra's own (`tomorrow_morning`…), or cancels their snooze and puts them back in the inbox. |
