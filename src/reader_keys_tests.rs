@@ -556,6 +556,48 @@ fn a_note_not_saved_stays_with_its_conversation() {
     assert_eq!(typed(cx).as_deref(), Some("from the window"));
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn text_picked_in_the_reader_is_the_desktops_selection() {
+    use gpui::{Modifiers, MouseButton, point, px};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = conversation(&mut app);
+    nimbra.update(cx, |n, cx| {
+        n.mails[n.selected].body = rich::from_html("<p>Tuesday works for everyone.</p>").into();
+        cx.notify();
+    });
+    redraw(cx);
+    let at = nimbra.read_with(cx, |n, _| {
+        let layouts = n.reader_layouts.borrow();
+        let text = layouts.iter().find(|(_, l)| l.text().contains("Tuesday"));
+        let bounds = text.expect("the text").1.bounds();
+        point(bounds.left() + px(4.), bounds.top() + px(6.))
+    });
+    let offered = |cx: &mut gpui::VisualTestContext| {
+        cx.update(|_, cx| cx.read_from_primary().and_then(|item| item.text()))
+    };
+    let let_go = |cx: &mut gpui::VisualTestContext, at, click_count| {
+        cx.simulate_event(gpui::MouseUpEvent {
+            button: MouseButton::Left,
+            position: at,
+            modifiers: Modifiers::none(),
+            click_count,
+        });
+    };
+    cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    let_go(cx, at, 1);
+    assert_eq!(offered(cx), None, "a click picks nothing");
+    cx.simulate_event(gpui::MouseDownEvent {
+        button: MouseButton::Left,
+        position: at,
+        modifiers: Modifiers::none(),
+        click_count: 2,
+        first_mouse: false,
+    });
+    let_go(cx, at, 2);
+    assert_eq!(offered(cx).as_deref(), Some("Tuesday"));
+}
+
 #[test]
 fn a_selection_held_at_the_conversations_edge_scrolls_it() {
     use gpui::{Modifiers, MouseButton, point, px};

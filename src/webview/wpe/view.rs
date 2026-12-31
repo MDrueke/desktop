@@ -748,6 +748,20 @@ impl WpeView {
             s.send(move |fns, view| unsafe {
                 (fns.nimbra_wpe_view_pointer)(view, 1, x, y, button, 0, mods)
             });
+            if event.button == MouseButton::Left {
+                let s = s.clone();
+                super::offer_selection(cx, move |script, answer| {
+                    // SAFETY: a live view, a NUL-terminated script; `answer` takes no data.
+                    s.send(move |fns, view| unsafe {
+                        (fns.nimbra_wpe_view_evaluate)(
+                            view,
+                            script.as_ptr(),
+                            answer,
+                            std::ptr::null_mut(),
+                        )
+                    });
+                });
+            }
             cx.stop_propagation();
         });
         let (s, over) = (self.shared.clone(), hitbox.clone());

@@ -1013,6 +1013,10 @@ impl TextInput {
         if clicked && self.drag_unit == DragUnit::Character && self.selected_range.is_empty() {
             self.reveal_caret(cx);
         }
+        if !self.secret {
+            let picked = self.content[self.selected_range.clone()].to_string();
+            crate::primary::offer(picked, cx);
+        }
     }
 
     /// The pointer moved with the button held, over the field or out of it.
@@ -3159,6 +3163,37 @@ mod tests {
         let input = view.read_with(cx, |view, _| view.0.clone());
         let bounds = input.read_with(cx, |i, _| i.last_bounds).expect("drawn");
         (input, bounds, cx)
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn text_picked_with_the_mouse_is_the_desktops_selection_but_never_a_password() {
+        let mut app = gpui::TestAppContext::single();
+        let (input, bounds, cx) = narrow(&mut app);
+        let none = gpui::Modifiers::none();
+        let offered = |cx: &mut gpui::VisualTestContext| {
+            cx.update(|_, cx| cx.read_from_primary().and_then(|item| item.text()))
+        };
+        let drag = |cx: &mut gpui::VisualTestContext| {
+            let to = bounds.center() + point(px(30.), px(0.));
+            cx.simulate_mouse_down(bounds.center(), MouseButton::Left, none);
+            cx.simulate_mouse_move(to, MouseButton::Left, none);
+            cx.simulate_mouse_up(to, MouseButton::Left, none);
+        };
+        input.update(cx, |i, _| i.secret = true);
+        drag(cx);
+        assert!(input.read_with(cx, |i, _| !i.selected_range.is_empty()));
+        assert_eq!(offered(cx), None);
+
+        input.update(cx, |i, _| i.secret = false);
+        drag(cx);
+        let picked = input.read_with(cx, |i, _| i.content[i.selected_range.clone()].to_string());
+        assert!(!picked.is_empty());
+        assert_eq!(offered(cx), Some(picked.clone()));
+        // A click picks nothing, and takes nothing away.
+        cx.simulate_mouse_down(bounds.center(), MouseButton::Left, none);
+        cx.simulate_mouse_up(bounds.center(), MouseButton::Left, none);
+        assert_eq!(offered(cx), Some(picked));
     }
 
     #[test]

@@ -315,6 +315,16 @@ impl MessageWindow {
         }
     }
 
+    /// The text just picked in this window's reader, offered to the desktop
+    /// (`crate::primary`).
+    pub(super) fn offer_picked(&mut self, cx: &mut Context<Self>) {
+        let place = super::selection::Place::Window(self.key.clone());
+        let mail = self.mail(cx);
+        if let Some(text) = self.owner.read(cx).picked_text(&place, &mail) {
+            crate::primary::offer(text, cx);
+        }
+    }
+
     /// The thread, fresh from the app when it still has it.
     fn mail(&mut self, cx: &App) -> Mail {
         let n = self.owner.read(cx);

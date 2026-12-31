@@ -523,10 +523,23 @@ impl Nimbra {
                     }
                 });
                 let released = entity.clone();
-                window.on_mouse_event(move |_: &gpui::MouseUpEvent, phase, _, cx| {
-                    if phase == gpui::DispatchPhase::Bubble {
-                        released.update(cx, |this, _| this.end_selecting());
+                window.on_mouse_event(move |event: &gpui::MouseUpEvent, phase, window, cx| {
+                    if phase != gpui::DispatchPhase::Bubble {
+                        return;
                     }
+                    let window = window.window_handle();
+                    released.update(cx, |this, cx| {
+                        // A double or triple click picks at once, with no drag.
+                        let picked = this
+                            .reader_selection
+                            .as_ref()
+                            .filter(|s| s.dragging || event.click_count >= 2)
+                            .map(|s| s.place.clone());
+                        this.end_selecting();
+                        if let Some(place) = picked.filter(|_| event.button == MouseButton::Left) {
+                            this.offer_picked(place, window, cx);
+                        }
+                    });
                 });
             },
         )
@@ -547,11 +560,41 @@ impl Nimbra {
         self.mail_views.copy();
     }
 
-    /// ⌘C where `place` shows `mail`: the selected text, a blank line between blocks.
+    /// Offers the text just picked in `place` to the desktop (`crate::primary`).
+    fn offer_picked(
+        &mut self,
+        place: Place,
+        window: gpui::AnyWindowHandle,
+        cx: &mut Context<Self>,
+    ) {
+        match place {
+            Place::Main(_) => {
+                if self.main_place().as_ref() == Some(&place)
+                    && let Some(mail) = self.open_mail()
+                    && let Some(text) = self.picked_text(&place, &mail)
+                {
+                    crate::primary::offer(text, cx);
+                }
+            }
+            // As in `copy_picked`.
+            Place::Window(_) => cx.defer(move |cx| {
+                if let Some(handle) = window.downcast::<MessageWindow>() {
+                    handle.update(cx, |view, _, cx| view.offer_picked(cx)).ok();
+                }
+            }),
+        }
+    }
+
+    /// ⌘C where `place` shows `mail`: the selected text.
     pub(super) fn copy_selection(&self, place: &Place, mail: &Mail, cx: &mut App) {
-        let Some(selection) = self.selection_in(place) else {
-            return;
-        };
+        if let Some(text) = self.picked_text(place, mail) {
+            cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+        }
+    }
+
+    /// The text picked where `place` shows `mail`, a blank line between blocks.
+    pub(super) fn picked_text(&self, place: &Place, mail: &Mail) -> Option<String> {
+        let selection = self.selection_in(place)?;
         // Every block with its id, in the order they are on screen: the subject first
         // (as written, without the breaks `balance_title` puts in it; same offsets), the
         // conversation's card, then each message's sender, card and text.
@@ -587,9 +630,7 @@ impl Nimbra {
                 text.get(range)
             })
             .collect();
-        if !parts.is_empty() {
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string(parts.join("\n\n")));
-        }
+        (!parts.is_empty()).then(|| parts.join("\n\n"))
     }
 }
 
