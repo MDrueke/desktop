@@ -22,6 +22,19 @@ reading-edit-draft-tip = Bu taslağı düzenleyicide aç
 reading-previous-thread = Önceki görüşme
 reading-next-thread = Sonraki görüşme
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Bu görüşmede bul
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = Eşleşme yok
+reading-find-previous = Önceki eşleşme
+reading-find-next = Sonraki eşleşme
+reading-find-close = Kapat
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Daraltılmış metindeki eşleşmeleri göster
+
 ## A message's header
 
 reading-reply-to-message = Bu iletiyi yanıtla

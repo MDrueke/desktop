@@ -22,6 +22,19 @@ reading-edit-draft-tip = 在编辑器中打开此草稿
 reading-previous-thread = 上一个对话
 reading-next-thread = 下一个对话
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = 在此对话中查找
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = 无匹配项
+reading-find-previous = 上一个匹配项
+reading-find-next = 下一个匹配项
+reading-find-close = 关闭
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = 显示折叠文本中的匹配项
+
 ## A message's header
 
 reading-reply-to-message = 回复此邮件

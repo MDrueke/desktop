@@ -22,6 +22,19 @@ reading-edit-draft-tip = Open dit concept in de editor
 reading-previous-thread = Vorig gesprek
 reading-next-thread = Volgend gesprek
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Zoek in dit gesprek
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } van { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } van { $total }+
+reading-find-none = Geen overeenkomsten
+reading-find-previous = Vorige overeenkomst
+reading-find-next = Volgende overeenkomst
+reading-find-close = Sluit
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Toon overeenkomsten in ingeklapte tekst
+
 ## A message's header
 
 reading-reply-to-message = Beantwoord dit bericht

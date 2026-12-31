@@ -22,6 +22,19 @@ reading-edit-draft-tip = Deschide această ciornă în editor
 reading-previous-thread = Conversația anterioară
 reading-next-thread = Conversația următoare
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Caută în această conversație
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } din { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } din { $total }+
+reading-find-none = Niciun rezultat
+reading-find-previous = Rezultatul anterior
+reading-find-next = Rezultatul următor
+reading-find-close = Închide
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Afișează rezultatele din textul restrâns
+
 ## A message's header
 
 reading-reply-to-message = Răspunde la acest mesaj

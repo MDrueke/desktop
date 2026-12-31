@@ -12,6 +12,8 @@ use notices::{Slot, notice_role, reading_time};
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum MoreAction {
     ToggleOriginal,
+    /// The bar that finds words in the conversation (`find_bar.rs`).
+    Find,
     /// Hide or show the conversation's images in the reader (`flip_open_images`).
     ToggleImages,
     /// The Snooze menu with "Only if nobody replies" on (`open_remind_menu`).
@@ -4599,6 +4601,11 @@ impl Nimbra {
             };
             items.push((MoreAction::ToggleOriginal, "eye", label));
         }
+        items.push((
+            MoreAction::Find,
+            "search",
+            t!("shortcuts-action-find-in-message"),
+        ));
         // In the reader, where the conversation has images: hiding or showing them there.
         if let Some(mail) = self.open_mail()
             && !self.original_on()
@@ -5288,6 +5295,15 @@ impl Nimbra {
                             host.update(cx, |host, _, cx| host.toggle_original(cx)).ok();
                         }),
                         None => self.toggle_original(cx),
+                    }
+                }
+                Some(MoreAction::Find) => {
+                    match self.more_from.and_then(|h| h.downcast::<MessageWindow>()) {
+                        Some(host) => cx.defer(move |cx| {
+                            host.update(cx, |host, window, cx| host.find_in_mail(window, cx))
+                                .ok();
+                        }),
+                        None => self.find_in_mail(cx),
                     }
                 }
                 Some(MoreAction::ToggleImages) => self.flip_open_images(cx),

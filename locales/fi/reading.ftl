@@ -22,6 +22,19 @@ reading-edit-draft-tip = Avaa tämä luonnos editoriin
 reading-previous-thread = Edellinen keskustelu
 reading-next-thread = Seuraava keskustelu
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Etsi tästä keskustelusta
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at }/{ $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at }/{ $total }+
+reading-find-none = Ei osumia
+reading-find-previous = Edellinen osuma
+reading-find-next = Seuraava osuma
+reading-find-close = Sulje
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Näytä osumat tiivistetyssä tekstissä
+
 ## A message's header
 
 reading-reply-to-message = Vastaa tähän viestiin

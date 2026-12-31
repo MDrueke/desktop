@@ -22,6 +22,19 @@ reading-edit-draft-tip = Hape këtë skicë në redaktues
 reading-previous-thread = Biseda e mëparshme
 reading-next-thread = Biseda e radhës
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Gjej në këtë bisedë
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } nga { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } nga { $total }+
+reading-find-none = Asnjë përputhje
+reading-find-previous = Përputhja e mëparshme
+reading-find-next = Përputhja e radhës
+reading-find-close = Mbyll
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Shfaq përputhjet në tekstin e palosur
+
 ## A message's header
 
 reading-reply-to-message = Përgjigju këtij mesazhi

@@ -22,6 +22,19 @@ reading-edit-draft-tip = Открыть этот черновик в редак�
 reading-previous-thread = Предыдущая цепочка
 reading-next-thread = Следующая цепочка
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Найти в этой цепочке
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } из { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } из { $total }+
+reading-find-none = Ничего не найдено
+reading-find-previous = Предыдущее совпадение
+reading-find-next = Следующее совпадение
+reading-find-close = Закрыть
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Показать совпадения в свёрнутом тексте
+
 ## A message's header
 
 reading-reply-to-message = Ответить на это письмо

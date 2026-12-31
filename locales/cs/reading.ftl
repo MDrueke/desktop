@@ -22,6 +22,19 @@ reading-edit-draft-tip = Otevřít tento koncept v editoru
 reading-previous-thread = Předchozí konverzace
 reading-next-thread = Další konverzace
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Hledat v této konverzaci
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } z { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } z { $total }+
+reading-find-none = Žádné shody
+reading-find-previous = Předchozí shoda
+reading-find-next = Další shoda
+reading-find-close = Zavřít
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Zobrazit shody ve sbaleném textu
+
 ## A message's header
 
 reading-reply-to-message = Odpovědět na tuto zprávu

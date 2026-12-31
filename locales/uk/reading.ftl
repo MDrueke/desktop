@@ -22,6 +22,19 @@ reading-edit-draft-tip = Відкрити цю чернетку в редакт�
 reading-previous-thread = Попередня розмова
 reading-next-thread = Наступна розмова
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Знайти в цій розмові
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } з { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } з { $total }+
+reading-find-none = Немає збігів
+reading-find-previous = Попередній збіг
+reading-find-next = Наступний збіг
+reading-find-close = Закрити
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Показати збіги у згорнутому тексті
+
 ## A message's header
 
 reading-reply-to-message = Відповісти на цей лист

@@ -475,12 +475,7 @@ r.left+X,r.top+Y,r.width,r.height,i])}return JSON.stringify(o)})()";
 /// What `LINKS` answered, as links the keyboard may stop on: only web and mail links, cut
 /// to their limits again, at a place in the page. Anything else in the answer is dropped.
 pub fn page_links(answer: &str) -> Vec<PageLink> {
-    // A string the platform may hand back quoted (as JSON), or as it is.
-    let value: serde_json::Value = match serde_json::from_str(answer.trim()) {
-        Ok(serde_json::Value::String(inner)) => serde_json::from_str(&inner).unwrap_or_default(),
-        Ok(value) => value,
-        Err(_) => return Vec::new(),
-    };
+    let value = answered(answer);
     let Some(items) = value.as_array() else {
         return Vec::new();
     };
@@ -538,6 +533,40 @@ p[0].style.outlineOffset=p[2];w.__nimbraRing=null}}var a=document.links[{at}];if
 w.__nimbraRing=[a,a.style.outline,a.style.outlineOffset];\
 a.style.outline='2px solid rgb({r},{g},{b})';a.style.outlineOffset='2px'}})()"
     )
+}
+
+/// The most of the words looked for that are marked in one email (`find.js`).
+pub const MOST_FINDS: usize = 1000;
+
+/// `find.js`, run for `words` with the `lit`th marked strongest; no words takes the marks
+/// away. The words are the user's, and reach it as a string.
+pub fn find_script(words: &str, lit: Option<usize>) -> String {
+    let words = serde_json::Value::from(words);
+    let lit = lit.map_or(-1, |lit| lit as i64);
+    format!("{}({words},{lit})", include_str!("find.js").trim_end())
+}
+
+/// What `find.js` answered: how far down the page each one is, in CSS pixels. The page is
+/// the sender's: anything but numbers is dropped.
+pub fn finds(answer: &str) -> Vec<f32> {
+    answered(answer)
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|y| y.as_f64().map(|y| y as f32))
+        .filter(|y| y.is_finite() && y.abs() < 1e7)
+        .take(MOST_FINDS)
+        .collect()
+}
+
+/// What a page answered in JSON: a string the platform may hand back quoted (as JSON
+/// again), or as it is.
+fn answered(answer: &str) -> serde_json::Value {
+    match serde_json::from_str(answer.trim()) {
+        Ok(serde_json::Value::String(inner)) => serde_json::from_str(&inner).unwrap_or_default(),
+        Ok(value) => value,
+        Err(_) => serde_json::Value::Null,
+    }
 }
 
 /// Run as the button goes down in an email: what is selected there now, for `SELECTING`.
@@ -731,6 +760,19 @@ mod tests {
     }
 
     /// Without it an email would never get a height, nor show.
+    #[test]
+    fn what_a_page_answers_of_its_finds_is_only_places() {
+        assert_eq!(finds("\"[12.5,40]\""), [12.5, 40.]);
+        assert_eq!(finds("[1,\"x\",null,1e99,{\"y\":2}]"), [1.]);
+        assert!(finds("nonsense").is_empty());
+        let many = format!("[{}]", vec!["1"; MOST_FINDS + 5].join(","));
+        assert_eq!(finds(&many).len(), MOST_FINDS);
+        // What is typed reaches the page as a string, whatever it is.
+        let script = find_script("a\"),alert(1),(\"", Some(2));
+        assert!(script.ends_with(r#"("a\"),alert(1),(\"",2)"#));
+        assert!(find_script("", None).ends_with("(\"\",-1)"));
+    }
+
     #[test]
     fn an_emails_page_has_the_policy_its_height_waits_for() {
         assert!(MEASURE.contains("!d.querySelector('meta[http-equiv]'))return 0;"));

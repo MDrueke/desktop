@@ -22,6 +22,19 @@ reading-edit-draft-tip = Åpne dette utkastet i redigeringsprogrammet
 reading-previous-thread = Forrige samtale
 reading-next-thread = Neste samtale
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Finn i denne samtalen
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } av { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } av { $total }+
+reading-find-none = Ingen treff
+reading-find-previous = Forrige treff
+reading-find-next = Neste treff
+reading-find-close = Lukk
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Vis treff i sammenfoldet tekst
+
 ## A message's header
 
 reading-reply-to-message = Svar på denne meldingen

@@ -22,6 +22,19 @@ reading-edit-draft-tip = Open this draft in the editor
 reading-previous-thread = Previous conversation
 reading-next-thread = Next conversation
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Find in this conversation
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } of { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } of { $total }+
+reading-find-none = No matches
+reading-find-previous = Previous match
+reading-find-next = Next match
+reading-find-close = Close
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Show matches in folded text
+
 ## A message's header
 
 reading-reply-to-message = Reply to this message

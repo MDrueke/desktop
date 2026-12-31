@@ -22,6 +22,19 @@ reading-edit-draft-tip = この下書きをエディタで開く
 reading-previous-thread = 前の会話
 reading-next-thread = 次の会話
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = この会話内を検索
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = 一致する項目はありません
+reading-find-previous = 前の一致
+reading-find-next = 次の一致
+reading-find-close = 閉じる
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = 折りたたまれたテキスト内の一致を表示
+
 ## A message's header
 
 reading-reply-to-message = このメッセージに返信

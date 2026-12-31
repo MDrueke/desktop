@@ -44,6 +44,8 @@ pub(super) struct MessageWindow {
     scrolled: crate::mail_views::Scrolled,
     /// A reply was just docked here (`reading::ToLatest`).
     to_latest: super::reading::ToLatest,
+    /// The bar that finds words in it, while it is open, and what it tells of.
+    find: Option<(Entity<super::find_bar::FindBar>, gpui::Subscription)>,
     /// What can be pressed in the conversation, for Tab (`reader_keys`).
     stops: super::reader_keys::Scope,
     /// Gives the keys back to the window when the stop that had them goes.
@@ -146,6 +148,7 @@ impl MessageWindow {
             scrolled: Default::default(),
             to_latest: Default::default(),
             stops: Default::default(),
+            find: None,
             _stop_lost: None,
             loading_line: Default::default(),
             line_timer: None,
@@ -255,6 +258,44 @@ impl MessageWindow {
             crate::eml_files::account_of(&self.key)
         } else {
             Some(&self.account)
+        }
+    }
+
+    /// Opens the bar that finds words in the conversation, or takes the keys back to it.
+    pub(super) fn find_in_mail(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use super::find_bar::{FindBar, FindEvent};
+        if self.find.is_none() {
+            let t = self.owner.read(cx).theme();
+            let bar = FindBar::new(&t, cx);
+            let events = cx.subscribe_in(&bar, window, |this, bar, event, window, cx| {
+                match event {
+                    FindEvent::Moved => {}
+                    FindEvent::Unfold => {
+                        let words = bar.read(cx).words().to_string();
+                        let mail = this.mail(cx);
+                        this.owner.update(cx, |n, _| n.unfold_found(&mail, &words));
+                    }
+                    FindEvent::Closed => {
+                        this.find = None;
+                        window.focus(&this.focus, cx);
+                    }
+                }
+                cx.notify();
+            });
+            self.find = Some((bar, events));
+        }
+        if let Some((bar, _)) = &self.find {
+            let field = bar.update(cx, |bar, cx| bar.take_keys(cx));
+            window.focus(&field, cx);
+            self.mail_views.release_keyboard();
+        }
+        cx.notify();
+    }
+
+    fn find_step(&mut self, next: bool, window: &mut Window, cx: &mut Context<Self>) {
+        match &self.find {
+            Some((bar, _)) => bar.clone().update(cx, |bar, cx| bar.step(next, cx)),
+            None => self.find_in_mail(window, cx),
         }
     }
 
@@ -1062,7 +1103,8 @@ impl Render for MessageWindow {
             // Emails in their own formatting take the window's whole width; the reader
             // keeps its lines a comfortable length.
             let widest = (!original).then_some(super::reading::READER_WIDEST);
-            let conversation = super::reading::Conversation {
+            let mut conversation = super::reading::Conversation {
+                finding: None,
                 mail: &m,
                 emails: original.then_some((&self.mail_views, thread.as_str())),
                 selectable: &selectable,
@@ -1075,6 +1117,9 @@ impl Render for MessageWindow {
                 written: None,
                 stops: &self.stops,
             };
+            if let Some((bar, _)) = &self.find {
+                conversation.finding = self.owner.read(cx).find_in(bar, &conversation, cx);
+            }
             // Remote images held back: the buttons that load them here, or their sender's
             // from now on, as in the pane.
             let mut over = Vec::new();
@@ -1220,6 +1265,20 @@ impl Render for MessageWindow {
             })
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &ToggleOriginal, _, cx| this.toggle_original(cx)))
+            .on_action(
+                cx.listener(|this, _: &FindInMessage, window, cx| this.find_in_mail(window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &MenuFindInMessage, window, cx| {
+                    this.find_in_mail(window, cx)
+                }),
+            )
+            .on_action(cx.listener(|this, _: &FindNext, window, cx| {
+                this.find_step(true, window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &FindPrev, window, cx| {
+                this.find_step(false, window, cx);
+            }))
             // Tab into the conversation and through it, as in the main window
             // (`reader_keys`); Esc on a stop gives the keys back to the window.
             .on_action(
@@ -1257,6 +1316,11 @@ impl Render for MessageWindow {
                 }
             }))
             .on_action(cx.listener(|this, _: &Dismiss, window, cx| {
+                if this.find.take().is_some() {
+                    window.focus(&this.focus, cx);
+                    cx.notify();
+                    return;
+                }
                 let (here, place) = (window.window_handle(), this.place());
                 let stops = this.stops.clone();
                 let mail = this.mail(cx);
@@ -1396,6 +1460,9 @@ impl Render for MessageWindow {
             .text_color(t.text)
             .child(toolbar)
             .child(self.loading_line.view(&t, "window-loading"))
+            .children(
+                (self.find.as_ref()).map(|(bar, _)| super::find_bar::FindBar::view(bar, &t, cx)),
+            )
             // Floating over the conversation, or docked under it (`hosted_compose`).
             .child(body)
             .children(compose)

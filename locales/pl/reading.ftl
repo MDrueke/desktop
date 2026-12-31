@@ -22,6 +22,19 @@ reading-edit-draft-tip = Otwórz tę wersję roboczą w edytorze
 reading-previous-thread = Poprzedni wątek
 reading-next-thread = Następny wątek
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Znajdź w tym wątku
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } z { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } z { $total }+
+reading-find-none = Brak wyników
+reading-find-previous = Poprzedni wynik
+reading-find-next = Następny wynik
+reading-find-close = Zamknij
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Pokaż wyniki w zwiniętym tekście
+
 ## A message's header
 
 reading-reply-to-message = Odpowiedz na tę wiadomość

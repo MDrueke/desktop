@@ -2468,6 +2468,19 @@ impl Nimbra {
             ))
     }
 
+    /// Has an email mark what the find bar looks for (`Slot::find`), and brings the one the
+    /// reader is taken to into view when it is in it.
+    fn sought_in(&self, slot: &crate::mail_views::Slot, key: &str) -> Option<Div> {
+        let finding = self.finding.borrow().clone();
+        let Some(finding) = finding else {
+            slot.find("", None);
+            return None;
+        };
+        let nth = finding.in_page(key);
+        slot.find(&finding.words, nth);
+        finding.mark(super::find_bar::Spot::Down(slot.find_at(nth?)?))
+    }
+
     /// The reader's scroll is one for every conversation: when another is shown, it goes
     /// back to the top. Most of the time the new one's first, short drawing (loading, its
     /// emails not yet measured) brought it there anyway, but one already loaded (the next
@@ -2478,6 +2491,8 @@ impl Nimbra {
         if open != self.reader_scrolled_for {
             self.reader_scroll.set_offset(gpui::point(px(0.), px(0.)));
             self.reader_scrolled_for = open;
+            // What was looked for was in the one before.
+            self.find = None;
         }
     }
 
@@ -2752,6 +2767,24 @@ impl Nimbra {
             let highlights = lit.into_iter().fold(highlights, |lit, range| {
                 super::selection::with_selection(lit, Some(range), t.amber.opacity(0.4))
             });
+            // What the find bar found, and the one it takes the reader to.
+            let finding = self.finding.borrow().clone();
+            let at = finding.as_ref().and_then(|f| f.in_block(id));
+            let highlights = match &finding {
+                Some(f) => {
+                    let found = f.marked_in(id, &block.text);
+                    super::selection::with_found(highlights, &found, |range, mut style| {
+                        let here = at.as_ref() == Some(range);
+                        style.background_color = Some(t.amber.opacity(if here { 1. } else { 0.4 }));
+                        // On the solid amber, ink that reads on it in either theme.
+                        if here {
+                            style.color = Some(c(0x111111, 1.));
+                        }
+                        style
+                    })
+                }
+                None => highlights,
+            };
             // The selection (see `selection.rs`), over the spans.
             let selected = self
                 .selection_in(&selectable.place)
@@ -2760,6 +2793,10 @@ impl Nimbra {
                 super::selection::with_selection(highlights, selected, t.violet.opacity(0.3));
             let styled = StyledText::new(words.clone()).with_highlights(highlights);
             let layout = styled.layout().clone();
+            // After the text, which has to be laid out first.
+            let found_here = finding
+                .zip(at)
+                .and_then(|(f, at)| f.mark(super::find_bar::Spot::Text(layout.clone(), at.start)));
             let links: Vec<(std::ops::Range<usize>, String)> = block
                 .spans
                 .iter()
@@ -2789,7 +2826,7 @@ impl Nimbra {
                         .aria_label(words.clone()),
                     None => block.role(gpui::Role::Label).aria_value(said.clone()),
                 };
-                return block.child(styled).into_any_element();
+                return block.child(styled).children(found_here).into_any_element();
             }
             // Links open in the system browser; only http, https and mailto get this far.
             let (ranges, urls): (Vec<_>, Vec<_>) = links.iter().cloned().unzip();
@@ -2878,6 +2915,7 @@ impl Nimbra {
                 }))
                 .child(inner)
                 .children(link_stops)
+                .children(found_here)
                 .into_any_element()
         };
 
@@ -3501,7 +3539,8 @@ impl Nimbra {
             place: super::selection::Place::Main(self.thread_key(m)),
             layouts: self.reader_layouts.clone(),
         };
-        let conversation = Conversation {
+        let mut conversation = Conversation {
+            finding: None,
             stops: &self.reader_stops,
             mail: m,
             emails: original.then_some((&self.mail_views, thread.as_str())),
@@ -3514,6 +3553,8 @@ impl Nimbra {
             to_latest: (&self.reader_scroll, &self.reader_to_latest),
             written: self.draft_written(m),
         };
+        let find = self.find.as_ref().map(|(bar, _)| bar);
+        conversation.finding = find.and_then(|bar| self.find_in(bar, &conversation, cx));
         // A reply to an earlier message is written under it, in the conversation, its
         // rows as far in as the messages' text (`reply_place`).
         let reply = self.reply_place(m).map(|place| {
@@ -3690,6 +3731,7 @@ impl Nimbra {
             )
             // While the message loads, the line the list has while mail is checked.
             .child(self.reader_line.view(t, "reader-loading"))
+            .children(find.map(|bar| super::find_bar::FindBar::view(bar, t, cx)))
             // Conversation (native reader)
             .when(loading, |d| d.child(self.loading_pane(t, m, cx.entity())))
             .when(!loading, |d| {
@@ -3782,8 +3824,10 @@ impl Nimbra {
         conv.stops
             .begin(&format!("{account}\n{id}"), conv.to_latest.0);
         let before = self.stops_now.replace(Some(conv.stops.clone()));
+        let finding = self.finding.replace(conv.finding.clone());
         let drawn = self.conversation_drawn(t, conv, under, over, reply, cx);
         *self.stops_now.borrow_mut() = before;
+        *self.finding.borrow_mut() = finding;
         drawn
     }
 
@@ -7084,6 +7128,7 @@ impl Nimbra {
                         })
                 };
                 // With history, the gap under the message is under its toggle instead.
+                let sought = self.sought_in(&slot, &key);
                 let found = slot.found();
                 let own_host = hosted(&slot);
                 let own_read = own_host.as_ref().is_some_and(|(_, read)| *read);
@@ -7095,12 +7140,14 @@ impl Nimbra {
                     Some(y) => own.relative().child(self.found_mark(y)),
                     None => own,
                 };
+                let own = own.relative().children(sought);
                 let own = email(own, "email", "own", own_blocks, own_host, own_links);
                 let old = conv
                     .emails
                     .filter(|_| shown)
                     .and_then(|(views, _)| views.slot(&crate::mail_views::history_key(&key)))
                     .map(|slot| {
+                        let sought = self.sought_in(&slot, &crate::mail_views::history_key(&key));
                         let found = slot.found();
                         let old_host = hosted(&slot);
                         let old_read = old_host.as_ref().is_some_and(|(_, read)| *read);
@@ -7116,6 +7163,7 @@ impl Nimbra {
                             Some(y) => old.relative().child(self.found_mark(y)),
                             None => old,
                         };
+                        let old = old.relative().children(sought);
                         email(
                             old,
                             "email-history",
@@ -7923,7 +7971,12 @@ struct TextCut {
     start: Option<Option<std::rc::Rc<[Block]>>>,
     /// Its text for a screen reader (`spoken`), worked out once a screen reader is on.
     spoken: Option<std::rc::Rc<[Spoken]>>,
+    /// What the find bar looks for in it, and where it is.
+    finds: Option<(String, Finds)>,
 }
+
+/// Where a message has the words looked for: the block, and where in its text.
+type Finds = std::rc::Rc<[(usize, std::ops::Range<usize>)]>;
 
 /// Which text a cut was worked out from: a hash of what the cuts read of each block, its
 /// kind, its depth in quoted text and its text. Of the text itself, not where it is in
@@ -7967,6 +8020,7 @@ impl TextCuts {
             history: None,
             start: None,
             spoken: None,
+            finds: None,
         });
         if cut.of != of {
             *cut = TextCut {
@@ -7974,16 +8028,38 @@ impl TextCuts {
                 history: None,
                 start: None,
                 spoken: None,
+                finds: None,
             };
         }
         f(cut)
     }
 
     /// `quoted::history_block` of a message's blocks, worked out once.
-    fn history(&self, key: &str, blocks: &[Block]) -> Option<usize> {
+    pub(super) fn history(&self, key: &str, blocks: &[Block]) -> Option<usize> {
         self.with(key, blocks, |cut| {
             *cut.history
                 .get_or_insert_with(|| crate::quoted::history_block(blocks))
+        })
+    }
+
+    /// Where a message's blocks have `words` (`find_bar::finds`), by block, worked out once
+    /// for what is looked for now.
+    pub(super) fn finds(&self, key: &str, blocks: &[Block], words: &str) -> Finds {
+        self.with(key, blocks, |cut| match &cut.finds {
+            Some((of, finds)) if of == words => finds.clone(),
+            _ => {
+                let finds: Finds = blocks
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(i, block)| {
+                        super::find_bar::finds(&block.text, words)
+                            .into_iter()
+                            .map(move |range| (i, range))
+                    })
+                    .collect();
+                cut.finds = Some((words.to_string(), finds.clone()));
+                finds
+            }
         })
     }
 
@@ -7998,7 +8074,7 @@ impl TextCuts {
     }
 
     /// `shown_start` of a message's blocks, worked out once.
-    fn start(&self, key: &str, blocks: &[Block]) -> Option<std::rc::Rc<[Block]>> {
+    pub(super) fn start(&self, key: &str, blocks: &[Block]) -> Option<std::rc::Rc<[Block]>> {
         self.with(key, blocks, |cut| {
             cut.start
                 .get_or_insert_with(|| shown_start(blocks).map(std::rc::Rc::from))
@@ -8056,6 +8132,8 @@ pub(super) struct Conversation<'a> {
     pub(super) to_latest: (&'a gpui::ScrollHandle, &'a ToLatest),
     /// The draft open in the composer there (`Nimbra::draft_written`).
     pub(super) written: Option<usize>,
+    /// What the place's find bar looks for in it (`Nimbra::find_in`).
+    pub(super) finding: Option<std::rc::Rc<super::find_bar::Finding>>,
     /// The place's stops for the keyboard (`reader_keys`).
     pub(super) stops: &'a super::reader_keys::Scope,
 }
@@ -8124,7 +8202,7 @@ fn aside_line(mail: &Mail) -> Option<String> {
 /// The messages of a conversation as the stack shows them, top to bottom, by their place
 /// (0 the latest, `k + 1` for `earlier[k]`, which is newest first): oldest first and the
 /// latest last, or the latest first (Settings › Appearance).
-fn stack_order(earlier: usize, newest_first: bool) -> Vec<usize> {
+pub(super) fn stack_order(earlier: usize, newest_first: bool) -> Vec<usize> {
     if newest_first {
         (0..=earlier).collect()
     } else {
@@ -8136,7 +8214,7 @@ fn stack_order(earlier: usize, newest_first: bool) -> Vec<usize> {
 /// more hides behind one line: all but the oldest and the one before the latest, until
 /// they are shown (`revealed`). Those from the oldest open one on (unread, which come
 /// open) show.
-fn hidden(m: &Mail, revealed: bool) -> std::ops::Range<usize> {
+pub(super) fn hidden(m: &Mail, revealed: bool) -> std::ops::Range<usize> {
     let end = m.earlier.len().saturating_sub(1);
     let start = (1..end)
         .rev()

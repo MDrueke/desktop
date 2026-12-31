@@ -22,6 +22,19 @@ reading-edit-draft-tip = 이 임시 저장 메일을 편집기에서 열기
 reading-previous-thread = 이전 대화
 reading-next-thread = 다음 대화
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = 이 대화에서 찾기
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = 일치 항목 없음
+reading-find-previous = 이전 일치 항목
+reading-find-next = 다음 일치 항목
+reading-find-close = 닫기
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = 접힌 텍스트의 일치 항목 보기
+
 ## A message's header
 
 reading-reply-to-message = 이 메시지에 답장

@@ -26,14 +26,15 @@ use crate::app::keyboard_menus::{
 use crate::app::{
     AddLabel, AddNote, AiAsk, AiCompose, AiSummarize, AiTranslateMessage, AiTranslateTo,
     AttachFiles, Back, ColorMail, Compose, Confirm, CopySenderAddress, FindFromSender,
-    FindSameSubject, FindWithSender, First, FocusSearch, FocusSidebar, Forward, ForwardMessage,
-    GoAllMail, GoDrafts, GoInbox, GoScheduled, GoSent, GoSnoozed, GoStarred, HideApp, HideWindow,
-    Last, MarkDone, MarkUnread, Minimize, MoveTo, Next, NextSpace, OpenInWindow, OpenSettings,
-    OpenSnooze, PageDown, PageUp, PickDown, PickThread, PickUp, Prev, PrevSpace, Print,
-    PrintMessage, Reload, Reply, ReplyAll, ReplyWith, ReportSpam, SaveDraft, SearchAnywhere,
-    SelectAllThreads, SendLaterMenu, SendMail, SendScheduledNow, ShowPerson, ShowSubscriptions,
-    ToggleCcBcc, ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette, ToggleReaderImages,
-    ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme, Trash, Undo,
+    FindInMessage, FindNext, FindPrev, FindSameSubject, FindWithSender, First, FocusSearch,
+    FocusSidebar, Forward, ForwardMessage, GoAllMail, GoDrafts, GoInbox, GoScheduled, GoSent,
+    GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone, MarkUnread, Minimize, MoveTo, Next,
+    NextSpace, OpenInWindow, OpenSettings, OpenSnooze, PageDown, PageUp, PickDown, PickThread,
+    PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll, ReplyWith, ReportSpam,
+    SaveDraft, SearchAnywhere, SelectAllThreads, SendLaterMenu, SendMail, SendScheduledNow,
+    ShowPerson, ShowSubscriptions, ToggleCcBcc, ToggleFullCompose, ToggleList, ToggleOriginal,
+    TogglePalette, ToggleReaderImages, ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme,
+    Trash, Undo,
 };
 
 /// The operating system key bindings are read and written for: GPUI spells the platform
@@ -165,6 +166,28 @@ pub static TABLE: &[Shortcut] = {
             &["shift-v"],
             M,
             boxed::<ToggleOriginal>,
+        ),
+        // Not ⌘F, which looks in all the mail, but in Apple Mail's keys.
+        s(
+            "find-in-message",
+            Reading,
+            &["alt-cmd-f", "ctrl-alt-f"],
+            Some("Mail"),
+            boxed::<FindInMessage>,
+        ),
+        s(
+            "find-next",
+            Reading,
+            &["cmd-g", "ctrl-g"],
+            Some("Mail"),
+            boxed::<FindNext>,
+        ),
+        s(
+            "find-prev",
+            Reading,
+            &["cmd-shift-g", "ctrl-shift-g"],
+            Some("Mail"),
+            boxed::<FindPrev>,
         ),
         s(
             "ai-summarize",
@@ -1309,6 +1332,8 @@ static APPLE_MAIL: &[(&str, &[&str])] = &[
     ("send", &["cmd-shift-d", "cmd-enter", "ctrl-enter"]),
     ("toggle-sidebar", &["ctrl-cmd-s", "cmd-b", "ctrl-b"]),
     ("report-spam", &["!", "shift-1", "cmd-shift-j"]),
+    ("focus-search", &["/", "alt-cmd-f"]),
+    ("find-in-message", &["cmd-f", "ctrl-f"]),
 ];
 
 /// Outlook for Mac's.
@@ -1633,6 +1658,13 @@ mod tests {
         ("shift-up", M, "PickUp"),
         ("shift-k", M, "PickUp"),
         ("o", M, "OpenInWindow"),
+        // Finding words in the open conversation, new with its bar.
+        ("alt-cmd-f", Some("Mail"), "FindInMessage"),
+        ("ctrl-alt-f", Some("Mail"), "FindInMessage"),
+        ("cmd-g", Some("Mail"), "FindNext"),
+        ("ctrl-g", Some("Mail"), "FindNext"),
+        ("cmd-shift-g", Some("Mail"), "FindPrev"),
+        ("ctrl-shift-g", Some("Mail"), "FindPrev"),
         ("space", M, "PageDown"),
         ("shift-space", M, "PageUp"),
         ("?", M, "ToggleShortcuts"),

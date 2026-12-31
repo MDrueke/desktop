@@ -174,6 +174,9 @@ pub enum Event {
     Link(u64, Option<String>),
     /// Where that view's links are, for the keyboard (`Slot::links`).
     Links(u64, Vec<crate::webview::PageLink>),
+    /// The words looked for in that view's email, and how far down its page each one is
+    /// (`Slot::find`).
+    Finds(u64, String, Vec<f32>),
     /// A click in that view's email began: the reader lets go of what it picked, and the
     /// email's own selection may be dragged from there (`MailViews::follow_press`).
     Pressed(u64),
@@ -366,6 +369,12 @@ pub struct Slot {
     gave_up: Cell<bool>,
     /// Where the first word a search found is in it, in points (`Event::Found`).
     found: Cell<Option<f32>>,
+    /// What its page marks for the find bar: the words, and which one is lit (`find`).
+    finding: std::cell::RefCell<(String, Option<usize>)>,
+    /// Its page changed since, and may have lost the marks.
+    unmarked: Cell<bool>,
+    /// What the page answered: the words, and how far down it each one is (CSS pixels).
+    finds: std::cell::RefCell<(String, Vec<f32>)>,
     /// Its links, for the keyboard (`reader_keys`): asked for whenever its height changes,
     /// as they move with it (`Event::Links`).
     links: std::cell::RefCell<Rc<[crate::webview::PageLink]>>,
@@ -713,6 +722,38 @@ impl Slot {
         self.view.run_script(crate::webview::LINKS, move |answer| {
             let _ = tell.unbounded_send(Event::Links(id, crate::webview::page_links(&answer)));
         });
+    }
+
+    /// Marks `words` in its page, the `lit`th strongest, or takes the marks away (no words):
+    /// the find bar's (`find_bar.rs`). The page answers where they are (`finds`).
+    pub fn find(&self, words: &str, lit: Option<usize>) {
+        let unmarked = self.unmarked.take();
+        {
+            let mut now = self.finding.borrow_mut();
+            let same = now.0 == words && now.1 == lit;
+            if same && (words.is_empty() || !unmarked) {
+                return;
+            }
+            *now = (words.to_string(), lit);
+        }
+        self.look_changed();
+        let (id, tell, asked) = (self.id, self.tell.clone(), words.to_string());
+        self.view
+            .run_script(&crate::webview::find_script(words, lit), move |answer| {
+                let at = crate::webview::finds(&answer);
+                let _ = tell.unbounded_send(Event::Finds(id, asked.clone(), at));
+            });
+    }
+
+    /// How many times its page has `words`; `None` until it has answered.
+    pub fn finds(&self, words: &str) -> Option<usize> {
+        let finds = self.finds.borrow();
+        (finds.0 == words).then_some(finds.1.len())
+    }
+
+    /// How far down the email its `nth` find is, in points.
+    pub fn find_at(&self, nth: usize) -> Option<f32> {
+        self.finds.borrow().1.get(nth).map(|y| y * self.zoom.get())
     }
 
     /// Its links, where they are in its page (CSS pixels; `zoom` makes them points).
@@ -1129,6 +1170,9 @@ impl MailViews {
                         has_history: Cell::new(false),
                         gave_up: Cell::new(false),
                         found: Cell::new(None),
+                        finding: Default::default(),
+                        unmarked: Cell::new(false),
+                        finds: Default::default(),
                         links: Default::default(),
                         marked: Cell::new(None),
                         handed: Cell::new(false),
@@ -1397,11 +1441,14 @@ impl MailViews {
                 let mut draw = std::mem::take(&mut self.deferred);
                 if let Some(slot) = self.slots.values().find(|s| s.id == id) {
                     slot.loaded.set(true);
+                    slot.unmarked.set(true);
                     slot.look_changed();
                     slot.measure();
                     // Its text may already have been measured. Even if its height stays
                     // the same, Windows needs a frame to arrange its scroll picture.
-                    draw |= crate::webview::moves_ahead_while_scrolling() && slot.open.get();
+                    draw |= (crate::webview::moves_ahead_while_scrolling()
+                        || !slot.finding.borrow().0.is_empty())
+                        && slot.open.get();
                 }
                 draw
             }
@@ -1482,6 +1529,17 @@ impl MailViews {
                 };
                 slot.found.replace(Some(found)) != Some(found)
             }
+            Event::Finds(id, words, at) => {
+                let Some(slot) = self.slots.values().find(|s| s.id == id) else {
+                    return false;
+                };
+                // Of what was typed before: the answer for what is typed now follows.
+                if slot.finding.borrow().0 != words {
+                    return false;
+                }
+                let now = (words, at);
+                slot.finds.replace(now.clone()) != now
+            }
             Event::Height(id, height) => {
                 let Some(slot) = self.slots.values().find(|s| s.id == id) else {
                     return false;
@@ -1500,8 +1558,9 @@ impl MailViews {
                 let old = slot.height.replace(height);
                 if (old - height).abs() > 0.5 {
                     slot.steady_since.set(std::time::Instant::now());
-                    // Its links moved with its text.
+                    // Its links moved with its text, and what is found in it.
                     slot.ask_links();
+                    slot.unmarked.set(true);
                 }
                 // Its first height: a message opened opens to it (unless motion is reduced);
                 // the latest, which the conversation opens on, is there at once.

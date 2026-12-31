@@ -527,13 +527,9 @@ impl WpeView {
     }
 
     /// Runs one of the app's own fixed scripts in the page (`LINKS`, `mark_link`); `answer`
-    /// gets what it returns. Never a script made from the mail.
+    /// gets what it returns, nothing when it fails. Never a script made from the mail.
     pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
-        self.evaluate(script, move |result| {
-            if let Some(result) = result {
-                answer(result);
-            }
-        });
+        self.evaluate(script, move |result| answer(result.unwrap_or_default()));
     }
 
     /// Asks how tall the email is (points, at the current zoom); `answer` gets it once the

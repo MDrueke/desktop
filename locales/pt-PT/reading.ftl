@@ -22,6 +22,19 @@ reading-edit-draft-tip = Abrir este rascunho no editor
 reading-previous-thread = Conversa anterior
 reading-next-thread = Conversa seguinte
 
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Procurar nesta conversa
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } de { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } de { $total }+
+reading-find-none = Sem correspondências
+reading-find-previous = Correspondência anterior
+reading-find-next = Correspondência seguinte
+reading-find-close = Fechar
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Mostrar correspondências no texto recolhido
+
 ## A message's header
 
 reading-reply-to-message = Responder a esta mensagem

@@ -46,6 +46,8 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | `Z` or `⌘Z` | Undo the last archive, move, trash or spam report (an Undo pill also appears for a few seconds) |
 | `⌘A` | Pick every thread in the list |
 | `/` or `⌘F` | Search (`↵` runs it, `esc` clears it) |
+| `⌥⌘F` | Find words in the open conversation (in its own window too): `↵` goes to the next match, `⇧↵` to the one before, `esc` closes the bar |
+| `⌘G` / `⇧⌘G` | Next / previous match |
 | `⌥T` | In the search panel: search Trash and Spam too, or leave them out again |
 | `⇧U` | Show only unread conversations, or all again (the list's **Unread** filter) |
 | `⌘K` | Command palette: run any action, open a mailbox or label, or search, by typing |

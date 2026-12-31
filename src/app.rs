@@ -164,6 +164,8 @@ mod drag_threads;
 mod attachment_flags;
 use attachment_flags::FilesAsked;
 
+#[path = "find_bar.rs"]
+mod find_bar;
 #[path = "finder.rs"]
 mod finder;
 pub(crate) use finder::found_ranges as finder_ranges;
@@ -289,6 +291,9 @@ mod draft_probe_tests;
 #[cfg(test)]
 #[path = "files_view_tests.rs"]
 mod files_view_tests;
+#[cfg(test)]
+#[path = "find_bar_tests.rs"]
+mod find_bar_tests;
 #[cfg(test)]
 #[path = "first_sync_tests.rs"]
 mod first_sync_tests;
@@ -491,6 +496,11 @@ actions!(
         SearchAnywhere,
         SendLaterMenu,
         ToggleOriginal,
+        /// The bar that finds words in the open conversation (`find_bar`), and going from
+        /// one found to the next.
+        FindInMessage,
+        FindNext,
+        FindPrev,
         /// A summary of the open conversation from the user's own model (`ai_ui`).
         AiSummarize,
         /// The newest message in the app's language (`ai_ui`).
@@ -552,6 +562,7 @@ actions!(
         MenuToggleOriginal,
         MenuToggleSidebar,
         MenuSearch,
+        MenuFindInMessage,
         MenuShortcuts,
         // Twins of actions whose keys can be changed, for when none of their keys works
         // anywhere in the app (see `shortcut_item` in main.rs).
@@ -2565,6 +2576,11 @@ pub struct Nimbra {
     reader_stops: reader_keys::Scope,
     /// The stops of the conversation being drawn: the reading pane's or a message window's.
     stops_now: std::cell::RefCell<Option<reader_keys::Scope>>,
+    /// The bar that finds words in the open conversation, while it is open, and what it
+    /// tells of.
+    find: Option<(Entity<find_bar::FindBar>, gpui::Subscription)>,
+    /// What is looked for in the conversation being drawn, set as `stops_now` is.
+    finding: std::cell::RefCell<Option<std::rc::Rc<find_bar::Finding>>>,
     /// Gives the keys back to the window when the stop that had them goes with its
     /// conversation (`reader_keys`).
     _stop_lost: Option<gpui::Subscription>,
@@ -3553,6 +3569,8 @@ impl Nimbra {
             reader_scroll: gpui::ScrollHandle::new(),
             reader_stops: Default::default(),
             stops_now: Default::default(),
+            find: None,
+            finding: Default::default(),
             _stop_lost: None,
             reader_scrolled: Default::default(),
             reader_scrolled_for: None,
@@ -7489,6 +7507,9 @@ impl Nimbra {
                 cx.listener(|this, _: &SendLaterMenu, window, cx| this.open_send_later(window, cx)),
             )
             .on_action(cx.listener(|this, _: &ToggleOriginal, _, cx| this.toggle_original(cx)))
+            .on_action(cx.listener(|this, _: &FindInMessage, _, cx| this.find_in_mail(cx)))
+            .on_action(cx.listener(|this, _: &FindNext, _, cx| this.find_step(true, cx)))
+            .on_action(cx.listener(|this, _: &FindPrev, _, cx| this.find_step(false, cx)))
             .on_action(cx.listener(|this, _: &FocusSearch, _, cx| this.focus_search(cx)))
             .on_action(
                 cx.listener(|this, _: &ToggleFullCompose, _, cx| this.toggle_compose_window(cx)),
@@ -7675,6 +7696,7 @@ impl Nimbra {
             }))
             .on_action(cx.listener(|this, _: &MenuToggleSidebar, _, cx| this.toggle_sidebar(cx)))
             .on_action(cx.listener(|this, _: &MenuSearch, _, cx| this.focus_search(cx)))
+            .on_action(cx.listener(|this, _: &MenuFindInMessage, _, cx| this.find_in_mail(cx)))
             .on_action(cx.listener(|this, _: &MenuCommandPalette, _, cx| {
                 this.open_palette(palette::PaletteMode::Commands, cx)
             }))
@@ -7721,6 +7743,8 @@ impl Nimbra {
                     this.close_smart_sheet(cx);
                 } else if this.dismiss_notice(cx) {
                     // The notice at the bottom, before the panes (`menus::notices`).
+                } else if this.close_find(cx) {
+                    // The find bar over the open conversation, before what is picked in it.
                 } else if this.escape_picked_attachments(cx) {
                 } else if this.stops_here().has_focus(window) {
                     // On a stop in the open conversation: the keys go back to the list.

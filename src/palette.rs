@@ -94,6 +94,7 @@ const COMMANDS: &[(&str, &str, bool)] = &[
     ("trash", "trash", true),
     ("report-spam", "ban", true),
     ("toggle-original", "eye", true),
+    ("find-in-message", "search", true),
     ("ai-summarize", "sparkles", true),
     ("ai-translate", "languages", true),
     ("ai-translate-to", "languages", true),
