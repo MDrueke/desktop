@@ -9145,7 +9145,15 @@ impl Nimbra {
                                     d.aria_keyshortcuts(crate::shortcuts::shown(&key))
                                 })
                                 .press_soft()
-                                .tooltip(tip(t.dark, t!("compose-send-later-tip"), ""))
+                                // Where the button has no room for its key.
+                                .tooltip(tip(
+                                    t.dark,
+                                    t!("compose-send-later-tip"),
+                                    later_key
+                                        .clone()
+                                        .filter(|_| !(foot_words && foot_keys))
+                                        .unwrap_or_default(),
+                                ))
                                 .on_click(cx.listener(
                                     |this, _, window, cx| this.open_send_later_menu(window, cx),
                                 )),
@@ -9162,6 +9170,10 @@ impl Nimbra {
                                 .accessibility_id("compose-send")
                                 .a11y_button(t!("compose-send"))
                                 .aria_keyshortcuts(crate::shortcuts::shown("⌘↵"))
+                                .when(!foot_keys, |d| {
+                                    let key = crate::shortcuts::label("send");
+                                    d.tooltip(tip(t.dark, t!("compose-send"), key))
+                                })
                                 .press_soft()
                                 // Greyed while it is sending.
                                 .aria_disabled(composer.sending)

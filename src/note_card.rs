@@ -233,7 +233,11 @@ impl Nimbra {
                     stops.as_ref(),
                     cx,
                 )))
-                .tooltip(crate::ui::tip(t.dark, t!("notes-edit"), ""))
+                .tooltip(crate::ui::tip(
+                    t.dark,
+                    t!("notes-edit"),
+                    crate::shortcuts::label("note"),
+                ))
                 .on_click(cx.listener(move |this, _, _, cx| edit(this, cx)))
                 .into_any_element(),
         )

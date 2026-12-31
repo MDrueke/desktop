@@ -2099,6 +2099,11 @@ impl Nimbra {
             );
         }
         if !page.asking {
+            // The key that does it (`act_on_subscriptions`), when pointed at.
+            let keyed = |d: Stateful<Div>, label: SharedString, shortcut: &str| {
+                let key = crate::shortcuts::label(shortcut);
+                d.when(!key.is_empty(), |d| d.labelled_tip(t.dark, label, key))
+            };
             let words = t!("subscriptions-picked-senders", n = picks.len());
             return Some(
                 bar.child(
@@ -2124,6 +2129,7 @@ impl Nimbra {
                         ButtonKind::Secondary,
                         t!("subscriptions-keep"),
                     )
+                    .map(|d| keyed(d, t!("subscriptions-keep"), "mark-done"))
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.pressed(None, window);
                         this.keep_picked(cx)
@@ -2135,6 +2141,7 @@ impl Nimbra {
                         ButtonKind::Primary,
                         t!("reading-unsubscribe"),
                     )
+                    .map(|d| keyed(d, t!("reading-unsubscribe"), "full-view"))
                     .on_click(cx.listener(|this, _, window, cx| {
                         // The keys go on to the question, on what does nothing yet.
                         if this.subscriptions.stops.has_focus(window) {
@@ -2460,6 +2467,16 @@ impl Nimbra {
         // The same sender can write to two accounts.
         let account = self.account_of_line(line);
         let who = crate::a11y::spoken_join([name.as_str(), &line.sender.address, &account]);
+        // What the keys do to the sender they are on, while none is picked
+        // (`act_on_subscriptions`): only its buttons show them.
+        let answers = lit && self.subscriptions.picks().is_empty();
+        let key_of = |shortcut: &str| {
+            if answers {
+                crate::shortcuts::label(shortcut)
+            } else {
+                SharedString::default()
+            }
+        };
         let act = |id: &'static str, color: Hsla, words: SharedString| {
             let selector = format!("{id} {}", line.sender.address);
             let id_of = SharedString::from(format!("{id} {key}"));
@@ -2478,7 +2495,7 @@ impl Nimbra {
             let hint = Self::goes_to(way, &line.sender);
             act("subscription-open", color, words)
                 .aria_description(hint.clone())
-                .tooltip(tip(t.dark, hint, ""))
+                .tooltip(tip(t.dark, hint, key_of("full-view")))
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.pressed(Some(key.clone()), window);
                     this.open_way_out(&key, cx)
@@ -2540,7 +2557,7 @@ impl Nimbra {
                     .labelled_tip(
                         t.dark,
                         t!("subscriptions-stay", name = short(&name, 40)),
-                        "",
+                        key_of("mark-done"),
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.pressed(Some(key.clone()), window);

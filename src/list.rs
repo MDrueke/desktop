@@ -422,10 +422,14 @@ impl Nimbra {
     /// be done to all of them.
     pub(super) fn bulk_pane(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let count = self.targets().len();
-        let action = |id: &'static str, name: &'static str, label: SharedString| {
+        // `shortcut`: the action's name in `shortcuts::TABLE`. Its key shows when pointed at;
+        // with no key, the button's own words say it all.
+        let action = |id: &'static str, name: &'static str, label: SharedString, shortcut: &str| {
+            let key = crate::shortcuts::label(shortcut);
             button(t, ButtonKind::Secondary, &label, None)
                 .id(id)
                 .a11y_button(label.clone())
+                .when(!key.is_empty(), |d| d.labelled_tip(t.dark, label, key))
                 .press_soft()
                 .child(icon(name, 14., t.text2))
         };
@@ -544,6 +548,7 @@ impl Nimbra {
                                             } else {
                                                 t!("list-move-to-inbox")
                                             },
+                                            "mark-done",
                                         )
                                         .on_click(cx.listener(|this, _, _, cx| this.mark_done(cx))),
                                     )
@@ -551,14 +556,17 @@ impl Nimbra {
                             )
                             .when(!drafts, |d| {
                                 d.child(
-                                    action("bulk-read", "mail", t!("list-read-or-unread"))
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.toggle_unread(cx)),
-                                        ),
+                                    action(
+                                        "bulk-read",
+                                        "mail",
+                                        t!("list-read-or-unread"),
+                                        "mark-unread",
+                                    )
+                                    .on_click(cx.listener(|this, _, _, cx| this.toggle_unread(cx))),
                                 )
                             })
                             .child(
-                                action("bulk-star", "star", t!("list-star"))
+                                action("bulk-star", "star", t!("list-star"), "toggle-star")
                                     .on_click(cx.listener(|this, _, _, cx| this.toggle_star(cx))),
                             ),
                     )
@@ -566,7 +574,7 @@ impl Nimbra {
                         row_of_actions()
                             .when(!self.targets_in_folders(), |d| {
                                 d.child(
-                                    action("bulk-label", "tag", t!("list-label"))
+                                    action("bulk-label", "tag", t!("list-label"), "label")
                                         .relative()
                                         .child(menus::anchor_for(&self.menu_anchors, Menu::Labels))
                                         .on_click(cx.listener(|this, _, window, cx| {
@@ -575,7 +583,7 @@ impl Nimbra {
                                 )
                             })
                             .child(
-                                action("bulk-move", "folder-input", t!("list-move-to"))
+                                action("bulk-move", "folder-input", t!("list-move-to"), "move-to")
                                     .relative()
                                     .child(menus::anchor_for(&self.menu_anchors, Menu::MoveTo))
                                     .on_click(cx.listener(|this, _, window, cx| {
@@ -584,7 +592,7 @@ impl Nimbra {
                             )
                             .when(self.quick_button(), |d| {
                                 d.child(
-                                    action("bulk-quick", "zap", t!("settings-quick-actions"))
+                                    action("bulk-quick", "zap", t!("settings-quick-actions"), "")
                                         .relative()
                                         .child(menus::anchor_for(&self.menu_anchors, Menu::Quick))
                                         .on_click(cx.listener(|this, _, window, cx| {
@@ -593,18 +601,22 @@ impl Nimbra {
                                 )
                             })
                             .when(inbox_like && !self.is_demo(), |d| {
-                                d.child(action("bulk-snooze", "clock", t!("list-snooze")).on_click(
-                                    cx.listener(|this, event: &gpui::ClickEvent, window, cx| {
-                                        this.open_snooze(Some(event.position()), window, cx)
-                                    }),
-                                ))
+                                d.child(
+                                    action("bulk-snooze", "clock", t!("list-snooze"), "snooze")
+                                        .on_click(cx.listener(
+                                            |this, event: &gpui::ClickEvent, window, cx| {
+                                                this.open_snooze(Some(event.position()), window, cx)
+                                            },
+                                        )),
+                                )
                             })
                             .when(self.reports_spam(), |d| {
-                                d.child(action("bulk-spam", "ban", t!("list-spam")).on_click(
-                                    cx.listener(|this, _, _, cx| {
-                                        this.remove_selected(mail::Change::Spam, cx)
-                                    }),
-                                ))
+                                d.child(
+                                    action("bulk-spam", "ban", t!("list-spam"), "report-spam")
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.remove_selected(mail::Change::Spam, cx)
+                                        })),
+                                )
                             })
                             .child(
                                 action(
@@ -615,6 +627,7 @@ impl Nimbra {
                                     } else {
                                         t!("list-trash")
                                     },
+                                    "trash",
                                 )
                                 .on_click(cx.listener(|this, _, _, cx| this.trash(cx))),
                             ),
@@ -1088,7 +1101,12 @@ impl Nimbra {
                 } else {
                     t!("list-select")
                 },
-                "",
+                // The key picks the open conversation: only its row shows it.
+                if i == self.selected {
+                    crate::shortcuts::label("pick-thread")
+                } else {
+                    SharedString::default()
+                },
             ))
             // On press, kept from the row: it neither opens, nor stays lit as held.
             .on_mouse_down(
@@ -2135,6 +2153,13 @@ impl Nimbra {
             Some(n) => format!("{label} · {n}"),
             None => label.to_string(),
         };
+        // The filter's key goes to the other tab: the one it would pick shows it.
+        let filter_key = |picks: bool| match picks {
+            true => crate::shortcuts::label("unread-only"),
+            false => SharedString::default(),
+        };
+        let all_key = filter_key(self.unread_only);
+        let unread_key = filter_key(!self.unread_only);
         // The highlight: where it is, and where it was before the last switch.
         let spot = |unread: bool| {
             if unread {
@@ -2262,8 +2287,8 @@ impl Nimbra {
                                         .role(gpui::Role::Tab)
                                         .aria_label(all_text.clone())
                                         .aria_selected(!self.unread_only)
-                                        .when(!labels, |d| {
-                                            d.tooltip(tip(t.dark, named(&all_text, None), ""))
+                                        .when(!labels || !all_key.is_empty(), |d| {
+                                            d.tooltip(tip(t.dark, named(&all_text, None), all_key))
                                         })
                                         .cursor_pointer()
                                         .on_click(cx.listener(|this, _, _, cx| {
@@ -2283,11 +2308,11 @@ impl Nimbra {
                                     .aria_label(unread_word.clone())
                                     .when_some(unread_text.clone(), |d, n| d.aria_value(n))
                                     .aria_selected(self.unread_only)
-                                    .when(!labels, |d| {
+                                    .when(!labels || !unread_key.is_empty(), |d| {
                                         d.tooltip(tip(
                                             t.dark,
                                             named(&unread_word, unread_text.as_deref()),
-                                            "",
+                                            unread_key,
                                         ))
                                     })
                                     .cursor_pointer()

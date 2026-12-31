@@ -445,3 +445,50 @@ fn a_combined_row_and_its_email_say_which_other_accounts_have_a_copy() {
     let said = t!("reading-also-in", accounts = "other@home.example");
     A11yTree::of(cx).expect("Label", &said);
 }
+
+/// With conversations picked, what can be done to all of them says its key, the one the user
+/// chose, and nothing when it has none.
+#[test]
+fn the_actions_on_the_picked_conversations_say_their_keys() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    screen_reader_on(cx);
+    nimbra.update(cx, |n, cx| {
+        n.picked = n.visible().into_iter().collect();
+        cx.notify();
+    });
+    let key_of = |cx: &mut gpui::VisualTestContext, id: &str| {
+        redraw(cx);
+        let tree = A11yTree::of(cx);
+        let pane = tree.expect("Main", &t!("settings-reading-pane"));
+        let node = tree
+            .descendants(&pane)
+            .into_iter()
+            .find(|n| n.role() == "Button" && n.label() == Some(id));
+        node.unwrap_or_else(|| panic!("no button {id}"))
+            .keyboard_shortcut()
+            .map(str::to_string)
+    };
+    for (label, id) in [
+        (t!("list-mark-done"), "mark-done"),
+        (t!("list-read-or-unread"), "mark-unread"),
+        (t!("list-star"), "toggle-star"),
+        (t!("list-move-to"), "move-to"),
+        (t!("list-snooze"), "snooze"),
+        (t!("list-spam"), "report-spam"),
+        (t!("list-trash"), "trash"),
+    ] {
+        let key = crate::shortcuts::shown(&crate::shortcuts::label(id));
+        assert!(!key.is_empty());
+        assert_eq!(key_of(cx, &label), Some(key), "{id}");
+    }
+
+    let chosen = |keys: &[&str]| {
+        let keys = keys.iter().map(|k| k.to_string()).collect();
+        crate::shortcuts::set_current([("snooze".to_string(), keys)].into());
+    };
+    chosen(&["y"]);
+    assert_eq!(key_of(cx, &t!("list-snooze")), Some("Y".to_string()));
+    chosen(&[]);
+    assert_eq!(key_of(cx, &t!("list-snooze")), None);
+}

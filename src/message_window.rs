@@ -941,7 +941,11 @@ impl Render for MessageWindow {
                     .child(menus::anchor_for(&anchors, Menu::MoveTo))
                     .press(&t)
                     .role(gpui::Role::Button)
-                    .labelled_tip(t.dark, t!("reading-move-to"), "")
+                    .labelled_tip(
+                        t.dark,
+                        t!("reading-move-to"),
+                        crate::shortcuts::label("move-to"),
+                    )
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.on_thread(window, cx, |n, window, cx| {
                             n.toggle_menu(Menu::MoveTo, window, cx)
