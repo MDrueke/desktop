@@ -399,6 +399,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Χειροκίνητα
 settings-space-next-unread = Το διάστημα ανοίγει το επόμενο μη αναγνωσμένο
 settings-space-next-unread-detail = Στο τέλος ενός μηνύματος, το πλήκτρο διαστήματος μεταβαίνει στην επόμενη μη αναγνωσμένη συζήτηση.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Θέση του επόμενου μηνύματος
+settings-landing-detail = Όταν το ↓ ή το J μεταβαίνει σε μήνυμα που δεν φαίνεται ολόκληρο.
+settings-landing-top = Πάνω
+settings-landing-middle = Στη μέση
+settings-landing-bottom = Κάτω
 settings-attachments = Εμφάνιση συνημμένων
 settings-attachments-below = Κάτω από το μήνυμα
 settings-attachments-above = Πάνω από το μήνυμα

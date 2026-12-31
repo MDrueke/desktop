@@ -387,6 +387,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Kézzel
 settings-space-next-unread = A szóköz megnyitja a következő olvasatlant
 settings-space-next-unread-detail = Egy üzenet végén a szóköz a következő olvasatlan beszélgetésre lép.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = A következő üzenet helye
+settings-landing-detail = Amikor a ↓ vagy a J olyan üzenetre lép, amely nem látszik teljesen.
+settings-landing-top = Felül
+settings-landing-middle = Középen
+settings-landing-bottom = Alul
 settings-attachments = Mellékletek helye
 settings-attachments-below = Az üzenet alatt
 settings-attachments-above = Az üzenet fölött

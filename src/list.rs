@@ -4,7 +4,7 @@
 use super::finder::{found_preview, lit};
 use super::group_row::GroupLook;
 use super::*;
-use crate::list_look::{Density, Separation, ZeroLook};
+use crate::list_look::{Density, Landing, Separation, ZeroLook};
 use crate::when::Age;
 use nimbra_core::settings::RowButton;
 use std::rc::Rc;
@@ -2452,7 +2452,9 @@ impl Nimbra {
             let top = lead + slot_top(slots, k, row_h);
             let scroll = -from_screen(self.list_scroll.offset().y);
             let clear = reveal_clear(slots, k);
-            if let Some(to) = reveal_scroll(top, top + row_h, scroll, view_h, clear) {
+            if let Some(to) =
+                reveal_scroll(top, top + row_h, scroll, view_h, clear, self.look.landing)
+            {
                 self.list_scroll
                     .set_offset(gpui::point(px(0.), to_screen(-to)));
             }
@@ -2953,7 +2955,7 @@ impl Nimbra {
     }
 
     /// A thread row's height, in points.
-    fn row_height(&self) -> f32 {
+    pub(super) fn row_height(&self) -> f32 {
         self.row_text().height()
     }
 
@@ -4517,19 +4519,28 @@ pub(super) fn cut_under(slots: &[Slot], line: f32, row_h: f32) -> f32 {
 }
 
 /// The scroll position that brings `top..bottom` into a view `height` tall, scrolled to
-/// `scroll`, with `clear` kept above it (`reveal_clear`) and `REVEAL_GAP` below: the
-/// least move, or none when it is in view already. Never above the list's top.
+/// `scroll`, with `clear` kept above it (`reveal_clear`) and `REVEAL_GAP` below: none when
+/// it is in view already. Past the top, the least move, never above the list's top. Past the
+/// bottom, to where `landing` says.
 pub(super) fn reveal_scroll(
     top: f32,
     bottom: f32,
     scroll: f32,
     height: f32,
     clear: f32,
+    landing: Landing,
 ) -> Option<f32> {
     if top - clear < scroll {
         Some((top - clear).max(0.))
     } else if bottom + REVEAL_GAP > scroll + height {
-        Some(bottom + REVEAL_GAP - height)
+        let (least, most) = (bottom + REVEAL_GAP - height, top - clear);
+        let to = match landing {
+            Landing::Top => most,
+            // In a view too short for the middle, its top stays in view.
+            Landing::Middle => ((top + bottom - height) / 2.).max(least).min(most),
+            Landing::Bottom => least,
+        };
+        Some(to)
     } else {
         None
     }
@@ -5592,12 +5603,24 @@ mod tests {
     }
 
     #[test]
-    fn revealing_moves_the_least_or_not_at_all() {
-        assert_eq!(reveal_scroll(100., 167., 0., 800., 10.), None);
-        assert_eq!(reveal_scroll(900., 967., 0., 800., 10.), Some(177.));
-        assert_eq!(reveal_scroll(50., 117., 400., 800., 10.), Some(40.));
-        // Never above the top.
-        assert_eq!(reveal_scroll(4., 71., 100., 800., 10.), Some(0.));
+    fn revealing_moves_only_what_is_out_of_view() {
+        use Landing::{Bottom, Middle, Top};
+        for landing in Landing::ALL {
+            let to = |top, scroll| reveal_scroll(top, top + 67., scroll, 800., 10., landing);
+            assert_eq!(to(100., 0.), None);
+            // Up, the least move, and never above the top.
+            assert_eq!(to(50., 400.), Some(40.));
+            assert_eq!(to(4., 100.), Some(0.));
+        }
+        // Cut by the bottom, or past it.
+        let down = |top, landing| reveal_scroll(top, top + 67., 0., 800., 10., landing);
+        assert_eq!(down(760., Bottom), Some(37.));
+        assert_eq!(down(760., Middle), Some(393.5));
+        assert_eq!(down(760., Top), Some(750.));
+        assert_eq!(down(900., Bottom), Some(177.));
+        // In a view hardly taller than the row, the middle keeps its top in view.
+        let short = reveal_scroll(900., 967., 0., 70., 10., Middle);
+        assert_eq!(short, Some(890.));
     }
 
     #[test]
@@ -5620,7 +5643,14 @@ mod tests {
         // Going up to row 1 from below: it ends under the pinned Today, not behind it, and
         // the heading cuts nothing there, so nothing fades over it.
         let top = slot_top(&slots, 2, row_h);
-        let to = reveal_scroll(top, top + row_h, top + 5., 800., reveal_clear(&slots, 2));
+        let to = reveal_scroll(
+            top,
+            top + row_h,
+            top + 5.,
+            800.,
+            reveal_clear(&slots, 2),
+            Landing::Bottom,
+        );
         assert_eq!(to, Some(top - HEADER_H - SLOT_GAP));
         assert_eq!(cut_under(&slots, to.unwrap() + HEADER_H, row_h), 0.);
     }

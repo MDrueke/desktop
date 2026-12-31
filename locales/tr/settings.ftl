@@ -387,6 +387,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Elle
 settings-space-next-unread = Boşluk tuşu sonraki okunmamışı açar
 settings-space-next-unread-detail = Bir iletinin sonunda boşluk tuşu sonraki okunmamış görüşmeye geçer.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Sonraki iletiyi göster
+settings-landing-detail = ↓ veya J tamamı görünmeyen bir iletiye geçtiğinde.
+settings-landing-top = Üstte
+settings-landing-middle = Ortada
+settings-landing-bottom = Altta
 settings-attachments = Ekleri göster
 settings-attachments-below = Mesajın altında
 settings-attachments-above = Mesajın üstünde

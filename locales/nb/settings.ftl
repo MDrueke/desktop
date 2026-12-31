@@ -399,6 +399,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Manuelt
 settings-space-next-unread = Mellomrom åpner neste uleste
 settings-space-next-unread-detail = På slutten av en melding går mellomrom videre til neste uleste samtale.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Rull neste melding til
+settings-landing-detail = Når ↓ eller J går til en som ikke er helt synlig.
+settings-landing-top = Øverst
+settings-landing-middle = Midten
+settings-landing-bottom = Nederst
 settings-attachments = Vis vedlegg
 settings-attachments-below = Under meldingen
 settings-attachments-above = Over meldingen

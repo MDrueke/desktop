@@ -403,6 +403,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Manualmente
 settings-space-next-unread = Spazio apre il prossimo non letto
 settings-space-next-unread-detail = Alla fine di un messaggio, Spazio passa alla prossima conversazione non letta.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Posizione del messaggio successivo
+settings-landing-detail = Quando ↓ o J passa a un messaggio non del tutto visibile.
+settings-landing-top = In alto
+settings-landing-middle = Al centro
+settings-landing-bottom = In basso
 settings-attachments = Mostra allegati
 settings-attachments-below = Sotto il messaggio
 settings-attachments-above = Sopra il messaggio

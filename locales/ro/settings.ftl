@@ -408,6 +408,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Manual
 settings-space-next-unread = Spațiul deschide următorul necitit
 settings-space-next-unread-detail = La sfârșitul unui mesaj, tasta spațiu trece la următoarea conversație necitită.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Afișează mesajul următor
+settings-landing-detail = Când ↓ sau J trece la un mesaj care nu se vede în întregime.
+settings-landing-top = Sus
+settings-landing-middle = La mijloc
+settings-landing-bottom = Jos
 settings-attachments = Afișează atașamentele
 settings-attachments-below = Sub mesaj
 settings-attachments-above = Deasupra mesajului

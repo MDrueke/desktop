@@ -399,6 +399,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Manuell
 settings-space-next-unread = Leertaste öffnet die nächste ungelesene
 settings-space-next-unread-detail = Am Ende einer Nachricht springt die Leertaste zur nächsten ungelesenen Konversation.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Position der nächsten Nachricht
+settings-landing-detail = Wenn ↓ oder J zu einer Nachricht springt, die nicht ganz zu sehen ist.
+settings-landing-top = Oben
+settings-landing-middle = Mitte
+settings-landing-bottom = Unten
 settings-attachments = Anhänge anzeigen
 settings-attachments-below = Unter der Nachricht
 settings-attachments-above = Über der Nachricht

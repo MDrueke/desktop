@@ -381,6 +381,12 @@ settings-mark-read-after =
 settings-mark-read-manually = 手動
 settings-space-next-unread = スペースキーで次の未読を開く
 settings-space-next-unread-detail = メッセージの最後でスペースキーを押すと、次の未読の会話に移動します。
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 次のメッセージのスクロール位置
+settings-landing-detail = ↓またはJで、全体が表示されていないメッセージに移動したときの位置です。
+settings-landing-top = 上
+settings-landing-middle = 中央
+settings-landing-bottom = 下
 settings-attachments = 添付ファイルの表示位置
 settings-attachments-below = メッセージの下
 settings-attachments-above = メッセージの上

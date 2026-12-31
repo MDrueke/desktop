@@ -399,6 +399,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Manuellt
 settings-space-next-unread = Mellanslag öppnar nästa olästa
 settings-space-next-unread-detail = I slutet av ett meddelande går mellanslag vidare till nästa olästa konversation.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Visa nästa meddelande
+settings-landing-detail = När ↓ eller J går till ett meddelande som inte syns helt.
+settings-landing-top = Överst
+settings-landing-middle = I mitten
+settings-landing-bottom = Längst ned
 settings-attachments = Visa bilagor
 settings-attachments-below = Under meddelandet
 settings-attachments-above = Ovanför meddelandet

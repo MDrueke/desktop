@@ -417,6 +417,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Вручную
 settings-space-next-unread = Пробел открывает следующее непрочитанное
 settings-space-next-unread-detail = В конце письма пробел переходит к следующей непрочитанной переписке.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Следующее письмо появляется
+settings-landing-detail = Когда ↓ или J переходит к письму, которое видно не полностью.
+settings-landing-top = Вверху
+settings-landing-middle = Посередине
+settings-landing-bottom = Внизу
 settings-attachments = Показывать вложения
 settings-attachments-below = Под письмом
 settings-attachments-above = Над письмом

@@ -1049,6 +1049,7 @@ mod tests {
                 no_split: true,
                 density: crate::list_look::Density::Compact,
                 zero: crate::list_look::ZeroLook::Classic,
+                landing: crate::list_look::Landing::Middle,
                 ..Default::default()
             }),
             scrollbars: Some(crate::scrollbars::ScrollbarPrefs { shown: true }),

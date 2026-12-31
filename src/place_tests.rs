@@ -47,6 +47,44 @@ fn check(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) {
     cx.run_until_parked();
 }
 
+/// Steps down a long list until it moves: how far it moved, its height and a row's, and how
+/// many more steps leave it still.
+fn stepped_past_the_bottom(landing: crate::list_look::Landing) -> (f32, f32, f32, usize) {
+    let fake = inbox_of("me@example.com", "t", 60);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    nimbra.update(cx, |nimbra, _| nimbra.look.landing = landing);
+    let step = |cx: &mut gpui::VisualTestContext| {
+        nimbra.update(cx, |nimbra, cx| nimbra.step(1, cx));
+        cx.run_until_parked();
+        nimbra.read_with(cx, |nimbra, _| -from_screen(nimbra.list_scroll.offset().y))
+    };
+    let moved = (0..40).map(|_| step(cx)).find(|to| *to > 0.);
+    let moved = moved.expect("the list moves");
+    let still = (0..40).take_while(|_| step(cx) == moved).count();
+    nimbra.read_with(cx, |nimbra, _| {
+        let view = from_screen(nimbra.list_scroll.bounds().size.height);
+        (moved, view, nimbra.row_height(), still)
+    })
+}
+
+#[test]
+fn stepping_past_the_bottom_lands_where_it_is_set_to() {
+    use crate::list_look::Landing;
+    // By a row each time.
+    let (moved, _, row, still) = stepped_past_the_bottom(Landing::Bottom);
+    assert!(moved < row + 20., "{moved}");
+    assert_eq!(still, 0);
+    // Then the rows of the half below are gone through with the list still.
+    let (moved, view, row, half) = stepped_past_the_bottom(Landing::Middle);
+    assert!(moved > view / 3. && moved < view * 0.6, "{moved} of {view}");
+    assert!(half >= ((view / 2. - row) / (row + 10.)) as usize, "{half}");
+    // And nearly all of them from the top.
+    let (moved, view, _, whole) = stepped_past_the_bottom(Landing::Top);
+    assert!(moved > view * 0.7, "{moved} of {view}");
+    assert!(whole > half, "{whole}, not more than {half}");
+}
+
 #[test]
 fn a_check_keeps_a_long_list_as_far_as_it_was_scrolled() {
     let fake = inbox_of("me@example.com", "t", 900);

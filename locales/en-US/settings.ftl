@@ -406,6 +406,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Manually
 settings-space-next-unread = Space opens the next unread
 settings-space-next-unread-detail = At the end of a message, Space moves on to the next unread conversation.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Scroll the next message to
+settings-landing-detail = When ↓ or J goes to one that is not fully in view.
+settings-landing-top = Top
+settings-landing-middle = Middle
+settings-landing-bottom = Bottom
 settings-attachments = Show attachments
 settings-attachments-below = Below message
 settings-attachments-above = Above message

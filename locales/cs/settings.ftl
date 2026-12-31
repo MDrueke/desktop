@@ -425,6 +425,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Ručně
 settings-space-next-unread = Mezerník otevře další nepřečtené
 settings-space-next-unread-detail = Na konci zprávy mezerník přejde na další nepřečtenou konverzaci.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Umístění další zprávy
+settings-landing-detail = Když ↓ nebo J přejde na zprávu, která není celá vidět.
+settings-landing-top = Nahoře
+settings-landing-middle = Uprostřed
+settings-landing-bottom = Dole
 settings-attachments = Zobrazit přílohy
 settings-attachments-below = Pod zprávou
 settings-attachments-above = Nad zprávou

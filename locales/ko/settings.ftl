@@ -381,6 +381,12 @@ settings-mark-read-after =
 settings-mark-read-manually = 수동으로
 settings-space-next-unread = 스페이스바로 다음 읽지 않은 항목 열기
 settings-space-next-unread-detail = 메시지 끝에서 스페이스바를 누르면 다음 읽지 않은 대화로 이동합니다.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 다음 메시지 스크롤 위치
+settings-landing-detail = ↓ 또는 J 키로 전체가 보이지 않는 메시지로 이동할 때 적용됩니다.
+settings-landing-top = 위
+settings-landing-middle = 가운데
+settings-landing-bottom = 아래
 settings-attachments = 첨부 파일 표시 위치
 settings-attachments-below = 메시지 아래
 settings-attachments-above = 메시지 위

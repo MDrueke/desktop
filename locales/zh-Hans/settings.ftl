@@ -381,6 +381,12 @@ settings-mark-read-after =
 settings-mark-read-manually = 手动
 settings-space-next-unread = 空格键打开下一封未读
 settings-space-next-unread-detail = 到达邮件末尾时，按空格键会转到下一个未读对话。
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 将下一封邮件滚动到
+settings-landing-detail = 按 ↓ 或 J 转到未完整显示的邮件时。
+settings-landing-top = 顶部
+settings-landing-middle = 中间
+settings-landing-bottom = 底部
 settings-attachments = 附件显示位置
 settings-attachments-below = 邮件下方
 settings-attachments-above = 邮件上方

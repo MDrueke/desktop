@@ -399,6 +399,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Käsin
 settings-space-next-unread = Välilyönti avaa seuraavan lukemattoman
 settings-space-next-unread-detail = Viestin lopussa välilyönti siirtyy seuraavaan lukemattomaan keskusteluun.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Seuraavan viestin paikka
+settings-landing-detail = Kun ↓ tai J siirtyy viestiin, joka ei näy kokonaan.
+settings-landing-top = Ylhäällä
+settings-landing-middle = Keskellä
+settings-landing-bottom = Alhaalla
 settings-attachments = Näytä liitteet
 settings-attachments-below = Viestin alla
 settings-attachments-above = Viestin yllä

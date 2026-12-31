@@ -384,6 +384,12 @@ settings-mark-read-after =
 settings-mark-read-manually = 手動
 settings-space-next-unread = 空白鍵開啟下一封未讀
 settings-space-next-unread-detail = 到達郵件結尾時，按空白鍵會前往下一個未讀對話。
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 將下一封郵件捲動到
+settings-landing-detail = 按 ↓ 或 J 前往未完整顯示的郵件時。
+settings-landing-top = 最上方
+settings-landing-middle = 中間
+settings-landing-bottom = 最下方
 settings-attachments = 附件顯示位置
 settings-attachments-below = 郵件下方
 settings-attachments-above = 郵件上方

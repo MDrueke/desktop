@@ -9,7 +9,7 @@ use super::settings_keys::{
     MoveUp, OptionNext, OptionPrev, PageNext, PagePrev, ShowPage, Stops,
 };
 use super::*;
-use crate::list_look::{Density, ListLook, Separation, ZeroLook};
+use crate::list_look::{Density, Landing, ListLook, Separation, ZeroLook};
 use crate::settings::{
     BadgeCount, CategoryStyle, MarkRead, NotificationAction, NotifyAbout, TextSize, ThemeChoice,
 };
@@ -6500,6 +6500,7 @@ impl SettingsWindow {
             available = |n| n.settings.on_accounts().count() > 1,
         );
         let combined = n.look.deduplicate_mail;
+        let landing = n.look.landing;
         let duplicates_shown = duplicates.is_available(n);
         let mark_label = setting!(
             Reading,
@@ -6558,6 +6559,38 @@ impl SettingsWindow {
                 |n, i| n.settings.attachments_above = i == 1,
             ),
         );
+        let landing_label = setting!(
+            Reading,
+            "landing",
+            "settings-landing",
+            "settings-landing-detail",
+            keywords = ["arrow", "scroll", "next", "center"]
+        );
+        let landing_options = [
+            t!("settings-landing-top"),
+            t!("settings-landing-middle"),
+            t!("settings-landing-bottom"),
+        ];
+        let landing_options: Vec<&str> = landing_options.iter().map(|o| o.as_ref()).collect();
+        let landing_row = row(
+            t,
+            &landing_label.label(),
+            &landing_label.detail(),
+            self.choice_with(
+                t,
+                landing_label.id,
+                &landing_label.label(),
+                &landing_options,
+                Landing::ALL.iter().position(|l| *l == landing).unwrap_or(0),
+                cx,
+                |this, i, cx| {
+                    this.owner.update(cx, |n, cx| {
+                        let landing = Landing::ALL[i];
+                        n.set_look(ListLook { landing, ..n.look }, cx);
+                    });
+                },
+            ),
+        );
         let duplicates_row = duplicates_shown.then(|| {
             self.setting_row(t, duplicates, |id| {
                 switch(t, id, combined)
@@ -6582,6 +6615,7 @@ impl SettingsWindow {
                 cx,
                 |n| n.settings.space_next_unread = !n.settings.space_next_unread,
             ),
+            landing_row,
             self.toggle(
                 t,
                 setting!(

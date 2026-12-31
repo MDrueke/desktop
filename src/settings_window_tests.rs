@@ -3540,3 +3540,20 @@ fn a_new_filters_account_is_picked_in_the_field_composing_has() {
         })
         .expect("the Settings window is open");
 }
+
+#[test]
+fn where_the_next_message_lands_is_picked_under_reading() {
+    use crate::list_look::Landing;
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    nimbra.update(cx, |n, cx| n.open_settings_on(Some(Tab::Reading), None, cx));
+    cx.run_until_parked();
+    let settings = nimbra.read_with(cx, |n, _| n.settings_window);
+    let settings = settings.expect("Settings opens");
+    let landing = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.look.landing);
+    assert_eq!(landing(cx), Landing::Bottom, "as ever, until picked");
+    press(settings, cx, "landing", "left");
+    assert_eq!(landing(cx), Landing::Middle);
+    press(settings, cx, "landing", "left");
+    assert_eq!(landing(cx), Landing::Top);
+}

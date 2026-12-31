@@ -402,6 +402,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Me dorë
 settings-space-next-unread = Hapësira hap të palexuarin tjetër
 settings-space-next-unread-detail = Në fund të një mesazhi, hapësira kalon te biseda e palexuar tjetër.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Shfaq mesazhin tjetër
+settings-landing-detail = Kur ↓ ose J kalon te një mesazh që nuk duket i plotë.
+settings-landing-top = Në krye
+settings-landing-middle = Në mes
+settings-landing-bottom = Në fund
 settings-attachments = Shfaq bashkëngjitjet
 settings-attachments-below = Poshtë mesazhit
 settings-attachments-above = Sipër mesazhit

@@ -1516,7 +1516,14 @@ impl Nimbra {
         {
             let top = slot_top(&slots, at, FILE_ROW_H);
             let scroll = -from_screen(self.list_scroll.offset().y);
-            if let Some(to) = reveal_scroll(top, top + FILE_ROW_H, scroll, view_h, 40.) {
+            if let Some(to) = reveal_scroll(
+                top,
+                top + FILE_ROW_H,
+                scroll,
+                view_h,
+                40.,
+                self.look.landing,
+            ) {
                 self.list_scroll
                     .set_offset(gpui::point(px(0.), to_screen(-to)));
             }

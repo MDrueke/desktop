@@ -399,6 +399,12 @@ settings-mark-read-after =
 settings-mark-read-manually = Handmatig
 settings-space-next-unread = Spatie opent het volgende ongelezen bericht
 settings-space-next-unread-detail = Aan het einde van een bericht gaat de spatiebalk door naar het volgende ongelezen gesprek.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Volgend bericht verschijnt
+settings-landing-detail = Als ↓ of J naar een bericht gaat dat niet volledig in beeld is.
+settings-landing-top = Bovenaan
+settings-landing-middle = In het midden
+settings-landing-bottom = Onderaan
 settings-attachments = Bijlagen tonen
 settings-attachments-below = Onder het bericht
 settings-attachments-above = Boven het bericht
