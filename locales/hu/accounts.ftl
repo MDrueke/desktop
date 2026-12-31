@@ -39,6 +39,8 @@ accounts-signed-out-other = Kijelentkezett abból a fiókból. A levelei törlő
 accounts-signed-out = Kijelentkezett. Az ezen a { -device } tárolt levelek törlődtek.
 accounts-picture-not-opened = A Nimbra nem tudta megnyitni ezt a fájlt. Válasszon másik képet.
 accounts-picture-not-read = A Nimbra nem tudta beolvasni ezt a fájlt. Válasszon másik képet.
+accounts-site-not-reached = A Nimbra nem tudta elérni ezt a weboldalt: { $site }. Próbálja újra egy pillanat múlva.
+accounts-site-no-icon = Ennek a weboldalnak nincs olyan ikonja, amelyet a Nimbra használni tud: { $site }. Kép választásához kattintson a fiók képére a Beállítások › Fiókok részben.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

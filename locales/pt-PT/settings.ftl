@@ -772,6 +772,9 @@ settings-account-edit = Editar conta
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Nome
 settings-account-nickname-detail = Mostrado na barra lateral em vez do endereço. Nunca é enviado.
+settings-account-picture = Imagem
+settings-account-site-icon = Usar ícone do site
+settings-account-site-icon-detail = Usa o ícone de { $site } como imagem desta conta. O site vê o seu endereço IP, nunca o seu endereço de e-mail.
 settings-account-color = Cor
 settings-account-color-detail = Dá cor ao que está selecionado na barra lateral enquanto esta conta é mostrada. Também marca os e-mails dela quando Cores das contas está ativado, em Aspeto.
 settings-account-avatar-color = Cor do avatar

@@ -39,6 +39,9 @@ accounts-signed-out-other = Signed out of that account. Its mail was removed fro
 accounts-signed-out = Signed out. The mail kept on this { -device } was removed.
 accounts-picture-not-opened = Nimbra could not open that file. Choose another picture.
 accounts-picture-not-read = Nimbra could not read that file. Choose another picture.
+# { $site } is the company's website, as example.com.
+accounts-site-not-reached = Nimbra could not reach { $site }. Try again in a moment.
+accounts-site-no-icon = { $site } has no icon Nimbra can use. Click the account’s picture in Settings › Accounts to choose one.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

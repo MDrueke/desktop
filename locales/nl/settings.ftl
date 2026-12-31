@@ -772,6 +772,9 @@ settings-account-edit = Account bewerken
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Naam
 settings-account-nickname-detail = Staat in de zijbalk in plaats van het adres. Wordt nooit verstuurd.
+settings-account-picture = Afbeelding
+settings-account-site-icon = Websitesymbool gebruiken
+settings-account-site-icon-detail = Gebruikt het symbool van { $site } als afbeelding van dit account. De website ziet je IP-adres, nooit je e-mailadres.
 settings-account-color = Kleur
 settings-account-color-detail = Kleurt de selectie in de zijbalk zolang dit account getoond wordt. Markeert ook de e-mails ervan als Accountkleuren aanstaat, bij Uiterlijk.
 settings-account-avatar-color = Avatarkleur

@@ -790,6 +790,9 @@ settings-account-edit = Editați contul
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Nume
 settings-account-nickname-detail = Apare în bara laterală în locul adresei. Nu este trimis niciodată.
+settings-account-picture = Poză
+settings-account-site-icon = Folosește pictograma site-ului
+settings-account-site-icon-detail = Folosește pictograma { $site } ca poză a acestui cont. Site-ul vede adresa dvs. IP, niciodată adresa dvs. de e-mail.
 settings-account-color = Culoare
 settings-account-color-detail = Colorează selecția din bara laterală cât timp este afișat acest cont. Marchează și e-mailurile lui când Culorile conturilor este activat, în setările de aspect.
 settings-account-avatar-color = Culoarea avatarului

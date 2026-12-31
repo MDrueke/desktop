@@ -39,6 +39,8 @@ accounts-signed-out-other = Kirjauduit ulos tililtä. Sen viestejä ei enää s�
 accounts-signed-out = Kirjauduit ulos. Tässä { -device } säilytetyt viestit poistettiin.
 accounts-picture-not-opened = Nimbra ei voinut avata tiedostoa. Valitse toinen kuva.
 accounts-picture-not-read = Nimbra ei voinut lukea tiedostoa. Valitse toinen kuva.
+accounts-site-not-reached = Nimbra ei saanut yhteyttä sivustoon { $site }. Yritä hetken päästä uudelleen.
+accounts-site-no-icon = Sivustolla { $site } ei ole kuvaketta, jota Nimbra voisi käyttää. Valitse kuva napsauttamalla tilin kuvaa kohdassa Asetukset › Tilit.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

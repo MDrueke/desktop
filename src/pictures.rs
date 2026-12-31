@@ -476,6 +476,20 @@ pub(super) fn asks_unvouched(sources: &[AvatarSourceSetting]) -> bool {
     })
 }
 
+/// The icon of the company site of `email`'s domain, for an account's picture, laid onto
+/// white where it is see-through as a sender's is. `None` when the site has none. Blocking
+/// (network).
+pub(super) fn site_icon(lookup: &dyn Lookup, email: &str) -> anyhow::Result<Option<Vec<u8>>> {
+    let request = AvatarRequest {
+        address: email.trim().to_lowercase(),
+        // The user's own address, as they signed in with it: no message to vouch for.
+        authenticity: Authenticity::Pass,
+        pixels: PHOTO_PIXELS,
+    };
+    let found = lookup.fetch(&[Source::Website], &request)?;
+    Ok(found.map(|picture| on_white(&picture.bytes).unwrap_or(picture.bytes)))
+}
+
 /// Sample data asks nothing of the network or of the real store: none, or the pictures in a
 /// folder (`NIMBRA_PICTURES`, for screenshots), as `<folder>/<source id>/<address>.png`.
 pub(super) struct Sample(pub(super) Option<std::path::PathBuf>);

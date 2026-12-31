@@ -809,6 +809,9 @@ settings-account-edit = Изменить аккаунт
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Название
 settings-account-nickname-detail = Показывается на боковой панели вместо адреса. Никогда не отправляется.
+settings-account-picture = Изображение
+settings-account-site-icon = Использовать значок сайта
+settings-account-site-icon-detail = Берёт значок сайта { $site } как изображение этого аккаунта. Сайт видит ваш IP-адрес, но не адрес электронной почты.
 settings-account-color = Цвет
 settings-account-color-detail = Окрашивает выделение на боковой панели, пока показан этот аккаунт. Также отмечает его письма, когда в настройках оформления включены «Цвета аккаунтов».
 settings-account-avatar-color = Цвет аватара

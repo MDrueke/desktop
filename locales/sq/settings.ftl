@@ -775,6 +775,9 @@ settings-account-edit = Ndrysho llogarinë
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Emri
 settings-account-nickname-detail = Shfaqet në shiritin anësor në vend të adresës. Nuk dërgohet kurrë.
+settings-account-picture = Foto
+settings-account-site-icon = Përdor ikonën e faqes
+settings-account-site-icon-detail = Merr ikonën e { $site } si foto të kësaj llogarie. Faqja sheh adresën tuaj IP, kurrë adresën tuaj të emailit.
 settings-account-color = Ngjyra
 settings-account-color-detail = Ngjyros përzgjedhjen në shiritin anësor sa kohë shfaqet kjo llogari. Shënon edhe mesazhet e saj kur Ngjyrat e llogarive është aktiv, te Pamja.
 settings-account-avatar-color = Ngjyra e avatarit

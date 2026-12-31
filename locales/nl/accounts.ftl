@@ -39,6 +39,8 @@ accounts-signed-out-other = Uitgelogd bij dat account. De e-mail ervan is van de
 accounts-signed-out = Uitgelogd. De e-mail op deze { -device } is verwijderd.
 accounts-picture-not-opened = Nimbra kon dat bestand niet openen. Kies een andere afbeelding.
 accounts-picture-not-read = Nimbra kon dat bestand niet lezen. Kies een andere afbeelding.
+accounts-site-not-reached = Nimbra kon { $site } niet bereiken. Probeer het zo opnieuw.
+accounts-site-no-icon = { $site } heeft geen symbool dat Nimbra kan gebruiken. Klik op de afbeelding van het account in Instellingen › Accounts om er een te kiezen.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

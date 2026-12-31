@@ -772,6 +772,9 @@ settings-account-edit = Redigera konto
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Namn
 settings-account-nickname-detail = Visas i sidofältet i stället för adressen. Skickas aldrig.
+settings-account-picture = Bild
+settings-account-site-icon = Använd webbplatsens ikon
+settings-account-site-icon-detail = Använder ikonen för { $site } som bild för det här kontot. Webbplatsen ser din IP-adress, aldrig din e-postadress.
 settings-account-color = Färg
 settings-account-color-detail = Färgar det markerade i sidofältet medan det här kontot visas. Markerar även dess mejl när Kontofärger är på, under Utseende.
 settings-account-avatar-color = Avatarfärg

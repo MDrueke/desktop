@@ -805,6 +805,11 @@ settings-account-edit = Edit account
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Name
 settings-account-nickname-detail = Shown in the sidebar instead of the address. Never sent.
+settings-account-picture = Picture
+# A button on an account's page: takes the icon of the company's website as the account's picture.
+settings-account-site-icon = Use site icon
+# { $site } is the company's website, as example.com.
+settings-account-site-icon-detail = Takes the icon of { $site } as this account’s picture. The site sees your IP address, never your email address.
 settings-account-color = Color
 settings-account-color-detail = Tints what is selected in the sidebar while this account is shown. Also marks its emails when Account colors is on, in Appearance.
 settings-account-avatar-color = Avatar color

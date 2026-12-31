@@ -1599,6 +1599,11 @@ impl Nimbra {
             let Some(path) = paths.into_iter().next() else {
                 return;
             };
+            // Newer than an icon still on its way from the account's site.
+            this.update(cx, |this, _| {
+                this.asking_site_icon.remove(&account);
+            })
+            .ok();
             let chosen = cx
                 .background_executor()
                 .spawn(async move {
@@ -1607,27 +1612,98 @@ impl Nimbra {
                         .map(photo_image)
                 })
                 .await;
+            this.update(cx, |this, cx| this.show_chosen(account, chosen, cx))
+                .ok();
+        })
+        .detach();
+    }
+
+    /// Shows the picture just kept for an account, or says why there is none.
+    fn show_chosen(
+        &mut self,
+        account: String,
+        chosen: anyhow::Result<Option<Arc<gpui::Image>>>,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.keeps(&account) {
+            return;
+        }
+        match chosen {
+            Ok(image) => {
+                self.set_chosen(&account, true);
+                if let Some(image) = image {
+                    self.photos.insert(account.clone(), image);
+                }
+                // The chosen picture answers for the account now.
+                self.photo_answers.insert(account, PhotoAnswer::Theirs);
+                self.picture_error = None;
+            }
+            Err(error) => self.picture_error = Some((account, error_text(&error).into())),
+        }
+        cx.notify();
+    }
+
+    /// Settings › Accounts › an account › Use site icon: the icon of its company's site
+    /// (`site_of`) kept as the picture the user chose. The site is asked by this click alone,
+    /// as Website Icons would (`avatars::Source::Website`), whether that source is on or not:
+    /// it is told nothing of the account. A picture chosen or removed before the site answers
+    /// is the newer choice, and stays.
+    pub(super) fn use_site_icon(&mut self, account: String, cx: &mut Context<Self>) {
+        let Some(email) = self.email_of(&account) else {
+            return;
+        };
+        let Some(site) = site_of(&email) else {
+            return;
+        };
+        let Some(store) = self.store_of(&account) else {
+            self.picture_error = Some((account, t!("accounts-picture-not-yet")));
+            cx.notify();
+            return;
+        };
+        if self.asks_site_icon(&account) {
+            return;
+        }
+        self.picture_error = None;
+        cx.notify();
+        let lookup = self.pictures.lookup();
+        let asking = Arc::new(());
+        let wanted = Arc::downgrade(&asking);
+        self.asking_site_icon.insert(account.clone(), asking);
+        cx.spawn(async move |this, cx| {
+            let still = wanted.clone();
+            let chosen = cx
+                .background_executor()
+                .spawn(async move {
+                    let icon = pictures::site_icon(&*lookup, &email)
+                        .map_err(|_| {
+                            anyhow::anyhow!(t!("accounts-site-not-reached", site = site.as_str()))
+                        })
+                        .and_then(|icon| {
+                            icon.ok_or_else(|| {
+                                anyhow::anyhow!(t!("accounts-site-no-icon", site = site.as_str()))
+                            })
+                        });
+                    // A newer choice while the site was asked: the icon is not kept over it.
+                    still.upgrade()?;
+                    Some(icon.and_then(|bytes| keep_picture(&store, bytes).map(photo_image)))
+                })
+                .await;
             this.update(cx, |this, cx| {
-                if !this.keeps(&account) {
-                    return;
+                if let Some(chosen) = chosen
+                    && wanted.strong_count() > 0
+                {
+                    this.asking_site_icon.remove(&account);
+                    this.show_chosen(account, chosen, cx);
                 }
-                match chosen {
-                    Ok(image) => {
-                        this.set_chosen(&account, true);
-                        if let Some(image) = image {
-                            this.photos.insert(account.clone(), image);
-                        }
-                        // The chosen picture answers for the account now.
-                        this.photo_answers.insert(account, PhotoAnswer::Theirs);
-                        this.picture_error = None;
-                    }
-                    Err(error) => this.picture_error = Some((account, error_text(&error).into())),
-                }
-                cx.notify();
             })
             .ok();
         })
         .detach();
+    }
+
+    /// Whether an account's company site is being asked for its icon.
+    pub(super) fn asks_site_icon(&self, account: &str) -> bool {
+        self.asking_site_icon.contains_key(account)
     }
 
     /// Settings › Accounts › Sign in again, on a Microsoft account that signed in before
@@ -1689,6 +1765,8 @@ impl Nimbra {
         let Some(store) = self.store_of(&account) else {
             return;
         };
+        // Newer than an icon still on its way from the account's site.
+        self.asking_site_icon.remove(&account);
         cx.spawn(async move |this, cx| {
             cx.background_executor()
                 .spawn(async move { nimbra_core::accounts::clear_chosen_photo(&store) })
@@ -1724,6 +1802,7 @@ impl Nimbra {
         self.chosen_photos.remove(account);
         self.photo_answers.remove(account);
         self.photos_asked.remove(account);
+        self.asking_site_icon.remove(account);
     }
 
     /// The address an account has, to point signing in again at and to check it by.
@@ -2878,6 +2957,16 @@ pub(super) fn stored_connection(
     _: bool,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
     Ok(super::app_tests::sign_in_of(&account.id))
+}
+
+/// The company site of an address, whose icon may stand for its account: its main domain
+/// (`shop.example` for `me@mail.shop.example`), none for a mail provider everyone uses.
+pub(super) fn site_of(email: &str) -> Option<String> {
+    let (_, domain) = email.trim().rsplit_once('@')?;
+    if nimbra_core::avatars::is_personal(domain) {
+        return None;
+    }
+    nimbra_core::mail::organisation(domain)
 }
 
 /// The file the user picked as a picture, read no further than the largest one taken

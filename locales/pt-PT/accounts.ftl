@@ -39,6 +39,8 @@ accounts-signed-out-other = Sessão terminada nessa conta. O correio dela foi re
 accounts-signed-out = Sessão terminada. O correio guardado neste { -device } foi removido.
 accounts-picture-not-opened = O Nimbra não conseguiu abrir esse ficheiro. Escolha outra imagem.
 accounts-picture-not-read = O Nimbra não conseguiu ler esse ficheiro. Escolha outra imagem.
+accounts-site-not-reached = O Nimbra não conseguiu contactar { $site }. Tente novamente daqui a pouco.
+accounts-site-no-icon = { $site } não tem um ícone que o Nimbra possa usar. Clique na imagem da conta em Definições › Contas para escolher uma.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

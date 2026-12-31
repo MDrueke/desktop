@@ -760,6 +760,9 @@ settings-account-edit = Fiók szerkesztése
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Név
 settings-account-nickname-detail = A címe helyett ez látszik az oldalsávon. Soha nem kerül elküldésre.
+settings-account-picture = Kép
+settings-account-site-icon = Weboldal ikonjának használata
+settings-account-site-icon-detail = A(z) { $site } ikonját használja a fiók képeként. A weboldal látja az Ön IP-címét, az e-mail-címét soha.
 settings-account-color = Szín
 settings-account-color-detail = Ezzel a színnel jelöli a kijelölést az oldalsávon, amíg ez a fiók látható. A fiók leveleit is jelöli, ha a megjelenés beállításai között a Fiókszínek be van kapcsolva.
 settings-account-avatar-color = Avatar színe

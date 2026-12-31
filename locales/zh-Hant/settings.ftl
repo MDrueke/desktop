@@ -751,6 +751,9 @@ settings-account-edit = 編輯帳號
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = 名稱
 settings-account-nickname-detail = 在側邊欄中取代地址顯示。不會被寄出。
+settings-account-picture = 圖片
+settings-account-site-icon = 使用網站圖像
+settings-account-site-icon-detail = 將 { $site } 的圖像用作此帳號的圖片。該網站會看到你的 IP 位址，但不會看到你的電子郵件地址。
 settings-account-color = 顏色
 settings-account-color-detail = 顯示此帳號時，以此顏色標示側邊欄中的選取項目。在外觀中開啟「帳號顏色」後，也會標示此帳號的郵件。
 settings-account-avatar-color = 頭像顏色

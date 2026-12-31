@@ -651,16 +651,20 @@ fn is_gmail(account: &crate::settings::AccountRef) -> bool {
     account.kind() == AccountKind::Gmail || account.servers.as_ref().is_some_and(|s| s.is_gmail())
 }
 
-/// The first enabled account that isn't Gmail, the current one first: the account whose
-/// page has Trash, Spam, Sent and Drafts.
-fn folder_account_index(n: &Nimbra) -> Option<usize> {
+/// The first enabled account that `fits`, the current one first.
+fn first_account(n: &Nimbra, fits: impl Fn(&crate::settings::AccountRef) -> bool) -> Option<usize> {
     n.settings
         .accounts
         .iter()
         .enumerate()
-        .filter(|(_, a)| !n.settings.off_accounts.contains(&a.id) && !is_gmail(a))
+        .filter(|(_, a)| !n.settings.off_accounts.contains(&a.id) && fits(a))
         .min_by_key(|(_, a)| a.id != n.account_id)
         .map(|(index, _)| index)
+}
+
+/// The account whose page has Trash, Spam, Sent and Drafts: one that isn't Gmail.
+fn folder_account_index(n: &Nimbra) -> Option<usize> {
+    first_account(n, |a| !is_gmail(a))
 }
 
 /// Search's way to the account whose page has a folder-only mailbox behavior.
@@ -670,6 +674,20 @@ fn folder_account_target(n: &Nimbra) -> gpui::ElementId {
 
 fn has_folder_account(n: &Nimbra) -> bool {
     folder_account_index(n).is_some()
+}
+
+/// The account whose page offers its site's icon: one at a company's own domain.
+fn site_account_index(n: &Nimbra) -> Option<usize> {
+    first_account(n, |a| super::accounts::site_of(&a.email).is_some())
+}
+
+/// Search's way to the account whose page offers its site's icon.
+fn site_account_target(n: &Nimbra) -> gpui::ElementId {
+    ("edit-account", site_account_index(n).unwrap_or(0)).into()
+}
+
+fn has_site_account(n: &Nimbra) -> bool {
+    site_account_index(n).is_some()
 }
 
 /// With Spaces on and at least one Space: the Spaces groups under Notifications.
@@ -7480,6 +7498,87 @@ impl SettingsWindow {
             }))
     }
 
+    /// An account's picture on its page, with the button that takes its company site's icon:
+    /// none for an address at a mail provider everyone uses, whose icon says nothing.
+    fn site_icon_row(
+        &mut self,
+        t: &Theme,
+        account: &crate::settings::AccountRef,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let site = super::accounts::site_of(&account.email)?;
+        let title = setting!(
+            Accounts,
+            "account-site-icon",
+            "settings-account-picture",
+            keywords = [
+                "logo",
+                "favicon",
+                "website icon",
+                "company",
+                "domain",
+                "avatar"
+            ],
+            target_id = site_account_target,
+            available = has_site_account
+        )
+        .label();
+        let owner = self.owner.read(cx);
+        let asking = owner.asks_site_icon(&account.id);
+        let error = owner
+            .picture_error
+            .as_ref()
+            .filter(|(id, _)| *id == account.id)
+            .map(|(_, error)| error.clone());
+        let face = super::menus::account_face(
+            &crate::data::account_initials(account),
+            &account.email,
+            owner.photos.get(&account.id),
+            28.,
+        );
+        let detail = t!("settings-account-site-icon-detail", site = site.as_str());
+        let label = t!("settings-account-site-icon");
+        let id = account.id.clone();
+        let use_icon = button(t, ButtonKind::Secondary, &label, None)
+            .id("account-site-icon")
+            .a11y_button(label.clone())
+            .in_row(&title, &detail)
+            .stop(self.stops.get("account-site-icon", cx), t)
+            .press_soft()
+            .when(asking, |d| d.aria_disabled(true).opacity(0.6))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let id = id.clone();
+                this.owner.update(cx, |n, cx| n.use_site_icon(id, cx));
+                cx.notify();
+            }));
+        let controls = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(dp(12.))
+            .child(face)
+            .child(use_icon);
+        let row = row(t, &title, &detail, controls);
+        Some(match error {
+            // Why there is no icon, said as it shows.
+            Some(why) => div()
+                .flex()
+                .flex_col()
+                .child(row)
+                .child(
+                    div().px(dp(16.)).pb(dp(12.)).child(
+                        meta(why.clone(), t.error)
+                            .id("account-site-icon-error")
+                            .role(Role::Alert)
+                            .aria_live(gpui::Live::Assertive)
+                            .aria_label(why),
+                    ),
+                )
+                .into_any_element(),
+            None => row,
+        })
+    }
+
     /// Accounts › an account (its pencil): what it is called in the sidebar, its colour,
     /// and signing in again (or, for its own servers, changing them).
     fn account_page(
@@ -7593,6 +7692,7 @@ impl SettingsWindow {
                 },
             ),
         );
+        let picture_row = self.site_icon_row(t, &account, cx);
         // Signing in again: the provider's sign-in, its servers and password, or a token.
         let (provider, provider_name) = provider_of(&account);
         let microsoft = provider == Provider::Microsoft && account.oauth.is_some();
@@ -7654,8 +7754,9 @@ impl SettingsWindow {
         // A password IMAP account: Check for JMAP, and Switch to JMAP once found.
         let mut sign_in = vec![sign_in_row];
         sign_in.extend(self.jmap_row(t, &account, cx));
-        let mut first = vec![
-            name_row,
+        let mut first = vec![name_row];
+        first.extend(picture_row);
+        first.extend([
             color_row,
             face_row,
             row(
@@ -7665,7 +7766,7 @@ impl SettingsWindow {
                 self.mute_switch(t, account.id.clone(), 0, cx)
                     .spoken(t!("settings-mute-new-mail"), ""),
             ),
-        ];
+        ]);
         first.push(row(
             t,
             &setting!(

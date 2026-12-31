@@ -772,6 +772,9 @@ settings-account-edit = Επεξεργασία λογαριασμού
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Όνομα
 settings-account-nickname-detail = Εμφανίζεται στην πλαϊνή στήλη αντί για τη διεύθυνση. Δεν αποστέλλεται ποτέ.
+settings-account-picture = Εικόνα
+settings-account-site-icon = Χρήση εικονιδίου ιστότοπου
+settings-account-site-icon-detail = Χρησιμοποιεί το εικονίδιο του { $site } ως εικόνα αυτού του λογαριασμού. Ο ιστότοπος βλέπει τη διεύθυνση IP σας, ποτέ τη διεύθυνση email σας.
 settings-account-color = Χρώμα
 settings-account-color-detail = Χρωματίζει την επιλογή στην πλαϊνή στήλη όσο εμφανίζεται αυτός ο λογαριασμός. Σημειώνει και τα email του όταν είναι ενεργή η ρύθμιση «Χρώματα λογαριασμών» στην εμφάνιση.
 settings-account-avatar-color = Χρώμα avatar

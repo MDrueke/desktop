@@ -39,6 +39,8 @@ accounts-signed-out-other = V-ați deconectat de la acel cont. Mesajele lui au f
 accounts-signed-out = V-ați deconectat. Mesajele păstrate pe acest { -device } au fost șterse.
 accounts-picture-not-opened = Nimbra nu a putut deschide fișierul. Alegeți altă poză.
 accounts-picture-not-read = Nimbra nu a putut citi fișierul. Alegeți altă poză.
+accounts-site-not-reached = Nimbra nu a putut contacta { $site }. Încercați din nou peste câteva momente.
+accounts-site-no-icon = { $site } nu are o pictogramă pe care Nimbra să o poată folosi. Faceți clic pe poza contului în Setări › Conturi pentru a alege una.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

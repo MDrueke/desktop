@@ -745,6 +745,9 @@ settings-account-edit = アカウントを編集
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = 名前
 settings-account-nickname-detail = サイドバーでアドレスの代わりに表示されます。送信されることはありません。
+settings-account-picture = 画像
+settings-account-site-icon = サイトのアイコンを使用
+settings-account-site-icon-detail = { $site }のアイコンをこのアカウントの画像にします。サイトにはお使いのIPアドレスが伝わりますが、メールアドレスが伝わることはありません。
 settings-account-color = カラー
 settings-account-color-detail = このアカウントの表示中、サイドバーの選択をこの色で示します。外観の「アカウントの色」がオンのときは、このアカウントのメールにもこの色が付きます。
 settings-account-avatar-color = アバターの色

@@ -59,6 +59,8 @@ accounts-signed-out = Odhlášeno. Pošta uložená na { $os ->
     } byla odstraněna.
 accounts-picture-not-opened = Nimbra nemohla tento soubor otevřít. Vyber jiný obrázek.
 accounts-picture-not-read = Nimbra nemohla tento soubor přečíst. Vyber jiný obrázek.
+accounts-site-not-reached = Nimbra se nemohla spojit s webem { $site }. Zkus to za chvíli znovu.
+accounts-site-no-icon = Web { $site } nemá ikonu, kterou by Nimbra mohla použít. Klikni na obrázek účtu v Nastavení › Účty a vyber jiný.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

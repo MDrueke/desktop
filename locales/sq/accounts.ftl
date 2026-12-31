@@ -39,6 +39,8 @@ accounts-signed-out-other = Dolët nga ajo llogari. Posta e saj u hoq nga ky { -
 accounts-signed-out = Dolët. Posta e ruajtur në këtë { -device } u hoq.
 accounts-picture-not-opened = Nimbra nuk mundi ta hapë atë skedar. Zgjidhni një foto tjetër.
 accounts-picture-not-read = Nimbra nuk mundi ta lexojë atë skedar. Zgjidhni një foto tjetër.
+accounts-site-not-reached = Nimbra nuk mundi ta arrijë { $site }. Provoni përsëri pas pak.
+accounts-site-no-icon = { $site } nuk ka ikonë që Nimbra mund ta përdorë. Klikoni foton e llogarisë te Preferencat › Llogaritë për të zgjedhur një.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

@@ -813,6 +813,9 @@ settings-account-edit = Edytuj konto
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Nazwa
 settings-account-nickname-detail = Wyświetlana na pasku bocznym zamiast adresu. Nigdy nie jest wysyłana.
+settings-account-picture = Zdjęcie
+settings-account-site-icon = Użyj ikony witryny
+settings-account-site-icon-detail = Ustawia ikonę witryny { $site } jako zdjęcie tego konta. Witryna widzi twój adres IP, nigdy twój adres e-mail.
 settings-account-color = Kolor
 settings-account-color-detail = Barwi zaznaczenie na pasku bocznym, gdy wyświetlane jest to konto. Oznacza też jego wiadomości, gdy opcja Kolory kont w ustawieniach wyglądu jest włączona.
 settings-account-avatar-color = Kolor awatara

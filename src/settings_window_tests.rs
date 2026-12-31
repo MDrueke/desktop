@@ -1361,6 +1361,193 @@ fn account_page(
     settings
 }
 
+/// A company site for `use_site_icon`: its icon, none, or no answer; and what was asked.
+struct Site {
+    icon: std::sync::Mutex<Result<Option<Vec<u8>>, ()>>,
+    asked: std::sync::Mutex<Vec<(Vec<nimbra_core::avatars::Source>, String)>>,
+}
+
+impl crate::app::pictures::Lookup for Site {
+    fn stored(
+        &self,
+        _: &[nimbra_core::avatars::Source],
+        _: &nimbra_core::avatars::AvatarRequest,
+    ) -> Option<nimbra_core::avatars::Picture> {
+        None
+    }
+
+    fn fetch(
+        &self,
+        sources: &[nimbra_core::avatars::Source],
+        request: &nimbra_core::avatars::AvatarRequest,
+    ) -> anyhow::Result<Option<nimbra_core::avatars::Picture>> {
+        let asked = (sources.to_vec(), request.address.clone());
+        self.asked.lock().unwrap().push(asked);
+        let icon = self.icon.lock().unwrap().clone();
+        let icon = icon.map_err(|()| anyhow::anyhow!("offline"))?;
+        Ok(icon.map(|bytes| nimbra_core::avatars::Picture {
+            bytes,
+            kind: nimbra_core::rich::ImageKind::Png,
+            source: nimbra_core::avatars::Source::Website,
+        }))
+    }
+
+    fn clear(&self) {}
+}
+
+/// A picture of one color, as a PNG file.
+fn png(color: [u8; 4]) -> Vec<u8> {
+    let mut png = Vec::new();
+    image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(64, 64, image::Rgba(color)))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    png
+}
+
+#[test]
+fn an_account_takes_its_company_sites_icon_only_once_asked() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@mail.shop.com", "w1")]);
+    let site = std::sync::Arc::new(Site {
+        icon: std::sync::Mutex::new(Err(())),
+        asked: Default::default(),
+    });
+    let id = nimbra.update(cx, |n, _| {
+        n.pictures = crate::app::pictures::Pictures::new(site.clone(), None);
+        n.account_id.clone()
+    });
+    let settings = account_page(&nimbra, cx);
+    let mut scx = VisualTestContext::from_window(settings.into(), &cx.cx);
+    let press = |scx: &mut VisualTestContext| {
+        settings
+            .update(scx, |s, window, cx| {
+                s.stops.handle("account-site-icon", cx).focus(window, cx);
+            })
+            .unwrap();
+        settle(scx, 1);
+        keys(settings, scx, "enter");
+        release(settings, scx, "enter");
+        settle(scx, 3);
+    };
+    settle(&mut scx, 2);
+    let asked = || {
+        let asked = site.asked.lock().unwrap().clone();
+        let website = nimbra_core::avatars::Source::Website;
+        asked.iter().filter(|(from, _)| *from == [website]).count()
+    };
+    assert_eq!(asked(), 0, "opening the page asks nothing");
+
+    // No answer, then no icon: each is said, naming the site, and the button works again.
+    press(&mut scx);
+    let said = |scx: &mut VisualTestContext| {
+        nimbra.read_with(scx, |n, _| {
+            assert!(!n.asks_site_icon(&id));
+            assert!(!n.chosen_photos.contains(&id));
+            n.picture_error.clone().expect("said").1.to_string()
+        })
+    };
+    assert_eq!(
+        said(&mut scx),
+        t!("accounts-site-not-reached", site = "shop.com")
+    );
+    *site.icon.lock().unwrap() = Ok(None);
+    press(&mut scx);
+    assert_eq!(
+        said(&mut scx),
+        t!("accounts-site-no-icon", site = "shop.com")
+    );
+
+    // A see-through icon: kept as the account's own picture, laid onto white.
+    *site.icon.lock().unwrap() = Ok(Some(png([0; 4])));
+    press(&mut scx);
+    assert_eq!(asked(), 3);
+    let store = nimbra.read_with(&scx, |n, _| {
+        assert!(n.picture_error.is_none());
+        assert!(n.chosen_photos.contains(&id) && n.photos.contains_key(&id));
+        n.store_of(&id).expect("a store")
+    });
+    let (_, kept) = nimbra_core::accounts::chosen_photo(&store).expect("kept");
+    let kept = image::load_from_memory(&kept).unwrap().to_rgba8();
+    assert_eq!(kept.get_pixel(5, 5).0, [255; 4]);
+}
+
+#[test]
+fn a_newer_choice_of_picture_outlives_a_slow_sites_icon() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@shop.com", "w1")]);
+    let site = std::sync::Arc::new(Site {
+        icon: std::sync::Mutex::new(Ok(Some(png([0, 0, 255, 255])))),
+        asked: Default::default(),
+    });
+    let (id, store) = nimbra.update(cx, |n, _| {
+        n.pictures = crate::app::pictures::Pictures::new(site, None);
+        let id = n.account_id.clone();
+        let store = n.store_of(&id).expect("a store");
+        (id, store)
+    });
+    let kept = || nimbra_core::accounts::chosen_photo(&store).map(|(_, bytes)| bytes);
+    // More than once: the order what is asked and what is kept run in is the scheduler's.
+    for _ in 0..8 {
+        // Removed while the site is asked.
+        nimbra.update(cx, |n, cx| {
+            n.use_site_icon(id.clone(), cx);
+            assert!(n.asks_site_icon(&id));
+            n.remove_account_picture(id.clone(), cx);
+            assert!(!n.asks_site_icon(&id), "it can be asked again at once");
+        });
+        cx.run_until_parked();
+        assert!(kept().is_none());
+        nimbra.read_with(cx, |n, _| assert!(!n.chosen_photos.contains(&id)));
+    }
+    let file = crate::folders::data()
+        .expect("the tests' folder")
+        .join("face.png");
+    let face = png([255, 0, 0, 255]);
+    std::fs::write(&file, &face).expect("a file in the tests' folder");
+    for _ in 0..8 {
+        // A file picked while the site is asked.
+        nimbra.update(cx, |n, cx| {
+            n.use_site_icon(id.clone(), cx);
+            n.choose_account_picture(id.clone(), cx);
+        });
+        let picked = file.clone();
+        cx.simulate_path_prompt_response(move |_| Some(vec![picked]));
+        cx.run_until_parked();
+        assert!(kept().as_ref() == Some(&face), "the file stays");
+    }
+    // Asked, removed, and asked again: the second answer is kept, and the asking ends.
+    nimbra.update(cx, |n, cx| {
+        n.use_site_icon(id.clone(), cx);
+        n.remove_account_picture(id.clone(), cx);
+    });
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| n.use_site_icon(id.clone(), cx));
+    cx.run_until_parked();
+    assert!(kept().is_some_and(|icon| icon != face));
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.chosen_photos.contains(&id) && !n.asks_site_icon(&id));
+    });
+}
+
+#[test]
+fn only_an_address_at_a_companys_domain_has_a_site() {
+    use crate::app::accounts::site_of;
+    assert_eq!(site_of("me@shop.com").as_deref(), Some("shop.com"));
+    assert_eq!(
+        site_of(" Me@Mail.Shop.co.uk ").as_deref(),
+        Some("shop.co.uk")
+    );
+    for none in [
+        "me@gmail.com",
+        "me@hotmail.fr",
+        "me@icloud.com",
+        "me",
+        "me@localhost",
+    ] {
+        assert_eq!(site_of(none), None, "{none}");
+    }
+}
+
 /// `address` typed in Shared mailboxes, and Return.
 fn add_shared(settings: WindowHandle<SettingsWindow>, cx: &mut VisualTestContext, address: &str) {
     let address = address.to_string();

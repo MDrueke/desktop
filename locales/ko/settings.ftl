@@ -745,6 +745,9 @@ settings-account-edit = 계정 편집
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = 이름
 settings-account-nickname-detail = 사이드바에 주소 대신 표시됩니다. 보내지지 않습니다.
+settings-account-picture = 사진
+settings-account-site-icon = 사이트 아이콘 사용
+settings-account-site-icon-detail = { $site }의 아이콘을 이 계정의 사진으로 사용합니다. 사이트에 사용자의 IP 주소는 노출되지만 이메일 주소는 노출되지 않습니다.
 settings-account-color = 색상
 settings-account-color-detail = 이 계정을 보는 동안 사이드바의 선택 항목을 이 색으로 표시합니다. 화면 모드 설정에서 ‘계정 색상’이 켜져 있으면 이 계정의 이메일에도 표시됩니다.
 settings-account-avatar-color = 아바타 색상

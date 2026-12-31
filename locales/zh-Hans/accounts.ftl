@@ -39,6 +39,8 @@ accounts-signed-out-other = 已退出该账户。其邮件已从这台{ -device 
 accounts-signed-out = 已退出登录。这台{ -device }上保存的邮件已移除。
 accounts-picture-not-opened = Nimbra 无法打开该文件。请选取其他图片。
 accounts-picture-not-read = Nimbra 无法读取该文件。请选取其他图片。
+accounts-site-not-reached = Nimbra 无法连接 { $site }。请稍后再试。
+accounts-site-no-icon = { $site } 没有 Nimbra 可用的图标。请在“设置 › 账户”中点按该账户的图片来选取。
 
 ## Adding an account, or signing in to one again: the cards and the form.
 
