@@ -1129,6 +1129,7 @@ impl Nimbra {
         error: anyhow::Error,
         cx: &mut Context<Self>,
     ) {
+        self.search_on_from_kept();
         // The fills waited for this first check: theirs may be other servers, and they wait
         // by themselves for one that does not answer.
         self.fill_ready = true;
@@ -1160,12 +1161,22 @@ impl Nimbra {
         self.fail(error, cx);
     }
 
+    /// Nothing could be loaded, and nothing is shown: says `why` in the list's place. A search
+    /// this computer is still looking for in the kept mail goes on loading: it is said only
+    /// once nothing is found there either (`search_kept_first`).
+    pub(super) fn load_failed(&mut self, why: SharedString) {
+        match &mut self.search_here {
+            Some((_, unanswered)) if self.mailbox.base() == View::Search => *unanswered = Some(why),
+            _ => self.status = Status::Failed(why),
+        }
+    }
+
     /// The server was too busy to search: said, with Try again, where the results would be, or
     /// over those this computer found.
     fn search_not_answered(&mut self) {
         let why = t!("errors-busy");
         if self.mails.is_empty() && self.status != Status::Ready {
-            self.status = Status::Failed(why);
+            self.load_failed(why);
         } else {
             self.notice_action = Some((why.clone(), NoticeAction::CheckAgain));
             self.say_load_failure(why);
@@ -1795,6 +1806,7 @@ impl Nimbra {
         let Some(request) = finder::read_query(&query) else {
             return false;
         };
+        let anywhere = request.has_place();
         let request = searchable(&request);
         let Some(asked) = cursors
             .iter()
@@ -1871,7 +1883,10 @@ impl Nimbra {
                             this.mails.iter().map(|m| this.thread_key(m)).collect();
                         let fresh: Vec<Mail> = mails
                             .into_iter()
-                            .filter(|m| !known.contains(&this.thread_key(m)))
+                            .filter(|m| {
+                                found_by_search(&m.labels, anywhere)
+                                    && !known.contains(&this.thread_key(m))
+                            })
                             .collect();
                         this.done.extend(std::iter::repeat_n(false, fresh.len()));
                         this.mails.extend(fresh);
@@ -2136,6 +2151,7 @@ impl Nimbra {
     /// Only what the kept mail surely finds (`MailStore::search`).
     /// Nothing when no account searched keeps mail.
     pub(super) fn search_kept_first(&mut self, check: u64, cx: &mut Context<Self>) {
+        self.search_here = None;
         // A list of messages is answered with the messages kept one by one, never mixed
         // with conversations (`kept_messages`).
         let messages = self.kept_messages(self.mailbox);
@@ -2144,17 +2160,7 @@ impl Nimbra {
             return;
         };
         let view = self.mailbox;
-        let asked: Vec<(String, Arc<MailStore>)> = if view.is_every() {
-            self.every_accounts(view)
-                .into_iter()
-                .filter_map(|(id, _, _)| Some((id.clone(), self.db_of(&id)?)))
-                .collect()
-        } else {
-            self.db_of(&self.account_id)
-                .map(|db| (self.account_id.clone(), db))
-                .into_iter()
-                .collect()
-        };
+        let asked = self.kept_searched();
         if asked.is_empty() {
             return;
         }
@@ -2162,6 +2168,7 @@ impl Nimbra {
         let labels = self.label_ids();
         let generation = self.account_gen;
         let shown = self.account_id.clone();
+        self.search_here = Some((check, None));
         cx.spawn(async move |this, cx| {
             let mails = cx
                 .background_spawn(kept_search_rows(
@@ -2175,6 +2182,13 @@ impl Nimbra {
                 ))
                 .await;
             this.update(cx, |this, cx| {
+                // Why no server answered, if none did meanwhile.
+                let unanswered = match &this.search_here {
+                    Some((of, _)) if *of == check => {
+                        this.search_here.take().and_then(|(_, why)| why)
+                    }
+                    _ => None,
+                };
                 // The search changed, or another check started since: not for it. A check
                 // over already had its servers' answer (or every account's, failed or out of
                 // time): the kept mail's hits go in beside it.
@@ -2183,8 +2197,17 @@ impl Nimbra {
                     || this.mailbox != view
                     || this.query != query
                     || !this.checks.is_latest(check)
-                    || mails.is_empty()
                 {
+                    return;
+                }
+                if mails.is_empty() {
+                    if let Some(why) = unanswered
+                        && this.mails.is_empty()
+                        && this.status == Status::Loading
+                    {
+                        this.status = Status::Failed(why);
+                        cx.notify();
+                    }
                     return;
                 }
                 this.search_found_here = Some((check, mails.clone()));
@@ -2223,8 +2246,9 @@ impl Nimbra {
                         this.install_found_here(list, current, cx);
                         // Every server failed, but this Mac has matches: they show, not the
                         // error.
-                        if matches!(this.status, Status::Failed(_)) {
+                        if unanswered.is_some() || matches!(this.status, Status::Failed(_)) {
                             this.status = Status::Ready;
+                            this.search_on_from_kept();
                         }
                         cx.notify();
                     }
@@ -2244,6 +2268,46 @@ impl Nimbra {
             .ok();
         })
         .detach();
+    }
+
+    /// The accounts the search shown looks in, with their kept mail.
+    fn kept_searched(&self) -> Vec<(String, Arc<MailStore>)> {
+        let ids: Vec<String> = if self.mailbox.is_every() {
+            let accounts = self.every_accounts(self.mailbox).into_iter();
+            accounts.map(|(id, ..)| id).collect()
+        } else {
+            vec![self.account_id.clone()]
+        };
+        ids.into_iter()
+            .filter_map(|id| Some((id.clone(), self.db_of(&id)?)))
+            .collect()
+    }
+
+    /// No server answered the search shown: it goes on from the kept mail, after what is
+    /// listed of it, as far back as this computer keeps mail (`load_more_kept_search`).
+    fn search_on_from_kept(&mut self) {
+        let view = self.mailbox;
+        if view.base() != View::Search
+            || self.kept_messages(view)
+            || self.mails.is_empty()
+            || self.next_pages.contains_key(&view)
+            || !finder::read_query(&self.query).is_some_and(|q| mailstore::can_search(&q))
+        {
+            return;
+        }
+        let start = (self.kept_searched().into_iter())
+            .map(|(id, _)| (id, None))
+            .collect();
+        let cursors = cursors_after(
+            &start,
+            &self.mails,
+            |m| self.account_of(m).to_string(),
+            &HashSet::new(),
+        );
+        if let Some(token) = kept_search_token(&cursors) {
+            self.more_failed.remove(&view);
+            self.next_pages.insert(view, token);
+        }
     }
 
     /// Lists the kept mail's hits for a search (`search_kept_first`). While the servers are

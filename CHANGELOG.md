@@ -23,6 +23,7 @@
 
 - **A deleted label no longer stops new mail.** If a label you had opened in Nimbra was deleted somewhere else, the account could stop checking for new mail when Nimbra had to list its mail again. It now leaves that label out and goes on.
 - **The label you chose for Archive is no longer listed under All inboxes.** Its mail is in Archive, as when one account is open. It still shows when it is also another account's own label. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Searching offline looks through all the mail kept on your computer.** It could say you're offline before it had looked, and it stopped at the first 30 results. The error now shows only when nothing is found, and more results load as you scroll. Thanks, [sb4m](https://github.com/sb4m).
 - **Back and forward open only conversations you had open.** With nothing open, they could go to the row lit in the list and mark it as read. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Mail that just arrived moves when you change its sender's category.** For up to two minutes it stayed where it was, as if nothing had happened. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **On a Mac, buttons in the top bar no longer drag the window.** Pressing one and moving the mouse a little moved the whole window before the button clicked. The empty space beside them still moves it, and a double click there still zooms it. Thanks, [kwinchester531](https://github.com/kwinchester531).

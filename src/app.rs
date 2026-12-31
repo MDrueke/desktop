@@ -1881,6 +1881,9 @@ pub struct Nimbra {
     /// (`search_kept_first`): put in with the servers' answers (`with_found_here`), as it
     /// matches what they may not (any case and accent, words by their start).
     search_found_here: Option<(u64, Vec<Mail>)>,
+    /// The kept mail is still being looked through for a search, by its check
+    /// (`search_kept_first`), and why no server answered it meanwhile (`load_failed`).
+    search_here: Option<(u64, Option<SharedString>)>,
     /// The words of the search listed, lit in its rows (`finder::found_words`).
     search_words: Vec<String>,
     /// The mail on this Mac, ready to search, while the search panel is open.
@@ -2902,6 +2905,7 @@ impl Nimbra {
             server_search: None,
             search_heard: None,
             search_found_here: None,
+            search_here: None,
             search_words: Vec::new(),
             finder_index: None,
             finder_sel: 0,
@@ -5293,7 +5297,7 @@ impl Nimbra {
             // What lay under it (a server that hung up, a timeout): "offline" alone hides it.
             eprintln!("nimbra: {error:#}");
             if self.mails.is_empty() && !matches!(self.status, Status::Ready) {
-                self.status = Status::Failed(error_text(&error).into());
+                self.load_failed(error_text(&error).into());
             }
             self.heard_why(&self.account_id.clone(), &error);
             self.went_offline(cx);
@@ -5396,7 +5400,7 @@ impl Nimbra {
             return;
         // An error is no reason to hide a mailbox known to be empty.
         } else if self.mails.is_empty() && self.status != Status::Ready {
-            self.status = Status::Failed(error_text(&error).into());
+            self.load_failed(error_text(&error).into());
         // A rate limit while mail is shown: what asked is tried again later, quietly.
         } else if !self.limited(&self.account_id, &error) {
             self.say_load_failure(error_text(&error));
