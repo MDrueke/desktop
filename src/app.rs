@@ -2235,6 +2235,8 @@ pub struct Nimbra {
     /// The pill in `undo_window` is that message's being sent (its composer's serial):
     /// it turns into "Sent" once that one is.
     undo_sending: Option<u64>,
+    /// The pill in `undo_window` is that discarded message's (its composer's serial).
+    undo_discarded: Option<u64>,
     /// Replies shown in their conversations from Send until listed there (`OnItsWay`).
     on_its_way: Vec<outgoing::OnItsWay>,
     /// The replies whose own copy took their place in their conversation, newest last: the
@@ -3334,6 +3336,7 @@ impl Nimbra {
             },
             undo_window: None,
             undo_sending: None,
+            undo_discarded: None,
             on_its_way: Vec::new(),
             sent_copies: Vec::new(),
             stood_in: Vec::new(),

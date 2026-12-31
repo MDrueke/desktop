@@ -5252,7 +5252,7 @@ impl Nimbra {
     /// Puts the message being written here away for another one about to open in its place,
     /// as Close does: saved to Drafts, an empty one dropped. One with something in it comes
     /// back with Undo while the pill shows (`undo_replaced`).
-    fn replace_compose(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn replace_compose(&mut self, cx: &mut Context<Self>) {
         let Some(composer) = &self.compose else {
             return;
         };
@@ -5430,6 +5430,7 @@ impl Nimbra {
         }
         self.parked.push((Parked::Discarded, composer));
         self.offer_undo(t!("compose-draft-discarded"), cx);
+        self.undo_discarded = Some(serial);
         self.finish_parked_later(serial, UNDO_DELAY, cx);
         cx.notify();
     }

@@ -5871,6 +5871,7 @@ impl Nimbra {
         }
         cx.notify();
         self.undo_sending = sending.map(|(serial, _)| serial);
+        self.undo_discarded = None;
         self.undo_gen += 1;
         self.undo_clock = NoticeClock::default();
         if countdown.is_none() && job.is_none() {
@@ -6344,6 +6345,7 @@ impl Nimbra {
 
     pub(super) fn close_undo(&mut self, cx: &mut Context<Self>) {
         self.undo_sending = None;
+        self.undo_discarded = None;
         if let Some(floating) = self.undo_window.take() {
             floating.remove(cx);
             cx.notify();

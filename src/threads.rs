@@ -2585,8 +2585,14 @@ impl Nimbra {
 
     /// The message being sent or the discarded draft that `Z` would bring back.
     fn held_back(&self) -> Option<u64> {
+        // With another one open, only the one the pill on screen is about.
         if self.compose.is_some() {
-            return None;
+            let offered = self.undo_sending.or(self.undo_discarded)?;
+            let there = |(kind, c): &(Parked, Composer)| {
+                c.serial == offered
+                    && (*kind == Parked::Discarded || *kind == Parked::Sending && !c.going)
+            };
+            return self.parked.iter().any(there).then_some(offered);
         }
         self.parked
             .iter()
@@ -2649,16 +2655,18 @@ impl Nimbra {
         if self.undo_is_assistants() && self.undo_assistant_send(cx) {
             return;
         }
+        // Known before the pill, which may say which one, is put away.
+        let held = self.held_back();
         // A schedule just cancelled is scheduled again.
-        if self.held_back().is_none() && self.undo_cancel_schedule(cx) {
+        if held.is_none() && self.undo_cancel_schedule(cx) {
             self.close_undo(cx);
             return;
         }
-        if self.held_back().is_none() && self.undo_answer(cx) {
+        if held.is_none() && self.undo_answer(cx) {
             self.close_undo(cx);
             return;
         }
-        if self.held_back().is_none() && self.undo_category_put(cx) {
+        if held.is_none() && self.undo_category_put(cx) {
             self.close_undo(cx);
             return;
         }
@@ -2668,7 +2676,7 @@ impl Nimbra {
             return;
         }
         // A message being sent or a discarded draft comes back first.
-        if let Some(serial) = self.held_back() {
+        if let Some(serial) = held {
             if let Some(at) = self.sends.iter().position(|j| j.composer == Some(serial)) {
                 self.sends.remove(at).forget();
             }
@@ -2676,7 +2684,15 @@ impl Nimbra {
                 composer.error = None;
             }
             self.drop_on_its_way(serial, cx);
-            self.unpark(serial, cx);
+            if self.compose.is_some() {
+                // In the main window, the message open there put away for it.
+                self.on_desk(None, cx, |this, cx| {
+                    this.replace_compose(cx);
+                    this.unpark(serial, cx);
+                });
+            } else {
+                self.unpark(serial, cx);
+            }
             return;
         }
         // A label dropped in another goes back where it was.

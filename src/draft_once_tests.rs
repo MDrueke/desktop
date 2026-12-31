@@ -2,7 +2,7 @@
 //! whichever row or window it is opened from again. In GPUI's test app with a server in
 //! memory, as `app_tests`.
 
-use super::app_tests::{launched_with, sent, signed_in, undo_time, wait, window};
+use super::app_tests::{launched_with, sent, signed_in, undo_time, wait, window, write_new};
 use super::*;
 use nimbra_core::testing::Fake;
 use std::sync::atomic::Ordering::SeqCst;
@@ -150,6 +150,40 @@ fn undo_brings_back_no_second_composer_for_a_draft_opened_again_since() {
     nimbra.update(cx, |n, cx| n.on_desk(None, cx, |n, cx| n.undo(cx)));
     cx.run_until_parked();
     assert_eq!(composers(&nimbra, cx), 1);
+}
+
+#[test]
+fn undo_on_the_pill_takes_back_its_message_while_another_is_written() {
+    for send in [true, false] {
+        let fake = Fake::new("me@example.com");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        write_new(cx, "mira@example.com", "Lunch", "See you at noon");
+        nimbra.update(cx, |n, cx| {
+            if send {
+                n.send_mail(cx)
+            } else {
+                n.discard_compose(cx)
+            }
+        });
+        cx.run_until_parked();
+        write_new(cx, "ana@example.com", "Dinner", "At eight");
+        nimbra.update(cx, |n, cx| n.undo(cx));
+        cx.run_until_parked();
+        nimbra.read_with(cx, |n, cx| {
+            let open = n.compose.as_ref().expect("back on screen");
+            assert_eq!(open.subject.read(cx).text(), "Lunch", "sent: {send}");
+        });
+        let undo = undo_time(&nimbra, cx);
+        wait(cx, undo + std::time::Duration::from_secs(10));
+        // Before: it went all the same.
+        assert!(sent(&fake).is_empty(), "sent: {send}");
+        let drafts = fake.drafts.lock().unwrap();
+        assert!(
+            drafts.values().any(|d| d.subject == "Dinner"),
+            "the other one is in Drafts"
+        );
+    }
 }
 
 #[test]
