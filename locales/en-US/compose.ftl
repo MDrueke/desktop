@@ -194,6 +194,8 @@ compose-image-remove = Remove
 # The reminder when Send finds an attachment mentioned and nothing attached.
 # { $word } is the word it found, as written in the list below.
 compose-forgot-attachment = You wrote “{ $word }”, but nothing is attached. Did you mean to attach files?
+compose-forgot-subject = This message has no subject.
+compose-add-subject = Add a subject
 compose-send-anyway = Send anyway
 # Words and phrases that say a file comes with the message, separated by commas, matched
 # as whole words in any case. Keep it short and sure: a word that often means something

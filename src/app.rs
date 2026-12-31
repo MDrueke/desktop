@@ -294,6 +294,9 @@ mod first_sync_tests;
 #[path = "flow_tests.rs"]
 pub(crate) mod flow_tests;
 #[cfg(test)]
+#[path = "forgot_tests.rs"]
+mod forgot_tests;
+#[cfg(test)]
 #[path = "group_actions_tests.rs"]
 mod group_actions_tests;
 #[cfg(test)]
