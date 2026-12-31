@@ -37,7 +37,7 @@ Please include:
 
 - what an attacker can do, and what they need first (an email they send you, a network they control, local access…);
 - the steps to reproduce it, and a proof of concept if you have one (a crafted `.eml` is ideal);
-- the Nimbra version (Settings › About) and your macOS version;
+- the Nimbra version (Settings › About) and your system and its version;
 - anything you've already found about the cause.
 
 ## What to expect

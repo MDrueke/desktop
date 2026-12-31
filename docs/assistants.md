@@ -36,7 +36,7 @@ Each level includes the ones before it.
 
 A tool that no account's level allows isn't offered to assistants at all. Assistants can
 never delete mail for good, make, rename or delete labels, see your sign-ins, or change
-what they may do. Filters, smart mailboxes and [a few settings](#setting-nimbra-up) change
+what they may do. Filters, smart mailboxes and [some settings](#setting-nimbra-up) change
 only after Nimbra shows you the change and you say yes.
 
 ## Connecting an assistant
@@ -117,7 +117,7 @@ What an assistant can read there and ask to change:
 - The sidebar: whether it is hidden, which of the standard mailboxes it hides, its section titles
   and the Space switcher.
 - Reading and writing: when mail is marked read, message order, the subject on its own line,
-  formatted or plain emails, where attachments show, what Space does, quoting in replies, marking
+  formatted or plain emails, where attachments show and whether with thumbnails, what Space does, quoting in replies, marking
   done after an answer, and writing in a window of its own.
 - How often mail is checked, and the count on the app icon.
 - Swipes and keyboard shortcuts. A key another action has moves, and you are shown both; a key one
@@ -247,7 +247,7 @@ another standard mailbox (`change_threads` archives and trashes). On Gmail a con
 carries any number of labels. On other accounts (Microsoft, iCloud and other IMAP servers)
 a label is a folder: adding it copies the conversation into that folder, and removing it
 takes it out of there (to Archive if it was in no other folder). On IMAP accounts that
-keep tags, a tag (kind tag in list_mailboxes) is added or removed without moving the
+keep tags (iCloud and Zoho Mail among them), a tag (kind tag in list_mailboxes) is added or removed without moving the
 conversation. Where the server keeps each message in one folder (Zoho, Proton Mail
 Bridge's folders), adding it moves the conversation out of the inbox, and removing it
 moves it back.

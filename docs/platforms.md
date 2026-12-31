@@ -42,6 +42,7 @@ by the app (`src/webview/wpe/`), on both. See "Building and testing on Linux" an
 | Key labels | `src/shortcuts.rs` (`shown`, `glyph`) | ⇧⌘B | Ctrl+Shift+B | as Windows |
 | `cmd` in key bindings | GPUI (`patches/gpui.patch`) | ⌘ | Ctrl | Ctrl |
 | Emails in their own formatting | `src/webview/` | WKWebView | WebView2 | WPE WebKit rendered offscreen and drawn by the app (`wpe/`); Nimbra's own reader without it |
+| Selected text for a middle click | `src/primary.rs` | none | none | the primary selection, offered once the mouse button is let go, never from a password field |
 | Message editor | `src/editor.rs` | WKWebView | WebView2 | WPE WebKit, drawn by the app as the emails are (`webview::wpe::editor`); the plain editor without it |
 | System events (links, wake, appearance) | `src/integration.rs`, `src/freedesktop.rs`, `src/network_windows.rs` | AppKit | the network; not yet the rest | logind, NetworkManager, the Settings portal; the appearance from GPUI |
 | Notifications | `src/notify.rs`, `src/notify_windows.rs`, `src/freedesktop.rs` | UserNotifications | toasts; a click comes back as a `nimbra:` link | Desktop Notifications over D-Bus (`freedesktop::notifications`) |

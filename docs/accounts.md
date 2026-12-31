@@ -21,7 +21,7 @@ The builds on the Releases page sign in to Google and Microsoft as they are. The
 
 3. `cargo run`, then click **Google** on the welcome screen (or, while [Google's sign-in is closed to new accounts](#gmail-while-google-reviews-nimbra), **Use Google sign-in** under the Gmail form). Google opens in your browser.
 
-Nimbra asks for the `gmail.modify` scope only. It covers reading, archiving, labelling and sending; it does not allow permanent deletion (the first permanent delete in Trash asks Google for that permission, and every one asks for confirmation). Nimbra sends only when you press Send. Signing in again takes only that same Google account: another one picked in the browser is refused before anything is saved.
+Nimbra asks for the `gmail.modify` scope only. It covers reading, archiving, labelling, sending, and adding mail you move or copy there from another account; it does not allow permanent deletion (the first permanent delete in Trash asks Google for that permission, and every one asks for confirmation). Nimbra sends only when you press Send. Signing in again takes only that same Google account: another one picked in the browser is refused before anything is saved.
 
 Your Google profile photo comes from the People API (turn it on in your Cloud project), which tells your own photo from the letter Google draws.
 
