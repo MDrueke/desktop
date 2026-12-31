@@ -321,6 +321,7 @@ settings-inbox-default = Domyślny
 settings-inbox-starred-first = Najpierw z gwiazdką
 settings-reading-pane = Panel odczytu
 settings-pane-right = Obok listy
+settings-pane-below = Pod listą
 settings-pane-no-split = Bez podziału
 settings-density = Gęstość
 settings-density-default = Domyślna

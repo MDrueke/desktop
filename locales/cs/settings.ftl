@@ -329,6 +329,7 @@ settings-inbox-default = Výchozí
 settings-inbox-starred-first = Nejdřív s hvězdičkou
 settings-reading-pane = Panel čtení
 settings-pane-right = Vpravo od seznamu
+settings-pane-below = Pod seznamem
 settings-pane-no-split = Bez rozdělení
 settings-density = Hustota
 settings-density-default = Výchozí

@@ -313,6 +313,7 @@ settings-inbox-default = Implicit
 settings-inbox-starred-first = Întâi cele cu stea
 settings-reading-pane = Panou de citire
 settings-pane-right = În dreapta listei
+settings-pane-below = Sub listă
 settings-pane-no-split = Fără împărțire
 settings-density = Densitate
 settings-density-default = Implicită

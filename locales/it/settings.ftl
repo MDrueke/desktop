@@ -305,6 +305,7 @@ settings-inbox-default = Predefinito
 settings-inbox-starred-first = Prima gli Speciali
 settings-reading-pane = Riquadro di lettura
 settings-pane-right = A destra dell’elenco
+settings-pane-below = Sotto l’elenco
 settings-pane-no-split = Nessuna divisione
 settings-density = Densità
 settings-density-default = Predefinita

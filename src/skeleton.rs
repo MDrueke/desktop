@@ -147,6 +147,7 @@ impl Nimbra {
             })
             .aria_live(gpui::Live::Polite)
             .flex()
+            .when(self.below(), |d| d.flex_col())
             .flex_1()
             .min_w(dp(0.))
             .h_full()
@@ -236,7 +237,7 @@ impl Nimbra {
         let rows = (0..fitting).flat_map(|i| {
             let mail = &MAIL[i % MAIL.len()];
             // Across the window a name is as long as beside the pane, not stretched.
-            let name: gpui::Length = if self.list_fills() {
+            let name: gpui::Length = if self.list_fills() || self.below() {
                 dp(360. * mail.sender).into()
             } else {
                 relative(mail.sender).into()
@@ -337,9 +338,14 @@ impl Nimbra {
             .flex_col()
             .flex_none()
             .w(dp(width))
-            .h_full()
             .overflow_hidden()
-            .border_r_1()
+            .map(|d| {
+                if self.below() {
+                    d.h(dp(self.list_h())).border_b_1()
+                } else {
+                    d.h_full().border_r_1()
+                }
+            })
             .border_color(t.border)
             .child(
                 div()
@@ -412,7 +418,12 @@ impl Nimbra {
             .size_full()
             .overflow_hidden()
             .pl(dp(LIST_RIGHT - 7.))
-            .pr(dp(LIST_RIGHT - 7. + crate::csd::reserve()))
+            .pr(dp(LIST_RIGHT - 7.
+                + if self.below() && self.list_open {
+                    0.
+                } else {
+                    crate::csd::reserve()
+                }))
             .opacity(WAITING)
             .child(icon_button(t, "list"))
             .child(toolbar_rule(t, 7., if worded { 9. } else { 7. }))
@@ -447,7 +458,8 @@ impl Nimbra {
             .flex_col()
             .flex_1()
             .min_w(dp(0.))
-            .h_full()
+            .min_h(dp(0.))
+            .when(!self.below(), |d| d.h_full())
             .overflow_hidden()
             .child(
                 div()

@@ -293,6 +293,7 @@ settings-inbox-default = Alapértelmezett
 settings-inbox-starred-first = Csillagozottak elöl
 settings-reading-pane = Olvasóablak
 settings-pane-right = A listától jobbra
+settings-pane-below = A lista alatt
 settings-pane-no-split = Nincs felosztás
 settings-density = Sűrűség
 settings-density-default = Alapértelmezett

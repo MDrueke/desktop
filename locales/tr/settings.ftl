@@ -293,6 +293,7 @@ settings-inbox-default = Varsayılan
 settings-inbox-starred-first = Önce yıldızlılar
 settings-reading-pane = Okuma Bölmesi
 settings-pane-right = Listenin sağında
+settings-pane-below = Listenin altında
 settings-pane-no-split = Bölme yok
 settings-density = Yoğunluk
 settings-density-default = Varsayılan

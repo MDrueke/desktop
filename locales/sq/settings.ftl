@@ -308,6 +308,7 @@ settings-inbox-default = E parazgjedhur
 settings-inbox-starred-first = Të preferuarat në krye
 settings-reading-pane = Paneli i leximit
 settings-pane-right = Djathtas listës
+settings-pane-below = Poshtë listës
 settings-pane-no-split = Pa ndarje
 settings-density = Dendësia
 settings-density-default = E parazgjedhur

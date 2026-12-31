@@ -3588,6 +3588,10 @@ impl Nimbra {
             // Toolbar
             .child(
                 toolbar(t)
+                    // Under the list, whose bar is the one the window's buttons are on.
+                    .when(self.below() && self.list_open, |d| {
+                        d.pr(dp(LIST_RIGHT - 7.))
+                    })
                     .child({
                         // No split: back to the list it replaced (Esc). `what` is a
                         // message key.

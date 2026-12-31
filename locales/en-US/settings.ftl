@@ -311,6 +311,7 @@ settings-inbox-default = Default
 settings-inbox-starred-first = Starred first
 settings-reading-pane = Reading Pane
 settings-pane-right = Right of list
+settings-pane-below = Below list
 settings-pane-no-split = No split
 settings-density = Density
 settings-density-default = Default

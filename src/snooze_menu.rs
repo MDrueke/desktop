@@ -1632,13 +1632,8 @@ impl Nimbra {
             Some(point) => (from_screen(point.x), from_screen(point.y)),
             // Under the reading pane's toolbar.
             None => {
-                let pane_left = if self.sidebar_open { self.side_w() } else { 0. }
-                    + if self.list_open {
-                        self.list_shown()
-                    } else {
-                        0.
-                    };
-                (pane_left + 110., crate::ui::top_bar() - 4.)
+                let (pane_left, pane_top) = self.reader_at();
+                (pane_left + 110., pane_top + crate::ui::top_bar() - 4.)
             }
         };
         let left = x.min(vw - WIDTH - 8.).max(8.);

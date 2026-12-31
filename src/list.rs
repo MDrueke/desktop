@@ -60,6 +60,13 @@ pub(super) const LIST_MAX: f32 = 720.;
 /// toolbar's icons once they drop their words.
 pub(super) const READER_MIN: f32 = 420.;
 
+/// The least the list keeps over the reading pane, and the pane under it: the bar of each,
+/// and some of what is in it.
+const LIST_MIN_H: f32 = 160.;
+const READER_MIN_H: f32 = 260.;
+/// The list's part of the window over the reading pane, until it is dragged.
+const LIST_PART: f32 = 0.4;
+
 /// What a window too narrow for every pane goes without (design points). Tiling window
 /// managers on Linux size a window below `ui::MIN_WINDOW`, which macOS and Windows never do,
 /// so the steps sit below it: first the docked sidebar (it still floats in at the left
@@ -813,6 +820,16 @@ impl Nimbra {
             return None;
         }
         let list = super::panes::embed(pane);
+        if self.below() {
+            return Some(
+                div()
+                    .flex_none()
+                    .w_full()
+                    .h(dp(self.list_h()))
+                    .child(list)
+                    .into_any_element(),
+            );
+        }
         if self.list_fills() {
             return Some(
                 div()
@@ -847,9 +864,13 @@ impl Nimbra {
         )
     }
 
+    /// Over the reading pane it does not slide: the emails, which are native views, would
+    /// trail behind the pane's edge.
     fn list_moving(&self) -> bool {
-        self.list_toggled
-            .is_some_and(|at| at.elapsed().as_secs_f32() < PANEL_SLIDE_SECONDS)
+        !self.below()
+            && self
+                .list_toggled
+                .is_some_and(|at| at.elapsed().as_secs_f32() < PANEL_SLIDE_SECONDS)
     }
 
     /// The width the list keeps while it slides away to make room for the Ask panel.
@@ -860,13 +881,82 @@ impl Nimbra {
 
     /// Rows as wide as the window's: no split, and not still sliding away from beside.
     fn list_wide(&self) -> bool {
-        self.no_split() && self.list_leaving().is_none()
+        self.below() || (self.no_split() && self.list_leaving().is_none())
     }
 
     /// No split: picked in Settings › Appearance, or the window is too narrow for the list
     /// beside the reading pane (`Narrow`).
     pub(super) fn no_split(&self) -> bool {
         self.look.no_split || self.narrow.no_split
+    }
+
+    /// The reading pane under the list (Settings › Appearance), where the window is tall
+    /// enough for both.
+    pub(super) fn below(&self) -> bool {
+        self.look.below && !self.no_split()
+    }
+
+    /// The list's height over the reading pane: as dragged, but both keep their least.
+    pub(super) fn list_h(&self) -> f32 {
+        let window = self
+            .frame
+            .map_or(crate::ui::MIN_WINDOW.1, |f| from_screen(f.size.height));
+        self.look
+            .list_height
+            .unwrap_or(window * LIST_PART)
+            .min(window - READER_MIN_H)
+            .max(LIST_MIN_H)
+    }
+
+    /// Where the reading pane starts once any slide ends, from the window's left and top.
+    pub(super) fn reader_at(&self) -> (f32, f32) {
+        let top = if self.below() && self.list_open {
+            self.list_h()
+        } else {
+            0.
+        };
+        (self.pane_layout().1, top)
+    }
+
+    /// The line between the list and the reading pane under it: drag it to size them,
+    /// double-click it for the first height. Drawn after both panes, so it hears a press
+    /// before the row or the toolbar under it and keeps it from them. It hides neither from
+    /// the pointer, whose moves the window's own listeners follow.
+    pub(super) fn list_height_handle(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .id("list-resize")
+            .absolute()
+            .left_0()
+            .right_0()
+            .top(dp(self.list_h() - 4.))
+            .h(dp(7.))
+            .cursor(gpui::CursorStyle::ResizeUpDown)
+            .hover(|s| s.bg(gpui::white().opacity(0.06)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
+                    cx.stop_propagation();
+                    // With Swipe with the mouse on, the row under it heard the press first.
+                    this.swiping.forget_press();
+                    // Twice: back to its first height.
+                    if event.click_count == 2 {
+                        this.list_grab = None;
+                        this.drag_list_height(None);
+                        this.set_look(this.look, cx);
+                    } else {
+                        this.list_grab = Some((from_screen(event.position.y), this.list_h()));
+                    }
+                }),
+            )
+    }
+
+    /// Dragged to `height` over the reading pane; None for its first height.
+    pub(super) fn drag_list_height(&mut self, height: Option<f32>) {
+        self.look.list_height = height;
+        if height.is_some() {
+            // No further than it shows, so dragging back moves it at once.
+            self.look.list_height = Some(self.list_h());
+        }
     }
 
     /// The list shown, at once, as when switching between beside and no split.
@@ -911,9 +1001,16 @@ impl Nimbra {
         // The split, with the sidebar as it now is: docked (or on its way in), it takes its
         // room from the panes.
         let docked = if self.sidebar_open { self.side_w() } else { 0. };
-        narrow.no_split = Narrow::at(width, docked).no_split;
+        narrow.no_split = if self.look.below {
+            from_screen(window.bounds().size.height) < LIST_MIN_H + READER_MIN_H
+        } else {
+            Narrow::at(width, docked).no_split
+        };
         // The panel takes its room from the split too.
-        let for_ask = ask > 0. && !narrow.no_split && width - docked - ask < LIST_MIN + READER_MIN;
+        let for_ask = ask > 0.
+            && !self.look.below
+            && !narrow.no_split
+            && width - docked - ask < LIST_MIN + READER_MIN;
         narrow.no_split |= for_ask;
         let reading = !self.reader_waits();
         self.narrow = narrow;
@@ -996,7 +1093,7 @@ impl Nimbra {
 
     /// The list's width: as dragged beside the reading pane, else what the sidebar leaves.
     pub(super) fn list_w(&self) -> f32 {
-        if self.list_fills() {
+        if self.list_fills() || self.below() {
             self.frame
                 .map_or(self.list_width, |f| from_screen(f.size.width))
                 - self.sidebar_width(0.)
@@ -2197,7 +2294,9 @@ impl Nimbra {
             // Drag the right edge to resize the list; double-click it to hide the list.
             // The line is the reading pane's: across the window, the edge or the Ask panel
             // is beside it, which has its own.
-            .when(!self.list_fills(), |d| {
+            // Over it, the line between the two is `list_height_handle`.
+            .when(self.below(), |d| d.border_b_1())
+            .when(!self.list_fills() && !self.below(), |d| {
                 d.border_r_1().child(
                     div()
                         .id("list-resize")
@@ -2246,10 +2345,10 @@ impl Nimbra {
                     .border_b_1()
                     .border_color(t.border)
                     .pl(dp(LIST_LEFT))
-                    // At the window's right edge with no reader, clear of the close button
+                    // At the window's right edge with no reader beside it, clear of the close button
                     // where the app draws the window's frame (`csd`).
                     .pr(dp(LIST_RIGHT
-                        + if self.list_fills() {
+                        + if self.list_fills() || self.below() {
                             crate::csd::reserve()
                         } else {
                             0.

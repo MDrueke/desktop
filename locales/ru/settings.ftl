@@ -321,6 +321,7 @@ settings-inbox-default = Стандартный
 settings-inbox-starred-first = Сначала помеченные
 settings-reading-pane = Область чтения
 settings-pane-right = Справа от списка
+settings-pane-below = Под списком
 settings-pane-no-split = Без разделения
 settings-density = Плотность
 settings-density-default = Стандартная

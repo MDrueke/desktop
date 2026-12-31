@@ -288,6 +288,7 @@ settings-inbox-default = 默认
 settings-inbox-starred-first = 星标优先
 settings-reading-pane = 阅读窗格
 settings-pane-right = 列表右侧
+settings-pane-below = 列表下方
 settings-pane-no-split = 不分栏
 settings-density = 密度
 settings-density-default = 默认

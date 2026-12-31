@@ -3818,12 +3818,7 @@ impl Nimbra {
 
         // Where the menu goes, in window coordinates: under its button.
         let viewport = window.viewport_size();
-        let pane_left = if self.sidebar_open { self.side_w() } else { 0. }
-            + if self.list_open {
-                self.list_shown()
-            } else {
-                0.
-            };
+        let (pane_left, pane_top) = self.reader_at();
         // Addresses can be longer than the usual menu: From grows to fit its longest one,
         // so it keeps the same space on its right as on its left.
         let mut person = self
@@ -3928,7 +3923,7 @@ impl Nimbra {
             Menu::Labels | Menu::MoveTo | Menu::Quick | Menu::ReplyWith if beside.is_none() => {
                 match anchored {
                     Some((left, bottom, _)) => (left, bottom + 4.),
-                    None => (pane_left + 150., 50.),
+                    None => (pane_left + 150., pane_top + 50.),
                 }
             }
             // Under Files' chips, from their left edge.
@@ -3949,7 +3944,7 @@ impl Nimbra {
             // Under the avatar, from its left edge.
             Menu::AvatarColor(_) => match anchored {
                 Some((left, bottom, _)) => (left, bottom + 4.),
-                None => (pane_left + 60., 120.),
+                None => (pane_left + 60., pane_top + 120.),
             },
             // Under the name, their words in line.
             Menu::Person(_) => {
@@ -3965,7 +3960,7 @@ impl Nimbra {
                     right - width,
                     drop_top(bottom, 30., 4., height, menu_room(window, cx)),
                 ),
-                None => (from_screen(viewport.width) - 20. - width, 50.),
+                None => (from_screen(viewport.width) - 20. - width, pane_top + 50.),
             },
             // Above the composer's Templates button, from its left edge.
             Menu::Templates => (

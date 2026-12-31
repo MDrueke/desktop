@@ -305,6 +305,7 @@ settings-inbox-default = Standard
 settings-inbox-starred-first = Stjernemarkerede først
 settings-reading-pane = Læserude
 settings-pane-right = Til højre for listen
+settings-pane-below = Under listen
 settings-pane-no-split = Ingen opdeling
 settings-density = Tæthed
 settings-density-default = Standard

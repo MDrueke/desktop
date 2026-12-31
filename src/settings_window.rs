@@ -5032,16 +5032,17 @@ impl SettingsWindow {
         };
         // Each picture shows the other settings as they are: the pane's at the density
         // chosen, the density's in the pane chosen, and so on.
-        let pane = |no_split: bool, density: Density| {
+        let pane = |(below, no_split): (bool, bool)| {
             window_picture(
                 t,
                 ListLook {
+                    below,
                     no_split,
-                    density,
                     ..look
                 },
             )
         };
+        let dense = |density: Density| window_picture(t, ListLook { density, ..look });
         let inbox = |starred_first: bool| {
             window_picture(
                 t,
@@ -5066,29 +5067,28 @@ impl SettingsWindow {
             t,
             "reading-pane",
             vec![
-                (t!("settings-pane-right"), pane(false, look.density)),
-                (t!("settings-pane-no-split"), pane(true, look.density)),
+                (t!("settings-pane-right"), pane(PANES[0])),
+                (t!("settings-pane-below"), pane(PANES[1])),
+                (t!("settings-pane-no-split"), pane(PANES[2])),
             ],
-            usize::from(look.no_split),
+            match look {
+                ListLook { no_split: true, .. } => 2,
+                ListLook { below: true, .. } => 1,
+                _ => 0,
+            },
             cx,
-            pick_look(|look, i| look.no_split = i == 1),
+            pick_look(|look, i| (look.below, look.no_split) = PANES[i]),
         );
         let density_tiles = self.picture_tiles(
             t,
             "density",
             vec![
-                (
-                    t!("settings-density-default"),
-                    pane(look.no_split, Density::Default),
-                ),
+                (t!("settings-density-default"), dense(Density::Default)),
                 (
                     t!("settings-density-comfortable"),
-                    pane(look.no_split, Density::Comfortable),
+                    dense(Density::Comfortable),
                 ),
-                (
-                    t!("settings-density-compact"),
-                    pane(look.no_split, Density::Compact),
-                ),
+                (t!("settings-density-compact"), dense(Density::Compact)),
             ],
             Density::ALL
                 .iter()
@@ -5140,7 +5140,7 @@ impl SettingsWindow {
             pick_look(|look, i| look.zero = ZeroLook::ALL[i]),
         );
         // On one line, the subject has no line of its own to take.
-        let lines_row = (look.density == Density::Default || !look.no_split).then(|| {
+        let lines_row = (look.density == Density::Default || !look.across()).then(|| {
             self.toggle(
                 t,
                 setting!(
@@ -5500,7 +5500,7 @@ impl SettingsWindow {
                         Appearance,
                         "reading-pane",
                         "settings-reading-pane",
-                        keywords = ["split", "layout", "right"],
+                        keywords = ["split", "layout", "right", "below", "bottom"],
                         target_id = |_| ("reading-pane", 0usize).into()
                     )
                     .label(),
@@ -12828,11 +12828,18 @@ fn zero_picture(zero: ZeroLook) -> Div {
         )
 }
 
+/// The reading pane's places as they are offered: whether it is below the list, and whether
+/// there is no split.
+const PANES: [(bool, bool); 3] = [(false, false), (true, false), (false, true)];
+
 /// A picture of the window in the current theme: the sidebar, and the list's rows as
-/// `look` lays them out, across the window with no split, else beside a conversation.
+/// `look` lays them out, across the window with no split, else beside a conversation or
+/// over it.
 fn window_picture(t: &Theme, look: ListLook) -> Div {
+    let across = look.across();
     let ListLook {
         no_split,
+        below,
         density,
         separation,
         starred_first,
@@ -12841,8 +12848,8 @@ fn window_picture(t: &Theme, look: ListLook) -> Div {
     // Beside the reading pane rows stay stacked, only closer together (`RowText`).
     let (lines, pad) = match density {
         Density::Default => (2, 6.),
-        Density::Comfortable if no_split => (1, 6.),
-        Density::Compact if no_split => (1, 3.),
+        Density::Comfortable if across => (1, 6.),
+        Density::Compact if across => (1, 3.),
         Density::Comfortable => (2, 4.),
         Density::Compact => (2, 2.),
     };
@@ -12861,15 +12868,19 @@ fn window_picture(t: &Theme, look: ListLook) -> Div {
             .child(bar(t.border_strong).w_full())
             .child(bar(t.border_strong).w(gpui::relative(0.8)))
             .child(bar(t.border_strong).w(gpui::relative(0.9)));
-        div()
-            .flex()
-            .child(
-                list.flex_none()
-                    .w(gpui::relative(0.45))
-                    .border_r_1()
-                    .border_color(t.border),
-            )
-            .child(reader)
+        let list = list.flex_none().border_color(t.border);
+        if below {
+            div()
+                .flex()
+                .flex_col()
+                .child(list.h(gpui::relative(0.5)).border_b_1())
+                .child(reader)
+        } else {
+            div()
+                .flex()
+                .child(list.w(gpui::relative(0.45)).border_r_1())
+                .child(reader)
+        }
     };
     div()
         .flex()

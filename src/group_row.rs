@@ -279,7 +279,7 @@ impl Nimbra {
                                 div()
                                     .flex()
                                     .flex_none()
-                                    .when(text.one_line || self.no_split(), |d| {
+                                    .when(text.one_line || self.no_split() || self.below(), |d| {
                                         d.justify_end().min_w(dp(42.))
                                     })
                                     .child(mono(

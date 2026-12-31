@@ -305,6 +305,7 @@ settings-inbox-default = Προεπιλογή
 settings-inbox-starred-first = Πρώτα με αστέρι
 settings-reading-pane = Πλαίσιο ανάγνωσης
 settings-pane-right = Δεξιά της λίστας
+settings-pane-below = Κάτω από τη λίστα
 settings-pane-no-split = Χωρίς διαχωρισμό
 settings-density = Πυκνότητα
 settings-density-default = Προεπιλογή

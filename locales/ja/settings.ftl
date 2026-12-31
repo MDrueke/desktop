@@ -288,6 +288,7 @@ settings-inbox-default = デフォルト
 settings-inbox-starred-first = スター付きを先頭に
 settings-reading-pane = 閲覧ウインドウ
 settings-pane-right = リストの右
+settings-pane-below = リストの下
 settings-pane-no-split = 分割しない
 settings-density = 表示密度
 settings-density-default = デフォルト

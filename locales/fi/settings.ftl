@@ -305,6 +305,7 @@ settings-inbox-default = Oletus
 settings-inbox-starred-first = Tähdelliset ensin
 settings-reading-pane = Lukuruutu
 settings-pane-right = Listan oikealla
+settings-pane-below = Listan alla
 settings-pane-no-split = Ei jakoa
 settings-density = Tiheys
 settings-density-default = Oletus

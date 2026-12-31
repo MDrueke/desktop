@@ -305,6 +305,7 @@ settings-inbox-default = Standaard
 settings-inbox-starred-first = Met ster eerst
 settings-reading-pane = Leesvenster
 settings-pane-right = Rechts van lijst
+settings-pane-below = Onder lijst
 settings-pane-no-split = Niet gesplitst
 settings-density = Dichtheid
 settings-density-default = Standaard

@@ -288,6 +288,7 @@ settings-inbox-default = 기본
 settings-inbox-starred-first = 별표 표시 우선
 settings-reading-pane = 읽기 패널
 settings-pane-right = 목록 오른쪽
+settings-pane-below = 목록 아래
 settings-pane-no-split = 분할 안 함
 settings-density = 밀도
 settings-density-default = 기본

@@ -81,6 +81,10 @@ impl ZeroLook {
 pub struct ListLook {
     /// The list across the window; an opened conversation takes its place until Esc.
     pub no_split: bool,
+    /// The reading pane under the list rather than on its right. No split wins over it.
+    pub below: bool,
+    /// How tall the list was dragged over the reading pane, in points; None until it is.
+    pub list_height: Option<f32>,
     pub density: Density,
     pub separation: Separation,
     /// Inbox type: the inbox's starred threads in a section of their own, above the rest.
@@ -109,6 +113,13 @@ pub struct ListLook {
     pub group_by_sender: bool,
     /// Where a row stepped to past the bottom lands.
     pub landing: Landing,
+}
+
+impl ListLook {
+    /// Rows as wide as the window: with no split, and over the reading pane.
+    pub fn across(&self) -> bool {
+        self.no_split || self.below
+    }
 }
 
 fn path() -> Option<std::path::PathBuf> {
@@ -148,8 +159,11 @@ mod tests {
         assert!(!none.no_split);
         let kept: ListLook =
             serde_json::from_str(r#"{"no_split":true,"density":"compact"}"#).unwrap();
-        assert!(kept.no_split);
+        assert!(kept.no_split && !kept.below);
         assert_eq!(kept.density, Density::Compact);
+        let kept: ListLook = serde_json::from_str(r#"{"below":true,"list_height":280.0}"#).unwrap();
+        assert!(kept.below && kept.across());
+        assert_eq!(kept.list_height, Some(280.));
         assert!(!kept.starred_first);
         assert_eq!(kept.separation, Separation::None);
         let kept: ListLook = serde_json::from_str(r#"{"separation":"stripes"}"#).unwrap();

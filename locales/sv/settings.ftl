@@ -305,6 +305,7 @@ settings-inbox-default = Standard
 settings-inbox-starred-first = Stjärnmärkt först
 settings-reading-pane = Läsruta
 settings-pane-right = Till höger om listan
+settings-pane-below = Under listan
 settings-pane-no-split = Ingen delning
 settings-density = Täthet
 settings-density-default = Standard
