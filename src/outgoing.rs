@@ -1819,6 +1819,9 @@ impl Nimbra {
 
     /// Send later: saves the draft, then sends it from this Mac at `at`.
     pub(super) fn schedule_send(&mut self, at: i64, cx: &mut Context<Self>) {
+        if self.suggestion_first() {
+            return;
+        }
         let demo = self.is_demo();
         let from = self.compose_from().unwrap_or(self.account_id.clone());
         let no_client = self.client_for(Some(&from)).is_none();
@@ -2094,7 +2097,7 @@ impl Nimbra {
     /// runs from the Send button or its shortcut.
     pub(super) fn send_mail(&mut self, cx: &mut Context<Self>) {
         // The menu bar's Send, over the question of a template's name.
-        if self.naming_template() {
+        if self.naming_template() || self.suggestion_first() {
             return;
         }
         let demo = self.is_demo();

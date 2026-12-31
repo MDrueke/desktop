@@ -1761,6 +1761,100 @@ async fn a_draft_is_edited_from_the_conversation_without_losing_a_change() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn changes_to_the_users_draft_are_only_suggested() {
+    use super::suggest::{Suggested, TEST_SUGGEST_APP};
+    use nimbra_core::mail::Provider as _;
+    let _serial = super::tests_serial().await;
+    let mail = Fake::new("me@example.com");
+    let draft = mail::Outgoing {
+        to: "ana@example.com".into(),
+        subject: "Lunch".into(),
+        body: "See you Tuesday".into(),
+        ..Default::default()
+    };
+    let saved = mail.save_draft(None, &draft).unwrap();
+    *TEST_ACCOUNTS.lock().unwrap() = vec![(
+        "".into(),
+        mail.email.clone(),
+        mail.clone() as Arc<mail::Client>,
+    )];
+    let level = |level| {
+        let mut levels = Access::default();
+        levels.levels.insert("".into(), level);
+        access::set_loaded(allowing(levels, &["Writer"]));
+    };
+    level(Level::Drafts);
+    let (server_end, client_end) = tokio::io::duplex(1024 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Writer")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    let app = |answers: Vec<Suggested>| {
+        *TEST_SUGGEST_APP
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = (answers, Vec::new());
+    };
+    let asked = || {
+        TEST_SUGGEST_APP
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .1
+            .clone()
+    };
+
+    let which = json!({"account": "me@example.com", "thread_id": saved.thread_id});
+    let read = structured(&call(&client, "read_user_draft", which.clone()).await);
+    assert_eq!(read["written"], "See you Tuesday");
+    assert_eq!(read["draft_id"], saved.id.as_str());
+    let suggest = |body: &str| json!({"account": "me@example.com", "draft_id": saved.id, "if_written": "See you Tuesday", "body": body});
+
+    // Asked about, then shown: the draft on the server stays as the user wrote it.
+    app(vec![Suggested::Allowed, Suggested::Shown]);
+    let shown = suggest("See you Thursday");
+    let shown = structured(&call(&client, "suggest_draft_changes", shown).await);
+    assert_eq!(shown["state"], "shown");
+    assert_eq!(asked(), ["See you Thursday", "See you Thursday"]);
+    assert_eq!(mail.draft(&saved.id).unwrap().body, "See you Tuesday");
+
+    // A no, and what is nothing to ask about.
+    app(Vec::new());
+    let no = call(&client, "suggest_draft_changes", suggest("Never mind")).await;
+    assert_eq!(no.is_error, Some(true));
+    assert!(format!("{:?}", no.content).contains("didn't agree"));
+    app(vec![Suggested::Shown]);
+    for body in ["", "See you  Tuesday"] {
+        let refused = call(&client, "suggest_draft_changes", suggest(body)).await;
+        assert_eq!(refused.is_error, Some(true), "{body:?}");
+    }
+    // It is still not one this assistant can change by itself.
+    let update = json!({"account": "me@example.com", "draft_id": saved.id, "body": "Mine"});
+    let refused = call(&client, "update_draft", update).await;
+    assert_eq!(refused.is_error, Some(true));
+    let scheduled = Scheduled::set(vec![saved.id.clone()]);
+    let refused = call(&client, "suggest_draft_changes", suggest("Later")).await;
+    assert_eq!(refused.is_error, Some(true));
+    drop(scheduled);
+    level(Level::Triage);
+    for (tool, input) in [
+        ("read_user_draft", which),
+        ("suggest_draft_changes", suggest("Later")),
+    ] {
+        let refused = client
+            .call_tool(
+                CallToolRequestParams::new(tool)
+                    .with_arguments(input.as_object().cloned().unwrap_or_default()),
+            )
+            .await;
+        assert!(refused.map_or(true, |r| r.is_error == Some(true)), "{tool}");
+    }
+    assert!(asked().is_empty(), "nothing reached the app");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_app_that_shows_the_draft_is_told_not_to_repeat_it() {
     let _serial = super::tests_serial().await;
     use nimbra_core::mail::Provider as _;

@@ -28,6 +28,7 @@ pub mod place;
 pub mod relay;
 pub mod setup;
 pub mod show;
+pub mod suggest;
 #[cfg(test)]
 mod tests;
 mod views;
@@ -36,6 +37,7 @@ pub(crate) mod text;
 mod tools;
 mod write;
 
+pub use drafts::same_text;
 pub use write::{Said, says};
 
 use std::collections::HashMap;

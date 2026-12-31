@@ -143,6 +143,10 @@ app-assistant-setting-now = Now
 app-assistant-setting-then = Changes to
 app-assistant-setting-on = On
 app-assistant-setting-off = Off
+# An assistant asks to suggest changes to a draft the user wrote. { $name } is the assistant,
+# { $subject } the draft's subject, { $account } the address.
+app-assistant-suggest-title = Let { $name } suggest changes to this draft?
+app-assistant-suggest-body = { $name } wants to suggest changes to “{ $subject }” in { $account }. You accept or reject them in the message. Until you quit Nimbra, it can read what you type in this draft and suggest again.
 app-full-access-title = One more permission
 app-full-access-body = Deleting permanently needs Google’s full mail access, which Nimbra does not ask for until it is needed. Google opens in your browser to allow it; nothing is deleted until you do.
 app-full-access-continue = Continue in browser

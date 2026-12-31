@@ -271,6 +271,9 @@ pub(super) struct ComposeAi {
     pub(super) asking: Option<AskFor>,
     /// A change to the message is on its way, or waits for a yes (`Nimbra::review_first`).
     pub(super) reviewing: bool,
+    /// The text an assistant suggests, until the page has the message to mark it in
+    /// (`Nimbra::start_suggestion`).
+    pub(super) suggestion: Option<String>,
 }
 
 pub(super) enum ReviewState {

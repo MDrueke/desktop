@@ -6,6 +6,7 @@
 
 - **Move or copy mail to Gmail and JMAP accounts too.** **Move to** and **Copy to** now list the folders of every connected account in the same Space, Gmail signed in with Google and Fastmail or other JMAP accounts included, not only those over IMAP. Thanks, [kurrat](https://github.com/kurrat).
 - **Templates fill in names and dates for you.** Write `{{to_first_name}}`, `{{prev_month}}` or `{{my_email}}` in a template and Nimbra puts in the value when you insert it, with a backup for a name it doesn't know, as in `{{to_first_name|there}}`. Use any other name, like `{{amount}}`, for what you fill in yourself: Nimbra asks before it sends a message that still has one. Settings › Composing lists them all. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Assistants can suggest changes to a draft you wrote.** Ask Claude, Cursor or another assistant to work on your draft, and its changes show in the message, marked, for you to accept or reject. Nimbra asks you once for each draft before an assistant can, and nothing it suggests is saved or sent until you accept it. It needs an account at the Drafts level in Settings › Assistants MCP.
 
 ### Fixed
 

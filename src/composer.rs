@@ -2119,6 +2119,10 @@ impl Nimbra {
                     }
                     self.composer_changed(cx);
                 }
+                // The page has the message: an assistant's changes can be marked in it.
+                if !edited {
+                    self.on_serial(session, cx, |this, cx| this.start_suggestion(cx));
+                }
             }
             EditorEvent::Format { session, state } => {
                 if let Some(composer) = self.compose.as_mut().filter(|c| c.serial == session) {

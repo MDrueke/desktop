@@ -216,6 +216,8 @@ mod color_rule_sheet;
 pub(crate) use color_rule_sheet::rule_sheet_bindings;
 #[path = "assistant_setup.rs"]
 mod assistant_setup;
+#[path = "assistant_suggest.rs"]
+mod assistant_suggest;
 #[path = "row_tints.rs"]
 mod row_tints;
 #[path = "smart_mailbox_sheet.rs"]
@@ -657,6 +659,9 @@ enum Ask {
     FilterForAssistant(Arc<AssistantFilter>),
     /// An assistant asks to set up a smart mailbox or change a setting (`assistant_setup.rs`).
     SetupForAssistant(Arc<assistant_setup::AssistantSetup>),
+    /// An assistant wants to suggest changes to a draft the user wrote
+    /// (`assistant_suggest.rs`).
+    SuggestForAssistant(Arc<assistant_suggest::AssistantSuggest>),
     /// Delete a Space, by id: its accounts move to the first Space left (`spaces.rs`).
     DeleteSpace(String),
 }
@@ -1723,6 +1728,8 @@ pub struct Nimbra {
     assistant_window: Option<gpui::WindowHandle<send_window::SendWindow>>,
     /// The assistants connected now (`mcp`), by name, once per connection.
     pub(super) assistants_connected: Vec<String>,
+    /// The drafts of the user's that assistants may suggest changes to, until Nimbra quits.
+    suggest_allowed: HashSet<assistant_suggest::Allowed>,
     /// Not sent, and neither Drafts nor this Mac has them: quitting would lose them.
     stranded: Vec<Arc<Job>>,
     /// The offline changes of accounts switched away from that had no store to keep them.
@@ -2990,6 +2997,7 @@ impl Nimbra {
             assistant_window: None,
             assistant_serial: 0,
             assistants_connected: Vec::new(),
+            suggest_allowed: HashSet::new(),
             stranded: Vec::new(),
             homeless: HashMap::new(),
             steps: Steps::default(),
@@ -4474,6 +4482,23 @@ impl Nimbra {
                 }
             }
             Some(Ask::SetupForAssistant(asked)) => asked.words(),
+            Some(Ask::SuggestForAssistant(asked)) => {
+                let name = short(&assistant_name(&asked.client), 30);
+                let subject = match asked.subject.trim() {
+                    "" => t!("mcp-view-no-subject"),
+                    subject => short(subject, 80),
+                };
+                (
+                    t!("app-assistant-suggest-title", name = &name),
+                    t!(
+                        "app-assistant-suggest-body",
+                        name = &name,
+                        subject = subject,
+                        account = asked.email.clone()
+                    ),
+                    t!("app-allow-assistant"),
+                )
+            }
             None => (
                 SharedString::default(),
                 SharedString::default(),
@@ -4511,6 +4536,7 @@ impl Nimbra {
         let primary = match &self.confirm {
             Some(Ask::FilterForAssistant(asked)) => !asked.delete,
             Some(Ask::SetupForAssistant(asked)) => asked.is_primary(),
+            Some(Ask::SuggestForAssistant(_)) => true,
             _ => sending,
         };
         div()
@@ -4643,6 +4669,7 @@ impl Nimbra {
                     | Ask::SendForAssistant(_)
                     | Ask::FilterForAssistant(_)
                     | Ask::SetupForAssistant(_)
+                    | Ask::SuggestForAssistant(_)
             )
         );
         if !assistants || self.assistant_asked.elapsed() >= send_window::SETTLE {
@@ -4674,6 +4701,7 @@ impl Nimbra {
                 asked.answer.give(true)
             }
             Some(Ask::SetupForAssistant(asked)) => self.set_up_for_assistant(&asked, cx),
+            Some(Ask::SuggestForAssistant(asked)) => self.allow_suggestions(&asked),
             Some(Ask::FilterForAssistant(_)) | None => {}
         }
         cx.notify();

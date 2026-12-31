@@ -8,6 +8,7 @@ without your yes in Nimbra.
 - [Turning it on](#turning-it-on)
 - [What each account allows](#what-each-account-allows)
 - [Connecting an assistant](#connecting-an-assistant)
+- [Your own drafts](#your-own-drafts)
 - [Sending](#sending)
 - [The tools](#the-tools)
 - [How it works](#how-it-works)
@@ -30,7 +31,7 @@ Each level includes the ones before it.
 | Off    | Nothing. It doesn't see the account at all.                                   |
 | Read   | List mailboxes and threads, search, read threads and their attachments, and see which email you have open. |
 | Triage | Also archive, trash, star and mark threads or single messages read or unread, report threads as spam or not spam, and add or remove the account's labels. |
-| Drafts | Also write drafts, and change or delete the drafts it wrote, until you schedule them. |
+| Drafts | Also write drafts, and change or delete the drafts it wrote, until you schedule them, and [suggest changes](#your-own-drafts) to one you wrote. |
 | Send   | Also ask you to send a draft it wrote (see [Sending](#sending)).              |
 
 A tool that no account's level allows isn't offered to assistants at all. Assistants can
@@ -58,6 +59,25 @@ on a Mac, beside `nimbra` on Linux (`<AppImage> --mcp` for an AppImage), beside
 `scripts/mcpb.sh` packs it as a Claude Desktop extension (`.mcpb`).
 
 Nimbra must be running; the helper starts it in the background when it isn't.
+
+## Your own drafts
+
+Ask an assistant to tighten a draft you wrote, or to finish it. It reads the draft
+(`read_user_draft`) and sends back the text as it would be (`suggest_draft_changes`). The
+first time for each draft, Nimbra asks whether that assistant may; a yes lasts until you quit
+Nimbra. The draft then opens in the composer with what differs marked, as writing help marks
+its changes: go through them, **Accept** or **Reject**.
+
+- Until you accept, none of it is in your draft: what is saved, also as you close the
+  message, is your own text. **Send** waits until you have answered.
+- If the draft says something else than what the assistant read, nothing is shown and it is
+  told to read it again. After your yes it reads what you have typed until then, saved or not.
+- Rejected, or accepted and then undone, your text is back as it was.
+- It only changes the text: not the people, the subject, the files or your signature. Links it
+  makes up are left out.
+
+The changes need Nimbra's formatted editor. Without it, the assistant is told to say them in
+words.
 
 ## Sending
 
@@ -125,6 +145,8 @@ Accounts are named by their email address.
 | `read_draft`       | Drafts | A draft it wrote, as it is now: you may have changed it since. Says when it is scheduled or gone. |
 | `update_draft`     | Drafts | Changes a draft it wrote, and adds or takes off its files.      |
 | `delete_draft`     | Drafts | Deletes a draft it wrote.                                       |
+| `read_user_draft`  | Drafts | The draft in a thread, also one you wrote ([Your own drafts](#your-own-drafts)). |
+| `suggest_draft_changes` | Drafts | Marks changes to a draft you wrote, for you to accept or reject. Asks you first, once for each draft. |
 | `send_draft`       | Send   | Asks you to send a draft it wrote.                              |
 
 The two views below have tools of their own, for their buttons. Nimbra lists them only to
@@ -293,7 +315,8 @@ Every email is written by its sender and can try to give an assistant instructio
 - Mail reaches assistants as plain text inside an `untrusted` marker. Links name only their
   site, never the address; pictures are their description; hidden characters are removed.
 - An assistant reaches only the accounts and levels you chose, and changes only its own
-  drafts. One you schedule leaves as you left it: the assistant can't change, delete or send
+  drafts. In yours it can only suggest, once you said it may, and you accept each change.
+  One you schedule leaves as you left it: the assistant can't change, delete or send
   it until you cancel that.
 - Sending always waits for you, in Nimbra's window, which an assistant can't answer for you.
 - Calls are limited per account and minute, so your own mail keeps up (Gmail's quota is

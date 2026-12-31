@@ -612,7 +612,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   }
   document.addEventListener('copy', copied);
   document.addEventListener('cut', copied);
-  const changed = () => post({ t: 'change', s: session, html: written(), text: editor.innerText });
+  const changed = () => withoutHeld(() => post({ t: 'change', s: session, html: written(), text: editor.innerText }));
   // No text and no picture: its hint shows.
   const blank = () => editor.classList.toggle('blank', !editor.textContent.trim() && !editor.querySelector('img, li, hr, table'));
   // Steps the page made itself (see `beginStep`), done, to undo, and undone, to redo: each
@@ -2048,6 +2048,24 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     if (mark.first) mark.range.setStart(first.startContainer, first.startOffset);
     if (mark.last) mark.range.setEnd(last.endContainer, last.endOffset);
   }
+  // What an assistant suggests (`fix.hold`) is not the user's until they accept it: whatever
+  // is read of the message before then, to save or send, is read without it.
+  function withoutHeld(read) {
+    const on = fix?.hold && fix.marks && ['wait', 'review'].includes(fix.at) ? fix.marks.filter((mark) => mark.on && holds(mark)) : [];
+    if (!on.length) return read();
+    const selection = getSelection();
+    const at = selection.rangeCount ? lay(selection.getRangeAt(0)) : null;
+    on.forEach((mark) => flip(mark, false));
+    try { return read(); } finally {
+      on.forEach((mark) => flip(mark, true));
+      if (at && lay(selection.getRangeAt(0)).some((end, i) => end !== at[i])) {
+        const range = document.createRange();
+        relay(range, at);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+  }
   // The nodes of a mark that holds lines, as they are now; and their text.
   const shownBy = (mark, on = mark.on) => mark.slots.flatMap((slot) => (on ? slot.news : slot.olds));
   // Its pictures too: one the user put in makes the lines their own.
@@ -2366,8 +2384,10 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     else if (act === 'accept') {
       if (fix.at === 'original') showOriginal(false);
       fix.current = -1;
-      const { anew } = fix;
+      const { anew, hold } = fix;
       if (anew) closeFix(); else fixTo('accepted');
+      // The user's now.
+      if (hold) changed();
       editor.focus();
       // To go on writing after it.
       if (anew) { getSelection().selectAllChildren(editor); getSelection().collapseToEnd(); }
@@ -2383,6 +2403,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       if (!back) all.forEach((mark) => { mark.kept = mark.on; });
       fixStep(() => all.forEach((mark) => flip(mark, back && mark.kept !== false)));
       fixTo(back ? 'review' : 'refused', back);
+      if (back && fix.hold) changed();
       if (!back) editor.focus();
     } else if (act === 'previous' || act === 'next') {
       if (fix.at === 'original') showOriginal(false);
@@ -2934,8 +2955,10 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // `rewrite`: any other change, for which the app gets the lines and their formatting.
     // `words`: what the user asked for, shown in the bar meanwhile. `anew`: the message is
     // written rather than changed, and there is nothing to read.
-    proofread(again, rewrite, words = '', anew = false) {
-      const part = again && fix ? fix.part
+    // `hold`: an assistant suggests it, for the whole message whatever was selected, and it
+    // is not saved before the user accepts it (`withoutHeld`).
+    proofread(again, rewrite, words = '', anew = false, hold = false) {
+      const part = hold ? null : again && fix ? fix.part
         : aiPinned && editor.contains(aiPinned.commonAncestorContainer) && aiPinned.toString().trim() ? aiPinned.cloneRange() : null;
       const asks = words && fix?.asks || null;
       // The bar that asked goes on; the keyboard waits in the message.
@@ -2943,7 +2966,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       closeMenus();
       pick(null);
       if (anew) {
-        fix = { at: 'wait', anew, asks, words, part: null, lines: [], marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
+        fix = { at: 'wait', hold, anew, asks, words, part: null, lines: [], marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
         fixTo('wait');
         post({ t: 'fix', s: session, k: 'new' });
         return;
@@ -2952,7 +2975,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
       whole.selectNodeContents(editor);
       if (rewrite) {
         const lines = readLines(part);
-        fix = { at: 'wait', asks, words, part, lines, pictures: [], marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
+        fix = { at: 'wait', hold, asks, words, part, lines, pictures: [], marks: null, stages: [], current: -1, boxes: [], counts: [], buttons: [] };
         fixTo('wait');
         post({ t: 'fix', s: session, k: 'lines', lines: lines.map(asGiven) });
         return;
@@ -3022,7 +3045,9 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     // The keyboard goes to what asks it.
     proofreadKeep() {
       settleFix(false);
+      const hold = fix?.hold;
       closeFix(false);
+      if (hold) changed();
     },
     // The message can't leave this page before the change in it is answered: the bar says so.
     proofreadFirst() {

@@ -765,6 +765,21 @@ mod platform {
             );
         }
 
+        /// The same for a text an assistant suggests: for the whole message, whatever is
+        /// selected, and in none of what the page tells of it until the user accepts it.
+        pub fn suggest(&self, anew: bool) {
+            self.call(
+                "proofread",
+                &[
+                    false.into(),
+                    true.into(),
+                    "".into(),
+                    anew.into(),
+                    true.into(),
+                ],
+            );
+        }
+
         /// The same bar, first, with a field for the user's words and the keyboard in it
         /// (`ProofreadAsks::Words`). `hint` is the field's, `go` the button's.
         pub fn ask_words(&self, hint: &str, go: &str) {
@@ -1003,6 +1018,7 @@ mod platform {
         pub fn replace_selection(&self, _: &str) {}
         pub fn replace_body(&self, _: &str) {}
         pub fn proofread(&self, _: bool, _: bool, _: &str, _: bool) {}
+        pub fn suggest(&self, _: bool) {}
         pub fn ask_words(&self, _: &str, _: &str) {}
         pub fn written(&self, _: &str, _: &str) {}
         pub fn proofread_first(&self) {}
@@ -1159,6 +1175,21 @@ mod drawn {
             self.call(
                 "proofread",
                 &[again.into(), rewrite.into(), words.into(), anew.into()],
+            );
+        }
+
+        /// The same for a text an assistant suggests: for the whole message, whatever is
+        /// selected, and in none of what the page tells of it until the user accepts it.
+        pub fn suggest(&self, anew: bool) {
+            self.call(
+                "proofread",
+                &[
+                    false.into(),
+                    true.into(),
+                    "".into(),
+                    anew.into(),
+                    true.into(),
+                ],
             );
         }
 

@@ -26,9 +26,16 @@ static RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0)
 
 /// A change to the message: on its way, or the last one made.
 pub(super) struct Proofread {
-    action: Action,
+    work: Work,
     /// The request, stopped when dropped.
     on_its_way: Option<(u64, StopOnDrop)>,
+}
+
+enum Work {
+    /// Writing help: a model is asked.
+    Help(Action),
+    /// The text an assistant suggests (`assistant_suggest.rs`): nothing goes anywhere.
+    Suggested(String),
 }
 
 /// What the page gave to read.
@@ -90,6 +97,33 @@ fn outcome(action: &Action, given: &Given, answer: &str) -> Ended {
     }
 }
 
+/// What an assistant's `text` changes in what the page gave. Plain text, so what looks like
+/// markup in it is text. The message may have a signature in it, from another mail app, which
+/// the assistant wasn't given: that part stays.
+fn suggested(given: &Given, text: &str) -> Ended {
+    let Given::Lines(lines) = given else {
+        return Ended::Written(text.trim().to_string());
+    };
+    let sign = |line: &str| line.trim_end() == "--";
+    let body = |line: &rewrite::Line| {
+        let runs = line.runs.iter().map(|run| run.t.as_str());
+        !sign(&runs.collect::<String>())
+    };
+    let own = match text.lines().any(sign) {
+        true => lines.len(),
+        false => lines.iter().take_while(|line| body(line)).count(),
+    };
+    let escaped = text
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    match rewrite::edits(&lines[..own], &escaped, "", false) {
+        Ok(edits) => Ended::Edits(edits),
+        Err(rewrite::Unusable::Nothing) => Ended::Failed(AiError::BadAnswer),
+        Err(rewrite::Unusable::TooLong) => Ended::Failed(AiError::TooLong),
+    }
+}
+
 /// What an answer that stopped at the limit is good for: a new message is still a start.
 fn cut(given: &Given, answer: &str) -> Ended {
     let answer = prompt::tidy(answer);
@@ -116,7 +150,7 @@ impl Nimbra {
         };
         composer.ai.card = None;
         composer.ai.proofread = Some(Proofread {
-            action: action.clone(),
+            work: Work::Help(action.clone()),
             on_its_way: None,
         });
         start(editor, false, action);
@@ -124,6 +158,28 @@ impl Nimbra {
         self.back_to_message(cx);
         cx.notify();
         true
+    }
+
+    /// Marks the text an assistant suggests in the message, which the page has by now.
+    pub(super) fn start_suggestion(&mut self, cx: &mut Context<Self>) {
+        let Some(composer) = self.compose.as_mut().filter(|c| c.rich) else {
+            return;
+        };
+        let Some(editor) = &self.editor else {
+            return;
+        };
+        let Some(text) = composer.ai.suggestion.take() else {
+            return;
+        };
+        composer.ai.card = None;
+        composer.ai.asking = None;
+        composer.ai.proofread = Some(Proofread {
+            work: Work::Suggested(text),
+            on_its_way: None,
+        });
+        // An empty message has no lines to change.
+        editor.suggest(composer.text.trim().is_empty());
+        cx.notify();
     }
 
     /// What the page asks for during a proofread.
@@ -176,6 +232,12 @@ impl Nimbra {
         }
     }
 
+    /// Whether an assistant's changes wait for a yes in the message, which its bar then says:
+    /// sent now, it would leave without them, and not as it is on screen.
+    pub(super) fn suggestion_first(&self) -> bool {
+        self.suggested_text().is_some() && self.review_first()
+    }
+
     /// Asks for the user's words in the bar, in place of the card. False where there is no
     /// web editor.
     pub(super) fn ask_in_message(&mut self, what: AskFor, cx: &mut Context<Self>) -> bool {
@@ -218,12 +280,25 @@ impl Nimbra {
     }
 
     fn proofread_action(&self) -> Option<Action> {
-        let proofread = self.compose.as_ref()?.ai.proofread.as_ref()?;
-        Some(proofread.action.clone())
+        match &self.compose.as_ref()?.ai.proofread.as_ref()?.work {
+            Work::Help(action) => Some(action.clone()),
+            Work::Suggested(_) => None,
+        }
+    }
+
+    /// The text an assistant suggests, when that is what is being shown.
+    fn suggested_text(&self) -> Option<&str> {
+        match &self.compose.as_ref()?.ai.proofread.as_ref()?.work {
+            Work::Suggested(text) => Some(text),
+            Work::Help(_) => None,
+        }
     }
 
     /// Sends what the page gave to the model.
     fn proofread_given(&mut self, given: Given, cx: &mut Context<Self>) {
+        if let Some(text) = self.suggested_text() {
+            return self.proofread_ended(suggested(&given, text));
+        }
         let settings = ai_settings::load();
         let Some(action) = self.proofread_action() else {
             return;
@@ -269,7 +344,7 @@ impl Nimbra {
         let mut running = ai::start_like(action.clone(), job, voice, settings);
         let run = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         composer.ai.proofread = Some(Proofread {
-            action: action.clone(),
+            work: Work::Help(action.clone()),
             on_its_way: Some((run, StopOnDrop(running.cancel.clone()))),
         });
         cx.spawn(async move |this, cx| {
@@ -341,7 +416,11 @@ impl Nimbra {
                 vec![("settings", t!("ai-limit-change").to_string())],
             ),
             Ended::Failed(e) => {
-                let mut buttons = vec![("again", t!("ai-card-again").to_string())];
+                // An assistant's text would only fail again.
+                let mut buttons = match self.suggested_text() {
+                    Some(_) => Vec::new(),
+                    None => vec![("again", t!("ai-card-again").to_string())],
+                };
                 if e.set_up() {
                     buttons.push(("settings", t!("ai-card-open-settings").to_string()));
                 }
@@ -385,6 +464,33 @@ mod tests {
         assert_eq!(cut(&Given::Text("un chein".into()), "un"), Ended::Cut);
         // Nothing back never empties the message.
         assert_eq!(fix("un chien", " \n"), Ended::Failed(AiError::BadAnswer));
+    }
+
+    #[test]
+    fn an_assistants_text_is_marked_against_the_message() {
+        let line = |t: &str| rewrite::Line {
+            solo: true,
+            runs: vec![rewrite::Run {
+                t: t.into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let given = Given::Lines(vec![line("See you Tuesday"), line("-- "), line("Luan")]);
+        // The signature another app put in the text stays.
+        let Ended::Edits(edits) = suggested(&given, "See you Thursday\n") else {
+            panic!("edits");
+        };
+        assert!(matches!(&edits[..], [Edit::Words { line: 0, changes }] if changes.len() == 1));
+        // What looks like markup is the text it is.
+        let given = Given::Lines(vec![line("Use a tag")]);
+        let Ended::Edits(edits) = suggested(&given, "Use a <b> tag") else {
+            panic!("edits");
+        };
+        let shown = format!("{edits:?}");
+        assert!(shown.contains("<b>"), "{shown}");
+        // Nothing written yet: all of it is new.
+        assert_eq!(suggested(&Given::New, "Hi\n"), Ended::Written("Hi".into()));
     }
 
     /// Only the user's own words take a picture out.

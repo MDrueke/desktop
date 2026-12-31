@@ -410,7 +410,7 @@ async fn changing(account: &str) -> tokio::sync::OwnedMutexGuard<()> {
 static SHOWN: std::sync::Mutex<Vec<(String, String, bool)>> = std::sync::Mutex::new(Vec::new());
 
 /// Holds a draft in `SHOWN`.
-struct Shown(String, String);
+pub(super) struct Shown(String, String);
 
 impl Shown {
     fn new(account: &str, id: &str) -> Result<Shown, String> {
@@ -431,7 +431,7 @@ impl Shown {
     }
 
     /// Whether a draft is held, and then whether it is on its way.
-    fn has(account: &str, id: &str) -> Option<bool> {
+    pub(super) fn has(account: &str, id: &str) -> Option<bool> {
         let shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
         let found = shown.iter().find(|(a, i, _)| a == account && i == id);
         found.map(|(_, _, queued)| *queued)
@@ -445,7 +445,7 @@ impl Drop for Shown {
     }
 }
 
-fn held(queued: bool) -> &'static str {
+pub(super) fn held(queued: bool) -> &'static str {
     if queued {
         "the user said yes to sending that draft: it is on its way"
     } else {
