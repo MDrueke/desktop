@@ -101,7 +101,12 @@ fn one_is_made_in_the_sheet_then_deleted() {
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
     let _smart = Smart::new(Vec::new());
     screen_reader_on(cx);
-    nimbra.update(cx, |nimbra, cx| nimbra.open_smart_sheet(None, cx));
+    // With nothing selected, it starts blank.
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.targets_for = Some(Vec::new());
+        nimbra.open_smart_sheet(None, cx);
+        nimbra.targets_for = None;
+    });
     cx.run_until_parked();
     let tree = A11yTree::of(cx);
     tree.expect("Dialog", &t!("smart-title-new"));
@@ -133,6 +138,73 @@ fn one_is_made_in_the_sheet_then_deleted() {
     assert!(smart_mailboxes::all().is_empty());
     let mailbox = nimbra.read_with(cx, |nimbra, _| nimbra.mailbox);
     assert_ne!(mailbox.base(), View::Search, "back in the inbox");
+}
+
+#[test]
+fn a_new_one_starts_with_the_sender_of_the_selected_mail() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    let _smart = Smart::new(Vec::new());
+    let row = |nimbra: &Nimbra, id: &str| {
+        let at = |i: &usize| nimbra.mails[*i].id.as_deref() == Some(id);
+        nimbra.visible().into_iter().find(at).expect("listed")
+    };
+    nimbra.update(cx, |nimbra, cx| {
+        let raj = row(nimbra, "t2");
+        nimbra.mails[raj].sender = "Raj Patel".into();
+        nimbra.selected = raj;
+        nimbra.open_smart_sheet(None, cx);
+    });
+    cx.run_until_parked();
+    let made = nimbra.read_with(cx, |nimbra, cx| nimbra.smart_sheet_mailbox(cx));
+    assert_eq!(made.name, "Raj Patel");
+    assert_eq!(made.conditions, [from("raj@example.com")]);
+    assert!(!made.any);
+
+    // The name proposed is selected: typing takes its place, and Return keeps it.
+    cx.simulate_input("Raj");
+    cx.simulate_keystrokes("enter");
+    settle(cx);
+    let all = smart_mailboxes::all();
+    assert_eq!(all[0].name, "Raj");
+    assert_eq!(all[0].conditions, [from("raj@example.com")]);
+    assert_eq!(listed(&nimbra, cx), ["t2"]);
+}
+
+#[test]
+fn a_new_one_in_settings_starts_blank_whatever_is_selected() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    let _smart = Smart::new(Vec::new());
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.selected = nimbra.visible()[0];
+        nimbra.open_smart_sheet_in_settings(None, cx);
+    });
+    let made = nimbra.read_with(cx, |nimbra, cx| nimbra.smart_sheet_mailbox(cx));
+    assert_eq!(made.name, "");
+    assert_eq!(made.conditions, [Condition::blank(Field::Recipient)]);
+}
+
+#[test]
+fn a_new_one_from_mail_the_user_sent_is_about_whom_it_went_to() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    let _smart = Smart::new(Vec::new());
+    nimbra.update(cx, |nimbra, cx| {
+        let row = nimbra.visible()[0];
+        nimbra.selected = row;
+        let mail = &mut nimbra.mails[row];
+        mail.sender_address = "me@example.com".into();
+        mail.sender = "Me".into();
+        mail.header.to = vec![mail::Person {
+            name: "Raj Patel".into(),
+            address: "raj@example.com".into(),
+        }];
+        nimbra.open_smart_sheet(None, cx);
+    });
+    let made = nimbra.read_with(cx, |nimbra, cx| nimbra.smart_sheet_mailbox(cx));
+    assert_eq!(made.name, "raj@example.com");
+    assert_eq!(made.conditions, [from("raj@example.com")]);
 }
 
 #[test]
