@@ -182,6 +182,39 @@ fn a_snooze_is_over_only_after_the_change_that_made_it_went_out() {
 }
 
 #[test]
+fn a_snooze_due_at_launch_waits_for_the_changes_still_being_read() {
+    // Each message a row of its own too, whose archive waits under that row's id.
+    for waiting in ["t1".to_string(), mail::message_row_id("t1", "m1")] {
+        let fake = server_with("me@example.com", "t1");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        nimbra.update(cx, |n, cx| {
+            let snooze = Snooze::new(&n.mails[0].row, 1, false);
+            n.snoozed.push(snooze);
+            n.outbox_pending = Some(0);
+            n.watch_schedule(cx);
+        });
+        cx.run_until_parked();
+        // Before: it was woken here, and the archive that waited put it away again.
+        assert_eq!(asked_of(&fake, "t1"), Vec::<String>::new());
+        nimbra.update(cx, |n, cx| {
+            let mut read = crate::outbox::Outbox::default();
+            read.changes.push((waiting, mail::Change::Archive.into()));
+            n.outbox_read(n.account_gen, Some(read), cx);
+        });
+        cx.run_until_parked();
+        assert_eq!(asked_of(&fake, "t1"), Vec::<String>::new());
+        assert_eq!(nimbra.read_with(cx, |n, _| n.snoozed.len()), 1);
+        nimbra.update(cx, |n, cx| {
+            n.outbox.changes.clear();
+            n.wake_due(cx);
+        });
+        cx.run_until_parked();
+        assert!(!asked_of(&fake, "t1").is_empty(), "back once it went out");
+    }
+}
+
+#[test]
 fn a_message_being_written_when_the_sign_in_expires_is_kept_for_its_drafts() {
     let [work, _] = two_servers();
     let mut app = gpui::TestAppContext::single();

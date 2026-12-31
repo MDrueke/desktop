@@ -49,6 +49,7 @@
 - **Searches with OR look in the mail on your computer too.** `quote lyon OR paris` and `to:ann OR cc:ann` skipped it, so they were slower and found nothing offline. Thanks, [sb4m](https://github.com/sb4m).
 - **Unread counts keep up in an inbox with categories.** Marking done, moving, reading or undoing changed the inbox's count but left its categories' as they were until the next check, and an Undo made offline could leave the count one too low. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Scroll bars show beside emails in their original formatting.** With **Show scroll bars** on, on a Mac and on Windows, the email covered the bar, which showed only in the reader view. Thanks, [theeseuus](https://github.com/theeseuus), for the report.
+- **A conversation snoozed offline comes back and stays.** If its time passed while Nimbra was closed, it came back to the inbox at the next launch and left it again a moment later, for good. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
 
 ## [0.1.91] - 2026-12-30
 

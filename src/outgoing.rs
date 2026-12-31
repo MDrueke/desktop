@@ -592,6 +592,8 @@ impl Nimbra {
         if !self.outbox.changes.is_empty() {
             self.went_offline(cx);
         }
+        // Held until now, as one may wait for a change in there.
+        self.wake_due(cx);
         cx.notify();
     }
 
