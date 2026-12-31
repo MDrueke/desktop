@@ -37,6 +37,9 @@
 - **Long lists stay quick all the way down.** A mailbox with many thousands of conversations got slower the further you scrolled, and the scroll bar stopped every 50 conversations. Held at the bottom, it now goes on by itself. Thanks, [sb4m](https://github.com/sb4m).
 - **Notices no longer stay on the screen for good.** When the pointer went from a notice straight out of the window, the notice stayed, the one with Undo too. It now goes after its usual time. Thanks, [sb4m](https://github.com/sb4m).
 - **Tags are called tags, and a deleted one goes at once.** On accounts that keep tags, the toolbar, the menus and the notices said “label”, and the question before deleting a tag could call it a folder. A tag, label or folder you delete now leaves the sidebar right away instead of after the server is done, and comes back if the server refuses. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Old conversations with a draft no longer go missing.** A conversation older than the mail Nimbra keeps on your computer, with an unsent draft or a later reply from you, could be left out of its mailbox, and the inbox looked empty if there was nothing else in it.
+- **Adding an account on Linux works after the keyring restarts.** When GNOME Keyring or KWallet had started again while Nimbra was open, signing in failed with “The session wrapping the secret does not exist” until you restarted Nimbra. Thanks, [dg417](https://github.com/dg417).
+- **A tag stays in the sidebar when its last email loses it**, on Zoho Mail too, until you delete it. Thanks, [kwinchester531](https://github.com/kwinchester531).
 
 ## [0.1.93] - 2026-12-31
 
