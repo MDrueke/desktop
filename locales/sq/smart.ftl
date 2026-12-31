@@ -40,6 +40,27 @@ settings-smart-any = Të paktën një nga: { $conditions }
 settings-smart-all = Të gjitha: { $conditions }
 settings-smart-delete-detail = Mesazhet që shfaq mbeten aty ku janë.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Importo nga Apple Mail
+smart-import-what = Sjell kutitë inteligjente që ke në Mail në këtë Mac.
+smart-import-choose = Importo…
+# The button of the window a file is chosen in.
+smart-import-prompt = Importo
+smart-imported = { $n ->
+    [one] U importua një kuti inteligjente nga Apple Mail.
+   *[other] U importuan { $n } kuti inteligjente nga Apple Mail.
+}
+smart-import-none = Apple Mail nuk ka asnjë kuti inteligjente që nuk është tashmë këtu.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = U lanë jashtë, për një kusht që Nimbra nuk e ka: { $names }.
+smart-import-unreadable = Ai skedar nuk përmban kutitë inteligjente të Apple Mail. Zgjidh SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Zgjidh SyncedSmartMailboxes.plist te ~/Library/Mail/V10/MailData. Dosja Library është e fshehur: shtyp ⇧⌘G dhe shkruaj shtegun.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Kjo është kopja që ruan iCloud, e cila mund të jetë pak e vonuar. Zgjidh skedarin e vetë Mail për ta përdorur atë në vend të saj.
+smart-import-file = Zgjidh skedarin…
+
 ## What a condition looks at
 
 smart-field-message = I gjithë mesazhi

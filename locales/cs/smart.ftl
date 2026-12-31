@@ -40,6 +40,29 @@ settings-smart-any = Kterákoli z: { $conditions }
 settings-smart-all = Všechny z: { $conditions }
 settings-smart-delete-detail = Zprávy, které zobrazuje, zůstanou tam, kde jsou.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Importovat z Apple Mailu
+smart-import-what = Přenese dynamické schránky, které máš v Mailu na tomto Macu.
+smart-import-choose = Importovat…
+# The button of the window a file is chosen in.
+smart-import-prompt = Importovat
+smart-imported = { $n ->
+    [one] Z Apple Mailu byla importována dynamická schránka.
+    [few] Z Apple Mailu byly importovány { $n } dynamické schránky.
+    [many] Z Apple Mailu bylo importováno { $n } dynamické schránky.
+   *[other] Z Apple Mailu bylo importováno { $n } dynamických schránek.
+}
+smart-import-none = Apple Mail nemá žádnou dynamickou schránku, která by tu už nebyla.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Vynecháno kvůli podmínce, kterou Nimbra nemá: { $names }.
+smart-import-unreadable = Tento soubor neobsahuje dynamické schránky Apple Mailu. Vyber SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Vyber SyncedSmartMailboxes.plist v ~/Library/Mail/V10/MailData. Složka Library je skrytá: stiskni ⇧⌘G a zadej cestu.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Toto je kopie, kterou uchovává iCloud, a může být trochu pozadu. Chceš-li místo ní použít vlastní soubor Mailu, vyber ho.
+smart-import-file = Vybrat soubor…
+
 ## What a condition looks at
 
 smart-field-message = Celá zpráva

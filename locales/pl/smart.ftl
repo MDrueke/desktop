@@ -40,6 +40,29 @@ settings-smart-any = Dowolny z: { $conditions }
 settings-smart-all = Każdy z: { $conditions }
 settings-smart-delete-detail = Wiadomości, które pokazuje, zostają tam, gdzie są.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Importuj z Apple Mail
+smart-import-what = Przenosi inteligentne skrzynki, które masz w programie Mail na tym Macu.
+smart-import-choose = Importuj…
+# The button of the window a file is chosen in.
+smart-import-prompt = Importuj
+smart-imported = { $n ->
+    [one] Zaimportowano inteligentną skrzynkę z Apple Mail.
+    [few] Zaimportowano { $n } inteligentne skrzynki z Apple Mail.
+    [many] Zaimportowano { $n } inteligentnych skrzynek z Apple Mail.
+   *[other] Zaimportowano { $n } inteligentnej skrzynki z Apple Mail.
+}
+smart-import-none = Apple Mail nie ma inteligentnej skrzynki, której by tu już nie było.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Pominięto z powodu warunku, którego Nimbra nie ma: { $names }.
+smart-import-unreadable = Ten plik nie zawiera inteligentnych skrzynek Apple Mail. Wybierz SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Wybierz SyncedSmartMailboxes.plist w ~/Library/Mail/V10/MailData. Folder Library jest ukryty: naciśnij ⇧⌘G i wpisz ścieżkę.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = To kopia przechowywana w iCloud, która może być nieco opóźniona. Aby użyć zamiast niej własnego pliku programu Mail, wybierz go.
+smart-import-file = Wybierz plik…
+
 ## What a condition looks at
 
 smart-field-message = Cała wiadomość

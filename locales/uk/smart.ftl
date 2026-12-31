@@ -40,6 +40,29 @@ settings-smart-any = Будь-яка з: { $conditions }
 settings-smart-all = Усі: { $conditions }
 settings-smart-delete-detail = Листи, які вона показує, залишаться на своїх місцях.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Імпорт з Apple Mail
+smart-import-what = Переносить динамічні скриньки, які є у вас у Пошті на цьому Mac.
+smart-import-choose = Імпортувати…
+# The button of the window a file is chosen in.
+smart-import-prompt = Імпортувати
+smart-imported = { $n ->
+    [one] Імпортовано { $n } динамічну скриньку з Apple Mail.
+    [few] Імпортовано { $n } динамічні скриньки з Apple Mail.
+    [many] Імпортовано { $n } динамічних скриньок з Apple Mail.
+   *[other] Імпортовано { $n } динамічної скриньки з Apple Mail.
+}
+smart-import-none = В Apple Mail немає динамічних скриньок, яких ще немає тут.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Пропущено через умову, якої немає в Nimbra: { $names }.
+smart-import-unreadable = Цей файл не містить динамічних скриньок Apple Mail. Виберіть SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Виберіть SyncedSmartMailboxes.plist у ~/Library/Mail/V10/MailData. Папку Library приховано: натисніть ⇧⌘G і введіть шлях.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Це копія, яку зберігає iCloud, і вона може трохи відставати. Щоб використати натомість власний файл Пошти, виберіть його.
+smart-import-file = Вибрати файл…
+
 ## What a condition looks at
 
 smart-field-message = Увесь лист

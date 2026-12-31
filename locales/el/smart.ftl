@@ -40,6 +40,27 @@ settings-smart-any = Τουλάχιστον μία από: { $conditions }
 settings-smart-all = Όλες: { $conditions }
 settings-smart-delete-detail = Τα μηνύματα που εμφανίζει μένουν εκεί που είναι.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Εισαγωγή από το Apple Mail
+smart-import-what = Φέρνει τα έξυπνα γραμματοκιβώτια που έχετε στο Mail σε αυτό το Mac.
+smart-import-choose = Εισαγωγή…
+# The button of the window a file is chosen in.
+smart-import-prompt = Εισαγωγή
+smart-imported = { $n ->
+    [one] Εισήχθη ένα έξυπνο γραμματοκιβώτιο από το Apple Mail.
+   *[other] Εισήχθησαν { $n } έξυπνα γραμματοκιβώτια από το Apple Mail.
+}
+smart-import-none = Το Apple Mail δεν έχει έξυπνο γραμματοκιβώτιο που να μην υπάρχει ήδη εδώ.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Παραλείφθηκαν, λόγω συνθήκης που δεν έχει το Nimbra: { $names }.
+smart-import-unreadable = Αυτό το αρχείο δεν περιέχει τα έξυπνα γραμματοκιβώτια του Apple Mail. Επιλέξτε το SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Επιλέξτε το SyncedSmartMailboxes.plist στο ~/Library/Mail/V10/MailData. Ο φάκελος Library είναι κρυφός: πατήστε ⇧⌘G και πληκτρολογήστε τη διαδρομή.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Αυτό είναι το αντίγραφο που διατηρεί το iCloud και μπορεί να είναι λίγο παλιότερο. Επιλέξτε το αρχείο του ίδιου του Mail για να χρησιμοποιηθεί εκείνο.
+smart-import-file = Επιλογή αρχείου…
+
 ## What a condition looks at
 
 smart-field-message = Ολόκληρο το μήνυμα

@@ -40,6 +40,28 @@ settings-smart-any = Oricare dintre: { $conditions }
 settings-smart-all = Toate: { $conditions }
 settings-smart-delete-detail = Mesajele pe care le afișează rămân unde sunt.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Importă din Apple Mail
+smart-import-what = Aduce căsuțele poștale inteligente pe care le aveți în Mail pe acest Mac.
+smart-import-choose = Importă…
+# The button of the window a file is chosen in.
+smart-import-prompt = Importă
+smart-imported = { $n ->
+    [one] S-a importat o căsuță poștală inteligentă din Apple Mail.
+    [few] S-au importat { $n } căsuțe poștale inteligente din Apple Mail.
+   *[other] S-au importat { $n } de căsuțe poștale inteligente din Apple Mail.
+}
+smart-import-none = Apple Mail nu are nicio căsuță poștală inteligentă care să nu fie deja aici.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Omise din cauza unei condiții pe care Nimbra nu o are: { $names }.
+smart-import-unreadable = Acel fișier nu conține căsuțele poștale inteligente din Apple Mail. Alegeți SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Alegeți SyncedSmartMailboxes.plist din ~/Library/Mail/V10/MailData. Dosarul Library este ascuns: apăsați ⇧⌘G și tastați calea.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Aceasta este copia păstrată de iCloud, care poate fi puțin în urmă. Alegeți fișierul propriu al Mail pentru a-l folosi în locul ei.
+smart-import-file = Alege fișierul…
+
 ## What a condition looks at
 
 smart-field-message = Întregul mesaj

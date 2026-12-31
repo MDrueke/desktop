@@ -40,6 +40,27 @@ settings-smart-any = Minstens een van: { $conditions }
 settings-smart-all = Alle: { $conditions }
 settings-smart-delete-detail = De berichten die erin staan, blijven waar ze zijn.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Importeer uit Apple Mail
+smart-import-what = Haalt de slimme postbussen over die je in Mail op deze Mac hebt.
+smart-import-choose = Importeer…
+# The button of the window a file is chosen in.
+smart-import-prompt = Importeer
+smart-imported = { $n ->
+    [one] Eén slimme postbus geïmporteerd uit Apple Mail.
+   *[other] { $n } slimme postbussen geïmporteerd uit Apple Mail.
+}
+smart-import-none = Apple Mail heeft geen slimme postbus die hier niet al is.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Weggelaten vanwege een voorwaarde die Nimbra niet heeft: { $names }.
+smart-import-unreadable = Dat bestand bevat niet de slimme postbussen van Apple Mail. Kies SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Kies SyncedSmartMailboxes.plist in ~/Library/Mail/V10/MailData. De map Library is verborgen: druk op ⇧⌘G en typ het pad.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Dit is de kopie die iCloud bewaart, en die kan wat achterlopen. Kies het bestand van Mail zelf om dat te gebruiken.
+smart-import-file = Kies bestand…
+
 ## What a condition looks at
 
 smart-field-message = Hele bericht

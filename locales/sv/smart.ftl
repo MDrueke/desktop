@@ -40,6 +40,27 @@ settings-smart-any = Något av: { $conditions }
 settings-smart-all = Alla: { $conditions }
 settings-smart-delete-detail = Meddelandena den visar ligger kvar där de är.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Importera från Apple Mail
+smart-import-what = Hämtar de smarta brevlådor du har i Mail på den här datorn.
+smart-import-choose = Importera…
+# The button of the window a file is chosen in.
+smart-import-prompt = Importera
+smart-imported = { $n ->
+    [one] Importerade en smart brevlåda från Apple Mail.
+   *[other] Importerade { $n } smarta brevlådor från Apple Mail.
+}
+smart-import-none = Apple Mail har ingen smart brevlåda som inte redan finns här.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Utelämnade på grund av ett villkor som Nimbra inte har: { $names }.
+smart-import-unreadable = Filen innehåller inte Apple Mails smarta brevlådor. Välj SyncedSmartMailboxes.plist.
+# While the window a file is chosen in is open.
+smart-import-which = Välj SyncedSmartMailboxes.plist i ~/Library/Mail/V10/MailData. Mappen Library är dold: tryck på ⇧⌘G och skriv sökvägen.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Det här är kopian som iCloud har, och den kan ligga lite efter. Välj Mails egen fil om du vill använda den i stället.
+smart-import-file = Välj fil…
+
 ## What a condition looks at
 
 smart-field-message = Hela meddelandet

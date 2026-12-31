@@ -40,6 +40,27 @@ settings-smart-any = Bármelyik: { $conditions }
 settings-smart-all = Mindegyik: { $conditions }
 settings-smart-delete-detail = A benne látható üzenetek a helyükön maradnak.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Importálás az Apple Mailből
+smart-import-what = Áthozza az ezen a Macen a Mailben lévő intelligens postafiókjait.
+smart-import-choose = Importálás…
+# The button of the window a file is chosen in.
+smart-import-prompt = Importálás
+smart-imported = { $n ->
+    [one] Egy intelligens postafiók importálva az Apple Mailből.
+   *[other] { $n } intelligens postafiók importálva az Apple Mailből.
+}
+smart-import-none = Az Apple Mailben nincs olyan intelligens postafiók, amely ne lenne már itt.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Kihagyva egy olyan feltétel miatt, amely a Nimbrában nincs meg: { $names }.
+smart-import-unreadable = Ez a fájl nem az Apple Mail intelligens postafiókjait tartalmazza. Válassza a(z) SyncedSmartMailboxes.plist fájlt.
+# While the window a file is chosen in is open.
+smart-import-which = Válassza a(z) SyncedSmartMailboxes.plist fájlt itt: ~/Library/Mail/V10/MailData. A Library mappa rejtett: nyomja meg a ⇧⌘G billentyűket, és írja be az útvonalat.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = Ez az iCloud által őrzött másolat, amely kissé elmaradhat. Ha inkább a Mail saját fájlját használná, válassza ki azt.
+smart-import-file = Fájl kiválasztása…
+
 ## What a condition looks at
 
 smart-field-message = Teljes üzenet

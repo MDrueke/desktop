@@ -40,6 +40,26 @@ settings-smart-any = 하나라도 일치: { $conditions }
 settings-smart-all = 모두 일치: { $conditions }
 settings-smart-delete-detail = 여기에 표시된 메시지는 원래 위치에 그대로 남습니다.
 
+## Settings › Smart mailboxes: bringing over Apple Mail's
+
+smart-import = Apple Mail에서 가져오기
+smart-import-what = 이 Mac의 Mail에 있는 스마트 메일함을 가져옵니다.
+smart-import-choose = 가져오기…
+# The button of the window a file is chosen in.
+smart-import-prompt = 가져오기
+smart-imported = { $n ->
+   *[other] Apple Mail에서 스마트 메일함 { $n }개를 가져왔습니다.
+}
+smart-import-none = Apple Mail에 아직 여기에 없는 스마트 메일함이 없습니다.
+# After either of the above. $names: some mailboxes' names, one after the other.
+smart-import-left-out = Nimbra에 없는 조건 때문에 제외됨: { $names }.
+smart-import-unreadable = 이 파일에는 Apple Mail의 스마트 메일함이 없습니다. SyncedSmartMailboxes.plist 파일을 선택하세요.
+# While the window a file is chosen in is open.
+smart-import-which = ~/Library/Mail/V10/MailData에 있는 SyncedSmartMailboxes.plist 파일을 선택하세요. Library 폴더는 숨겨져 있습니다. ⇧⌘G를 누르고 경로를 입력하세요.
+# After what an import did, when it read iCloud's copy; the button next to it is smart-import-file.
+smart-import-copy = iCloud가 보관하는 사본이며 조금 뒤처져 있을 수 있습니다. 대신 Mail 자체의 파일을 사용하려면 해당 파일을 선택하세요.
+smart-import-file = 파일 선택…
+
 ## What a condition looks at
 
 smart-field-message = 전체 메시지
