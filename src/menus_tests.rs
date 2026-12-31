@@ -235,6 +235,42 @@ fn a_message_menu_of_its_own_window_stays_on_the_screen() {
     assert_eq!(drop_top(1180., 30., 4., 320., (0., 1080.)), 752.);
 }
 
+/// The Text size card opens from a message's ⋯ menu, under the same button, and goes by the
+/// same room.
+#[test]
+fn the_text_size_card_with_no_room_under_its_button_opens_over_it() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    // Where the card is with its button ending at `bottom`, without its window's margin.
+    let mut card = |bottom: f32| {
+        cx.update(|window, cx| {
+            let key = (window.window_handle().window_id(), 0);
+            nimbra.update(cx, |n, cx| {
+                let button = (898., bottom, 928.);
+                n.text_size_anchors.borrow_mut().insert(key, button);
+                n.toggle_text_size(0, window, cx);
+            })
+        });
+        let popup = nimbra.read_with(cx, |n, _| n.text_size_window.expect("open"));
+        let bounds = cx.update_window(popup.into(), |_, window, _| window.bounds());
+        let bounds = bounds.expect("open");
+        // Closes it.
+        cx.update(|window, cx| nimbra.update(cx, |n, cx| n.toggle_text_size(0, window, cx)));
+        cx.run_until_parked();
+        let margin = to_screen(MENU_MARGIN);
+        (
+            from_screen(bounds.top() + margin),
+            from_screen(bounds.bottom() - margin),
+        )
+    };
+    assert_eq!(card(100.).0, 106., "under it");
+    let (_, end) = card(760.);
+    assert_eq!(end, 760. - 30. - 6., "over it");
+}
+
 #[test]
 fn answers_with_no_room_in_the_header_are_first_in_its_menu() {
     let work = server_with("me@work.example", "w1");

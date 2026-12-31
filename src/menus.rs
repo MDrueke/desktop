@@ -6617,7 +6617,7 @@ pub(super) fn signature_name(name: &str) -> SharedString {
 /// Where what drops from a button ending at `bottom` starts, `height` tall and `gap` from
 /// it, in the room from `start` to `end`: under it, over it with no room there, and as low
 /// as it goes where there is room for neither.
-fn drop_top(
+pub(super) fn drop_top(
     bottom: f32,
     button_height: f32,
     gap: f32,
@@ -6636,8 +6636,9 @@ fn drop_top(
 }
 
 /// From where to where a menu or a person's card may be in `window`, down it: all of it, or
-/// for one in a window of its own the screen, which the main window can hang below.
-fn menu_room(window: &Window, cx: &App) -> (f32, f32) {
+/// for one in a window of its own the screen, which the main window can hang below. On Linux
+/// the Text size card, always a window of its own, keeps to `window` as the menus do.
+pub(super) fn menu_room(window: &Window, cx: &App) -> (f32, f32) {
     let screen = (!drawn_in_window())
         .then(|| crate::popup::display_of(window, cx))
         .flatten()
