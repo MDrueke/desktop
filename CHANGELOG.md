@@ -14,6 +14,7 @@
 - **A suggested contact never shows someone else's address as its name.** A sender can write any text as their name, an email address too, so a suggestion in To could look like someone you know while the mail went to the sender. Such names are no longer kept or shown. Thanks, [kurrat](https://github.com/kurrat).
 - **Clicking a notification on Omarchy brings Nimbra to the front.** The email opened, but Nimbra's window stayed where it was, on another workspace or behind other windows.
 - **Another program on your Linux computer can no longer cut Nimbra off from the desktop or fill its memory** with a message made for it. Notifications, the tray and your saved sign-ins depend on that connection.
+- **A message's ⋯ menu always fits on the screen.** Low in the window it opened under its button all the same, so its last items, **Delete** among them, could be cut off. It now opens above the button when there is no room below, and so does the conversation's own ⋯ menu. Thanks, [Snehit70](https://github.com/Snehit70).
 
 ## [0.1.93] - 2026-12-31
 

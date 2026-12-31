@@ -3917,14 +3917,14 @@ impl Nimbra {
                     Some((left, ..)) => left - super::person_card::SIDE,
                     None => pane_left + 60.,
                 };
-                let floor = person_card_floor(window, cx);
-                (
-                    left,
-                    self.person_card_top(menu, height, Some(floor), window),
-                )
+                (left, self.person_card_top(menu, height, window, cx))
             }
+            // Over it with no room under it: a message's can be low in the window.
             Menu::More | Menu::Message(_) => match anchored {
-                Some((_, bottom, right)) => (right - width, bottom + 4.),
+                Some((_, bottom, right)) => (
+                    right - width,
+                    drop_top(bottom, 30., 4., height, menu_room(window, cx)),
+                ),
                 None => (from_screen(viewport.width) - 20. - width, 50.),
             },
             // Above the composer's Templates button, from its left edge.
@@ -4367,16 +4367,17 @@ impl Nimbra {
     }
 
     /// How tall a person's card can be under the name it is of (`menu`), down to its floor
-    /// (`person_card_floor`): then it lists fewer. Where not even its `least` fits there, up
-    /// to the window's top over the name, when that is more (`person_card_top`).
+    /// (`menu_room`): then it lists fewer. Where not even its `least` fits there, up to the
+    /// room's top over the name, when that is more (`person_card_top`).
     fn person_card_room(&self, menu: Menu, least: f32, window: &Window, cx: &App) -> f32 {
         let bottom = self
             .menu_anchors
             .borrow()
             .get(&(window.window_handle().window_id(), menu))
             .map_or(120., |(_, bottom, _)| *bottom);
-        let under = person_card_floor(window, cx) - 8. - (bottom + 6.);
-        let over = bottom - super::reading::HEADER_LINE - 6. - 8.;
+        let (start, end) = menu_room(window, cx);
+        let under = end - 8. - (bottom + 6.);
+        let over = bottom - super::reading::HEADER_LINE - 6. - (start + 8.);
         if under < least {
             under.max(over)
         } else {
@@ -4385,23 +4386,16 @@ impl Nimbra {
     }
 
     /// Where a person's card this tall starts in `window`: under the name it is of (`menu`),
-    /// over it where the window ends too soon, and as low as it goes where it has room for
-    /// neither. `floor`: where it may end, past the window's own end (by default).
-    fn person_card_top(&self, menu: Menu, height: f32, floor: Option<f32>, window: &Window) -> f32 {
+    /// over it where its room (`menu_room`) ends too soon, and as low as it goes where it has
+    /// room for neither.
+    fn person_card_top(&self, menu: Menu, height: f32, window: &Window, cx: &App) -> f32 {
         let bottom = self
             .menu_anchors
             .borrow()
             .get(&(window.window_handle().window_id(), menu))
             .map_or(120., |(_, bottom, _)| *bottom);
-        let end = floor.unwrap_or_else(|| from_screen(window.viewport_size().height));
-        let last = end - 8. - height;
-        let over = bottom - super::reading::HEADER_LINE - 6. - height;
-        let top = match bottom + 6. {
-            under if under <= last => under,
-            _ if over >= 8. => over,
-            _ => last,
-        };
-        top.max(8.)
+        let room = menu_room(window, cx);
+        drop_top(bottom, super::reading::HEADER_LINE, 6., height, room)
     }
 
     /// Closes the menu drawn in the main window on a press anywhere outside it, as a pop-up
@@ -4442,7 +4436,7 @@ impl Nimbra {
                         h = now;
                         // The card may no longer fit where it opened.
                         if matches!(menu, Menu::Person(_)) {
-                            y = this.person_card_top(menu, h, None, window);
+                            y = this.person_card_top(menu, h, window, cx);
                         }
                         if let Some((_, bounds, _)) = &mut this.menu_inline {
                             (bounds.1, bounds.3) = (y, h);
@@ -6610,15 +6604,42 @@ pub(super) fn signature_name(name: &str) -> SharedString {
     }
 }
 
-/// Where a person's card may end in `window`: its end, or the screen's for a window of its
-/// own, which can reach past the main one.
-fn person_card_floor(window: &Window, cx: &App) -> f32 {
-    let own = (!drawn_in_window())
-        .then(|| window.display(cx))
+/// Where what drops from a button ending at `bottom` starts, `height` tall and `gap` from
+/// it, in the room from `start` to `end`: under it, over it with no room there, and as low
+/// as it goes where there is room for neither.
+fn drop_top(
+    bottom: f32,
+    button_height: f32,
+    gap: f32,
+    height: f32,
+    (start, end): (f32, f32),
+) -> f32 {
+    let (first, last) = (start + 8., end - 8. - height);
+    let over = bottom - button_height - gap - height;
+    let top = match bottom + gap {
+        under if under <= last => under,
+        // The button itself can be past the end.
+        _ if over >= first => over.min(last),
+        _ => last,
+    };
+    top.max(first)
+}
+
+/// From where to where a menu or a person's card may be in `window`, down it: all of it, or
+/// for one in a window of its own the screen, which the main window can hang below.
+fn menu_room(window: &Window, cx: &App) -> (f32, f32) {
+    let screen = (!drawn_in_window())
+        .then(|| crate::popup::display_of(window, cx))
         .flatten()
-        .map(|display| display.visible_bounds().bottom() - window.bounds().origin.y);
-    let end = from_screen(window.viewport_size().height);
-    own.map_or(end, |own| from_screen(own).max(end))
+        .and_then(|id| cx.find_display(id));
+    let Some(screen) = screen.map(|display| display.visible_bounds()) else {
+        return (0., from_screen(crate::csd::content_size(window).height));
+    };
+    let top = window.bounds().origin.y;
+    (
+        from_screen(screen.top() - top),
+        from_screen(screen.bottom() - top),
+    )
 }
 
 /// The categories "Always show in…" offers after Automatic in an account's `style`, each

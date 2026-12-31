@@ -165,6 +165,76 @@ fn a_messages_own_menu_marks_it_unread_and_goes_back_to_the_list() {
     assert_eq!(rows(&nimbra, cx), ["w1*"]);
 }
 
+/// The ⋯ of the last message, low in the window: its Delete was past the window's end.
+#[test]
+fn a_message_menu_with_no_room_under_its_button_opens_over_it() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = Menu::Message(0);
+    // Its top and end with the button's bottom at `bottom`, in a window `tall` high.
+    let mut placed = |tall: f32, bottom: f32| {
+        cx.simulate_resize(gpui::size(px(1200.), to_screen(tall)));
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            let key = (window.window_handle().window_id(), menu);
+            nimbra.update(cx, |n, cx| {
+                let button = (898., bottom, 928.);
+                n.menu_anchors.borrow_mut().insert(key, button);
+                n.toggle_menu(menu, window, cx);
+                let (_, (_, top, _, height), _) = n.menu_inline.as_ref().expect("it opens");
+                let placed = (*top, top + height);
+                n.close_menu_window(cx);
+                n.menu_dismissed = None;
+                placed
+            })
+        })
+    };
+    // With room, under its button.
+    assert_eq!(placed(800., 100.).0, 104.);
+    // With none, over it, whole.
+    let (top, end) = placed(800., 760.);
+    assert!(top >= 8. && end <= 760. - 30., "{top} to {end}");
+    // With room neither under nor over it, as low as it fits.
+    assert_eq!(placed(380., 200.).1, 380. - 8.);
+}
+
+/// In a window of its own (a Mac's and Windows' way), from a main window that hangs below
+/// the screen: the screen's edges count, not the window's.
+#[test]
+fn a_message_menu_of_its_own_window_stays_on_the_screen() {
+    OWN_WINDOW.set(true);
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let (screen, top) = cx.update(|window, cx| {
+        let display = window.display(cx).expect("a screen");
+        let screen = display.visible_bounds().bottom();
+        (screen, window.bounds().origin.y)
+    });
+    cx.simulate_resize(gpui::size(px(1200.), screen - top + px(400.)));
+    cx.run_until_parked();
+    let menu = Menu::Message(0);
+    cx.update(|window, cx| {
+        let key = (window.window_handle().window_id(), menu);
+        nimbra.update(cx, |n, cx| {
+            let button = (898., from_screen(screen - top) - 20., 928.);
+            n.menu_anchors.borrow_mut().insert(key, button);
+            n.toggle_menu(menu, window, cx);
+        })
+    });
+    let popup = nimbra.read_with(cx, |n, _| n.menu_window.expect("a window of its own"));
+    let bounds = cx.update_window(popup.into(), |_, window, _| window.bounds());
+    OWN_WINDOW.set(false);
+    // Its window keeps a margin around the menu.
+    let end = bounds.expect("open").bottom() - to_screen(MENU_MARGIN);
+    assert!(end <= screen, "{end} past {screen}");
+    // Little of the main window on the screen: over its top.
+    assert_eq!(drop_top(60., 30., 4., 320., (-850., 230.)), -294.);
+    // From a button past the screen's end: up to it.
+    assert_eq!(drop_top(1180., 30., 4., 320., (0., 1080.)), 752.);
+}
+
 #[test]
 fn answers_with_no_room_in_the_header_are_first_in_its_menu() {
     let work = server_with("me@work.example", "w1");
