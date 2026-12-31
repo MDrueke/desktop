@@ -1857,7 +1857,7 @@ impl Nimbra {
             cx.notify();
             return;
         }
-        if composer.forgot_attachment(remind, Some(at), cx) {
+        if composer.has_unfilled(Some(at), cx) || composer.forgot_attachment(remind, Some(at), cx) {
             cx.notify();
             return;
         }
@@ -2139,7 +2139,7 @@ impl Nimbra {
         let Some(composer) = &mut self.compose else {
             return;
         };
-        if composer.forgot_attachment(remind, None, cx) {
+        if composer.has_unfilled(None, cx) || composer.forgot_attachment(remind, None, cx) {
             cx.notify();
             return;
         }

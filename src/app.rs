@@ -384,6 +384,8 @@ mod ask_panel;
 pub(crate) mod reading;
 #[path = "subscriptions.rs"]
 mod subscriptions;
+#[path = "template_variables.rs"]
+mod template_variables;
 #[path = "templates.rs"]
 mod templates;
 pub(crate) use reading::file_size;

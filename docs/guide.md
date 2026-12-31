@@ -193,6 +193,36 @@ Each account has its own signatures, made in **Settings › Composing**: pick th
 
 Save a message you write often as a template: the **Templates** button beside **Attach files** has **Save as template…**, which keeps its subject and text, with formatting and pictures. Pick a template there to put it in at the cursor; its subject is used only when yours is empty. A name you already have replaces that template. Rename or delete them in **Settings › Composing › Templates**, where Undo brings a deleted one back. A backup from **Settings › General** keeps them, and importing one adds them to those you have.
 
+Variables in a template's subject or text are filled in when you put it into a message:
+
+| Variable | Example |
+| --- | --- |
+| `{{date}}` | Dec 31, 2026 |
+| `{{date_iso}}` | 2026-12-31 |
+| `{{time}}` | 9:41 AM |
+| `{{weekday}}` | Thursday |
+| `{{day}}` | 31 |
+| `{{month}}` | December |
+| `{{month_number}}` | 12 |
+| `{{prev_month}}` | November 2026 |
+| `{{next_month}}` | January 2027 |
+| `{{year}}` | 2026 |
+| `{{week}}` | 53 |
+| `{{tomorrow}}` | Jan 1, 2027 |
+| `{{to_name}}` | Ana Lima |
+| `{{to_first_name}}` | Ana |
+| `{{to_email}}` | ana@example.com |
+| `{{my_name}}` | John Smith |
+| `{{my_email}}` | john@example.com |
+
+Any other name is yours to fill in after you insert the template, such as `{{amount}}` or `{{due date}}`. A name starts with a letter and has only letters, digits, spaces, `_` and `-`.
+
+After `|`, add a backup for when there is no value: `Hi {{to_first_name|there}}` gives "Hi there" when Nimbra doesn't know the name.
+
+If your subject or text still has a variable when you press **Send** or pick a time in **Send later**, Nimbra names it and asks. **Send anyway** sends it as it is.
+
+Dates are in the language Nimbra shows. The `to_` variables are the first person in To, so add them before you pick the template. Their name is the one in your mail, never the one in Apple Contacts. `{{to_first_name}}` is the first word of it, so a name written family name first gives the family name. `{{week}}` is the ISO week, which can belong to the year before or after around New Year. `{{my_name}}` is the name in Nimbra's settings for the address you send from. Nimbra doesn't have the name of a Gmail account's own address, so type yours there. A variable Nimbra can't fill in stays as you typed it, and a notice names it. To change a template that has variables, type them again before you save it under the same name.
+
 With several accounts, **Settings › Composing › Send new messages from** says which account a new message is written from on All inboxes and from email links in other apps; in a single account, it is from that account's own address. Replies always go out from the account the mail came to.
 
 An email link from another app, such as a script, Alfred or Shortcuts, can say which of your addresses to write from with `from=`, which email links don't otherwise have: `mailto:ana@example.com?from=me@work.example&subject=Hello` opens a new message to Ana from me@work.example, with that address's signature. It can be an account's own address or one of its addresses in **Settings › Composing › Addresses**, in any case. An address that is none of yours, or one of an account that is turned off or not connected, is ignored, and the message starts from **Send new messages from** as usual. Links clicked inside an email never choose: `from=` there is ignored, and the message is written from the account the email is in. Either way, From shows where it goes out from before you send, and you can change it.

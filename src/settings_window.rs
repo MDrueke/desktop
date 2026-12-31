@@ -6951,19 +6951,33 @@ impl SettingsWindow {
             group(t, None, templates),
             cx,
         ));
+        let caption = |id: &'static str, said: SharedString| {
+            div()
+                .id(id)
+                .role(Role::Label)
+                .aria_label(said.clone())
+                .px(dp(4.))
+                .mt(dp(-4.))
+                .child(meta(said, t.text3))
+                .into_any_element()
+        };
         let has_templates = !self.owner.read(cx).settings.templates.is_empty();
         if has_templates {
-            groups.push(
-                div()
-                    .id("templates-caption")
-                    .role(Role::Label)
-                    .aria_label(t!("settings-templates-how"))
-                    .px(dp(4.))
-                    .mt(dp(-4.))
-                    .child(meta(t!("settings-templates-how"), t.text3))
-                    .into_any_element(),
-            );
+            groups.push(caption("templates-caption", t!("settings-templates-how")));
         }
+        let names = super::template_variables::typed(super::template_variables::NAMES);
+        groups.push(caption(
+            "templates-variables",
+            t!("template-variables-how", names = names),
+        ));
+        groups.push(caption(
+            "templates-own-variables",
+            t!(
+                "template-variables-own",
+                own = "{{amount}}",
+                backup = "{{to_first_name|there}}"
+            ),
+        ));
         groups
     }
 

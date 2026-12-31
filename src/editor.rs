@@ -325,7 +325,7 @@ fn parse(body: &str) -> Option<EditorEvent> {
 }
 
 /// `text` safe inside the page's HTML, as an element's text or an attribute's value.
-fn html_escaped(text: &str) -> String {
+pub(crate) fn html_escaped(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         match c {

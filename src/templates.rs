@@ -9,7 +9,7 @@
 //! that is empty, so a reply keeps its "Re:". Saved under a name one already has, it takes
 //! that one's place: that is how a template is changed.
 
-use nimbra_core::settings::TemplateError;
+use nimbra_core::settings::{Template, TemplateError};
 
 use super::*;
 
@@ -45,6 +45,19 @@ impl Composer {
                 .iter()
                 .any(|l| !l.read(cx).text().trim().is_empty())
         }
+    }
+
+    /// The variables `template` has and this message does not: put into it, they left their
+    /// values here.
+    fn variables_lost(&self, template: &Template, cx: &App) -> Vec<String> {
+        let mut lost = template_variables::used([template.subject.as_str(), &template.html]);
+        if !lost.is_empty() {
+            let typed = self.typed(cx);
+            let body = if self.rich { &self.html } else { &typed };
+            let kept = template_variables::used([self.subject.read(cx).text().as_str(), body]);
+            lost.retain(|name| !kept.contains(name));
+        }
+        lost
     }
 }
 
@@ -170,27 +183,31 @@ impl Nimbra {
     }
 
     /// Puts the template `id` into the message (`editor::insert_template`), and its subject
-    /// into an empty subject.
+    /// into an empty subject, their variables filled in (`template_variables.rs`).
     pub(super) fn insert_template(&mut self, id: &str, cx: &mut Context<Self>) {
-        let Some(template) = self.settings.template(id).cloned() else {
+        let Some(template) = self.settings.template(id) else {
             return;
         };
-        let Some(composer) = self.compose.as_mut() else {
+        let Some(composer) = self.compose.as_ref() else {
             return;
         };
         let subject_empty = composer.subject.read(cx).text().trim().is_empty();
-        if subject_empty && !template.subject.is_empty() {
-            composer.subject.update(cx, |input, cx| {
-                input.set(template.subject.clone(), usize::MAX, cx)
-            });
+        let subject = if subject_empty { &template.subject } else { "" };
+        let (subject, html, missing) = self.filled_template(subject, &template.html, cx);
+        let Some(composer) = self.compose.as_mut() else {
+            return;
+        };
+        if !subject.is_empty() {
+            composer
+                .subject
+                .update(cx, |input, cx| input.set(subject, usize::MAX, cx));
         }
         if composer.rich {
             composer.focus_body = true;
             self.pending_focus = Some(self.editor_focus.clone());
             // Its pictures by their ids, as pasted ones: the page would otherwise send them
             // whole with every key typed after.
-            let html =
-                crate::paste_media::ingest_data_images(&template.html, &mut composer.inline_images);
+            let html = crate::paste_media::ingest_data_images(&html, &mut composer.inline_images);
             if let Some(editor) = &self.editor {
                 for (id, img) in &composer.inline_images {
                     if html.contains(id.as_str()) {
@@ -201,7 +218,7 @@ impl Nimbra {
             }
         } else {
             // The plain composer (no web editor): after what is written, a line apart.
-            let text = nimbra_core::signature::to_text(&template.html);
+            let text = nimbra_core::signature::to_text(&html);
             let written = composer
                 .lines
                 .iter()
@@ -217,6 +234,10 @@ impl Nimbra {
             self.back_to_message(cx);
         }
         self.composer_changed(cx);
+        if !missing.is_empty() {
+            let names = template_variables::typed(missing);
+            self.notice = Some(t!("template-variables-missing", names = names));
+        }
         cx.notify();
     }
 
@@ -364,10 +385,11 @@ impl Nimbra {
         } else {
             typed
         };
-        let replaces = self
-            .settings
-            .template_named(&name)
-            .map(|template| template.name.clone());
+        let replaces = self.settings.template_named(&name);
+        let lost = match replaces {
+            Some(old) => self.compose.as_ref()?.variables_lost(old, cx),
+            None => Vec::new(),
+        };
         let save_label = if replaces.is_some() {
             t!("compose-templates-replace")
         } else {
@@ -375,6 +397,10 @@ impl Nimbra {
         };
         let note = match (&ask.error, &replaces) {
             (Some(error), _) => Some((error.clone(), t.rose)),
+            (None, Some(_)) if !lost.is_empty() => {
+                let names = template_variables::typed(lost);
+                Some((t!("template-variables-lost", names = names), t.amber))
+            }
             (None, Some(_)) => Some((t!("compose-templates-replaces"), t.amber)),
             // How to change one, till the warning says it.
             _ => Some((t!("compose-templates-replace-how"), t.text3)),

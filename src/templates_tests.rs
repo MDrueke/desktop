@@ -2,7 +2,7 @@
 //! a name with Return and Escape, in GPUI's test app with a server in memory, as
 //! `app_tests`.
 
-use super::app_tests::{sent, signed_in, undo_time, wait, write_new};
+use super::app_tests::{sent, signed_in, signed_in_to, undo_time, wait, write_new};
 use super::templates::TemplateChoice;
 use super::*;
 use nimbra_core::testing::Fake;
@@ -255,6 +255,246 @@ fn put_after_what_is_written_it_keeps_the_subject_and_the_text() {
     cx.run_until_parked();
     assert_eq!(subject(&nimbra, cx), "Re: Friday");
     assert_eq!(body(&nimbra, cx), "Hi Sam,\n\nSee you at noon");
+}
+
+/// Keeps a template with this subject and HTML, and starts a message to `to` with it.
+fn put_into_new(
+    nimbra: &Entity<Nimbra>,
+    cx: &mut gpui::VisualTestContext,
+    to: &str,
+    (subject, html): (&str, &str),
+) {
+    let id = nimbra.update(cx, |n, _| {
+        n.settings
+            .save_template("Report", "Untitled", subject, html)
+            .unwrap()
+    });
+    cx.simulate_keystrokes("c");
+    cx.simulate_input(to);
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| n.insert_template(&id, cx));
+    cx.run_until_parked();
+}
+
+#[test]
+fn its_variables_are_filled_in_and_the_template_keeps_them() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    nimbra.update(cx, |n, _| n.settings.accounts[0].name = "Me & Co".into());
+    let written = (
+        "Report {{date_iso}}",
+        "<p>To {{to_email}} from {{my_name}}, {{my_email}}</p>",
+    );
+    let before = crate::when::now_local().format("%Y-%m-%d").to_string();
+    put_into_new(&nimbra, cx, "sam@example.com", written);
+    let after = crate::when::now_local().format("%Y-%m-%d").to_string();
+    let subject = subject(&nimbra, cx);
+    assert!(
+        [before, after]
+            .map(|day| format!("Report {day}"))
+            .contains(&subject),
+        "{subject}"
+    );
+    assert_eq!(
+        body(&nimbra, cx),
+        "To sam@example.com from Me & Co, me@example.com"
+    );
+    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+    assert!(kept(&nimbra, cx)[0].2.contains("{{to_email}}"));
+}
+
+#[test]
+fn a_recipient_is_called_by_the_name_in_their_mail() {
+    let fake = Arc::into_inner(Fake::new("me@example.com")).expect("the only one");
+    let client = nimbra_core::contacts::wrap(fake, "me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in_to(&mut app, "me@example.com", client);
+    let met = nimbra_core::mail::Met {
+        from: mail::Person {
+            name: "Sam <b> Hill".into(),
+            address: "sam@example.com".into(),
+        },
+        to: Vec::new(),
+        cc: Vec::new(),
+        timestamp_ms: 1_000,
+        sent: false,
+    };
+    nimbra.read_with(cx, |n, _| {
+        let client = n.client_for(None).expect("a connection");
+        client.contacts().expect("its contacts").learn(&[met]);
+    });
+    let written = ("{{to_name}}", "<p>Hi {{to_first_name}}, {{to_name}}</p>");
+    put_into_new(&nimbra, cx, "sam@example.com, ana@example.com", written);
+    assert_eq!(subject(&nimbra, cx), "Sam <b> Hill");
+    assert_eq!(body(&nimbra, cx), "Hi Sam, Sam <b> Hill");
+}
+
+#[test]
+fn a_variable_with_nothing_to_say_stays_and_is_named() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    put_into_new(&nimbra, cx, "", ("", "<p>Hi {{to_first_name}}</p>"));
+    assert_eq!(body(&nimbra, cx), "Hi {{to_first_name}}");
+    let notice = nimbra
+        .read_with(cx, |n, _| n.notice.clone())
+        .unwrap_or_default();
+    assert!(notice.contains("{{to_first_name}}"), "{notice}");
+}
+
+#[test]
+fn replacing_one_says_which_variables_it_loses() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    // Not yet an address, so the first stays and only the year is lost.
+    let written = ("Report", "<p>{{to_email}}, {{year}}</p>");
+    put_into_new(&nimbra, cx, "sam", written);
+    ask_name(&nimbra, cx);
+    crate::app::a11y_tests::screen_reader_on(cx);
+    let tree = crate::app::a11y_tests::A11yTree::of(cx);
+    tree.expect("Status", &t!("template-variables-lost", names = "{{year}}"));
+}
+
+#[test]
+fn a_backup_and_the_users_own_variables() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let written = (
+        "{{amount}} for {{to_name|R&D}}",
+        "<p>Hi {{to_first_name|R&amp;D}}, {{amount}}</p>",
+    );
+    put_into_new(&nimbra, cx, "sam@example.com", written);
+    assert_eq!(subject(&nimbra, cx), "{{amount}} for R&D");
+    assert_eq!(body(&nimbra, cx), "Hi R&D, {{amount}}");
+    // Not Nimbra's to fill in: Send asks about it instead.
+    assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
+}
+
+/// What the reminder about variables still to fill in says, as a screen reader hears it.
+fn reminded(cx: &mut gpui::VisualTestContext, names: &str) -> bool {
+    let said = t!("template-variables-left", names = names);
+    let tree = crate::app::a11y_tests::A11yTree::of(cx);
+    tree.find("Alert", &said).is_some()
+}
+
+#[test]
+fn send_asks_about_variables_still_to_fill_in() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    crate::app::a11y_tests::screen_reader_on(cx);
+    // It speaks of a file too: that question comes after this one, which stays answered.
+    let text = "You owe {{amount}}, see the attached invoice";
+    write_new(cx, "mira@example.com", "{{ref}}", text);
+    nimbra.update(cx, |n, cx| n.send_mail(cx));
+    cx.run_until_parked();
+    assert!(reminded(cx, "{{ref}}, {{amount}}"));
+
+    nimbra.update(cx, |n, cx| n.send_unfilled(cx));
+    cx.run_until_parked();
+    assert!(!reminded(cx, "{{ref}}, {{amount}}"));
+    nimbra.update(cx, |n, cx| {
+        let composer = n.compose.as_mut().expect("not sent yet");
+        assert!(composer.forgot.take().is_some(), "asks about the file");
+        composer.attach_checked = true;
+        n.send_mail(cx);
+    });
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.compose.is_none()));
+    let undo = undo_time(&nimbra, cx);
+    wait(cx, undo);
+    assert_eq!(sent(&fake)[0].1, "{{ref}}");
+}
+
+#[test]
+fn filled_in_the_reminder_goes_and_the_message_is_sent() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    crate::app::a11y_tests::screen_reader_on(cx);
+    write_new(cx, "mira@example.com", "Lunch", "See you at {{ref}}");
+    nimbra.update(cx, |n, cx| n.send_mail(cx));
+    cx.run_until_parked();
+    assert!(reminded(cx, "{{ref}}"));
+    for _ in "{{ref}}".chars() {
+        cx.simulate_keystrokes("backspace");
+    }
+    cx.simulate_input("noon");
+    cx.run_until_parked();
+    assert!(!reminded(cx, "{{ref}}"));
+    let asks = nimbra.read_with(cx, |n, _| n.compose.as_ref().unwrap().ask_unfilled);
+    assert_eq!(asks, None, "one typed later must not bring it back");
+    nimbra.update(cx, |n, cx| n.send_mail(cx));
+    cx.run_until_parked();
+    let undo = undo_time(&nimbra, cx);
+    wait(cx, undo);
+    assert_eq!(sent(&fake)[0].2, "See you at noon");
+}
+
+#[test]
+fn taken_back_a_message_is_asked_about_again() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    write_new(cx, "mira@example.com", "Lunch", "You owe {{amount}}");
+    nimbra.update(cx, |n, cx| {
+        n.send_mail(cx);
+        n.send_unfilled(cx);
+    });
+    cx.run_until_parked();
+    assert!(
+        nimbra.read_with(cx, |n, _| n.compose.is_none()),
+        "on its way"
+    );
+    nimbra.update(cx, |n, cx| n.undo(cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| n.send_mail(cx));
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.compose.is_some()), "asks");
+    let undo = undo_time(&nimbra, cx);
+    wait(cx, undo * 2);
+    assert!(sent(&fake).is_empty());
+}
+
+#[test]
+fn asking_about_variables_leaves_the_file_to_be_asked_about() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    let text = "{{amount}}, see the attached invoice";
+    write_new(cx, "mira@example.com", "Lunch", text);
+    nimbra.update(cx, |n, cx| {
+        // Send anyway in the file's reminder, with a variable typed since.
+        n.compose.as_mut().unwrap().attach_checked = true;
+        n.send_mail(cx);
+        n.send_unfilled(cx);
+        let composer = n.compose.as_ref().expect("asks about the file");
+        assert!(composer.forgot.is_some());
+    });
+}
+
+#[test]
+fn send_later_asks_too_and_send_anyway_keeps_its_time() {
+    let fake = Fake::new("me@example.com");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    write_new(cx, "mira@example.com", "Lunch", "You owe {{amount}}");
+    let at = chrono::Utc::now().timestamp_millis() + 3_600_000;
+    nimbra.update(cx, |n, cx| n.schedule_send(at, cx));
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.compose.is_some()), "asks");
+    nimbra.update(cx, |n, cx| n.send_unfilled(cx));
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.compose.is_none());
+        assert_eq!(
+            n.scheduled.iter().map(|s| s.at_ms).collect::<Vec<_>>(),
+            [at]
+        );
+    });
 }
 
 #[test]

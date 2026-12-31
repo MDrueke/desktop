@@ -124,6 +124,11 @@ pub(super) struct Composer {
     pub(super) forgot: Option<(String, Option<i64>)>,
     /// Send anyway was chosen in that reminder: the next send doesn't ask again.
     pub(super) attach_checked: bool,
+    /// Send (`Some(None)`) or Send later (at that time) found variables still to fill in
+    /// (`template_variables.rs`), and the reminder above the buttons asks about them.
+    pub(super) ask_unfilled: Option<Option<i64>>,
+    /// The variables Send anyway let through in that reminder.
+    pub(super) sent_unfilled: Vec<String>,
     /// A reply whose message asks for replies somewhere new (`scam::replies_elsewhere`):
     /// its sender, and where it asks replies to go. Said above the buttons while that
     /// address is in To, with a button to reply to the sender instead.
@@ -1534,6 +1539,8 @@ impl Nimbra {
             format: [false; 8],
             forgot: None,
             attach_checked: false,
+            ask_unfilled: None,
+            sent_unfilled: Vec::new(),
             reply_note: None,
             reply_warned: false,
             focus_body: false,
@@ -4178,6 +4185,7 @@ impl Nimbra {
                 .added
                 .retain(|a| chips.iter().flatten().any(|c| c.eq_ignore_ascii_case(a)));
         }
+        composer.variables_changed(cx);
         composer.edits += 1;
         composer.saved = false;
         let (serial, edits) = (composer.serial, composer.edits);
@@ -4757,6 +4765,8 @@ impl Nimbra {
         self.parked_due.remove(&serial);
         // Open again, it is not shown in its conversation as sent or kept.
         self.drop_on_its_way(serial, cx);
+        // Taken back, perhaps to fill in what Send anyway let through: Send asks again.
+        self.parked[pos].1.sent_unfilled.clear();
         // Back in the message window it was discarded in, while that is still open.
         if let Some(home) = self.parked[pos].1.discarded_in.take()
             && self.desk_at != Some(home)
@@ -8930,6 +8940,26 @@ impl Nimbra {
                     )
                 },
             )
+            // Send found variables still to fill in: go back, or send anyway.
+            .when_some(self.unfilled_reminder(t, cx), |d, (said, buttons)| {
+                d.child(
+                    div()
+                        .flex()
+                        .justify_center()
+                        .border_t_1()
+                        .border_color(t.border)
+                        .child(
+                            column(div())
+                                .id("compose-unfilled")
+                                .role(gpui::Role::Alert)
+                                .aria_live(gpui::Live::Assertive)
+                                .aria_label(said.clone())
+                                .px(dp(icons))
+                                .pt(dp(12.))
+                                .child(crate::ui::warning_callout(t, &said, Some(buttons))),
+                        ),
+                )
+            })
             // Send found an attachment mentioned and none attached: attach, or send anyway.
             .when_some(
                 composer
