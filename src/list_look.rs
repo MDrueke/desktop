@@ -102,6 +102,8 @@ pub struct ListLook {
     pub zero: ZeroLook,
     /// Conversations' notes only in the reader, not under their rows (`notes`).
     pub hide_row_notes: bool,
+    /// Attached files with their icon in their cards, not their picture (`file_pictures`).
+    pub no_file_pictures: bool,
     /// The notes' colour, as `0xrrggbb` from the labels' colours; None for yellow.
     pub note_color: Option<u32>,
     /// In every account's inboxes, the same email in several accounts is one row

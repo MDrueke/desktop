@@ -1555,6 +1555,32 @@ fn move_labels(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<Strin
     })
 }
 
+/// A shared mailbox's spam is not labelled `SPAM`, but with that mailbox's own Spam folder.
+#[test]
+fn nothing_is_fetched_for_a_picture_in_a_shared_mailboxs_spam() {
+    let fake = with_a_shared_mailbox();
+    fake.add(Fake::thread("s3", &[mail::SHARED, "S3"], 2_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let shows = |n: &Nimbra, m: &Mail| n.shows_file_pictures(m, &m.header);
+    let folder = |n: &Nimbra, id: &str| {
+        let at = n.labels.iter().position(|l| l.id == id);
+        View::Label(at.expect("the shared folder in the sidebar"))
+    };
+    nimbra.update(cx, |n, cx| n.select_mailbox(folder(n, "S3"), cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["s3"]);
+    let spam = nimbra.read_with(cx, |n, _| n.mails[0].clone());
+    assert!(!nimbra.read_with(cx, |n, _| shows(n, &spam)));
+    // Nor in a window of its own, the main one showing that mailbox's Inbox.
+    open_shared_inbox(&nimbra, cx);
+    assert_eq!(rows(&nimbra, cx), ["s1"]);
+    nimbra.read_with(cx, |n, _| {
+        assert!(!shows(n, &spam));
+        assert!(shows(n, &n.mails[0]));
+    });
+}
+
 #[test]
 fn e_in_a_shared_inbox_archives_within_that_mailbox() {
     let fake = with_a_shared_mailbox();

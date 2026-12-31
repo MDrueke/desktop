@@ -95,7 +95,9 @@ block2 = "0.6.2"
 objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace"] }
 objc2-contacts = { version = "0.3.2", default-features = false, features = ["std", "block2", "CNContact", "CNContactFetchRequest", "CNContactFormatter", "CNContactStore", "CNFetchRequest", "CNLabeledValue"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSEnumerator", "NSError", "NSNotification", "NSObject", "NSOperation", "NSPropertyList", "NSString", "NSThread", "NSURL", "NSValue"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSEnumerator", "NSError", "NSGeometry", "NSNotification", "NSObject", "NSOperation", "NSPropertyList", "NSString", "NSThread", "NSURL", "NSValue", "objc2-core-foundation"] }
+# What an attached PDF looks like (`file_pictures.rs`).
+objc2-quick-look-thumbnailing = { version = "0.3.2", default-features = false, features = ["std", "bitflags", "block2", "objc2-core-foundation", "QLThumbnailGenerationRequest", "QLThumbnailGenerator"] }
 # The assistants' server checks that whoever connects is Nimbra's own helper, by its code
 # signature (`mcp/peer.rs`), at the versions already built for the keychain.
 security-framework = "3.7"

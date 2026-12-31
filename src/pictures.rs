@@ -131,9 +131,12 @@ fn limits() -> image::Limits {
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(MOST_SIDE);
     limits.max_image_height = Some(MOST_SIDE);
-    limits.max_alloc = Some(64 * 1024 * 1024);
+    limits.max_alloc = Some(MOST_DECODED);
     limits
 }
+
+/// The most memory a picture may take decoded.
+const MOST_DECODED: u64 = 64 * 1024 * 1024;
 
 /// The most pixels the frames of a moving picture in a mail may come to: GPUI decodes them
 /// all and keeps them, at 4 bytes a pixel (160 MB).
@@ -221,7 +224,12 @@ pub(super) fn small_photo(bytes: Vec<u8>) -> Option<Vec<u8>> {
 
 /// A picture decoded and turned as the camera says, as GPUI does for one it decodes itself.
 /// Its orientation unreadable (a broken Exif block), it is drawn as it is stored.
+/// `None` for one past `MOST_DECODED`: a reader made into a decoder checks its sides against
+/// `limits`, not what it decodes to.
 fn turned(mut decoder: impl image::ImageDecoder) -> Option<image::DynamicImage> {
+    if decoder.total_bytes() > MOST_DECODED {
+        return None;
+    }
     let orientation = decoder
         .orientation()
         .unwrap_or(image::metadata::Orientation::NoTransforms);
@@ -240,6 +248,31 @@ fn decode_avatar(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     if picture.width() > PIXELS || picture.height() > PIXELS {
         picture = picture.thumbnail(PIXELS, PIXELS);
     }
+    Some(drawn(picture))
+}
+
+/// What an attached file looks like: a square of its picture, `side` pixels, cut from its
+/// middle, or from its top where a page's title is. `None` for one that can't be read or is
+/// past `limits`. Off the main thread: a large one takes a moment.
+pub(super) fn square(bytes: &[u8], side: u32, from_top: bool) -> Option<Arc<gpui::RenderImage>> {
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    reader.limits(limits());
+    let picture = turned(reader.into_decoder().ok()?)?;
+    let (width, height) = (picture.width(), picture.height());
+    let least = width.min(height).max(1);
+    let top = if from_top {
+        0
+    } else {
+        (height - least.min(height)) / 2
+    };
+    let cut = picture.crop_imm((width - least.min(width)) / 2, top, least, least);
+    Some(drawn(cut.thumbnail_exact(side, side)))
+}
+
+/// As GPUI draws it: laid onto white where it is see-through, in BGRA.
+fn drawn(picture: image::DynamicImage) -> Arc<gpui::RenderImage> {
     let has_alpha = picture.color().has_alpha();
     let mut pixels = picture.into_rgba8();
     if has_alpha {
@@ -258,9 +291,7 @@ fn decode_avatar(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    Some(Arc::new(gpui::RenderImage::new([image::Frame::new(
-        pixels,
-    )])))
+    Arc::new(gpui::RenderImage::new([image::Frame::new(pixels)]))
 }
 
 /// A picture with see-through parts laid onto white, as a PNG with none: a logo drawn for a
@@ -1601,6 +1632,25 @@ mod tests {
         let made = image::load_from_memory(&small_photo(large).unwrap()).unwrap();
         assert_eq!((made.width(), made.height()), (PHOTO_PIXELS, PHOTO_PIXELS));
         assert_eq!(small_photo(b"not a picture".to_vec()), None);
+    }
+
+    /// Its sides are within `limits`, but it takes more than 64 MB decoded.
+    #[test]
+    fn a_picture_past_the_memory_limit_is_never_decoded() {
+        let deep = |height: u32| {
+            let mut png = Vec::new();
+            image::DynamicImage::new_rgba16(MOST_SIDE, height)
+                .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+                .unwrap();
+            png
+        };
+        // Eight bytes a pixel.
+        let most = u32::try_from(MOST_DECODED / (u64::from(MOST_SIDE) * 8)).unwrap();
+        assert!(most < MOST_SIDE);
+        let large = deep(most + 1);
+        assert!(square(&large, 8, false).is_none());
+        assert_eq!(small_photo(large), None);
+        assert!(square(&deep(100), 8, false).is_some());
     }
 
     #[test]

@@ -221,7 +221,7 @@ impl std::error::Error for NotWhatItSays {}
 /// Whether a file's first bytes are what its extension says (`viewable`'s types). Some
 /// Linux desktops pick the app from the contents, not the name, so a file sent as a PDF
 /// that is something else would reach that something else's app: it is not opened.
-fn is_what_it_says(name: &str, bytes: &[u8]) -> bool {
+pub(super) fn is_what_it_says(name: &str, bytes: &[u8]) -> bool {
     let ext = name
         .rsplit_once('.')
         .map(|(_, ext)| ext.to_ascii_lowercase())
@@ -940,6 +940,9 @@ const BUTTONS_GAP: f32 = 2.;
 /// each) and the one between the buttons.
 const CARD_FIXED: f32 = 2. + 8. + 6. + 3. * 30. + 2. * 10. + BUTTONS_GAP;
 
+/// The side of the file's tile, its icon on it.
+const TILE: f32 = 30.;
+
 /// The room between a message's attachment cards, across and down.
 const FILES_GAP: f32 = 10.;
 /// The padding at the sides of "+N more", after the attachments over a message's text.
@@ -962,10 +965,21 @@ fn kind_and_size(att: &mail::Attachment) -> (String, String) {
     (kind, file_size(att.size))
 }
 
+/// `CARD_FIXED`, with the file's picture in its tile's place or not.
+fn card_fixed(pictured: bool) -> f32 {
+    CARD_FIXED
+        + if pictured {
+            super::file_pictures::SIDE - TILE
+        } else {
+            0.
+        }
+}
+
 /// How wide an attachment's card is drawn in a row `width` wide: its fixed parts and the
 /// wider of its cut name and its kind and size, at most the card's widest.
-fn card_width(att: &mail::Attachment, width: f32, cx: &App) -> f32 {
-    let room = width.min(CARD_MAX) - CARD_FIXED;
+fn card_width(att: &mail::Attachment, pictured: bool, width: f32, cx: &App) -> f32 {
+    let fixed = card_fixed(pictured);
+    let room = width.min(CARD_MAX) - fixed;
     let (kind, size) = kind_and_size(att);
     let name = text_width_in(
         &fit_name(&att.name, room, cx),
@@ -982,7 +996,7 @@ fn card_width(att: &mail::Attachment, width: f32, cx: &App) -> f32 {
         cx,
     );
     // A point to spare, so rounding never moves a card to another line.
-    (CARD_FIXED + name.max(about)).min(width.min(CARD_MAX)) + 1.
+    (fixed + name.max(about)).min(width.min(CARD_MAX)) + 1.
 }
 
 /// The outline and tint of the file chosen in Files, over its card's border and under what
@@ -4074,7 +4088,7 @@ impl Nimbra {
                                         self.message_files(
                                             t,
                                             m,
-                                            &e.header.attachments,
+                                            &e.header,
                                             (k + 1) * 100,
                                             content_width,
                                             original && e.html.is_some(),
@@ -4138,7 +4152,7 @@ impl Nimbra {
                                 self.message_files(
                                     t,
                                     m,
-                                    &m.header.attachments,
+                                    &m.header,
                                     0,
                                     content_width,
                                     original && m.html.is_some(),
@@ -4261,7 +4275,7 @@ impl Nimbra {
                     self.message_files(
                         t,
                         m,
-                        &m.header.attachments,
+                        &m.header,
                         0,
                         content_width,
                         original && m.html.is_some(),
@@ -5805,21 +5819,20 @@ impl Nimbra {
     }
 
     /// A message's attachments, each with Quick Look and Save, in a row `width` wide (each
-    /// name is cut to fit its card): the first `shown` of them.
+    /// name is cut to fit its card): the first `shown` of them. `pictures`: whether they show
+    /// what they look like (`shows_file_pictures`).
     fn attachment_row(
         &self,
         t: &Theme,
         of: &MessageFiles,
         shown: usize,
+        pictures: bool,
         width: f32,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let (attachments, base) = (&of.files[..shown], of.base);
         let account = of.account.as_deref();
         let all_picked = self.picked_attachments(of);
-        // The room for a name: the card's widest, or the row's width when that is less,
-        // less the card's fixed parts.
-        let name_room = width.min(CARD_MAX) - CARD_FIXED;
         let count = attachments.len();
         div()
             // The message's files, each with its name, kind and size, and its buttons.
@@ -5841,6 +5854,12 @@ impl Nimbra {
                     && (crate::eml_files::is_message(&att.name, &att.mime)
                         || (cfg!(not(target_os = "macos"))
                             && viewable(&att.name, &att.mime).is_some()));
+                let picture = pictures
+                    .then(|| self.file_picture(att, account, cx))
+                    .flatten();
+                // The room for a name: the card's widest, or the row's width when that is
+                // less, less the card's fixed parts.
+                let name_room = width.min(CARD_MAX) - card_fixed(picture.is_some());
                 let key = attachment_key(att);
                 let opening = opens && self.attachment_busy.get(&key) == Some(&Fetch::Open);
                 let (glyph, tint) = file_look(&att.name, &att.mime);
@@ -5931,15 +5950,29 @@ impl Nimbra {
                                 ))
                             })
                             .child({
-                                let tile = file_tile(tint, 30.).child(if opening {
-                                    crate::ui::spinning(
-                                        icon("reload", 15., gpui::white()),
-                                        Duration::from_millis(900),
-                                    )
-                                    .into_any_element()
-                                } else {
-                                    icon(glyph, 16., gpui::white()).into_any_element()
-                                });
+                                let side = match picture {
+                                    Some(_) => super::file_pictures::SIDE,
+                                    None => TILE,
+                                };
+                                let tile = match picture.flatten() {
+                                    Some(picture) if !opening => div()
+                                        .flex_none()
+                                        .size(dp(side))
+                                        .rounded(dp(7.))
+                                        .border_1()
+                                        .border_color(t.border_strong)
+                                        .child(gpui::img(picture).size_full().rounded(dp(6.))),
+                                    _ => file_tile(tint, side).child(if opening {
+                                        crate::ui::spinning(
+                                            icon("reload", side / 2., gpui::white()),
+                                            Duration::from_millis(900),
+                                        )
+                                        .into_any_element()
+                                    } else {
+                                        icon(glyph, (side * 8. / 15.).round(), gpui::white())
+                                            .into_any_element()
+                                    }),
+                                };
                                 if of.many() {
                                     self.attachment_pick_box(t, of, i, picked, tile, cx)
                                         .into_any_element()
@@ -6059,12 +6092,13 @@ impl Nimbra {
         &self,
         t: &Theme,
         m: &Mail,
-        attachments: &[mail::Attachment],
+        header: &Header,
         base: usize,
         width: f32,
         under_email: bool,
         cx: &mut Context<Self>,
     ) -> Option<Stateful<Div>> {
+        let attachments = header.attachments.as_slice();
         if attachments.is_empty() {
             return None;
         }
@@ -6076,10 +6110,11 @@ impl Nimbra {
         let target = attachments.iter().any(|att| self.file_target(att));
         // Save all, after them all, with two or more.
         let save_all = (attachments.len() > 1).then(|| save_all_width(cx));
+        let pictures = self.shows_file_pictures(m, header);
         let shown = if above && !target && !self.all_files.contains(&all) {
             let cards: Vec<f32> = attachments
                 .iter()
-                .map(|att| card_width(att, width, cx))
+                .map(|att| card_width(att, Self::has_file_picture(pictures, att), width, cx))
                 .collect();
             let with_save: Vec<f32> = cards.iter().copied().chain(save_all).collect();
             if two_lines(&with_save, width, FILES_GAP, |_| 0.) == with_save.len() {
@@ -6101,7 +6136,7 @@ impl Nimbra {
             files: attachments.into(),
         };
         let picking = !self.picked_attachments(&of).is_empty();
-        let row = self.attachment_row(t, &of, shown, width, cx);
+        let row = self.attachment_row(t, &of, shown, pictures, width, cx);
         Some(
             row.pl(dp(indent))
                 .when(rest > 0, |d| {

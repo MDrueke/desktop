@@ -2264,6 +2264,32 @@ impl Render for SettingsWindow {
 
 // ---------------------------------------------------------------- building blocks
 
+/// Settings › Reading › Show thumbnails of attachments, which says what it shows here: a
+/// PDF's first page is drawn by the Mac.
+fn file_pictures_setting() -> &'static SettingMeta {
+    let with_pdfs = setting!(
+        Reading,
+        "file-pictures",
+        "settings-file-pictures",
+        "settings-file-pictures-detail-pdf",
+        keywords = ["thumbnails", "attachments", "preview", "pdf"],
+        available = |_| cfg!(target_os = "macos"),
+    );
+    let images = setting!(
+        Reading,
+        "file-pictures-images",
+        "settings-file-pictures",
+        "settings-file-pictures-detail",
+        keywords = ["thumbnails", "attachments", "preview"],
+        available = |_| !cfg!(target_os = "macos"),
+    );
+    if cfg!(target_os = "macos") {
+        with_pdfs
+    } else {
+        images
+    }
+}
+
 /// Settings › General › Update automatically. `own_downloads` is Linux's tarball and
 /// AppImage, which fetch their updates from GitHub: the same switch, in other words.
 fn auto_update_setting(own_downloads: bool) -> &'static SettingMeta {
@@ -6564,6 +6590,7 @@ impl SettingsWindow {
         );
         let combined = n.look.deduplicate_mail;
         let landing = n.look.landing;
+        let file_pictures = !n.look.no_file_pictures;
         let duplicates_shown = duplicates.is_available(n);
         let keep_read = n.look.keep_read;
         let mark_label = setting!(
@@ -6745,6 +6772,9 @@ impl SettingsWindow {
                 },
             ),
             files_row,
+            self.look_toggle(t, file_pictures_setting(), file_pictures, cx, |look| {
+                look.no_file_pictures = !look.no_file_pictures
+            }),
         ];
         rows.extend(duplicates_row);
         let mut out = vec![group(t, None, rows)];

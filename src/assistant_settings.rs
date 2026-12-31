@@ -135,6 +135,7 @@ const TITLES: &[(&str, &str, &str)] = &[
     ("app.list.hide_row_notes", "settings-row-notes", ""),
     ("app.list.keep_read", "settings-keep-read", ""),
     ("app.list.landing", "settings-landing", "settings-landing-"),
+    ("app.list.no_file_pictures", "settings-file-pictures", ""),
     ("app.list.no_split", "settings-pane-no-split", ""),
     ("app.list.note_color", "settings-note-color", ""),
     (
@@ -214,7 +215,7 @@ fn mailbox(name: &Value) -> Option<&'static str> {
 }
 
 /// Those whose switch in Settings says the opposite.
-const OPPOSITE: [&str; 1] = ["app.list.hide_row_notes"];
+const OPPOSITE: [&str; 2] = ["app.list.hide_row_notes", "app.list.no_file_pictures"];
 
 /// What Settings offers, so mail servers are asked no more often.
 const CHECK_EVERY: [Option<u64>; 4] = [Some(10), Some(30), Some(60), Some(300)];
