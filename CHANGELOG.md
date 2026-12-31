@@ -52,6 +52,7 @@
 - **Scroll bars show beside emails in their original formatting.** With **Show scroll bars** on, on a Mac and on Windows, the email covered the bar, which showed only in the reader view. Thanks, [theeseuus](https://github.com/theeseuus), for the report.
 - **A conversation snoozed offline comes back and stays.** If its time passed while Nimbra was closed, it came back to the inbox at the next launch and left it again a moment later, for good. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
 - **Undo on the Sending pill always stops that message.** With another message open, the pill closed and the first one was sent all the same. It now comes back on screen, and the one you were writing goes to Drafts. Undo after discarding a draft works the same way. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
+- **A draft the server refuses is no longer lost when you open another message.** With a full mailbox, for example, it could not be opened again and was gone after quitting. It now stays in Drafts on this computer, opens again and says why it was not saved. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
 
 ## [0.1.91] - 2026-12-30
 

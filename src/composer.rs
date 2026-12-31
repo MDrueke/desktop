@@ -4552,10 +4552,19 @@ impl Nimbra {
             // Back on screen with what went wrong. Closing it asks again (Save or Discard),
             // even for a draft kept before: saving the same way would only fail again.
             (Some(Parked::Closing), _) if !ok => {
+                let mut why = None;
                 if let Some(composer) = self.composer_mut(serial) {
                     composer.keep_draft = false;
+                    why = composer.error.clone();
                 }
-                self.unpark(serial, cx)
+                // No room for it while another message is open there.
+                if self.compose.is_some() {
+                    let why = why.unwrap_or_default();
+                    self.say_needs_attention(serial, &why, cx);
+                    self.keep_refused(serial, why, cx);
+                } else {
+                    self.unpark(serial, cx)
+                }
             }
             (Some(Parked::Closing), _) if again => self.save_composer(serial, elsewhere, cx),
             (Some(Parked::Closing), _) => {
@@ -4726,6 +4735,19 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// Says what went wrong with the message of the parked composer `serial`.
+    fn say_needs_attention(&mut self, serial: u64, why: &str, cx: &mut Context<Self>) {
+        let Some((_, composer)) = self.parked.iter().find(|(_, c)| c.serial == serial) else {
+            return;
+        };
+        let subject = composer.subject.read(cx).text();
+        self.say_failure(t!(
+            "compose-needs-attention",
+            subject = short(&subject, 40),
+            error = why.to_string()
+        ));
+    }
+
     /// Brings a parked composer back on screen (when nothing else is open there).
     pub(super) fn unpark(&mut self, serial: u64, cx: &mut Context<Self>) {
         let Some(pos) = self.parked.iter().position(|(_, c)| c.serial == serial) else {
@@ -4753,13 +4775,11 @@ impl Nimbra {
             self.show_draft_row(account, &id, true, cx);
         }
         if self.compose.is_some() {
-            let (_, composer) = self.parked.remove(pos);
-            let subject = composer.subject.read(cx).text();
-            self.say_failure(t!(
-                "compose-needs-attention",
-                subject = short(&subject, 40),
-                error = composer.error.clone().unwrap_or_default()
-            ));
+            // Never let go of here: it is kept with the drafts on this computer.
+            let why = self.parked[pos].1.error.clone().unwrap_or_default();
+            self.say_needs_attention(serial, &why, cx);
+            self.parked[pos].0 = Parked::Closing;
+            self.keep_refused(serial, why, cx);
             return;
         }
         let (_, mut composer) = self.parked.remove(pos);
