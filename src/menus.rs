@@ -1513,6 +1513,29 @@ pub(super) struct NoticeToast {
     pub(super) live: bool,
 }
 
+/// Stops the time of the notice in `slot` while the pointer is over `pill`. It stops as the
+/// pointer moves there, never on `on_hover` alone: a window keeps the last place the pointer
+/// had in it, so drawn again once it left (a small pop-up is left between two moves), the
+/// pill counted as under it again, and stayed for good.
+fn held_under_pointer(
+    pill: gpui::Stateful<Div>,
+    slot: Slot,
+    owner: gpui::WeakEntity<Nimbra>,
+) -> gpui::Stateful<Div> {
+    let left = owner.clone();
+    pill.on_mouse_move(move |_, _, cx| {
+        owner
+            .update(cx, |owner, cx| owner.notice_hovered(slot, true, cx))
+            .ok();
+    })
+    .on_hover(move |over, _, cx| {
+        if !*over {
+            left.update(cx, |owner, cx| owner.notice_hovered(slot, false, cx))
+                .ok();
+        }
+    })
+}
+
 impl Render for NoticeToast {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Every window draws at the interface zoom.
@@ -1520,7 +1543,6 @@ impl Render for NoticeToast {
         use crate::a11y::Accessible as _;
         let t = Theme::of(crate::theme::shown_dark());
         let owner = self.owner.clone();
-        let hover_owner = self.owner.clone();
         let slot = if self.over {
             Slot::OverWindow
         } else {
@@ -1545,14 +1567,8 @@ impl Render for NoticeToast {
                         |d, live| d.aria_live(live),
                     )
                     // Its time stands still while the pointer is over it (`notices`).
-                    .on_hover(move |hovered, _, cx| {
-                        let on = *hovered;
-                        if standing {
-                            return;
-                        }
-                        hover_owner
-                            .update(cx, |owner, cx| owner.notice_hovered(slot, on, cx))
-                            .ok();
+                    .when(!standing, |d| {
+                        held_under_pointer(d, slot, self.owner.clone())
                     })
                     .flex()
                     .items_center()
@@ -1689,7 +1705,6 @@ impl Render for UndoToast {
         let shows_undo = self.job.is_none() || self.can_undo;
         // A thread action's stands still under the pointer (`notices`); a message's bar
         // counts down to its sending, and an action's stays while it runs.
-        let hover_owner = self.owner.clone();
         let holds = self.countdown.is_none() && self.job.is_none();
         // What it says, for a screen reader: politely as it comes, but not each step of
         // an action's progress.
@@ -1722,12 +1737,7 @@ impl Render for UndoToast {
                     .aria_label(said)
                     .when(live, |d| d.aria_live(gpui::Live::Polite))
                     .when(holds, |d| {
-                        d.on_hover(move |hovered, _, cx| {
-                            let on = *hovered;
-                            hover_owner
-                                .update(cx, |owner, cx| owner.notice_hovered(Slot::Undo, on, cx))
-                                .ok();
-                        })
+                        held_under_pointer(d, Slot::Undo, self.owner.clone())
                     })
                     .when(closable, |d| {
                         d.on_click(move |_, _, cx| {

@@ -75,6 +75,23 @@ fn a_notice_goes_after_its_time_but_not_while_the_pointer_is_over_it() {
 }
 
 #[test]
+fn a_notice_the_pointer_left_the_window_from_goes_after_its_time() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    say(&nimbra, cx, "Moved to Archive", false);
+    hover(cx, "Moved to Archive", true);
+    wait(cx, Duration::from_secs(60));
+    assert!(showing(&nimbra, cx), "held under the pointer");
+    // Out of the window at once, as from a pop-up: no move is told outside the notice, and
+    // the window is drawn again since.
+    cx.simulate_event(gpui::MouseExitEvent::default());
+    cx.run_until_parked();
+    redraw(cx);
+    wait(cx, Duration::from_secs(6));
+    assert!(!showing(&nimbra, cx), "gone after its time");
+}
+
+#[test]
 fn a_failure_stays_until_it_is_put_away_and_esc_puts_it_away() {
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = launched_accessible(&mut app);
