@@ -29,6 +29,17 @@ smart-include-trash = Включати листи з Кошика
 smart-include-sent = Включати листи з Надісланих
 smart-save = Зберегти
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Динамічні скриньки
+settings-smart-what = Показує листи, що відповідають її умовам, де б вони не були. Нічого не переміщується.
+settings-smart-none = Немає динамічних скриньок
+settings-smart-how = Щоб створити скриньку, виберіть «Нова динамічна скринька» або натисніть + на бічній панелі.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Будь-яка з: { $conditions }
+settings-smart-all = Усі: { $conditions }
+settings-smart-delete-detail = Листи, які вона показує, залишаться на своїх місцях.
+
 ## What a condition looks at
 
 smart-field-message = Увесь лист

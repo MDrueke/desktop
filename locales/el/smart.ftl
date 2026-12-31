@@ -29,6 +29,17 @@ smart-include-trash = Να περιλαμβάνονται μηνύματα απ�
 smart-include-sent = Να περιλαμβάνονται μηνύματα από τα Απεσταλμένα
 smart-save = Αποθήκευση
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Έξυπνα γραμματοκιβώτια
+settings-smart-what = Εμφανίζει τα μηνύματα που πληρούν τις συνθήκες του, όπου κι αν βρίσκονται. Τίποτα δεν μετακινείται.
+settings-smart-none = Κανένα έξυπνο γραμματοκιβώτιο
+settings-smart-how = Για να δημιουργήσετε ένα, επιλέξτε Νέο έξυπνο γραμματοκιβώτιο ή πατήστε το + στην πλαϊνή στήλη.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Τουλάχιστον μία από: { $conditions }
+settings-smart-all = Όλες: { $conditions }
+settings-smart-delete-detail = Τα μηνύματα που εμφανίζει μένουν εκεί που είναι.
+
 ## What a condition looks at
 
 smart-field-message = Ολόκληρο το μήνυμα

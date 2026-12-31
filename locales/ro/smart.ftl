@@ -29,6 +29,17 @@ smart-include-trash = Include mesajele din Coșul de gunoi
 smart-include-sent = Include mesajele din Trimise
 smart-save = Salvează
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Căsuțe poștale inteligente
+settings-smart-what = Afișează mesajele care îi îndeplinesc condițiile, oriunde s-ar afla. Nimic nu este mutat.
+settings-smart-none = Nicio căsuță poștală inteligentă
+settings-smart-how = Pentru a crea una, alegeți Căsuță poștală inteligentă nouă sau apăsați + în bara laterală.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Oricare dintre: { $conditions }
+settings-smart-all = Toate: { $conditions }
+settings-smart-delete-detail = Mesajele pe care le afișează rămân unde sunt.
+
 ## What a condition looks at
 
 smart-field-message = Întregul mesaj

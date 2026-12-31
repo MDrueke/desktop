@@ -29,6 +29,17 @@ smart-include-trash = ゴミ箱のメッセージを含める
 smart-include-sent = 送信済みのメッセージを含める
 smart-save = 保存
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = スマートメールボックス
+settings-smart-what = 条件に合うメッセージを、どこにあっても一覧表示します。何も移動されません。
+settings-smart-none = スマートメールボックスはありません
+settings-smart-how = 作成するには、「新規スマートメールボックス」を選ぶか、サイドバーの + を押します。
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = いずれか：{ $conditions }
+settings-smart-all = すべて：{ $conditions }
+settings-smart-delete-detail = 表示されているメッセージは元の場所に残ります。
+
 ## What a condition looks at
 
 smart-field-message = メッセージ全体

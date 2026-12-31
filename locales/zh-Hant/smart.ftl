@@ -29,6 +29,17 @@ smart-include-trash = 包含「垃圾桶」中的郵件
 smart-include-sent = 包含「寄件備份」中的郵件
 smart-save = 儲存
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = 智慧型信箱
+settings-smart-what = 列出符合其條件的郵件，無論郵件在哪裡。不會移動任何郵件。
+settings-smart-none = 沒有智慧型信箱
+settings-smart-how = 若要建立智慧型信箱，請選擇「新增智慧型信箱」，或按側邊欄中的 +。
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = 符合任一：{ $conditions }
+settings-smart-all = 符合所有：{ $conditions }
+settings-smart-delete-detail = 其中列出的郵件會留在原處。
+
 ## What a condition looks at
 
 smart-field-message = 整封郵件

@@ -29,6 +29,17 @@ smart-include-trash = Inclure les messages de la corbeille
 smart-include-sent = Inclure les messages envoyés
 smart-save = Enregistrer
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Boîtes aux lettres intelligentes
+settings-smart-what = Affiche les messages qui remplissent ses conditions, où qu’ils soient. Rien n’est déplacé.
+settings-smart-none = Aucune boîte aux lettres intelligente
+settings-smart-how = Pour en créer une, choisissez Nouvelle boîte aux lettres intelligente ou cliquez sur + dans la barre latérale.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Au moins une de : { $conditions }
+settings-smart-all = Toutes : { $conditions }
+settings-smart-delete-detail = Les messages qu’elle affiche restent où ils sont.
+
 ## What a condition looks at
 
 smart-field-message = Message entier

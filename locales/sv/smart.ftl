@@ -29,6 +29,17 @@ smart-include-trash = Ta med meddelanden från Papperskorg
 smart-include-sent = Ta med meddelanden från Skickat
 smart-save = Spara
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Smarta brevlådor
+settings-smart-what = Visar de meddelanden som uppfyller villkoren, var de än finns. Inget flyttas.
+settings-smart-none = Inga smarta brevlådor
+settings-smart-how = Välj Ny smart brevlåda, eller tryck på + i sidofältet, för att skapa en.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Något av: { $conditions }
+settings-smart-all = Alla: { $conditions }
+settings-smart-delete-detail = Meddelandena den visar ligger kvar där de är.
+
 ## What a condition looks at
 
 smart-field-message = Hela meddelandet

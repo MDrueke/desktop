@@ -518,6 +518,11 @@ pub fn all() -> Vec<SmartMailbox> {
     kept(|k| k.as_ref().map(|k| k.list.clone()).unwrap_or_default())
 }
 
+/// The one kept under `id`.
+pub fn with_id(id: String) -> Option<SmartMailbox> {
+    all().into_iter().find(|mailbox| mailbox.id == id)
+}
+
 /// Whether there is any, without copying them.
 pub fn any() -> bool {
     kept(|k| k.as_ref().is_some_and(|k| !k.list.is_empty()))

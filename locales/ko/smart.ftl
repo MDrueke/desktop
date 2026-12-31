@@ -29,6 +29,17 @@ smart-include-trash = 휴지통의 메시지 포함
 smart-include-sent = 보낸 편지함의 메시지 포함
 smart-save = 저장
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = 스마트 메일함
+settings-smart-what = 조건에 맞는 메시지를 어디에 있든 모아 보여줍니다. 아무것도 이동되지 않습니다.
+settings-smart-none = 스마트 메일함 없음
+settings-smart-how = 만들려면 새로운 스마트 메일함을 선택하거나 사이드바에서 +를 누르세요.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = 하나라도 일치: { $conditions }
+settings-smart-all = 모두 일치: { $conditions }
+settings-smart-delete-detail = 여기에 표시된 메시지는 원래 위치에 그대로 남습니다.
+
 ## What a condition looks at
 
 smart-field-message = 전체 메시지

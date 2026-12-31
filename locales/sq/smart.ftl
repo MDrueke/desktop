@@ -29,6 +29,17 @@ smart-include-trash = Përfshi mesazhet nga Koshi
 smart-include-sent = Përfshi mesazhet nga Të dërguarat
 smart-save = Ruaj
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Kutitë inteligjente
+settings-smart-what = Shfaq mesazhet që plotësojnë kushtet e saj, kudo që të jenë. Asgjë nuk zhvendoset.
+settings-smart-none = Asnjë kuti inteligjente
+settings-smart-how = Për të krijuar një, zgjidh Kuti e re inteligjente ose shtyp + në shiritin anësor.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Të paktën një nga: { $conditions }
+settings-smart-all = Të gjitha: { $conditions }
+settings-smart-delete-detail = Mesazhet që shfaq mbeten aty ku janë.
+
 ## What a condition looks at
 
 smart-field-message = I gjithë mesazhi

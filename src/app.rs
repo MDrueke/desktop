@@ -4218,7 +4218,7 @@ impl Nimbra {
             || self.new_label.is_some()
             || self.space_sheet_here()
             || self.rule_sheet_here()
-            || self.smart_sheet.is_some()
+            || self.smart_sheet_here()
             || self.news.is_some()
             || self.raw_source_over_main()
     }
@@ -7678,7 +7678,7 @@ impl Nimbra {
                     this.close_account_sheet(cx);
                 } else if this.rule_sheet_here() {
                     this.dismiss_rule_sheet(cx);
-                } else if this.smart_sheet.is_some() {
+                } else if this.smart_sheet_here() {
                     this.close_smart_sheet(cx);
                 } else if this.dismiss_notice(cx) {
                     // The notice at the bottom, before the panes (`menus::notices`).
@@ -8052,7 +8052,7 @@ impl Nimbra {
             .when(self.rule_sheet_here(), |d| {
                 d.child(self.rule_sheet_view(&t, cx))
             })
-            .when(self.smart_sheet.is_some(), |d| {
+            .when(self.smart_sheet_here(), |d| {
                 d.child(self.smart_sheet_view(&t, cx))
             })
             .when(self.space_menu.is_some(), |d| {

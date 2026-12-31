@@ -29,6 +29,17 @@ smart-include-trash = Incluir mensajes de la Papelera
 smart-include-sent = Incluir mensajes de Enviados
 smart-save = Guardar
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Buzones inteligentes
+settings-smart-what = Muestra los mensajes que cumplen sus condiciones, estén donde estén. No se mueve nada.
+settings-smart-none = No hay buzones inteligentes
+settings-smart-how = Para crear uno, elige Nuevo buzón inteligente o pulsa + en la barra lateral.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Alguna de: { $conditions }
+settings-smart-all = Todas: { $conditions }
+settings-smart-delete-detail = Los mensajes que muestra se quedan donde están.
+
 ## What a condition looks at
 
 smart-field-message = Mensaje completo

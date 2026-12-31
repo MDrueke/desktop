@@ -29,6 +29,17 @@ smart-include-trash = Medtag beskeder fra Papirkurv
 smart-include-sent = Medtag beskeder fra Sendt
 smart-save = Gem
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Smarte postkasser
+settings-smart-what = Viser de beskeder, der opfylder dens betingelser, uanset hvor de er. Intet flyttes.
+settings-smart-none = Ingen smarte postkasser
+settings-smart-how = Vælg Ny smart postkasse, eller tryk på + i sidebjælken for at oprette en.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Mindst én af: { $conditions }
+settings-smart-all = Alle: { $conditions }
+settings-smart-delete-detail = De beskeder, den viser, bliver, hvor de er.
+
 ## What a condition looks at
 
 smart-field-message = Hele beskeden

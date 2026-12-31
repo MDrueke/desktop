@@ -29,6 +29,17 @@ smart-include-trash = A Kukában lévő üzenetekkel együtt
 smart-include-sent = Az Elküldött üzenetekkel együtt
 smart-save = Mentés
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Intelligens postafiókok
+settings-smart-what = A feltételeinek megfelelő üzeneteket mutatja, bárhol is vannak. Semmi sem kerül áthelyezésre.
+settings-smart-none = Nincs intelligens postafiók
+settings-smart-how = Létrehozáshoz válassza az Új intelligens postafiók lehetőséget, vagy nyomja meg a + gombot az oldalsávon.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Bármelyik: { $conditions }
+settings-smart-all = Mindegyik: { $conditions }
+settings-smart-delete-detail = A benne látható üzenetek a helyükön maradnak.
+
 ## What a condition looks at
 
 smart-field-message = Teljes üzenet

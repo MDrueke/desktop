@@ -72,6 +72,25 @@ pub(super) fn chosen_name(field: Field, value: &str) -> SharedString {
     }
 }
 
+/// A condition in words, as the sheet has them.
+pub(super) fn condition_words(condition: &Condition) -> String {
+    let field = condition.field;
+    let mut words = vec![field.name().to_string()];
+    if !field.hows().is_empty() {
+        words.push(condition.how.name().to_string());
+    }
+    if condition.has_value() {
+        words.push(match field.chosen() {
+            true => chosen_name(field, &condition.value).into(),
+            false => condition.value.clone(),
+        });
+        if field == Field::Received {
+            words.push(t!("smart-days").to_string());
+        }
+    }
+    words.join(" ")
+}
+
 /// How wide the sheet is, and the lists of its conditions: as wide as their words, with room
 /// left for the value. Past `SHEET_MOST` both lists give way alike, their words cut short.
 fn widths((field, how): (f32, f32)) -> (f32, (f32, f32)) {
@@ -284,6 +303,8 @@ pub(super) struct SmartSheet {
     next: usize,
     trash: bool,
     sent: bool,
+    /// Drawn over Settings, not over the main window.
+    in_settings: bool,
     list: Option<OpenList>,
     places: Rc<RefCell<HashMap<Stop, ChoiceAnchor>>>,
     stops: Stops,
@@ -629,18 +650,45 @@ impl Nimbra {
         self.smart_changed(cx);
     }
 
+    /// The sheet is open in the main window (not in Settings).
+    pub(super) fn smart_sheet_here(&self) -> bool {
+        self.smart_sheet.as_ref().is_some_and(|s| !s.in_settings)
+    }
+
+    /// The sheet is open in Settings.
+    pub(super) fn smart_sheet_in_settings(&self) -> bool {
+        self.smart_sheet.as_ref().is_some_and(|s| s.in_settings)
+    }
+
     /// The sheet, on the smart mailbox `id` or a new one.
     pub(super) fn open_smart_sheet(&mut self, id: Option<String>, cx: &mut Context<Self>) {
-        let mailbox = id
-            .and_then(|id| smart_mailboxes::all().into_iter().find(|m| m.id == id))
-            .unwrap_or_else(|| SmartMailbox {
-                id: String::new(),
-                name: String::new(),
-                any: false,
-                conditions: vec![Condition::blank(Field::Recipient)],
-                trash: false,
-                sent: false,
-            });
+        let mailbox = id.and_then(smart_mailboxes::with_id).unwrap_or_else(blank);
+        self.pending_focus = Some(self.show_smart_sheet(mailbox, false, cx));
+        self.close_menu_window(cx);
+        self.mail_views.hide();
+    }
+
+    /// The sheet over Settings, on the smart mailbox `id` or a blank one: what is selected in
+    /// the main window is not in sight there. The focus of its name, for that window to take.
+    pub(super) fn open_smart_sheet_in_settings(
+        &mut self,
+        id: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> FocusHandle {
+        let mailbox = id.and_then(smart_mailboxes::with_id).unwrap_or_else(blank);
+        // In place of the one in the main window, whose keys go back to the list.
+        if self.smart_sheet_here() {
+            self.pending_focus = Some(self.focus.clone());
+        }
+        self.show_smart_sheet(mailbox, true, cx)
+    }
+
+    fn show_smart_sheet(
+        &mut self,
+        mailbox: SmartMailbox,
+        in_settings: bool,
+        cx: &mut Context<Self>,
+    ) -> FocusHandle {
         let t = self.theme();
         let name = cx.new(|cx| {
             let mut input = TextInput::translated(cx, || t!("smart-name-hint"), t.faint, t.violet);
@@ -664,16 +712,16 @@ impl Nimbra {
             lines,
             trash: mailbox.trash,
             sent: mailbox.sent,
+            in_settings,
             list: None,
             places: Rc::default(),
             stops: Stops::new(),
             _name_events: events,
         };
-        self.pending_focus = Some(sheet.focus(Stop::Name, cx));
+        let focus = sheet.focus(Stop::Name, cx);
         self.smart_sheet = Some(sheet);
-        self.close_menu_window(cx);
-        self.mail_views.hide();
         cx.notify();
+        focus
     }
 
     fn smart_line(&self, id: usize, condition: Condition, cx: &mut Context<Self>) -> Line {
@@ -705,11 +753,19 @@ impl Nimbra {
         self.smart_sheet.as_ref().expect("the sheet").mailbox(cx)
     }
 
-    /// Closes the sheet, keeping nothing.
+    /// Closes the sheet, keeping nothing. Settings gives its own keys back
+    /// (`SettingsWindow::follow_smart_sheet`).
     pub(super) fn close_smart_sheet(&mut self, cx: &mut Context<Self>) {
+        if self.smart_sheet_here() {
+            self.pending_focus = Some(self.focus.clone());
+        }
         self.smart_sheet = None;
-        self.pending_focus = Some(self.focus.clone());
         cx.notify();
+    }
+
+    /// The keys in the sheet again, on its name, in the window it is open in.
+    pub(super) fn smart_keys_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.smart_focus(Stop::Name, window, cx);
     }
 
     fn submit_smart_sheet(&mut self, cx: &mut Context<Self>) {
@@ -721,6 +777,7 @@ impl Nimbra {
             return;
         }
         let new = sheet.editing.is_none();
+        let here = !sheet.in_settings;
         if new {
             mailbox.id = smart_mailboxes::new_id();
         }
@@ -731,7 +788,7 @@ impl Nimbra {
             None => list.push(mailbox),
         });
         self.smart_changed(cx);
-        if new {
+        if new && here {
             self.open_smart(&id, cx);
         }
     }
@@ -1398,6 +1455,18 @@ impl Nimbra {
                 )
                 .into_any_element(),
         )
+    }
+}
+
+/// One to fill in.
+fn blank() -> SmartMailbox {
+    SmartMailbox {
+        id: String::new(),
+        name: String::new(),
+        any: false,
+        conditions: vec![Condition::blank(Field::Recipient)],
+        trash: false,
+        sent: false,
     }
 }
 

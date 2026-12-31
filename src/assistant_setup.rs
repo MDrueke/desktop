@@ -4,7 +4,7 @@
 use super::*;
 use crate::mcp::setup::Knob;
 use crate::mcp::{Setup, SetupAsked};
-use crate::smart_mailboxes::{Condition, SmartMailbox};
+use crate::smart_mailboxes::SmartMailbox;
 use nimbra_core::settings::{MarkRead, TextSize, ThemeChoice};
 
 /// What an assistant asks to set up, as the sheet shows it.
@@ -136,22 +136,6 @@ impl AssistantSetup {
 
 /// A smart mailbox in words, as its own sheet has them.
 fn mailbox_parts(mailbox: &SmartMailbox) -> Vec<(SharedString, String)> {
-    let line = |c: &Condition| {
-        let mut words = vec![c.field.name().to_string()];
-        if !c.field.hows().is_empty() {
-            words.push(c.how.name().to_string());
-        }
-        if c.has_value() {
-            words.push(match c.field.chosen() {
-                true => smart_mailbox_sheet::chosen_name(c.field, &c.value).into(),
-                false => c.value.clone(),
-            });
-        }
-        if c.field == crate::smart_mailboxes::Field::Received && c.has_value() {
-            words.push(t!("smart-days").to_string());
-        }
-        words.join(" ")
-    };
     let how = if mailbox.any {
         t!("smart-any")
     } else {
@@ -162,7 +146,9 @@ fn mailbox_parts(mailbox: &SmartMailbox) -> Vec<(SharedString, String)> {
         t!("smart-match-before"),
         t!("smart-match-after")
     );
-    let conditions: Vec<String> = mailbox.conditions.iter().map(line).collect();
+    let conditions: Vec<String> = (mailbox.conditions.iter())
+        .map(smart_mailbox_sheet::condition_words)
+        .collect();
     let mut parts = vec![
         (t!("smart-name"), mailbox.name.clone()),
         (heading.into(), conditions.join("\n")),

@@ -29,6 +29,17 @@ smart-include-trash = Includi i messaggi nel Cestino
 smart-include-sent = Includi i messaggi in Inviati
 smart-save = Salva
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Caselle smart
+settings-smart-what = Mostra i messaggi che soddisfano le sue condizioni, ovunque si trovino. Non viene spostato nulla.
+settings-smart-none = Nessuna casella smart
+settings-smart-how = Per crearne una, scegli Nuova casella smart o premi + nella barra laterale.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Almeno una di: { $conditions }
+settings-smart-all = Tutte: { $conditions }
+settings-smart-delete-detail = I messaggi che mostra restano dove sono.
+
 ## What a condition looks at
 
 smart-field-message = Intero messaggio

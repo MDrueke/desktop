@@ -10,10 +10,10 @@ use crate::smart_mailboxes::{self, Condition, Field, How, SmartMailbox};
 use gpui::VisualTestContext;
 use nimbra_core::testing::Fake;
 
-struct Smart;
+pub(super) struct Smart;
 
 impl Smart {
-    fn new(list: Vec<SmartMailbox>) -> Self {
+    pub(super) fn new(list: Vec<SmartMailbox>) -> Self {
         smart_mailboxes::show_sample(list);
         Smart
     }
@@ -42,7 +42,7 @@ fn server() -> Arc<Fake> {
     fake
 }
 
-fn danas() -> SmartMailbox {
+pub(super) fn danas() -> SmartMailbox {
     SmartMailbox {
         id: "dana".into(),
         name: "Dana's".into(),

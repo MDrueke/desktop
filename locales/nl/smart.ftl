@@ -29,6 +29,17 @@ smart-include-trash = Neem berichten uit Prullenmand op
 smart-include-sent = Neem berichten uit Verstuurd op
 smart-save = Bewaar
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Slimme postbussen
+settings-smart-what = Toont de berichten die aan de voorwaarden voldoen, waar ze ook staan. Er wordt niets verplaatst.
+settings-smart-none = Geen slimme postbussen
+settings-smart-how = Kies om er een te maken Nieuwe slimme postbus, of klik op + in de zijbalk.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Minstens een van: { $conditions }
+settings-smart-all = Alle: { $conditions }
+settings-smart-delete-detail = De berichten die erin staan, blijven waar ze zijn.
+
 ## What a condition looks at
 
 smart-field-message = Hele bericht

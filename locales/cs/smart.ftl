@@ -29,6 +29,17 @@ smart-include-trash = Zahrnout zprávy z Koše
 smart-include-sent = Zahrnout zprávy z Odeslaných
 smart-save = Uložit
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Dynamické schránky
+settings-smart-what = Zobrazuje zprávy, které splňují její podmínky, ať jsou kdekoli. Nic se nepřesouvá.
+settings-smart-none = Žádné dynamické schránky
+settings-smart-how = Vytvoříš ji volbou Nová dynamická schránka nebo stisknutím + v postranním panelu.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Kterákoli z: { $conditions }
+settings-smart-all = Všechny z: { $conditions }
+settings-smart-delete-detail = Zprávy, které zobrazuje, zůstanou tam, kde jsou.
+
 ## What a condition looks at
 
 smart-field-message = Celá zpráva

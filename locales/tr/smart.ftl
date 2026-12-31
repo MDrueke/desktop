@@ -29,6 +29,17 @@ smart-include-trash = Çöp Kutusu’ndaki iletileri dahil et
 smart-include-sent = Gönderilenler’deki iletileri dahil et
 smart-save = Kaydet
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Akıllı posta kutuları
+settings-smart-what = Koşullarına uyan iletileri, nerede olurlarsa olsunlar listeler. Hiçbir şey taşınmaz.
+settings-smart-none = Akıllı posta kutusu yok
+settings-smart-how = Oluşturmak için Yeni akıllı posta kutusu'nu seçin ya da kenar çubuğundaki + düğmesine basın.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Herhangi biri: { $conditions }
+settings-smart-all = Tümü: { $conditions }
+settings-smart-delete-detail = Listelediği iletiler oldukları yerde kalır.
+
 ## What a condition looks at
 
 smart-field-message = İletinin tümü

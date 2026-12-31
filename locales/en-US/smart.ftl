@@ -29,6 +29,17 @@ smart-include-trash = Include messages from Trash
 smart-include-sent = Include messages from Sent
 smart-save = Save
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Smart mailboxes
+settings-smart-what = Lists the mail that fits its conditions, wherever that mail is. Nothing is moved.
+settings-smart-none = No smart mailboxes
+settings-smart-how = To make one, choose New smart mailbox, or press + in the sidebar.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Any of: { $conditions }
+settings-smart-all = All of: { $conditions }
+settings-smart-delete-detail = The mail it lists stays where it is.
+
 ## What a condition looks at
 
 smart-field-message = Entire message

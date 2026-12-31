@@ -141,7 +141,7 @@ Opening a thread marks it read; **Settings › Reading › Mark as read** can wa
 
 ### Smart mailboxes
 
-A smart mailbox lists the mail that fits its conditions, wherever that mail is: nothing is moved, and it stays in the inbox too. Press **+** beside **Mailbox** in the sidebar for the first one (then beside **Smart mailboxes**), or run **New smart mailbox** from the command palette. Give it a name, choose whether all or any of its conditions have to match, and add conditions on who the mail is from or to, its subject, its date and the like. One that looks for words, people or a subject shows how many unread conversations it has in the mail kept on this computer. Right-click one to change or delete it. They are kept on this computer, and a backup from **Settings › General** holds them: importing one replaces those you have.
+A smart mailbox lists the mail that fits its conditions, wherever that mail is: nothing is moved, and it stays in the inbox too. Press **+** beside **Mailbox** in the sidebar for the first one (then beside **Smart mailboxes**), or run **New smart mailbox** from the command palette. Give it a name, choose whether all or any of its conditions have to match, and add conditions on who the mail is from or to, its subject, its date and the like. One that looks for words, people or a subject shows how many unread conversations it has in the mail kept on this computer. Right-click one to change or delete it, or do it in **Settings › Smart mailboxes**, which lists them all with what each takes. They are kept on this computer, and a backup from **Settings › General** holds them: importing one replaces those you have.
 
 ### Quick actions
 

@@ -29,6 +29,17 @@ smart-include-trash = Sisällytä roskakorin viestit
 smart-include-sent = Sisällytä lähetetyt viestit
 smart-save = Tallenna
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Älykkäät postilaatikot
+settings-smart-what = Näyttää ehtonsa täyttävät viestit, olivatpa ne missä tahansa. Mitään ei siirretä.
+settings-smart-none = Ei älykkäitä postilaatikoita
+settings-smart-how = Luo sellainen valitsemalla Uusi älykäs postilaatikko tai painamalla sivupalkin +-painiketta.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Vähintään yksi: { $conditions }
+settings-smart-all = Kaikki: { $conditions }
+settings-smart-delete-detail = Sen näyttämät viestit pysyvät paikoillaan.
+
 ## What a condition looks at
 
 smart-field-message = Koko viesti

@@ -29,6 +29,17 @@ smart-include-trash = Nachrichten aus „Papierkorb“ einbeziehen
 smart-include-sent = Nachrichten aus „Gesendet“ einbeziehen
 smart-save = Speichern
 
+## Settings › Smart mailboxes
+
+settings-tab-smart = Intelligente Postfächer
+settings-smart-what = Zeigt die Nachrichten, die seine Bedingungen erfüllen, egal wo sie liegen. Nichts wird verschoben.
+settings-smart-none = Keine intelligenten Postfächer
+settings-smart-how = Wähle zum Erstellen „Neues intelligentes Postfach“ oder klicke in der Seitenleiste auf +.
+# The conditions of a smart mailbox under its name, when it has several: "From contains dana · Subject begins with [build]".
+settings-smart-any = Mindestens eine von: { $conditions }
+settings-smart-all = Alle von: { $conditions }
+settings-smart-delete-detail = Die Nachrichten, die es zeigt, bleiben, wo sie sind.
+
 ## What a condition looks at
 
 smart-field-message = Gesamte Nachricht
