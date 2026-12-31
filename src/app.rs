@@ -5096,13 +5096,16 @@ impl Nimbra {
         );
     }
 
-    /// The first screen's hello: played once, and remembered so it never plays again.
+    /// The first screen's hello: played once, and remembered so it never plays again. Silent in
+    /// tests, which would play it to whoever runs them.
     fn play_welcome(&mut self, cx: &mut Context<Self>) {
         if self.settings.welcomed {
             return;
         }
         self.settings.welcomed = true;
-        crate::notify::welcome_sound();
+        if !cfg!(test) {
+            crate::notify::welcome_sound();
+        }
         self.save_settings(cx);
     }
 
