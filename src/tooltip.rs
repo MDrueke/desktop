@@ -6,8 +6,8 @@
 //! GPUI still decides when one shows and goes. The view it shows is empty; that view opens
 //! the window, and takes it away when GPUI lets go of it. GPUI does not always let go: when
 //! the element under the pointer disappears (the sidebar sliding away) its tooltip state is
-//! never freed, as it refers to itself. So the window also goes once that view is no longer
-//! drawn: it asks its owner for a frame on each look, and checks that it was in it.
+//! never freed, as it refers to itself. So the window also goes once its owner has drawn a
+//! frame without that view. It never asks for one: with nothing drawn, nothing disappeared.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyView, AnyWindowHandle, App, Bounds, Context, Div, FontWeight, IntoElement, Pixels, Point,
-    Render, SharedString, TextRun, Window, div, point, prelude::*, px, size,
+    Render, SharedString, TextRun, Window, WindowId, div, point, prelude::*, px, size,
 };
 
 use crate::theme::{Theme, c};
@@ -27,7 +27,7 @@ const MARGIN: f32 = 28.;
 const GAP: f32 = 7.;
 /// A line of the label's height.
 const LINE: f32 = 16.;
-/// Looks without having been drawn before the window goes (one can be a late frame).
+/// Looks that find it left out of its owner's last frame before the window goes.
 const MISSES: u8 = 2;
 /// How far the pointer may go before the tooltip gives up. GPUI hears nothing once the
 /// pointer is over the email, so would otherwise leave it showing.
@@ -101,8 +101,33 @@ pub struct Tip {
     dark: bool,
     content: Content,
     popup: Option<AnyWindowHandle>,
-    /// Set each time GPUI draws this.
-    drawn: Rc<Cell<bool>>,
+    drawn: Rc<Drawn>,
+}
+
+/// The last frame of its window a tooltip was drawn in.
+struct Drawn {
+    owner: WindowId,
+    frame: Cell<u64>,
+}
+
+impl Drawn {
+    fn new(owner: WindowId) -> Self {
+        Self {
+            owner,
+            frame: Cell::new(crate::ui::frames(owner)),
+        }
+    }
+
+    /// It is in the frame being drawn. GPUI draws a tooltip after all else in its window, so
+    /// the count goes no further in this frame.
+    fn mark(&self) {
+        self.frame.set(crate::ui::frames(self.owner));
+    }
+
+    /// Its window has drawn a frame without it since.
+    fn left_out(&self) -> bool {
+        crate::ui::frames(self.owner) != self.frame.get()
+    }
 }
 
 /// Builds a tooltip that is a few words, for `ui::tip`.
@@ -140,7 +165,7 @@ fn show(dark: bool, content: Content, window: &mut Window, cx: &mut App) -> AnyV
             dark,
             content,
             popup: None,
-            drawn: Rc::new(Cell::new(true)),
+            drawn: Rc::new(Drawn::new(window.window_handle().window_id())),
         }
     });
     if OWN_WINDOW {
@@ -219,13 +244,10 @@ impl Tip {
                             cx.background_executor()
                                 .timer(Duration::from_millis(80))
                                 .await;
-                            missed = if drawn.replace(false) { 0 } else { missed + 1 };
+                            missed = if drawn.left_out() { missed + 1 } else { 0 };
                             let keep = this.update_in(cx, |_: &mut Popup, window, cx| {
                                 let active = parent
-                                    .update(cx, |_, owner, _| {
-                                        owner.refresh();
-                                        owner.is_window_active()
-                                    })
+                                    .update(cx, |_, owner, _| owner.is_window_active())
                                     .unwrap_or(false);
                                 let now = crate::blur::screen_pointer();
                                 let near = (now.0 - from.0).abs() <= f64::from(REACH.0)
@@ -259,7 +281,7 @@ impl Render for Tip {
     fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         // Every window draws at the interface zoom.
         crate::ui::apply_zoom(window);
-        self.drawn.set(true);
+        self.drawn.mark();
         if OWN_WINDOW {
             div() // the window shows it
         } else {
@@ -630,5 +652,70 @@ mod tests {
             assert!(lines.out_of(size(20., 76.), false, cx).is_some());
             assert_eq!(lines.out(window, cx), None);
         });
+    }
+
+    /// A window with one button, that can go away, and its tooltip once it shows.
+    struct Owner {
+        button: bool,
+        draws: usize,
+        tip: Rc<std::cell::RefCell<Option<gpui::WeakEntity<Tip>>>>,
+    }
+
+    impl Render for Owner {
+        fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            crate::ui::apply_zoom(window);
+            self.draws += 1;
+            let tip = self.tip.clone();
+            div().size_full().when(self.button, |d| {
+                d.child(div().id("button").size(px(40.)).tooltip(move |window, cx| {
+                    let label = Content::Label("Archive".into(), "E".into());
+                    let view = show(true, label, window, cx);
+                    let shown = view.clone().downcast::<Tip>().expect("a tooltip");
+                    *tip.borrow_mut() = Some(shown.downgrade());
+                    view
+                }))
+            })
+        }
+    }
+
+    /// Its window is not drawn again for it, and one frame without its button is enough to
+    /// tell it is gone, though nothing is drawn after.
+    #[gpui::test]
+    fn a_tooltip_is_left_out_only_once_a_frame_is_drawn_without_it(cx: &mut gpui::TestAppContext) {
+        let tip = Rc::default();
+        let (owner, cx) = cx.add_window_view(|_, _| Owner {
+            button: true,
+            draws: 0,
+            tip: Rc::clone(&tip),
+        });
+        cx.simulate_mouse_move(point(px(20.), px(20.)), None, gpui::Modifiers::default());
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+        let shown = tip.borrow().clone().expect("the tooltip shows");
+        // Held, as GPUI holds it once its button is gone.
+        let shown = shown.upgrade().expect("the tooltip is still there");
+        let drawn = shown.read_with(cx, |tip, _| tip.drawn.clone());
+        assert!(!drawn.left_out());
+
+        let draws = owner.read_with(cx, |owner, _| owner.draws);
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+        assert_eq!(owner.read_with(cx, |owner, _| owner.draws), draws);
+        assert!(!drawn.left_out());
+
+        // A frame it is in.
+        owner.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        assert_eq!(owner.read_with(cx, |owner, _| owner.draws), draws + 1);
+        assert!(!drawn.left_out());
+
+        // One it is not in, and no other.
+        owner.update(cx, |owner, cx| {
+            owner.button = false;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert_eq!(owner.read_with(cx, |owner, _| owner.draws), draws + 2);
+        assert!(drawn.left_out());
     }
 }

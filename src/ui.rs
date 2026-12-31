@@ -1,8 +1,11 @@
 //! Small stateless building blocks shared by every pane.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use gpui::{
     AnimationExt, BoxShadow, Div, FontWeight, Hsla, Pixels, Rems, SharedString, Stateful, Svg,
-    Window, div, point, prelude::*, px, rems, svg,
+    Window, WindowId, div, point, prelude::*, px, rems, svg,
 };
 
 // ------------------------------------------------------------------ interface zoom
@@ -310,6 +313,22 @@ pub fn from_screen(p: Pixels) -> f32 {
 /// Draws this window at the interface zoom: called first in each window's `render`.
 pub fn apply_zoom(window: &mut Window) {
     window.set_rem_size(px(16. * zoom()));
+    FRAMES.with_borrow_mut(|frames| {
+        if let Some(drawn) = frames.get_mut(&window.window_handle().window_id()) {
+            *drawn += 1;
+        }
+    });
+}
+
+thread_local! {
+    /// How far each window asked about (`frames`) has been drawn.
+    static FRAMES: RefCell<HashMap<WindowId, u64>> = RefCell::default();
+}
+
+/// A number that goes up each time this window draws (by one or more), from the first time
+/// it is asked for: the same as before means nothing was drawn since.
+pub fn frames(window: WindowId) -> u64 {
+    FRAMES.with_borrow_mut(|frames| *frames.entry(window).or_default())
 }
 
 use crate::theme::{MONO, Theme, Tone, c, gradient};
