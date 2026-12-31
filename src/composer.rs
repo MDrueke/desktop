@@ -3498,11 +3498,11 @@ impl Nimbra {
                 return;
             }
             this.update(cx, |this, cx| {
-                if this.hidden_drafts.contains_key(&key) {
-                    let (id, account) = key;
-                    this.show_draft_row(Some(account.clone()), &id, true, cx);
-                    this.drafts_changed(&account, cx);
-                }
+                // Even when a listing came first, and the row is waited for no longer: it
+                // was left out of that one, and would be of the next.
+                let (id, account) = key;
+                this.show_draft_row(Some(account.clone()), &id, true, cx);
+                this.drafts_changed(&account, cx);
             })
             .ok();
         })

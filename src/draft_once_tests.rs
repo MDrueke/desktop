@@ -1217,6 +1217,27 @@ fn a_draft_saved_elsewhere_since_comes_back_once_the_other_is_deleted() {
 }
 
 #[test]
+fn a_draft_saved_elsewhere_since_comes_back_after_a_listing_that_left_it_out() {
+    let fake = a_draft();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    edit_in_drafts(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.discard_compose(cx));
+    cx.run_until_parked();
+    another_draft(&fake);
+    mail::Provider::delete_draft(&*fake, "d1").expect("deleted");
+    nimbra.update(cx, |n, cx| {
+        let account = n.account_id.clone();
+        n.draft_row_gone(&account, "t1", "d1".into(), cx);
+        // Drafts is listed before the server says which draft is left: without the row,
+        // which is then no longer waited for.
+        n.hidden_drafts.clear();
+    });
+    cx.run_until_parked();
+    assert!(t1_in_drafts(&nimbra, cx).0);
+}
+
+#[test]
 fn the_only_draft_discarded_stays_out_of_drafts() {
     let fake = a_draft();
     fake.add_message("t1", "m1", &["INBOX"], 1_000);
