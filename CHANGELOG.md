@@ -1,6 +1,6 @@
 # Nimbra changelog
 
-## [Unreleased]
+## [0.1.93] - 2026-12-31
 
 ### Fixed
 
