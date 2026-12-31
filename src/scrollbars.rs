@@ -31,6 +31,17 @@ pub fn shown() -> bool {
     SHOWN.load(Ordering::Relaxed)
 }
 
+/// The room an email in its own formatting leaves at the pane's right edge: its web view sits
+/// over all the app draws (`webview::OVER_THE_APP`), the bar too, so the bar goes beside it.
+/// None where the app draws the email itself, or with scroll bars off.
+pub fn beside_email() -> f32 {
+    if shown() && crate::webview::OVER_THE_APP {
+        STRIP
+    } else {
+        0.
+    }
+}
+
 /// Reads the saved choice as the app starts (`NIMBRA_SCROLLBARS=1` turns them on, for the
 /// sample data's screenshots, which keep no preferences).
 pub fn init() {

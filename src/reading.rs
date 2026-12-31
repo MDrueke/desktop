@@ -6961,6 +6961,11 @@ impl Nimbra {
                 .mt(dp(FOLD_LINE_PAD + ORIGINAL_GAP))
                 .px(dp(ORIGINAL_SIDE))
             });
+        // Not in a column narrower than its pane: the bar is clear of it there.
+        let beside = match conv.widest {
+            Some(widest) if conv.column >= widest => 0.,
+            _ => crate::scrollbars::beside_email(),
+        };
         let frame = |slot: std::rc::Rc<crate::mail_views::Slot>, gaps, line| {
             // Its Try again, when its page never drew: a stop for the keyboard.
             let retry = slot
@@ -6978,7 +6983,8 @@ impl Nimbra {
                 line,
                 t,
                 retry,
-            );
+            )
+            .pr(dp(beside));
             match conv.emails {
                 Some((views, _)) => views.under_emails(frame),
                 None => frame,
@@ -6998,6 +7004,7 @@ impl Nimbra {
                 .mr(dp(-ORIGINAL_SIDE))
                 .mt(dp(FOLD_LINE_PAD - gaps.0))
                 .mb(dp(-gaps.1))
+                .pr(dp(beside))
                 .border_t_1()
                 .border_color(t.border)
                 .child(
