@@ -397,6 +397,8 @@ settings-mark-read-after =
        *[other] Tras { $n } segundos
     }
 settings-mark-read-manually = Manualmente
+settings-keep-read = Mantener en No leídos lo que lees
+settings-keep-read-detail = Una conversación que abres en No leídos sigue ahí hasta que sales de la lista y vuelves.
 settings-space-next-unread = La barra espaciadora abre el siguiente sin leer
 settings-space-next-unread-detail = Al final de un mensaje, la barra espaciadora pasa a la siguiente conversación sin leer.
 # Where in the message list a message lands: top, middle or bottom.

@@ -401,6 +401,8 @@ settings-mark-read-after =
        *[other] Dopo { $n } secondi
     }
 settings-mark-read-manually = Manualmente
+settings-keep-read = Mantieni in Da leggere la posta letta
+settings-keep-read-detail = Una conversazione che apri in Da leggere resta lì finché non esci dall’elenco e ci torni.
 settings-space-next-unread = Spazio apre il prossimo non letto
 settings-space-next-unread-detail = Alla fine di un messaggio, Spazio passa alla prossima conversazione non letta.
 # Where in the message list a message lands: top, middle or bottom.

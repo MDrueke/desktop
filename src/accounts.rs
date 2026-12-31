@@ -670,6 +670,13 @@ impl Nimbra {
             .open
             .and_then(|(thread, account)| self.row_of(&thread, &account))
             .unwrap_or_else(|| left.selected.min(self.mails.len().saturating_sub(1)));
+        // Come back to under Unread, what was read there is gone, the open one too.
+        if self.look.keep_read
+            && self.unread_only
+            && (self.mails.get(self.selected)).is_some_and(|m| !m.unread)
+        {
+            self.reader_idle = true;
+        }
         self.list_scroll.set_offset(left.scroll);
         self.loaded();
         self.load_selected(cx);
@@ -1303,6 +1310,8 @@ impl Nimbra {
         self.offline = false;
         self.stop_retrying();
         self.picked.clear();
+        // Unread, if it is on, is come back to.
+        self.let_go_read();
         // Asked about the other account's threads and labels, whose ids mean others here.
         self.confirm = None;
         self.new_label = None;

@@ -397,6 +397,8 @@ settings-mark-read-after =
        *[other] Efter { $n } sekunder
     }
 settings-mark-read-manually = Manuellt
+settings-keep-read = Behåll läst e-post i Olästa
+settings-keep-read-detail = En konversation som du öppnar i Olästa ligger kvar i listan tills du lämnar listan och kommer tillbaka.
 settings-space-next-unread = Mellanslag öppnar nästa olästa
 settings-space-next-unread-detail = I slutet av ett meddelande går mellanslag vidare till nästa olästa konversation.
 # Where in the message list a message lands: top, middle or bottom.

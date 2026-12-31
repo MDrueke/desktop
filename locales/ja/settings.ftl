@@ -379,6 +379,8 @@ settings-mark-read-after =
        *[other] { $n }秒後
     }
 settings-mark-read-manually = 手動
+settings-keep-read = 読んだメールを「未読」に残す
+settings-keep-read-detail = 「未読」で開いた会話は、リストを離れて戻るまで表示されたままになります。
 settings-space-next-unread = スペースキーで次の未読を開く
 settings-space-next-unread-detail = メッセージの最後でスペースキーを押すと、次の未読の会話に移動します。
 # Where in the message list a message lands: top, middle or bottom.

@@ -397,6 +397,8 @@ settings-mark-read-after =
        *[other] { $n } sekunnin jälkeen
     }
 settings-mark-read-manually = Käsin
+settings-keep-read = Pidä luetut Lukemattomat-näkymässä
+settings-keep-read-detail = Keskustelu, jonka avaat Lukemattomat-näkymässä, pysyy siinä, kunnes poistut luettelosta ja palaat takaisin.
 settings-space-next-unread = Välilyönti avaa seuraavan lukemattoman
 settings-space-next-unread-detail = Viestin lopussa välilyönti siirtyy seuraavaan lukemattomaan keskusteluun.
 # Where in the message list a message lands: top, middle or bottom.

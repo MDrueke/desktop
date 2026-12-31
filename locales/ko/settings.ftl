@@ -379,6 +379,8 @@ settings-mark-read-after =
        *[other] { $n }초 후
     }
 settings-mark-read-manually = 수동으로
+settings-keep-read = 읽은 메일을 “읽지 않음”에 유지
+settings-keep-read-detail = “읽지 않음”에서 연 대화는 목록을 나갔다가 돌아올 때까지 그대로 남아 있습니다.
 settings-space-next-unread = 스페이스바로 다음 읽지 않은 항목 열기
 settings-space-next-unread-detail = 메시지 끝에서 스페이스바를 누르면 다음 읽지 않은 대화로 이동합니다.
 # Where in the message list a message lands: top, middle or bottom.

@@ -397,6 +397,8 @@ settings-mark-read-after =
        *[other] Na { $n } seconden
     }
 settings-mark-read-manually = Handmatig
+settings-keep-read = Houd gelezen mail in Ongelezen
+settings-keep-read-detail = Een gesprek dat je opent in Ongelezen, blijft in de lijst staan tot je de lijst verlaat en terugkomt.
 settings-space-next-unread = Spatie opent het volgende ongelezen bericht
 settings-space-next-unread-detail = Aan het einde van een bericht gaat de spatiebalk door naar het volgende ongelezen gesprek.
 # Where in the message list a message lands: top, middle or bottom.

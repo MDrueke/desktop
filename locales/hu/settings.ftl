@@ -385,6 +385,8 @@ settings-mark-read-after =
        *[other] { $n } másodperc után
     }
 settings-mark-read-manually = Kézzel
+settings-keep-read = Az elolvasott levelek maradjanak az Olvasatlan szűrőben
+settings-keep-read-detail = Az Olvasatlan szűrőben megnyitott beszélgetés a listán marad, amíg el nem hagyja a listát, és vissza nem tér.
 settings-space-next-unread = A szóköz megnyitja a következő olvasatlant
 settings-space-next-unread-detail = Egy üzenet végén a szóköz a következő olvasatlan beszélgetésre lép.
 # Where in the message list a message lands: top, middle or bottom.

@@ -397,6 +397,8 @@ settings-mark-read-after =
        *[other] Nach { $n } Sekunden
     }
 settings-mark-read-manually = Manuell
+settings-keep-read = Gelesene E-Mails unter „Ungelesen“ behalten
+settings-keep-read-detail = Eine Konversation, die du unter „Ungelesen“ öffnest, bleibt dort, bis du die Liste verlässt und zurückkommst.
 settings-space-next-unread = Leertaste öffnet die nächste ungelesene
 settings-space-next-unread-detail = Am Ende einer Nachricht springt die Leertaste zur nächsten ungelesenen Konversation.
 # Where in the message list a message lands: top, middle or bottom.

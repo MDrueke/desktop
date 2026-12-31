@@ -404,6 +404,8 @@ settings-mark-read-after =
        *[other] After { $n } seconds
     }
 settings-mark-read-manually = Manually
+settings-keep-read = Keep mail you read under Unread
+settings-keep-read-detail = A conversation you open under Unread stays in the list until you leave it and come back.
 settings-space-next-unread = Space opens the next unread
 settings-space-next-unread-detail = At the end of a message, Space moves on to the next unread conversation.
 # Where in the message list a message lands: top, middle or bottom.

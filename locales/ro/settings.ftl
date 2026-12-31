@@ -406,6 +406,8 @@ settings-mark-read-after =
        *[other] După { $n } de secunde
     }
 settings-mark-read-manually = Manual
+settings-keep-read = Păstrează e-mailurile citite în Necitite
+settings-keep-read-detail = O conversație deschisă în Necitite rămâne în listă până când ieșiți din listă și reveniți.
 settings-space-next-unread = Spațiul deschide următorul necitit
 settings-space-next-unread-detail = La sfârșitul unui mesaj, tasta spațiu trece la următoarea conversație necitită.
 # Where in the message list a message lands: top, middle or bottom.

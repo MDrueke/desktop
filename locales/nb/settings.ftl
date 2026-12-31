@@ -397,6 +397,8 @@ settings-mark-read-after =
        *[other] Etter { $n } sekunder
     }
 settings-mark-read-manually = Manuelt
+settings-keep-read = Behold leste e-poster under Uleste
+settings-keep-read-detail = En samtale du åpner under Uleste, blir værende der til du forlater listen og kommer tilbake.
 settings-space-next-unread = Mellomrom åpner neste uleste
 settings-space-next-unread-detail = På slutten av en melding går mellomrom videre til neste uleste samtale.
 # Where in the message list a message lands: top, middle or bottom.

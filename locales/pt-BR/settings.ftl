@@ -401,6 +401,8 @@ settings-mark-read-after =
        *[other] Após { $n } segundos
     }
 settings-mark-read-manually = Manualmente
+settings-keep-read = Manter e-mails lidos em Não lidas
+settings-keep-read-detail = Uma conversa que você abre em Não lidas continua na lista até você sair dela e voltar.
 settings-space-next-unread = Espaço abre a próxima não lida
 settings-space-next-unread-detail = No fim de uma mensagem, a barra de espaço passa para a próxima conversa não lida.
 # Where in the message list a message lands: top, middle or bottom.

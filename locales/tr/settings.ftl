@@ -385,6 +385,8 @@ settings-mark-read-after =
        *[other] { $n } saniye sonra
     }
 settings-mark-read-manually = Elle
+settings-keep-read = Okunan postaları Okunmamış’ta tut
+settings-keep-read-detail = Okunmamış’ta açtığınız bir görüşme, listeden ayrılıp geri dönene kadar listede kalır.
 settings-space-next-unread = Boşluk tuşu sonraki okunmamışı açar
 settings-space-next-unread-detail = Bir iletinin sonunda boşluk tuşu sonraki okunmamış görüşmeye geçer.
 # Where in the message list a message lands: top, middle or bottom.

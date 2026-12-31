@@ -330,6 +330,8 @@ impl Nimbra {
         self.list_cursor = false;
         // Nothing is open in a mailbox just shown: the reader waits to be asked.
         self.reader_idle = true;
+        // Unread, if it is on, is come back to, the mailbox picked again too.
+        self.let_go_read();
         // Its row lit for Space comes into view.
         self.space_revealed.set(false);
         // A mailbox clicked before, whose list is still being read, is not wanted now.
@@ -500,6 +502,7 @@ impl Nimbra {
         self.page_failures = 0;
         self.picked.clear();
         self.group_cursor = None;
+        self.let_go_read();
         self.mailbox = view;
         // What was done since the groups' mail was read is not in it.
         self.groups_due = true;

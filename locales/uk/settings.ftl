@@ -415,6 +415,8 @@ settings-mark-read-after =
        *[other] Через { $n } секунди
     }
 settings-mark-read-manually = Вручну
+settings-keep-read = Залишати прочитане в «Непрочитаних»
+settings-keep-read-detail = Розмова, відкрита в «Непрочитаних», залишається у списку, доки ви не вийдете з нього й не повернетеся.
 settings-space-next-unread = Пробіл відкриває наступне непрочитане
 settings-space-next-unread-detail = У кінці листа пробіл переходить до наступної непрочитаної розмови.
 # Where in the message list a message lands: top, middle or bottom.

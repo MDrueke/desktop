@@ -399,6 +399,8 @@ settings-mark-read-after =
        *[other] Après { $n } secondes
     }
 settings-mark-read-manually = Manuellement
+settings-keep-read = Garder dans Non lus les e-mails lus
+settings-keep-read-detail = Une conversation ouverte dans Non lus y reste jusqu’à ce que vous quittiez la liste et y reveniez.
 settings-space-next-unread = Espace ouvre le prochain non lu
 settings-space-next-unread-detail = À la fin d’un message, Espace passe à la prochaine conversation non lue.
 # Where in the message list a message lands: top, middle or bottom.

@@ -423,6 +423,8 @@ settings-mark-read-after =
        *[other] Po { $n } sekundách
     }
 settings-mark-read-manually = Ručně
+settings-keep-read = Ponechat přečtené v Nepřečtených
+settings-keep-read-detail = Konverzace, kterou otevřeš v Nepřečtených, zůstane v seznamu, dokud z něj neodejdeš a nevrátíš se.
 settings-space-next-unread = Mezerník otevře další nepřečtené
 settings-space-next-unread-detail = Na konci zprávy mezerník přejde na další nepřečtenou konverzaci.
 # Where in the message list a message lands: top, middle or bottom.

@@ -400,6 +400,8 @@ settings-mark-read-after =
        *[other] Pas { $n } sekondash
     }
 settings-mark-read-manually = Me dorë
+settings-keep-read = Mbaj postën e lexuar te Të palexuara
+settings-keep-read-detail = Një bisedë që hapni te Të palexuara mbetet në listë derisa të dilni prej saj dhe të ktheheni.
 settings-space-next-unread = Hapësira hap të palexuarin tjetër
 settings-space-next-unread-detail = Në fund të një mesazhi, hapësira kalon te biseda e palexuar tjetër.
 # Where in the message list a message lands: top, middle or bottom.

@@ -382,6 +382,8 @@ settings-mark-read-after =
        *[other] { $n } 秒後
     }
 settings-mark-read-manually = 手動
+settings-keep-read = 在「未讀」中保留已讀郵件
+settings-keep-read-detail = 在「未讀」中打開的對話會留在列表中，直到你離開列表後再回來。
 settings-space-next-unread = 空白鍵開啟下一封未讀
 settings-space-next-unread-detail = 到達郵件結尾時，按空白鍵會前往下一個未讀對話。
 # Where in the message list a message lands: top, middle or bottom.

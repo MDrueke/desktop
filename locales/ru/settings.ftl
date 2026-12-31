@@ -415,6 +415,8 @@ settings-mark-read-after =
        *[other] Через { $n } секунды
     }
 settings-mark-read-manually = Вручную
+settings-keep-read = Оставлять прочитанное в «Непрочитанных»
+settings-keep-read-detail = Цепочка, открытая в «Непрочитанных», остаётся в списке, пока вы не выйдете из него и не вернётесь.
 settings-space-next-unread = Пробел открывает следующее непрочитанное
 settings-space-next-unread-detail = В конце письма пробел переходит к следующей непрочитанной переписке.
 # Where in the message list a message lands: top, middle or bottom.

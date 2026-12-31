@@ -446,3 +446,190 @@ fn looking_for_unread_mail_ends_back_in_all() {
     }
     in_all(cx);
 }
+
+/// Under Unread, the unread conversations of `opened` opened one after the other, the split
+/// view closed on the last one or not: what is listed there then, and once Unread is picked
+/// again.
+fn read_under_unread(keep_read: bool, opened: &[&str], leave: bool) -> (Vec<String>, Vec<String>) {
+    let fake = Fake::new("me@example.com");
+    let now = chrono::Utc::now().timestamp_millis();
+    for (n, id) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
+        let labels: &[&str] = match id {
+            "d" => &["INBOX"],
+            _ => &["INBOX", "UNREAD"],
+        };
+        fake.add(Fake::thread(id, labels, now - (n as i64 + 1) * 60_000));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let listed = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |nimbra, _| {
+            let rows = nimbra.visible().into_iter();
+            rows.map(|i| nimbra.mails[i].id.clone().unwrap_or_default())
+                .collect::<Vec<_>>()
+        })
+    };
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.look.keep_read = keep_read;
+        nimbra.set_unread_only(true, cx);
+    });
+    cx.run_until_parked();
+    for id in opened {
+        nimbra.update(cx, |nimbra, cx| {
+            let row = nimbra
+                .mails
+                .iter()
+                .position(|m| m.id.as_deref() == Some(*id));
+            let row = row.expect("listed");
+            nimbra.click_row(row, Default::default(), 1, cx);
+            nimbra.set_unread(row, false, cx);
+        });
+        cx.run_until_parked();
+    }
+    if leave {
+        nimbra.update(cx, |nimbra, cx| {
+            nimbra.reader_idle = true;
+            cx.notify();
+        });
+        cx.run_until_parked();
+    }
+    let read = listed(cx);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.set_unread_only(false, cx);
+        nimbra.set_unread_only(true, cx);
+    });
+    cx.run_until_parked();
+    (read, listed(cx))
+}
+
+#[test]
+fn mail_read_under_unread_stays_there_until_it_is_come_back_to() {
+    let (read, back) = read_under_unread(true, &["a", "b", "c"], false);
+    assert_eq!(read, ["a", "b", "c", "e"], "never d, read before");
+    assert_eq!(back, ["e"]);
+}
+
+#[test]
+fn all_read_under_unread_and_the_last_one_closed_they_are_still_listed() {
+    let (read, back) = read_under_unread(true, &["a", "b", "c", "e"], true);
+    assert_eq!(read, ["a", "b", "c", "e"]);
+    // Nothing is unread to come back to: Unread stays, with nothing listed.
+    assert!(back.is_empty(), "{back:?}");
+}
+
+#[test]
+fn mail_read_under_unread_goes_with_the_switch_off() {
+    let (read, _) = read_under_unread(false, &["a", "b", "c"], false);
+    assert_eq!(read, ["c", "e"], "the open one, and the one unread");
+}
+
+#[test]
+fn mail_read_under_unread_is_gone_once_another_account_was_shown() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let account = |address: &str, first: &str| {
+        let fake = Fake::new(address);
+        for n in 1..=4 {
+            fake.add(Fake::thread(
+                &format!("{first}{n}"),
+                &["INBOX", "UNREAD"],
+                now - n * 60_000,
+            ));
+        }
+        fake
+    };
+    let mut app = gpui::TestAppContext::single();
+    let accounts = [
+        account("work@example.com", "w"),
+        account("home@example.com", "h"),
+    ];
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &accounts);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.look.keep_read = true;
+        nimbra.switch_account(ids[1].clone(), cx);
+    });
+    cx.run_until_parked();
+    let show = |at: usize, cx: &mut gpui::VisualTestContext| {
+        nimbra.update(cx, |nimbra, cx| nimbra.switch_account(ids[at].clone(), cx));
+        cx.run_until_parked();
+    };
+    show(0, cx);
+    let listed = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |nimbra, _| {
+            let rows = nimbra.visible().into_iter();
+            rows.map(|i| nimbra.mails[i].id.clone().unwrap_or_default())
+                .collect::<Vec<_>>()
+        })
+    };
+    nimbra.update(cx, |nimbra, cx| nimbra.set_unread_only(true, cx));
+    cx.run_until_parked();
+    for row in 0..3 {
+        nimbra.update(cx, |nimbra, cx| {
+            nimbra.click_row(row, Default::default(), 1, cx);
+            nimbra.set_unread(row, false, cx);
+        });
+        cx.run_until_parked();
+    }
+    assert_eq!(listed(cx), ["w1", "w2", "w3", "w4"]);
+    show(1, cx);
+    show(0, cx);
+    assert_eq!(listed(cx), ["w4"], "not even the last one opened");
+    // The keys go on from what is listed.
+    nimbra.update(cx, |nimbra, cx| nimbra.step(1, cx));
+    cx.run_until_parked();
+    nimbra.read_with(cx, |nimbra, _| {
+        assert_eq!(nimbra.mails[nimbra.selected].id.as_deref(), Some("w4"));
+        assert!(!nimbra.reader_idle, "it opens");
+    });
+}
+
+/// Under Unread with the switch on, the newest conversation opened last, then `away` and back
+/// to the Inbox: what is listed there.
+fn back_under_unread(away: fn(&mut Nimbra, &mut Context<Nimbra>)) -> Vec<String> {
+    let fake = Fake::new("me@example.com");
+    let now = chrono::Utc::now().timestamp_millis();
+    for (n, id) in ["a", "b", "c"].into_iter().enumerate() {
+        fake.add(Fake::thread(
+            id,
+            &["INBOX", "UNREAD"],
+            now - (n as i64 + 1) * 60_000,
+        ));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.look.keep_read = true;
+        nimbra.set_unread_only(true, cx);
+    });
+    cx.run_until_parked();
+    for row in [1, 0] {
+        nimbra.update(cx, |nimbra, cx| {
+            nimbra.click_row(row, Default::default(), 1, cx);
+            nimbra.set_unread(row, false, cx);
+        });
+        cx.run_until_parked();
+    }
+    let listed = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |nimbra, _| {
+            let rows = nimbra.visible().into_iter();
+            rows.map(|i| nimbra.mails[i].id.clone().unwrap_or_default())
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(listed(cx), ["a", "b", "c"], "read here, and still listed");
+    nimbra.update(cx, away);
+    cx.run_until_parked();
+    nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(View::Inbox, cx));
+    cx.run_until_parked();
+    listed(cx)
+}
+
+#[test]
+fn mail_read_under_unread_is_gone_once_another_mailbox_was_shown() {
+    let back = back_under_unread(|nimbra, cx| nimbra.select_mailbox(View::Starred, cx));
+    assert_eq!(back, ["c"]);
+}
+
+#[test]
+fn mail_read_under_unread_is_gone_once_its_mailbox_is_picked_again() {
+    assert_eq!(back_under_unread(|_, _| {}), ["c"]);
+}

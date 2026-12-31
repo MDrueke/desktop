@@ -482,6 +482,11 @@ impl Nimbra {
         let start = self.space_start();
         if let Some(start) = start {
             self.selected = start;
+        } else if !self.is_visible(self.selected)
+            && let Some(&first) = self.visible().first()
+        {
+            // The one opened last is no longer listed (read, under Unread).
+            self.selected = first;
         }
         self.list_cursor = true;
         self.reveal_row.set(true);
@@ -1898,6 +1903,10 @@ impl Nimbra {
         }
         if changed {
             self.mails[index].unread = unread;
+            if self.unread_only && !unread {
+                let (read, account) = self.thread_key(&self.mails[index]);
+                self.read_here.entry(account).or_default().insert(read);
+            }
         }
     }
 
@@ -3042,6 +3051,15 @@ impl Nimbra {
         }
     }
 
+    /// The list is left or come back to: with `keep_read`, what was read under Unread goes,
+    /// the open thread too.
+    pub(super) fn let_go_read(&mut self) {
+        self.read_here.clear();
+        if self.look.keep_read {
+            self.unread_held = None;
+        }
+    }
+
     /// Unread picked, and nothing unread listed or looked for further down: the list says so
     /// under its filters. Not where every thread was cleared (Inbox zero, an empty mailbox).
     pub(super) fn unread_empty(&self) -> bool {
@@ -3134,6 +3152,8 @@ impl Nimbra {
 
     pub(super) fn set_unread_only(&mut self, unread_only: bool, cx: &mut Context<Self>) {
         let switched = self.unread_only != unread_only;
+        // Come back to, or picked again: only what is unread now.
+        self.let_go_read();
         if switched {
             self.filter_gen += 1;
             self.filter_switched = Some(std::time::Instant::now());

@@ -6502,6 +6502,7 @@ impl SettingsWindow {
         let combined = n.look.deduplicate_mail;
         let landing = n.look.landing;
         let duplicates_shown = duplicates.is_available(n);
+        let keep_read = n.look.keep_read;
         let mark_label = setting!(
             Reading,
             "mark",
@@ -6531,6 +6532,19 @@ impl SettingsWindow {
                 cx,
                 |n, i| n.settings.mark_read = [MarkRead::Open, MarkRead::Delay, MarkRead::Never][i],
             ),
+        );
+        let keep_read_row = self.look_toggle(
+            t,
+            setting!(
+                Reading,
+                "keep-read",
+                "settings-keep-read",
+                "settings-keep-read-detail",
+                keywords = ["unread", "filter", "disappear"]
+            ),
+            keep_read,
+            cx,
+            |look| look.keep_read = !look.keep_read,
         );
         // Where a message's attachments show: under its text, or between its sender and
         // its text.
@@ -6603,6 +6617,7 @@ impl SettingsWindow {
         });
         let mut rows = vec![
             mark_row,
+            keep_read_row,
             self.toggle(
                 t,
                 setting!(

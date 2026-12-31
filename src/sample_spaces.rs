@@ -170,6 +170,7 @@ impl Nimbra {
         if !same {
             self.forget_undo();
             self.picked.clear();
+            self.let_go_read();
         }
         if self.mailbox == View::Inbox {
             self.select_first();

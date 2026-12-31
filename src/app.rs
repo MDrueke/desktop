@@ -2411,8 +2411,11 @@ pub struct Nimbra {
     /// The list's Unread filter.
     unread_only: bool,
     /// The open thread, unread when Unread listed it: read since, it stays listed until it
-    /// is left. No other read thread is, wherever the selection falls.
+    /// is left. No other read thread is, wherever the selection falls, but for `read_here`.
     unread_held: Option<ThreadKey>,
+    /// The threads read under Unread since it was picked, still listed there
+    /// (`ListLook::keep_read`).
+    read_here: HashMap<String, HashSet<String>>,
     /// The mailbox Unread stays on in once nothing is unread: it was picked there with
     /// nothing unread, or has listed some. In another it goes back to All (`settle_unread`).
     unread_in: Option<(String, View)>,
@@ -3370,6 +3373,7 @@ impl Nimbra {
             pending_focus: None,
             unread_only: false,
             unread_held: None,
+            read_here: HashMap::new(),
             unread_in: None,
             unread_idled: None,
             unread_return: None,
@@ -5450,6 +5454,19 @@ impl Nimbra {
         rows
     }
 
+    /// Whether threads read under Unread are still listed there (`ListLook::keep_read`).
+    fn keeps_read(&self) -> bool {
+        self.look.keep_read && !self.read_here.is_empty()
+    }
+
+    /// Whether this row was read under Unread, and is still listed there for it. Asked of each
+    /// row each time the list is worked out: nothing is copied.
+    fn read_here(&self, mail: &Mail) -> bool {
+        self.keeps_read()
+            && (self.read_here.get(self.account_of(mail)))
+                .is_some_and(|read| read.contains(message_window::key(mail)))
+    }
+
     /// Whether `visible` has this row, without working out the others.
     fn is_visible(&self, i: usize) -> bool {
         i < self.mails.len()
@@ -5559,11 +5576,12 @@ impl Nimbra {
             (true, View::Inbox | View::ALL_INBOXES) if self.mails[i].is_sample_draft() => false,
             (true, View::Inbox | View::ALL_INBOXES) | (false, _) => {
                 // The open thread stays listed under Unread even once it is read
-                // (`unread_held`).
+                // (`unread_held`), and with `keep_read` all those read there (`read_here`).
                 !self.done[i]
                     && self.smart_takes(&self.mails[i])
                     && (!self.unread_only
                         || self.mails[i].unread
+                        || self.read_here(&self.mails[i])
                         || (i == self.selected
                             && self.unread_held.as_ref() == Some(&self.thread_key(&self.mails[i]))))
             }

@@ -89,6 +89,8 @@ pub struct ListLook {
     pub account_colors: bool,
     /// Unread mail bolder, read mail quieter and the unread dot larger.
     pub unread_stand_out: bool,
+    /// Under Unread, a conversation read there stays listed until the list is come back to.
+    pub keep_read: bool,
     /// With the subject on its own line, the start of the email on two lines under it, in
     /// the height one took (`RowText::with_two_line_preview`).
     pub two_line_preview: bool,

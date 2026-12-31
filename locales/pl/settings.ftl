@@ -415,6 +415,8 @@ settings-mark-read-after =
        *[other] Po { $n } sekundy
     }
 settings-mark-read-manually = Ręcznie
+settings-keep-read = Zachowuj przeczytane w Nieprzeczytanych
+settings-keep-read-detail = Wątek otwarty w Nieprzeczytanych zostaje na liście, dopóki z niej nie wyjdziesz i nie wrócisz.
 settings-space-next-unread = Spacja otwiera następną nieprzeczytaną
 settings-space-next-unread-detail = Na końcu wiadomości spacja przechodzi do następnej nieprzeczytanej konwersacji.
 # Where in the message list a message lands: top, middle or bottom.
