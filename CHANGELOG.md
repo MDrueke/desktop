@@ -22,6 +22,7 @@
 - **Unread stays open when nothing is unread.** Clearing your last unread email no longer jumps back to All, where the next key could act on an email you had already read. The list says nothing is unread, with nothing selected, and new mail shows there as it comes. You can pick Unread at any time. Thanks, [kzssc](https://github.com/kzssc) and [tomav](https://github.com/tomav), for the idea.
 - **Writing help changes your message in place.** Improve, Shorten, Expand, the tones and Translate now work as Fix grammar does: your headings, lists, bold, links and pictures stay, and each change is marked, to accept, reject or put back one by one. **Ask…** is now **Change…**, which can also work on the formatting, as in "make this a list" or "remove the logo". What you ask **Write** for goes straight into the message, to accept or reject. **Write…** shows while the message is empty, and **Change…** once you have started. Links are sent to your provider as only the site they go to, unless your text spells them out. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Nimbra's name has a new look.** Settings › About and the top of printed emails show the new logo, in plain bold capitals.
+- **Search finds words close to those you type.** “invoices” also finds “invoice”, “super nova” finds “supernova”, and files are found by their names. When little is found, words that contain yours count too, and when nothing is, those a letter or two away. Put words in quotes to search for them exactly. Thanks, [sb4m](https://github.com/sb4m).
 
 ### Fixed
 
@@ -44,6 +45,9 @@
 - **The sidebar's section titles no longer flash as you scroll.** With nothing more to scroll, **Accounts**, **Mailbox** and **Labels** jumped to the top for a moment, over the search field and the first rows. Thanks, [janvier-s](https://github.com/janvier-s), for the report.
 - **Tables stay tables when you paste them** into a message, from a web page, an email or a spreadsheet. Their cells ran together in one line. The signature editor still takes in only the text. Thanks, [1RB](https://github.com/1RB), and [janvier-s](https://github.com/janvier-s) for the report.
 - **An open tooltip no longer keeps the window redrawing.** On a Mac and on Windows, the window behind it was drawn again about 12 times a second, even with nothing changing. Thanks, [MDrueke](https://github.com/MDrueke), for the report.
+- **Search is much faster in a large mailbox.** Counting the results, or searching with `is:unread` and the like, read every email it found from start to end. Searching by who an email is to is quick from the second time on, and a search no longer waits while mail is downloading. Thanks, [sb4m](https://github.com/sb4m).
+- **Searches with OR look in the mail on your computer too.** `quote lyon OR paris` and `to:ann OR cc:ann` skipped it, so they were slower and found nothing offline. Thanks, [sb4m](https://github.com/sb4m).
+- **Unread counts keep up in an inbox with categories.** Marking done, moving, reading or undoing changed the inbox's count but left its categories' as they were until the next check, and an Undo made offline could leave the count one too low. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ## [0.1.91] - 2026-12-30
 
