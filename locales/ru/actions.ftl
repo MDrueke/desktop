@@ -51,6 +51,7 @@ actions-menu-no-matches = Ничего не найдено
 actions-menu-labels-need-account = Для ярлыков нужен подключённый аккаунт.
 actions-menu-one-account = Выберите цепочки из одного аккаунта.
 actions-menu-no-labels = У вас пока нет ярлыков.
+actions-menu-no-tags = У вас пока нет тегов.
 actions-menu-create-new = Создать…
 
 # Move to: the system mailboxes, then labels.

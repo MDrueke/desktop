@@ -48,6 +48,7 @@ actions-menu-no-matches = 一致する項目はありません
 actions-menu-labels-need-account = ラベルを使うには、接続済みのアカウントが必要です。
 actions-menu-one-account = 1つのアカウントの会話を選んでください。
 actions-menu-no-labels = ラベルはまだありません。
+actions-menu-no-tags = タグはまだありません。
 actions-menu-create-new = 新規作成…
 
 # Move to: the system mailboxes, then labels.

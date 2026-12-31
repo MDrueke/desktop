@@ -58,6 +58,7 @@ labels-proton-labels = Labels
 labels-created = “{ $name }” aangemaakt.
 labels-moved = Verplaatst naar “{ $name }”
 labels-labelled = Gelabeld met “{ $name }”.
+labels-tagged = Tag “{ $name }” toegevoegd.
 labels-every-account-has = Elk account heeft “{ $name }” al.
 labels-created-everywhere = “{ $name }” aangemaakt in elk account.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

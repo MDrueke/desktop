@@ -10,6 +10,7 @@ reading-snooze = Reporter
 reading-star = Suivre
 reading-remove-star = Ne plus suivre
 reading-add-label = Ajouter un libellé
+reading-add-tag = Ajouter une étiquette
 reading-move-to = Déplacer vers
 reading-move-to-trash = Placer dans la corbeille
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = { $folder } est introuvable, le fichier a donc ét�
 ## The thread
 
 reading-remove-label = Retirer le libellé
+reading-remove-tag = Retirer l’étiquette
 reading-in-trash-own-server = Dans la corbeille. Votre serveur de messagerie peut le supprimer au bout d’un moment.
 reading-in-trash-gmail = Dans la corbeille. Gmail le supprime définitivement après 30 jours.
 reading-restore = Restaurer

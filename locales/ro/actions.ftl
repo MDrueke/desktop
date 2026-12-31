@@ -50,6 +50,7 @@ actions-menu-no-matches = Niciun rezultat
 actions-menu-labels-need-account = Etichetele necesită un cont conectat.
 actions-menu-one-account = Alegeți conversații dintr-un singur cont.
 actions-menu-no-labels = Nu aveți încă etichete.
+actions-menu-no-tags = Nu aveți încă marcaje.
 actions-menu-create-new = Creează…
 
 # Move to: the system mailboxes, then labels.

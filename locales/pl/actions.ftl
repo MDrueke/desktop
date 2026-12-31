@@ -51,6 +51,7 @@ actions-menu-no-matches = Brak wyników
 actions-menu-labels-need-account = Etykiety wymagają połączonego konta.
 actions-menu-one-account = Wybierz wątki z jednego konta.
 actions-menu-no-labels = Nie masz jeszcze etykiet.
+actions-menu-no-tags = Nie masz jeszcze znaczników.
 actions-menu-create-new = Utwórz nową…
 
 # Move to: the system mailboxes, then labels.

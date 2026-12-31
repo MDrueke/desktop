@@ -58,6 +58,7 @@ labels-proton-labels = Libellés
 labels-created = « { $name } » créé.
 labels-moved = Déplacé vers « { $name } »
 labels-labelled = Libellé « { $name } » appliqué.
+labels-tagged = Étiquette « { $name } » appliquée.
 labels-every-account-has = Chaque compte a déjà « { $name } ».
 labels-created-everywhere = « { $name } » créé dans chaque compte.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

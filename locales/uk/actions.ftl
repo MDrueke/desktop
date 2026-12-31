@@ -51,6 +51,7 @@ actions-menu-no-matches = Немає збігів
 actions-menu-labels-need-account = Для міток потрібен підключений обліковий запис.
 actions-menu-one-account = Виберіть розмови з одного облікового запису.
 actions-menu-no-labels = У вас ще немає міток.
+actions-menu-no-tags = У вас ще немає тегів.
 actions-menu-create-new = Створити нову…
 
 # Move to: the system mailboxes, then labels.

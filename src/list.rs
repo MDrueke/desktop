@@ -580,8 +580,13 @@ impl Nimbra {
                     .child(
                         row_of_actions()
                             .when(!self.targets_in_folders(), |d| {
+                                let words = if self.targets_keep_tags() {
+                                    menus::add_label_words(true)
+                                } else {
+                                    t!("list-label")
+                                };
                                 d.child(
-                                    action("bulk-label", "tag", t!("list-label"), "label")
+                                    action("bulk-label", "tag", words, "label")
                                         .relative()
                                         .child(menus::anchor_for(&self.menu_anchors, Menu::Labels))
                                         .on_click(cx.listener(|this, _, window, cx| {

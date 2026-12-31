@@ -58,6 +58,7 @@ labels-proton-labels = 라벨
 labels-created = “{ $name }” 라벨을 만들었습니다.
 labels-moved = “{ $name }”(으)로 이동했습니다
 labels-labelled = “{ $name }” 라벨을 붙였습니다.
+labels-tagged = “{ $name }” 태그를 붙였습니다.
 labels-every-account-has = 모든 계정에 이미 “{ $name }” 라벨이 있습니다.
 labels-created-everywhere = 모든 계정에 “{ $name }” 라벨을 만들었습니다.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

@@ -10,6 +10,7 @@ reading-snooze = Slumre
 reading-star = Stjernemerk
 reading-remove-star = Fjern stjerne
 reading-add-label = Legg til en etikett
+reading-add-tag = Legg til et stikkord
 reading-move-to = Flytt til
 reading-move-to-trash = Flytt til papirkurven
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = { $folder } finnes ikke, så det ble lagret i Nedla
 ## The thread
 
 reading-remove-label = Fjern etikett
+reading-remove-tag = Fjern stikkord
 reading-in-trash-own-server = I papirkurven. E-posttjeneren din kan slette den etter en stund.
 reading-in-trash-gmail = I papirkurven. Gmail sletter den for godt etter 30 dager.
 reading-restore = Gjenopprett

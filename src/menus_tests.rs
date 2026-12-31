@@ -812,6 +812,7 @@ fn gmail_over_imap_has_labels_and_a_row_keeps_its_place_with_one() {
         assert!(!n.shows_folders());
         assert!(!n.has_folders(&account));
         assert!(!n.only_folders(&account));
+        assert!(!n.rows_keep_tags(&[0]));
     });
     let menu = right_click(&nimbra, cx, 0);
     choose_row(&nimbra, cx, menu, RowAction::Label);
@@ -2218,6 +2219,21 @@ fn on_an_imap_account_with_tags_label_lists_its_tags_and_move_to_its_folders() {
     pick(&nimbra, cx, &[0, 1]);
     let menu = toolbar(&nimbra, cx, Menu::Labels);
     assert_eq!(names(&nimbra, cx), ["Travel"]);
+    // Tags by that name, not labels.
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.targets_keep_tags() && n.rows_keep_tags(&[0, 1]));
+    });
+    assert_eq!(Menu::Labels.a11y_name(true), t!("reading-add-tag"));
+    // On a Mac the menu's window draws as it opens, while the app is still being changed.
+    cx.update(|window, cx| {
+        nimbra.update(cx, |n, cx| {
+            if let Some((popup, ..)) = n.menu_inline.clone() {
+                popup.update(cx, |popup, cx| {
+                    drop(popup.render(window, cx));
+                });
+            }
+        })
+    });
     keys(menu, cx, "down enter");
     let tagged = ["relabel +[\"k74726176656c\"] -[]"];
     assert_eq!(asked_of(&fake, "w1"), tagged);

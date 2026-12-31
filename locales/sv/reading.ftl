@@ -10,6 +10,7 @@ reading-snooze = Snooza
 reading-star = Stjärnmärk
 reading-remove-star = Ta bort stjärna
 reading-add-label = Lägg till en etikett
+reading-add-tag = Lägg till en tagg
 reading-move-to = Flytta till
 reading-move-to-trash = Flytta till papperskorgen
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = { $folder } finns inte, så den sparades i Hämtade
 ## The thread
 
 reading-remove-label = Ta bort etikett
+reading-remove-tag = Ta bort tagg
 reading-in-trash-own-server = I papperskorgen. Din e-postserver kan radera den efter en tid.
 reading-in-trash-gmail = I papperskorgen. Gmail raderar den för gott efter 30 dagar.
 reading-restore = Återställ

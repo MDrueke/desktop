@@ -58,6 +58,7 @@ labels-proton-labels = Ετικέτες
 labels-created = Δημιουργήθηκε η ετικέτα «{ $name }».
 labels-moved = Μετακινήθηκε στο «{ $name }»
 labels-labelled = Προστέθηκε η ετικέτα «{ $name }».
+labels-tagged = Προστέθηκε η σήμανση «{ $name }».
 labels-every-account-has = Όλοι οι λογαριασμοί έχουν ήδη την ετικέτα «{ $name }».
 labels-created-everywhere = Η ετικέτα «{ $name }» δημιουργήθηκε σε όλους τους λογαριασμούς.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

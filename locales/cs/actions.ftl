@@ -51,6 +51,7 @@ actions-menu-no-matches = Žádné shody
 actions-menu-labels-need-account = Štítky vyžadují připojený účet.
 actions-menu-one-account = Vyber konverzace z jednoho účtu.
 actions-menu-no-labels = Zatím nemáš žádné štítky.
+actions-menu-no-tags = Zatím nemáš žádné značky.
 actions-menu-create-new = Vytvořit nový…
 
 # Move to: the system mailboxes, then labels.

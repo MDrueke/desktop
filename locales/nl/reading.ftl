@@ -10,6 +10,7 @@ reading-snooze = Stel uit
 reading-star = Markeer met ster
 reading-remove-star = Verwijder ster
 reading-add-label = Voeg een label toe
+reading-add-tag = Voeg een tag toe
 reading-move-to = Verplaats naar
 reading-move-to-trash = Verplaats naar prullenmand
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = { $folder } bestaat niet, dus het is bewaard in Dow
 ## The thread
 
 reading-remove-label = Verwijder label
+reading-remove-tag = Verwijder tag
 reading-in-trash-own-server = In de prullenmand. Je mailserver kan het na een tijd verwijderen.
 reading-in-trash-gmail = In de prullenmand. Gmail verwijdert het na 30 dagen definitief.
 reading-restore = Zet terug

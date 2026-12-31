@@ -49,6 +49,7 @@ actions-menu-no-matches = Κανένα αποτέλεσμα
 actions-menu-labels-need-account = Οι ετικέτες χρειάζονται συνδεδεμένο λογαριασμό.
 actions-menu-one-account = Επιλέξτε συζητήσεις από έναν λογαριασμό.
 actions-menu-no-labels = Δεν έχετε ακόμη ετικέτες.
+actions-menu-no-tags = Δεν έχετε ακόμη σημάνσεις.
 actions-menu-create-new = Δημιουργία νέας…
 
 # Move to: the system mailboxes, then labels.

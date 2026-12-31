@@ -49,6 +49,7 @@ actions-menu-no-matches = Nincs találat
 actions-menu-labels-need-account = A címkékhez csatlakoztatott fiók kell.
 actions-menu-one-account = Egy fiók beszélgetéseit válassza ki.
 actions-menu-no-labels = Még nincsenek címkéi.
+actions-menu-no-tags = Még nincsenek kulcsszavai.
 actions-menu-create-new = Új létrehozása…
 
 # Move to: the system mailboxes, then labels.

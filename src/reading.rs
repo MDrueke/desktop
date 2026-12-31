@@ -3445,7 +3445,7 @@ impl Nimbra {
                     .role(gpui::Role::Button)
                     .labelled_tip(
                         t.dark,
-                        t!("reading-add-label"),
+                        menus::add_label_words(self.targets_keep_tags()),
                         crate::shortcuts::label("label"),
                     )
                     .when(self.menu == Some(Menu::Labels), |d| d.bg(t.selected))
@@ -6218,6 +6218,11 @@ impl Nimbra {
                         .map(|(n, (index, label, tint))| {
                             let hover = t.hover;
                             let id = label.id.clone();
+                            let take_off = if label.is_tag() {
+                                t!("reading-remove-tag")
+                            } else {
+                                t!("reading-remove-label")
+                            };
                             let (key, account) = thread.clone();
                             let name = self.label_shown(&account, &label.name);
                             div()
@@ -6252,7 +6257,7 @@ impl Nimbra {
                                         )
                                         .cursor_pointer()
                                         .role(gpui::Role::Button)
-                                        .labelled_tip(t.dark, t!("reading-remove-label"), "")
+                                        .labelled_tip(t.dark, take_off, "")
                                         .when(listening(), |d| d.aria_description(name.to_string()))
                                         .child(
                                             // The kit's `x` icon, centred as the

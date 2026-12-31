@@ -49,6 +49,7 @@ actions-menu-no-matches = Geen overeenkomsten
 actions-menu-labels-need-account = Labels hebben een verbonden account nodig.
 actions-menu-one-account = Kies gesprekken uit één account.
 actions-menu-no-labels = Je hebt nog geen labels.
+actions-menu-no-tags = Je hebt nog geen tags.
 actions-menu-create-new = Maak nieuw…
 
 # Move to: the system mailboxes, then labels.

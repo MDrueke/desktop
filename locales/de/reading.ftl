@@ -10,6 +10,7 @@ reading-snooze = Zurückstellen
 reading-star = Mit Stern markieren
 reading-remove-star = Stern entfernen
 reading-add-label = Label hinzufügen
+reading-add-tag = Schlagwort hinzufügen
 reading-move-to = Verschieben nach
 reading-move-to-trash = In den Papierkorb
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = „{ $folder }“ gibt es nicht, daher wurde er in 
 ## The thread
 
 reading-remove-label = Label entfernen
+reading-remove-tag = Schlagwort entfernen
 reading-in-trash-own-server = Im Papierkorb. Dein Mailserver löscht es eventuell nach einiger Zeit.
 reading-in-trash-gmail = Im Papierkorb. Gmail löscht es nach 30 Tagen endgültig.
 reading-restore = Wiederherstellen

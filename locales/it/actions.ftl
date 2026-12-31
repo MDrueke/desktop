@@ -49,6 +49,7 @@ actions-menu-no-matches = Nessun risultato
 actions-menu-labels-need-account = Le etichette richiedono un account connesso.
 actions-menu-one-account = Scegli conversazioni di un solo account.
 actions-menu-no-labels = Non hai ancora etichette.
+actions-menu-no-tags = Non hai ancora tag.
 actions-menu-create-new = Crea nuova…
 
 # Move to: the system mailboxes, then labels.

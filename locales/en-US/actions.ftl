@@ -53,6 +53,7 @@ actions-menu-no-matches = No matches
 actions-menu-labels-need-account = Labels need a connected account.
 actions-menu-one-account = Pick conversations from one account.
 actions-menu-no-labels = You have no labels yet.
+actions-menu-no-tags = You have no tags yet.
 actions-menu-create-new = Create new…
 
 # Move to: the system mailboxes, then labels.

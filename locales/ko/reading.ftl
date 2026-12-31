@@ -10,6 +10,7 @@ reading-snooze = 다시 알림
 reading-star = 별표 표시
 reading-remove-star = 별표 제거
 reading-add-label = 라벨 추가
+reading-add-tag = 태그 추가
 reading-move-to = 이동
 reading-move-to-trash = 휴지통으로 이동
 # In Drafts, the trash button deletes the draft.
@@ -114,6 +115,7 @@ reading-saved-to-downloads = { $folder } 폴더가 없어 다운로드 폴더에
 ## The thread
 
 reading-remove-label = 라벨 제거
+reading-remove-tag = 태그 제거
 reading-in-trash-own-server = 휴지통에 있습니다. 메일 서버에서 일정 시간이 지나면 삭제할 수 있습니다.
 reading-in-trash-gmail = 휴지통에 있습니다. Gmail은 30일이 지나면 영구적으로 삭제합니다.
 reading-restore = 복원

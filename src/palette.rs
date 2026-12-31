@@ -461,6 +461,9 @@ impl Nimbra {
             .filter_map(|&(id, icon, conversation)| {
                 let (name, run) = match id {
                     "move-to" => (t!("palette-move-to"), PaletteRun::MoveMode),
+                    "label" if self.targets_keep_tags() => {
+                        (super::menus::add_label_words(true), PaletteRun::Labels)
+                    }
                     "label" => (t!("palette-label"), PaletteRun::Labels),
                     "snooze" => (t!("palette-snooze"), PaletteRun::Command(id)),
                     // Says what it will do, by the setting it changes.

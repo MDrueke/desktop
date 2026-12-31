@@ -10,6 +10,7 @@ reading-snooze = Torkuta
 reading-star = Lisää tähti
 reading-remove-star = Poista tähti
 reading-add-label = Lisää tunniste
+reading-add-tag = Lisää avainsana
 reading-move-to = Siirrä
 reading-move-to-trash = Siirrä roskakoriin
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = Kansiota { $folder } ei löydy, joten liite tallenn
 ## The thread
 
 reading-remove-label = Poista tunniste
+reading-remove-tag = Poista avainsana
 reading-in-trash-own-server = Roskakorissa. Sähköpostipalvelimesi saattaa poistaa sen jonkin ajan kuluttua.
 reading-in-trash-gmail = Roskakorissa. Gmail poistaa sen lopullisesti 30 päivän kuluttua.
 reading-restore = Palauta

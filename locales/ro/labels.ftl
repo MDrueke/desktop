@@ -58,6 +58,7 @@ labels-proton-labels = Etichete
 labels-created = „{ $name }” a fost creată.
 labels-moved = Mutat în „{ $name }”
 labels-labelled = Etichetat cu „{ $name }”.
+labels-tagged = Marcajul „{ $name }” a fost adăugat.
 labels-every-account-has = Toate conturile au deja „{ $name }”.
 labels-created-everywhere = „{ $name }” a fost creată în toate conturile.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

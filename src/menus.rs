@@ -143,6 +143,15 @@ pub(super) enum RowAction {
     Find(super::finder::Related),
 }
 
+/// What puts a label on is called: a tag, where the account keeps `tags`.
+pub(super) fn add_label_words(tags: bool) -> SharedString {
+    if tags {
+        t!("reading-add-tag")
+    } else {
+        t!("reading-add-label")
+    }
+}
+
 impl RowAction {
     /// Icon and label for the menu.
     pub(super) fn label(self) -> (&'static str, SharedString) {
@@ -158,7 +167,7 @@ impl RowAction {
             RowAction::DiscardDraft => ("trash", t!("reading-discard-draft")),
             RowAction::ReportSpam => ("ban", t!("actions-menu-report-spam")),
             RowAction::MoveTo => ("folder-input", t!("reading-move-to")),
-            RowAction::Label => ("tag", t!("reading-add-label")),
+            RowAction::Label => ("tag", add_label_words(false)),
             RowAction::Category => ("inbox", t!("reading-person-show-in")),
             RowAction::Quick => ("zap", t!("settings-quick-actions")),
             RowAction::Color => ("palette", t!("shortcuts-action-color-mail")),
@@ -216,9 +225,10 @@ impl RowAction {
 
 impl Menu {
     /// What a screen reader calls the menu: the words of what opens it, where it has them.
-    pub(super) fn a11y_name(self) -> SharedString {
+    /// `tags`: where it puts tags on, not labels.
+    pub(super) fn a11y_name(self, tags: bool) -> SharedString {
         match self {
-            Menu::Labels => t!("reading-add-label"),
+            Menu::Labels => add_label_words(tags),
             Menu::More | Menu::Message(_) => t!("reading-more-actions"),
             Menu::From => t!("compose-from"),
             Menu::MoveTo => t!("reading-move-to"),
@@ -924,6 +934,9 @@ pub(super) struct MenuPopup {
     pub(super) focus: gpui::FocusHandle,
     pub(super) owner: gpui::WeakEntity<Nimbra>,
     pub(super) menu: Menu,
+    /// It puts tags on, not labels (`Menu::a11y_name`). Told as it opens: its window may
+    /// draw at once, while the owner is being changed.
+    pub(super) tags: bool,
     pub(super) items: Vec<(&'static str, SharedString, Hsla)>,
     /// The composer's From: the accounts and their aliases, drawn in place of `items`.
     pub(super) from: Vec<FromRow>,
@@ -2687,7 +2700,7 @@ impl Render for MenuPopup {
                 .id("menu-popup")
                 .track_focus(&self.focus)
                 .role(gpui::Role::Menu)
-                .aria_label(self.menu.a11y_name())
+                .aria_label(self.menu.a11y_name(self.tags))
                 .into_any_element();
         }
         if self.menu == Menu::Queue {
@@ -2696,7 +2709,7 @@ impl Render for MenuPopup {
                 .id("menu-popup")
                 .track_focus(&self.focus)
                 .role(gpui::Role::Dialog)
-                .aria_label(self.menu.a11y_name())
+                .aria_label(self.menu.a11y_name(self.tags))
                 .into_any_element();
         }
         if let Some(card) = &self.person {
@@ -2743,7 +2756,7 @@ impl Render for MenuPopup {
             .id("menu-popup")
             .track_focus(&self.focus)
             .role(gpui::Role::Menu)
-            .aria_label(self.menu.a11y_name())
+            .aria_label(self.menu.a11y_name(self.tags))
             .size_full()
             .p(dp(card_margin(self.inline)))
             .font_family(crate::theme::SANS)
@@ -3580,11 +3593,16 @@ impl Nimbra {
                     .collect()
             }
             Menu::Row(index) if self.group_at(index).is_some() => {
-                let actions = self.group_menu(&self.row_menu_rows(index));
+                let rows = self.row_menu_rows(index);
+                let tags = self.rows_keep_tags(&rows);
+                let actions = self.group_menu(&rows);
                 let items = actions
                     .iter()
                     .map(|action| {
-                        let (name, label) = action.label();
+                        let (name, label) = match action {
+                            RowAction::Label => ("tag", add_label_words(tags)),
+                            _ => action.label(),
+                        };
                         (name, label, t.text2)
                     })
                     .collect();
@@ -3603,6 +3621,7 @@ impl Nimbra {
                 else {
                     return;
                 };
+                let tags = self.rows_keep_tags(&rows);
                 let many = rows.len() > 1;
                 // In the inbox; elsewhere (not Done, Spam or Trash, which offer Move to inbox)
                 // while the thread is still in its inbox.
@@ -3708,6 +3727,7 @@ impl Nimbra {
                                     address = super::finder::shown_address(address)
                                 ),
                             ),
+                            (RowAction::Label, _) => ("tag", add_label_words(tags)),
                             _ => action.label(),
                         };
                         (name, label, t.text2)
@@ -3793,6 +3813,7 @@ impl Nimbra {
             Vec::new()
         };
         let enabled = !(menu == Menu::Labels && self.is_demo()) && !nowhere;
+        let tags = menu == Menu::Labels && self.targets_keep_tags();
         // The labels the menu lists first, as a tree with a search.
         let picking = if let Menu::Ai(super::ai_compose::AiPage::Translate(_)) = menu {
             // Writing help's languages, with the row for a typed one last.
@@ -4184,6 +4205,7 @@ impl Nimbra {
                     person_turns: 0,
                     owner,
                     menu,
+                    tags,
                     items,
                     from: from_rows,
                     enabled,
@@ -6485,7 +6507,7 @@ impl Nimbra {
         let panel = div()
             .id("menu")
             .role(gpui::Role::Menu)
-            .aria_label(menu.a11y_name())
+            .aria_label(menu.a11y_name(self.targets_keep_tags()))
             .absolute()
             .top(dp(50.))
             .flex()
@@ -6541,6 +6563,8 @@ impl Nimbra {
                     d.child(div().px(dp(10.)).py(dp(7.)).text_color(t.text3).child(
                         if self.is_demo() {
                             t!("actions-menu-labels-need-account")
+                        } else if self.targets_keep_tags() {
+                            t!("actions-menu-no-tags")
                         } else {
                             t!("actions-menu-no-labels")
                         },

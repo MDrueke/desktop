@@ -10,6 +10,7 @@ reading-snooze = スヌーズ
 reading-star = スターを付ける
 reading-remove-star = スターを外す
 reading-add-label = ラベルを追加
+reading-add-tag = タグを追加
 reading-move-to = 移動
 reading-move-to-trash = ゴミ箱に入れる
 # In Drafts, the trash button deletes the draft.
@@ -114,6 +115,7 @@ reading-saved-to-downloads = { $folder }が見つからないため、ダウン�
 ## The thread
 
 reading-remove-label = ラベルを外す
+reading-remove-tag = タグを外す
 reading-in-trash-own-server = ゴミ箱にあります。一定期間後にメールサーバーが削除する場合があります。
 reading-in-trash-gmail = ゴミ箱にあります。30日後にGmailが完全に削除します。
 reading-restore = 復元

@@ -48,6 +48,7 @@ actions-menu-no-matches = 无匹配项
 actions-menu-labels-need-account = 标签需要已连接的账户。
 actions-menu-one-account = 请选择同一账户中的对话。
 actions-menu-no-labels = 你还没有标签。
+actions-menu-no-tags = 你还没有标记。
 actions-menu-create-new = 新建…
 
 # Move to: the system mailboxes, then labels.

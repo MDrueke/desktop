@@ -10,6 +10,7 @@ reading-snooze = 延后
 reading-star = 加星标
 reading-remove-star = 移除星标
 reading-add-label = 添加标签
+reading-add-tag = 添加标记
 reading-move-to = 移到
 reading-move-to-trash = 移到废纸篓
 # In Drafts, the trash button deletes the draft.
@@ -114,6 +115,7 @@ reading-saved-to-downloads = “{ $folder }”不存在，因此已存储到“�
 ## The thread
 
 reading-remove-label = 移除标签
+reading-remove-tag = 移除标记
 reading-in-trash-own-server = 在废纸篓中。你的邮件服务器可能会在一段时间后将其删除。
 reading-in-trash-gmail = 在废纸篓中。Gmail 会在 30 天后将其永久删除。
 reading-restore = 恢复

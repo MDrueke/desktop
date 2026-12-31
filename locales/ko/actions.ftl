@@ -48,6 +48,7 @@ actions-menu-no-matches = 일치 항목 없음
 actions-menu-labels-need-account = 라벨을 사용하려면 연결된 계정이 필요합니다.
 actions-menu-one-account = 한 계정의 대화만 선택하십시오.
 actions-menu-no-labels = 아직 라벨이 없습니다.
+actions-menu-no-tags = 아직 태그가 없습니다.
 actions-menu-create-new = 새로 만들기…
 
 # Move to: the system mailboxes, then labels.

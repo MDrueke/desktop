@@ -58,6 +58,7 @@ labels-proton-labels = Štítky
 labels-created = Vytvořeno: „{ $name }“.
 labels-moved = Přesunuto do „{ $name }“
 labels-labelled = Označeno štítkem „{ $name }“.
+labels-tagged = Označeno značkou „{ $name }“.
 labels-every-account-has = Všechny účty už „{ $name }“ mají.
 labels-created-everywhere = „{ $name }“ vytvořeno ve všech účtech.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

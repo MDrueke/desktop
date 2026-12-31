@@ -49,6 +49,7 @@ actions-menu-no-matches = Nenhum resultado
 actions-menu-labels-need-account = Os marcadores precisam de uma conta conectada.
 actions-menu-one-account = Escolha conversas de uma só conta.
 actions-menu-no-labels = Você ainda não tem marcadores.
+actions-menu-no-tags = Você ainda não tem etiquetas.
 actions-menu-create-new = Criar novo…
 
 # Move to: the system mailboxes, then labels.

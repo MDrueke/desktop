@@ -10,6 +10,7 @@ reading-snooze = Shtyj
 reading-star = Shëno me yll
 reading-remove-star = Hiq yllin
 reading-add-label = Shto një etiketë
+reading-add-tag = Shto një shenjë
 reading-move-to = Zhvendos te
 reading-move-to-trash = Zhvendos në kosh
 # In Drafts, the trash button deletes the draft.
@@ -118,6 +119,7 @@ reading-saved-to-downloads = { $folder } nuk ekziston, ndaj u ruajt te { $os ->
 ## The thread
 
 reading-remove-label = Hiq etiketën
+reading-remove-tag = Hiq shenjën
 reading-in-trash-own-server = Në kosh. Serveri juaj i postës mund ta fshijë pas një kohe.
 reading-in-trash-gmail = Në kosh. Gmail e fshin përgjithmonë pas 30 ditësh.
 reading-restore = Rikthe

@@ -49,6 +49,7 @@ actions-menu-no-matches = Ingen resultater
 actions-menu-labels-need-account = Etiketter kræver en forbundet konto.
 actions-menu-one-account = Vælg samtaler fra én konto.
 actions-menu-no-labels = Du har ingen etiketter endnu.
+actions-menu-no-tags = Du har ingen tags endnu.
 actions-menu-create-new = Opret ny…
 
 # Move to: the system mailboxes, then labels.

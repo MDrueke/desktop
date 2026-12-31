@@ -58,6 +58,7 @@ labels-proton-labels = Ярлыки
 labels-created = Создан ярлык «{ $name }».
 labels-moved = Перемещено в «{ $name }»
 labels-labelled = Добавлен ярлык «{ $name }».
+labels-tagged = Добавлен тег «{ $name }».
 labels-every-account-has = Ярлык «{ $name }» уже есть во всех аккаунтах.
 labels-created-everywhere = Ярлык «{ $name }» создан во всех аккаунтах.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

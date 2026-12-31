@@ -10,6 +10,7 @@ reading-snooze = Halasztás
 reading-star = Csillagozás
 reading-remove-star = Csillag eltávolítása
 reading-add-label = Címke hozzáadása
+reading-add-tag = Kulcsszó hozzáadása
 reading-move-to = Áthelyezés
 reading-move-to-trash = Áthelyezés a Kukába
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = Nem található: { $folder }, ezért a Letöltések
 ## The thread
 
 reading-remove-label = Címke eltávolítása
+reading-remove-tag = Kulcsszó eltávolítása
 reading-in-trash-own-server = A Kukában van. A levelezőszerver egy idő után törölheti.
 reading-in-trash-gmail = A Kukában van. A Gmail 30 nap után véglegesen törli.
 reading-restore = Visszaállítás

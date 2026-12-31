@@ -10,6 +10,7 @@ reading-snooze = Ertele
 reading-star = Yıldızla
 reading-remove-star = Yıldızı kaldır
 reading-add-label = Etiket ekle
+reading-add-tag = İşaret ekle
 reading-move-to = Taşı
 reading-move-to-trash = Çöp kutusuna taşı
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = { $folder } klasörü bulunamadığı için İndiri
 ## The thread
 
 reading-remove-label = Etiketi kaldır
+reading-remove-tag = İşareti kaldır
 reading-in-trash-own-server = Çöp Kutusu’nda. Posta sunucunuz bir süre sonra silebilir.
 reading-in-trash-gmail = Çöp Kutusu’nda. Gmail 30 gün sonra kalıcı olarak siler.
 reading-restore = Geri yükle

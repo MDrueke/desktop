@@ -749,7 +749,7 @@ impl Nimbra {
                     }
                     SideAction::Delete => {
                         let shown = self.label_shown(&self.account_id, &label.name).to_string();
-                        self.confirm = Some(Ask::DeleteLabel(label.id, shown));
+                        self.confirm = Some(Ask::DeleteLabel(label, shown));
                         cx.notify();
                     }
                     _ => {}

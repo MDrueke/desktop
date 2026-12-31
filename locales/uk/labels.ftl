@@ -58,6 +58,7 @@ labels-proton-labels = Мітки
 labels-created = Створено «{ $name }».
 labels-moved = Переміщено до «{ $name }»
 labels-labelled = Додано мітку «{ $name }».
+labels-tagged = Додано тег «{ $name }».
 labels-every-account-has = «{ $name }» уже є в кожному обліковому записі.
 labels-created-everywhere = «{ $name }» створено в кожному обліковому записі.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

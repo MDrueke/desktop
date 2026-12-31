@@ -58,6 +58,7 @@ labels-proton-labels = Etiketler
 labels-created = “{ $name }” oluşturuldu.
 labels-moved = “{ $name }” konumuna taşındı
 labels-labelled = “{ $name }” etiketi uygulandı.
+labels-tagged = “{ $name }” işareti eklendi.
 labels-every-account-has = Tüm hesaplarda “{ $name }” zaten var.
 labels-created-everywhere = “{ $name }” tüm hesaplarda oluşturuldu.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

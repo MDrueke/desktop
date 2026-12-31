@@ -1759,13 +1759,39 @@ fn an_account_left_before_its_labels_were_read_keeps_those_known_in_all_inboxes(
 }
 
 #[test]
+fn a_tag_being_deleted_is_never_called_a_folder() {
+    let server = server_with("me@imap.example", "f1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server]);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.labels = vec![mail::Label::tag("k686f6d65", "home")];
+        nimbra.menu_labels = nimbra.labels.clone();
+        nimbra.run_side_action(
+            Menu::Label(0),
+            crate::app::keyboard_menus::SideAction::Delete,
+            cx,
+        );
+        // Listed anew without it while the sheet asks.
+        nimbra.labels.clear();
+        let Some(Ask::DeleteLabel(label, name)) = &nimbra.confirm else {
+            panic!("it asks first");
+        };
+        assert_eq!(name, "home");
+        assert_eq!(
+            nimbra.delete_label_words(label),
+            (t!("app-delete-tag-body"), t!("app-delete-tag"))
+        );
+    });
+}
+
+#[test]
 fn deleting_a_jmap_label_does_not_name_gmail() {
     let server = server_with("me@fastmail.example", "f1");
     let label = mail::Client::create_label(&*server, "Old").expect("a label");
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server]);
     let body = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
-        nimbra.read_with(cx, |nimbra, _| nimbra.delete_label_words(&label.id).0)
+        nimbra.read_with(cx, |nimbra, _| nimbra.delete_label_words(&label).0)
     };
     // The tests' accounts are IMAP ones, whose labels are folders: this one is Google's.
     nimbra.update(cx, |nimbra, _| nimbra.settings.accounts[0].servers = None);
@@ -1811,6 +1837,57 @@ fn an_account_left_with_its_last_label_deleted_brings_none_to_all_inboxes() {
     });
     cx.run_until_parked();
     assert!(every_label_names(&nimbra, cx).is_empty());
+}
+
+/// A tag's server may look in every folder for its mail: the sidebar does not wait.
+#[test]
+fn a_deleted_tag_goes_at_once_and_is_back_when_the_server_refuses() {
+    let work = server_with("me@work.example", "w1");
+    let home = server_with("me@home.example", "h1");
+    for server in [&work, &home] {
+        (server.labels.lock().unwrap()).push(mail::Label::tag("k6f6c64", "Old"));
+        server.add(Fake::thread("tagged", &["INBOX", "k6f6c64"], 500));
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work.clone(), home.clone()]);
+    for id in [&ids[1], &ids[0]] {
+        nimbra.update(cx, |n, cx| n.switch_account(id.clone(), cx));
+        cx.run_until_parked();
+    }
+    let has = |n: &Nimbra, account: &str| {
+        let tagged = |m: &Mail| n.account_of(m) == account && m.labels.contains(&"k6f6c64".into());
+        (
+            n.labels_of(account).iter().any(|l| l.id == "k6f6c64"),
+            n.mails.iter().any(tagged),
+        )
+    };
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::ALL_INBOXES, cx));
+    cx.run_until_parked();
+    // The account shown's, and another's.
+    for (server, account) in [(&work, &ids[0]), (&home, &ids[1])] {
+        let offline = |on| {
+            server
+                .offline
+                .store(on, std::sync::atomic::Ordering::SeqCst)
+        };
+        assert_eq!(nimbra.read_with(cx, |n, _| has(n, account)), (true, true));
+        offline(true);
+        nimbra.update(cx, |n, cx| {
+            n.delete_label_in(account.clone(), "k6f6c64".into(), cx);
+            assert_eq!(has(n, account), (false, false), "before the server says");
+        });
+        cx.run_until_parked();
+        assert_eq!(nimbra.read_with(cx, |n, _| has(n, account)), (true, true));
+        offline(false);
+        nimbra.update(cx, |n, cx| {
+            n.delete_label_in(account.clone(), "k6f6c64".into(), cx);
+            assert_eq!(has(n, account), (false, false));
+            assert_eq!(n.notice, Some(t!("labels-tag-deleted")));
+        });
+        cx.run_until_parked();
+        assert!(!nimbra.read_with(cx, |n, _| has(n, account).0));
+        assert!(server.labels.lock().unwrap().is_empty());
+    }
 }
 
 #[test]

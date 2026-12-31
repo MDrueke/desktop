@@ -10,6 +10,7 @@ reading-snooze = Odložit
 reading-star = Označit hvězdičkou
 reading-remove-star = Odebrat hvězdičku
 reading-add-label = Přidat štítek
+reading-add-tag = Přidat značku
 reading-move-to = Přesunout do
 reading-move-to-trash = Přesunout do koše
 # In Drafts, the trash button deletes the draft.
@@ -122,6 +123,7 @@ reading-saved-to-downloads = Složka { $folder } neexistuje, takže se uložilo 
 ## The thread
 
 reading-remove-label = Odebrat štítek
+reading-remove-tag = Odebrat značku
 reading-in-trash-own-server = V koši. Tvůj poštovní server to může po čase smazat.
 reading-in-trash-gmail = V koši. Gmail to po 30 dnech smaže natrvalo.
 reading-restore = Obnovit

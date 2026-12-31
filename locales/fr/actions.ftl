@@ -49,6 +49,7 @@ actions-menu-no-matches = Aucun résultat
 actions-menu-labels-need-account = Les libellés nécessitent un compte connecté.
 actions-menu-one-account = Choisissez des conversations d’un seul compte.
 actions-menu-no-labels = Vous n’avez encore aucun libellé.
+actions-menu-no-tags = Vous n’avez encore aucune étiquette.
 actions-menu-create-new = Créer…
 
 # Move to: the system mailboxes, then labels.

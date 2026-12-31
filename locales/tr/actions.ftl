@@ -49,6 +49,7 @@ actions-menu-no-matches = Eşleşme yok
 actions-menu-labels-need-account = Etiketler için bağlı bir hesap gerekir.
 actions-menu-one-account = Tek bir hesaptan görüşmeler seçin.
 actions-menu-no-labels = Henüz etiketiniz yok.
+actions-menu-no-tags = Henüz işaretiniz yok.
 actions-menu-create-new = Yeni oluştur…
 
 # Move to: the system mailboxes, then labels.

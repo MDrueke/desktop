@@ -49,6 +49,7 @@ actions-menu-no-matches = Asnjë përputhje
 actions-menu-labels-need-account = Etiketat kërkojnë një llogari të lidhur.
 actions-menu-one-account = Zgjidhni biseda nga një llogari.
 actions-menu-no-labels = Nuk keni ende etiketa.
+actions-menu-no-tags = Nuk keni ende shenja.
 actions-menu-create-new = Krijo të re…
 
 # Move to: the system mailboxes, then labels.

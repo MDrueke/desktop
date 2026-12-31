@@ -58,6 +58,7 @@ labels-proton-labels = 标签
 labels-created = 已创建“{ $name }”。
 labels-moved = 已移至“{ $name }”
 labels-labelled = 已添加标签“{ $name }”。
+labels-tagged = 已添加标记“{ $name }”。
 labels-every-account-has = 所有账户都已有“{ $name }”。
 labels-created-everywhere = 已在所有账户中创建“{ $name }”。
 # { $refused } lists the accounts that refused it, each "address: the server's error".

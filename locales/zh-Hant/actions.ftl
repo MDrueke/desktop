@@ -48,6 +48,7 @@ actions-menu-no-matches = 沒有相符項目
 actions-menu-labels-need-account = 標籤需要已連線的帳號。
 actions-menu-one-account = 請選擇同一個帳號中的對話。
 actions-menu-no-labels = 你還沒有任何標籤。
+actions-menu-no-tags = 你還沒有任何標記。
 actions-menu-create-new = 新增…
 
 # Move to: the system mailboxes, then labels.

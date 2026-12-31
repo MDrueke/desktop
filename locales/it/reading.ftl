@@ -10,6 +10,7 @@ reading-snooze = Posticipa
 reading-star = Aggiungi a Speciali
 reading-remove-star = Rimuovi da Speciali
 reading-add-label = Aggiungi un’etichetta
+reading-add-tag = Aggiungi un tag
 reading-move-to = Sposta in
 reading-move-to-trash = Sposta nel Cestino
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = { $folder } non c’è, quindi è stato salvato in 
 ## The thread
 
 reading-remove-label = Rimuovi etichetta
+reading-remove-tag = Rimuovi tag
 reading-in-trash-own-server = Nel Cestino. Il tuo server di posta potrebbe eliminarla dopo un po’.
 reading-in-trash-gmail = Nel Cestino. Gmail la elimina definitivamente dopo 30 giorni.
 reading-restore = Ripristina

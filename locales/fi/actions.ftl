@@ -49,6 +49,7 @@ actions-menu-no-matches = Ei osumia
 actions-menu-labels-need-account = Tunnisteet vaativat yhdistetyn tilin.
 actions-menu-one-account = Valitse keskustelut yhdeltä tililtä.
 actions-menu-no-labels = Sinulla ei ole vielä tunnisteita.
+actions-menu-no-tags = Sinulla ei ole vielä avainsanoja.
 actions-menu-create-new = Luo uusi…
 
 # Move to: the system mailboxes, then labels.

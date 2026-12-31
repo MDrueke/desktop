@@ -61,6 +61,7 @@ labels-created = Created “{ $name }”.
 # The Undo pill after dragging a label or folder into another: its whole new name ("Work/Clients").
 labels-moved = Moved to “{ $name }”
 labels-labelled = Labeled “{ $name }”.
+labels-tagged = Tagged “{ $name }”.
 labels-every-account-has = Every account has “{ $name }” already.
 labels-created-everywhere = Created “{ $name }” in every account.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

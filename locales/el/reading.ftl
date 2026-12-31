@@ -10,6 +10,7 @@ reading-snooze = Αναβολή
 reading-star = Αστέρι
 reading-remove-star = Αφαίρεση αστεριού
 reading-add-label = Προσθήκη ετικέτας
+reading-add-tag = Προσθήκη σήμανσης
 reading-move-to = Μετακίνηση σε
 reading-move-to-trash = Μετακίνηση στον Κάδο
 # In Drafts, the trash button deletes the draft.
@@ -115,6 +116,7 @@ reading-saved-to-downloads = Ο φάκελος «{ $folder }» δεν υπάρχ
 ## The thread
 
 reading-remove-label = Αφαίρεση ετικέτας
+reading-remove-tag = Αφαίρεση σήμανσης
 reading-in-trash-own-server = Στον Κάδο. Ο διακομιστής αλληλογραφίας σας μπορεί να το διαγράψει μετά από λίγο καιρό.
 reading-in-trash-gmail = Στον Κάδο. Το Gmail το διαγράφει οριστικά μετά από 30 ημέρες.
 reading-restore = Επαναφορά

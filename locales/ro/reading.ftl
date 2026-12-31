@@ -10,6 +10,7 @@ reading-snooze = Amână
 reading-star = Adaugă stea
 reading-remove-star = Elimină steaua
 reading-add-label = Adaugă o etichetă
+reading-add-tag = Adaugă un marcaj
 reading-move-to = Mută în
 reading-move-to-trash = Mută la coș
 # In Drafts, the trash button deletes the draft.
@@ -116,6 +117,7 @@ reading-saved-to-downloads = { $folder } nu există, așa că s-a salvat în Des
 ## The thread
 
 reading-remove-label = Elimină eticheta
+reading-remove-tag = Elimină marcajul
 reading-in-trash-own-server = În coșul de gunoi. Serverul de e-mail îl poate șterge după un timp.
 reading-in-trash-gmail = În coșul de gunoi. Gmail îl șterge definitiv după 30 de zile.
 reading-restore = Restaurează

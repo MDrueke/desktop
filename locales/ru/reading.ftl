@@ -10,6 +10,7 @@ reading-snooze = Отложить
 reading-star = Пометить
 reading-remove-star = Снять пометку
 reading-add-label = Добавить ярлык
+reading-add-tag = Добавить тег
 reading-move-to = Переместить
 reading-move-to-trash = Переместить в корзину
 # In Drafts, the trash button deletes the draft.
@@ -117,6 +118,7 @@ reading-saved-to-downloads = Папки «{ $folder }» нет, поэтому �
 ## The thread
 
 reading-remove-label = Убрать ярлык
+reading-remove-tag = Убрать тег
 reading-in-trash-own-server = В корзине. Ваш почтовый сервер может удалить его через какое-то время.
 reading-in-trash-gmail = В корзине. Gmail удалит его навсегда через 30 дней.
 reading-restore = Восстановить

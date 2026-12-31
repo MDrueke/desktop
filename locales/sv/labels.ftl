@@ -58,6 +58,7 @@ labels-proton-labels = Etiketter
 labels-created = Skapade ”{ $name }”.
 labels-moved = Flyttade till ”{ $name }”
 labels-labelled = Etiketterad ”{ $name }”.
+labels-tagged = Taggen ”{ $name }” har lagts till.
 labels-every-account-has = Alla konton har redan ”{ $name }”.
 labels-created-everywhere = Skapade ”{ $name }” i alla konton.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

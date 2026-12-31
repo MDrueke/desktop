@@ -628,7 +628,10 @@ fn no_question_takes_the_place_of_one_on_screen() {
         let (_one, nimbra, cx) = signed_in(&mut app, server.clone());
         let draft = saved(&server);
         nimbra.update(cx, |n, _| {
-            n.confirm = Some(Ask::DeleteLabel("l1".into(), "Trips".into()));
+            n.confirm = Some(Ask::DeleteLabel(
+                mail::Label::new("l1", "Trips"),
+                "Trips".into(),
+            ));
         });
         let mut heard = ask(&nimbra, cx, &server, draft, false, soon());
         assert!(heard.why().contains("something else"));
@@ -888,7 +891,10 @@ fn a_double_click_in_the_conversation_does_not_answer_the_sheet() {
     }
     // One of Nimbra's own answers at once.
     nimbra.update(cx, |n, cx| {
-        n.ask_in_sheet(Ask::DeleteLabel("l1".into(), "Trips".into()));
+        n.ask_in_sheet(Ask::DeleteLabel(
+            mail::Label::new("l1", "Trips"),
+            "Trips".into(),
+        ));
         n.confirm_pressed(cx);
         assert!(n.confirm.is_none());
     });

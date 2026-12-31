@@ -10,6 +10,7 @@ reading-snooze = Odłóż
 reading-star = Oznacz gwiazdką
 reading-remove-star = Usuń gwiazdkę
 reading-add-label = Dodaj etykietę
+reading-add-tag = Dodaj znacznik
 reading-move-to = Przenieś do
 reading-move-to-trash = Przenieś do kosza
 # In Drafts, the trash button deletes the draft.
@@ -117,6 +118,7 @@ reading-saved-to-downloads = Folder { $folder } nie istnieje, więc zapisano w P
 ## The thread
 
 reading-remove-label = Usuń etykietę
+reading-remove-tag = Usuń znacznik
 reading-in-trash-own-server = W koszu. Twój serwer poczty może ją po pewnym czasie usunąć.
 reading-in-trash-gmail = W koszu. Gmail usunie ją trwale po 30 dniach.
 reading-restore = Przywróć

@@ -58,6 +58,7 @@ labels-proton-labels = ラベル
 labels-created = 「{ $name }」を作成しました。
 labels-moved = 「{ $name }」に移動しました
 labels-labelled = 「{ $name }」ラベルを付けました。
+labels-tagged = 「{ $name }」タグを付けました。
 labels-every-account-has = すべてのアカウントにすでに「{ $name }」があります。
 labels-created-everywhere = すべてのアカウントに「{ $name }」を作成しました。
 # { $refused } lists the accounts that refused it, each "address: the server's error".

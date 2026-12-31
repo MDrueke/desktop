@@ -10,6 +10,7 @@ reading-snooze = 延後
 reading-star = 加上星號
 reading-remove-star = 移除星號
 reading-add-label = 加上標籤
+reading-add-tag = 加入標記
 reading-move-to = 移到
 reading-move-to-trash = 移到垃圾桶
 # In Drafts, the trash button deletes the draft.
@@ -114,6 +115,7 @@ reading-saved-to-downloads = 找不到「{ $folder }」，因此已儲存至「�
 ## The thread
 
 reading-remove-label = 移除標籤
+reading-remove-tag = 移除標記
 reading-in-trash-own-server = 在垃圾桶中。你的郵件伺服器可能會在一段時間後將其刪除。
 reading-in-trash-gmail = 在垃圾桶中。Gmail 會在 30 天後將其永久刪除。
 reading-restore = 復原
