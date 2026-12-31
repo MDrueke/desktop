@@ -120,6 +120,27 @@ app-assistant-filter-title = Pozwolić asystentowi { $name } dodać filtr?
 app-assistant-filter-body = { $name } chce dodać ten filtr do konta { $account }. Od teraz będzie tam porządkować nową pocztę. Możesz go zmienić w Ustawienia › Filtry.
 app-assistant-filter-delete-title = Pozwolić asystentowi { $name } usunąć filtr?
 app-assistant-filter-delete-body = { $name } chce usunąć ten filtr z konta { $account }. Uporządkowana już poczta zostanie na swoim miejscu.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Pozwolić asystentowi { $name } dodać inteligentną skrzynkę?
+app-assistant-smart-body = { $name } chce dodać tę inteligentną skrzynkę do paska bocznego. Skrzynka tylko wyświetla pocztę i niczego nie przenosi.
+app-assistant-smart-add = Dodaj inteligentną skrzynkę
+app-assistant-smart-change-title = Pozwolić asystentowi { $name } zmienić inteligentną skrzynkę?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } chce zmienić skrzynkę „{ $mailbox }” w następujący sposób.
+app-assistant-smart-delete-title = Pozwolić asystentowi { $name } usunąć inteligentną skrzynkę?
+app-assistant-smart-delete-body = { $name } chce usunąć tę inteligentną skrzynkę. Wyświetlana w niej poczta zostanie na swoim miejscu.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Dodatkowo
+app-assistant-change = Zmień
+app-assistant-setting-title = Pozwolić asystentowi { $name } zmienić ustawienie?
+app-assistant-setting-body = { $name } chce zmienić to ustawienie. Możesz to cofnąć w Ustawieniach.
+app-assistant-setting = Ustawienie
+app-assistant-setting-now = Teraz
+# Before the value the setting would have.
+app-assistant-setting-then = Po zmianie
+app-assistant-setting-on = Włączone
+app-assistant-setting-off = Wyłączone
 app-full-access-title = Jeszcze jedno uprawnienie
 app-full-access-body = Trwałe usuwanie wymaga pełnego dostępu do poczty Google, o który Nimbra prosi dopiero wtedy, gdy jest potrzebny. Google otworzy się w przeglądarce, aby na to zezwolić; nic nie zostanie usunięte, dopóki tego nie zrobisz.
 app-full-access-continue = Kontynuuj w przeglądarce

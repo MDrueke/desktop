@@ -112,6 +112,27 @@ app-assistant-filter-title = Må { $name } tilføje et filter?
 app-assistant-filter-body = { $name } vil føje dette filter til { $account }. Det sorterer ny mail der fra nu af. Du kan ændre det i Indstillinger › Filtre.
 app-assistant-filter-delete-title = Må { $name } slette et filter?
 app-assistant-filter-delete-body = { $name } vil slette dette filter fra { $account }. Mail, det allerede har sorteret, bliver, hvor den er.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Må { $name } tilføje en smart postkasse?
+app-assistant-smart-body = { $name } vil føje denne smarte postkasse til indholdsoversigten. Den viser kun mail og flytter ikke noget.
+app-assistant-smart-add = Tilføj smart postkasse
+app-assistant-smart-change-title = Må { $name } ændre en smart postkasse?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } vil ændre “{ $mailbox }” til dette.
+app-assistant-smart-delete-title = Må { $name } slette en smart postkasse?
+app-assistant-smart-delete-body = { $name } vil slette denne smarte postkasse. Den mail, den viser, bliver, hvor den er.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Også
+app-assistant-change = Ændr
+app-assistant-setting-title = Må { $name } ændre en indstilling?
+app-assistant-setting-body = { $name } vil ændre denne indstilling. Du kan ændre den tilbage i Indstillinger.
+app-assistant-setting = Indstilling
+app-assistant-setting-now = Nu
+# Before the value the setting would have.
+app-assistant-setting-then = Ændres til
+app-assistant-setting-on = Til
+app-assistant-setting-off = Fra
 app-full-access-title = Én tilladelse mere
 app-full-access-body = Permanent sletning kræver fuld adgang til din mail hos Google, og den beder Nimbra først om, når der er brug for den. Google åbner i din browser, så du kan give adgang; intet slettes, før du gør det.
 app-full-access-continue = Fortsæt i browseren

@@ -122,6 +122,27 @@ app-assistant-filter-title = Let { $name } add a filter?
 app-assistant-filter-body = { $name } wants to add this filter to { $account }. It sorts new mail there from now on. You can change it in Settings › Filters.
 app-assistant-filter-delete-title = Let { $name } delete a filter?
 app-assistant-filter-delete-body = { $name } wants to delete this filter from { $account }. Mail it already sorted stays where it is.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Let { $name } add a smart mailbox?
+app-assistant-smart-body = { $name } wants to add this smart mailbox to the sidebar. It only lists mail, and moves nothing.
+app-assistant-smart-add = Add smart mailbox
+app-assistant-smart-change-title = Let { $name } change a smart mailbox?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } wants to change “{ $mailbox }” to this.
+app-assistant-smart-delete-title = Let { $name } delete a smart mailbox?
+app-assistant-smart-delete-body = { $name } wants to delete this smart mailbox. The mail it lists stays where it is.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Also
+app-assistant-change = Change
+app-assistant-setting-title = Let { $name } change a setting?
+app-assistant-setting-body = { $name } wants to change this setting. You can change it back in Settings.
+app-assistant-setting = Setting
+app-assistant-setting-now = Now
+# Before the value the setting would have.
+app-assistant-setting-then = Changes to
+app-assistant-setting-on = On
+app-assistant-setting-off = Off
 app-full-access-title = One more permission
 app-full-access-body = Deleting permanently needs Google’s full mail access, which Nimbra does not ask for until it is needed. Google opens in your browser to allow it; nothing is deleted until you do.
 app-full-access-continue = Continue in browser

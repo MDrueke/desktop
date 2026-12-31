@@ -115,6 +115,27 @@ app-assistant-filter-title = 允許 { $name } 加入篩選器嗎？
 app-assistant-filter-body = { $name } 想為 { $account } 加入這個篩選器。從現在起，它會整理那裡的新郵件。你可以在「設定 › 篩選器」中更改。
 app-assistant-filter-delete-title = 允許 { $name } 刪除篩選器嗎？
 app-assistant-filter-delete-body = { $name } 想從 { $account } 刪除這個篩選器。已整理的郵件會留在原處。
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = 允許 { $name } 加入智慧型信箱嗎？
+app-assistant-smart-body = { $name } 想將這個智慧型信箱加入側邊欄。它只會列出郵件，不會移動任何內容。
+app-assistant-smart-add = 加入智慧型信箱
+app-assistant-smart-change-title = 允許 { $name } 變更智慧型信箱嗎？
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } 想將「{ $mailbox }」變更為以下內容。
+app-assistant-smart-delete-title = 允許 { $name } 刪除智慧型信箱嗎？
+app-assistant-smart-delete-body = { $name } 想刪除這個智慧型信箱。其中列出的郵件會留在原處。
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = 此外
+app-assistant-change = 變更
+app-assistant-setting-title = 允許 { $name } 變更設定嗎？
+app-assistant-setting-body = { $name } 想變更這項設定。你可以在「設定」中改回來。
+app-assistant-setting = 設定
+app-assistant-setting-now = 目前
+# Before the value the setting would have.
+app-assistant-setting-then = 變更為
+app-assistant-setting-on = 開啟
+app-assistant-setting-off = 關閉
 app-full-access-title = 還需要一項權限
 app-full-access-body = 永久刪除需要 Google 的完整郵件存取權，Nimbra 在需要之前不會要求此權限。Google 會在你的瀏覽器中打開以進行授權；在你允許之前，不會刪除任何郵件。
 app-full-access-continue = 在瀏覽器中繼續

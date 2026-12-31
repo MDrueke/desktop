@@ -114,6 +114,27 @@ app-assistant-filter-title = { $name }によるフィルタの追加を許可し
 app-assistant-filter-body = { $name }が{ $account }にこのフィルタを追加しようとしています。今後、そこに届く新着メールを振り分けます。「設定 › フィルタ」で変更できます。
 app-assistant-filter-delete-title = { $name }によるフィルタの削除を許可しますか？
 app-assistant-filter-delete-body = { $name }が{ $account }からこのフィルタを削除しようとしています。振り分け済みのメールは今の場所に残ります。
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = { $name }によるスマートメールボックスの追加を許可しますか？
+app-assistant-smart-body = { $name }がサイドバーにこのスマートメールボックスを追加しようとしています。メールを一覧表示するだけで、何も移動しません。
+app-assistant-smart-add = スマートメールボックスを追加
+app-assistant-smart-change-title = { $name }によるスマートメールボックスの変更を許可しますか？
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name }が「{ $mailbox }」を次のように変更しようとしています。
+app-assistant-smart-delete-title = { $name }によるスマートメールボックスの削除を許可しますか？
+app-assistant-smart-delete-body = { $name }がこのスマートメールボックスを削除しようとしています。表示されているメールは今の場所に残ります。
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = 追加条件
+app-assistant-change = 変更
+app-assistant-setting-title = { $name }による設定の変更を許可しますか？
+app-assistant-setting-body = { $name }がこの設定を変更しようとしています。「設定」で元に戻せます。
+app-assistant-setting = 設定
+app-assistant-setting-now = 現在
+# Before the value the setting would have.
+app-assistant-setting-then = 変更後
+app-assistant-setting-on = オン
+app-assistant-setting-off = オフ
 app-full-access-title = もう1つ許可が必要です
 app-full-access-body = 完全に削除するには、Googleのメールへのフルアクセスが必要です。Nimbraは必要になるまでこの許可を求めません。許可するためにブラウザでGoogleが開きます。許可するまで何も削除されません。
 app-full-access-continue = ブラウザで続ける

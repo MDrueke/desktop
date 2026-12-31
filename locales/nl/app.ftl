@@ -108,6 +108,27 @@ app-assistant-filter-title = Mag { $name } een filter toevoegen?
 app-assistant-filter-body = { $name } wil dit filter toevoegen aan { $account }. Het sorteert daar vanaf nu nieuwe mail. Je kunt het wijzigen in Instellingen › Filters.
 app-assistant-filter-delete-title = Mag { $name } een filter verwijderen?
 app-assistant-filter-delete-body = { $name } wil dit filter verwijderen uit { $account }. Mail die al gesorteerd is, blijft waar die is.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Mag { $name } een slimme postbus toevoegen?
+app-assistant-smart-body = { $name } wil deze slimme postbus toevoegen aan de navigatiekolom. Die toont alleen mail en verplaatst niets.
+app-assistant-smart-add = Voeg slimme postbus toe
+app-assistant-smart-change-title = Mag { $name } een slimme postbus wijzigen?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } wil “{ $mailbox }” als volgt wijzigen.
+app-assistant-smart-delete-title = Mag { $name } een slimme postbus verwijderen?
+app-assistant-smart-delete-body = { $name } wil deze slimme postbus verwijderen. De mail die erin staat, blijft waar die is.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Ook
+app-assistant-change = Wijzig
+app-assistant-setting-title = Mag { $name } een instelling wijzigen?
+app-assistant-setting-body = { $name } wil deze instelling wijzigen. Je kunt dit terugzetten in Instellingen.
+app-assistant-setting = Instelling
+app-assistant-setting-now = Nu
+# Before the value the setting would have.
+app-assistant-setting-then = Wordt
+app-assistant-setting-on = Aan
+app-assistant-setting-off = Uit
 app-full-access-title = Nog één toestemming
 app-full-access-body = Definitief verwijderen vereist volledige e-mailtoegang van Google, en daar vraagt Nimbra pas om als het nodig is. Google opent in je browser om het toe te staan; er wordt niets verwijderd tot je dat doet.
 app-full-access-continue = Ga verder in browser

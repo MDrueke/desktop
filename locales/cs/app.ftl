@@ -128,6 +128,27 @@ app-assistant-filter-title = Povolit asistentovi { $name } přidat filtr?
 app-assistant-filter-body = { $name } chce k účtu { $account } přidat tento filtr. Odteď tam bude třídit novou poštu. Změnit ho můžeš v Nastavení › Filtry.
 app-assistant-filter-delete-title = Povolit asistentovi { $name } smazat filtr?
 app-assistant-filter-delete-body = { $name } chce z účtu { $account } smazat tento filtr. Pošta, kterou už roztřídil, zůstane, kde je.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Povolit asistentovi { $name } přidat dynamickou schránku?
+app-assistant-smart-body = { $name } chce do postranního panelu přidat tuto dynamickou schránku. Jen vypisuje poštu a nic nepřesouvá.
+app-assistant-smart-add = Přidat dynamickou schránku
+app-assistant-smart-change-title = Povolit asistentovi { $name } změnit dynamickou schránku?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } chce změnit „{ $mailbox }“ na toto.
+app-assistant-smart-delete-title = Povolit asistentovi { $name } smazat dynamickou schránku?
+app-assistant-smart-delete-body = { $name } chce smazat tuto dynamickou schránku. Pošta, kterou vypisuje, zůstane, kde je.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Také
+app-assistant-change = Změnit
+app-assistant-setting-title = Povolit asistentovi { $name } změnit nastavení?
+app-assistant-setting-body = { $name } chce změnit toto nastavení. Zpátky ho můžeš změnit v Nastavení.
+app-assistant-setting = Nastavení
+app-assistant-setting-now = Nyní
+# Before the value the setting would have.
+app-assistant-setting-then = Změní se na
+app-assistant-setting-on = Zapnuto
+app-assistant-setting-off = Vypnuto
 app-full-access-title = Ještě jedno oprávnění
 app-full-access-body = Trvalé mazání vyžaduje plný přístup k poště Google, o který Nimbra nežádá, dokud není potřeba. Google se otevře v prohlížeči, kde ho povolíš; do té doby se nic nesmaže.
 app-full-access-continue = Pokračovat v prohlížeči

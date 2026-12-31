@@ -108,6 +108,27 @@ app-assistant-filter-title = ¿Permitir que { $name } añada un filtro?
 app-assistant-filter-body = { $name } quiere añadir este filtro a { $account }. A partir de ahora ordenará allí el correo nuevo. Puedes cambiarlo en Ajustes › Filtros.
 app-assistant-filter-delete-title = ¿Permitir que { $name } elimine un filtro?
 app-assistant-filter-delete-body = { $name } quiere eliminar este filtro de { $account }. El correo que ya ha ordenado se queda donde está.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = ¿Permitir que { $name } añada un buzón inteligente?
+app-assistant-smart-body = { $name } quiere añadir este buzón inteligente a la barra lateral. Solo muestra correo y no mueve nada.
+app-assistant-smart-add = Añadir buzón inteligente
+app-assistant-smart-change-title = ¿Permitir que { $name } cambie un buzón inteligente?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } quiere cambiar «{ $mailbox }» de esta forma.
+app-assistant-smart-delete-title = ¿Permitir que { $name } elimine un buzón inteligente?
+app-assistant-smart-delete-body = { $name } quiere eliminar este buzón inteligente. El correo que muestra se queda donde está.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = También
+app-assistant-change = Cambiar
+app-assistant-setting-title = ¿Permitir que { $name } cambie un ajuste?
+app-assistant-setting-body = { $name } quiere cambiar este ajuste. Puedes volver a cambiarlo en Ajustes.
+app-assistant-setting = Ajuste
+app-assistant-setting-now = Ahora
+# Before the value the setting would have.
+app-assistant-setting-then = Cambia a
+app-assistant-setting-on = Activado
+app-assistant-setting-off = Desactivado
 app-full-access-title = Un permiso más
 app-full-access-body = Eliminar definitivamente requiere el acceso completo al correo de Google, que Nimbra no pide hasta que hace falta. Google se abre en tu navegador para permitirlo; no se elimina nada hasta que lo hagas.
 app-full-access-continue = Continuar en el navegador

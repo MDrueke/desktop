@@ -112,6 +112,27 @@ app-assistant-filter-title = Saako { $name } lisätä suodattimen?
 app-assistant-filter-body = { $name } haluaa lisätä tämän suodattimen tilille { $account }. Se lajittelee siellä uudet viestit tästä lähtien. Voit muuttaa sitä kohdassa Asetukset › Suodattimet.
 app-assistant-filter-delete-title = Saako { $name } poistaa suodattimen?
 app-assistant-filter-delete-body = { $name } haluaa poistaa tämän suodattimen tililtä { $account }. Jo lajitellut viestit pysyvät paikoillaan.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Saako { $name } lisätä älykkään postilaatikon?
+app-assistant-smart-body = { $name } haluaa lisätä tämän älykkään postilaatikon sivupalkkiin. Se vain luettelee viestejä eikä siirrä mitään.
+app-assistant-smart-add = Lisää älykäs postilaatikko
+app-assistant-smart-change-title = Saako { $name } muuttaa älykästä postilaatikkoa?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } haluaa muuttaa postilaatikon ”{ $mailbox }” tällaiseksi.
+app-assistant-smart-delete-title = Saako { $name } poistaa älykkään postilaatikon?
+app-assistant-smart-delete-body = { $name } haluaa poistaa tämän älykkään postilaatikon. Sen luettelemat viestit pysyvät paikoillaan.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Lisäksi
+app-assistant-change = Muuta
+app-assistant-setting-title = Saako { $name } muuttaa asetusta?
+app-assistant-setting-body = { $name } haluaa muuttaa tätä asetusta. Voit muuttaa sen takaisin asetuksissa.
+app-assistant-setting = Asetus
+app-assistant-setting-now = Nyt
+# Before the value the setting would have.
+app-assistant-setting-then = Uusi arvo
+app-assistant-setting-on = Päällä
+app-assistant-setting-off = Pois
 app-full-access-title = Vielä yksi lupa
 app-full-access-body = Pysyvä poistaminen vaatii Googlen täyden pääsyn sähköpostiin, jota Nimbra ei pyydä ennen kuin sitä tarvitaan. Google avautuu selaimessa luvan antamista varten. Mitään ei poisteta ennen kuin annat sen.
 app-full-access-continue = Jatka selaimessa

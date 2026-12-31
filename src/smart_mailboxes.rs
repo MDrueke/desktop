@@ -10,8 +10,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::store::Store;
 
+/// The mailboxes every account has, as a condition keeps their names.
+pub const PLACES: [&str; 5] = ["Inbox", "Sent", "Drafts", "Trash", "Spam"];
+
 /// What a condition looks at.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Field {
     Message,
@@ -31,7 +34,7 @@ pub enum Field {
 }
 
 /// How it matches.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum How {
     Contains,

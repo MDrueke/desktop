@@ -214,6 +214,8 @@ mod scam_card;
 #[path = "color_rule_sheet.rs"]
 mod color_rule_sheet;
 pub(crate) use color_rule_sheet::rule_sheet_bindings;
+#[path = "assistant_setup.rs"]
+mod assistant_setup;
 #[path = "row_tints.rs"]
 mod row_tints;
 #[path = "smart_mailbox_sheet.rs"]
@@ -651,6 +653,8 @@ enum Ask {
     /// Make or delete a filter an assistant asks for (`mcp`), shown whole: only this yes
     /// does it.
     FilterForAssistant(Arc<AssistantFilter>),
+    /// An assistant asks to set up a smart mailbox or change a setting (`assistant_setup.rs`).
+    SetupForAssistant(Arc<assistant_setup::AssistantSetup>),
     /// Delete a Space, by id: its accounts move to the first Space left (`spaces.rs`).
     DeleteSpace(String),
 }
@@ -4456,6 +4460,7 @@ impl Nimbra {
                     )
                 }
             }
+            Some(Ask::SetupForAssistant(asked)) => asked.words(),
             None => (
                 SharedString::default(),
                 SharedString::default(),
@@ -4478,6 +4483,7 @@ impl Nimbra {
             Some(Ask::FilterForAssistant(asked)) => {
                 Some(assistant_filter_details(t, asked).into_any_element())
             }
+            Some(Ask::SetupForAssistant(asked)) => Some(asked.details(t).into_any_element()),
             _ => None,
         };
         let none_picked = matches!(
@@ -4488,9 +4494,12 @@ impl Nimbra {
         // message to the composer (not while one is open: it would open beneath it).
         let sending = matches!(&self.confirm, Some(Ask::SendForAssistant(send)) if !send.delete);
         let can_edit = sending && self.compose.is_none();
-        // Nor is making a filter.
-        let primary = sending
-            || matches!(&self.confirm, Some(Ask::FilterForAssistant(asked)) if !asked.delete);
+        // Nor is making a filter, or setting something up.
+        let primary = match &self.confirm {
+            Some(Ask::FilterForAssistant(asked)) => !asked.delete,
+            Some(Ask::SetupForAssistant(asked)) => asked.is_primary(),
+            _ => sending,
+        };
         div()
             .id("confirm-scrim")
             .absolute()
@@ -4616,7 +4625,12 @@ impl Nimbra {
     fn confirm_pressed(&mut self, cx: &mut Context<Self>) {
         let assistants = matches!(
             self.confirm,
-            Some(Ask::AllowAssistant(..) | Ask::SendForAssistant(_) | Ask::FilterForAssistant(_))
+            Some(
+                Ask::AllowAssistant(..)
+                    | Ask::SendForAssistant(_)
+                    | Ask::FilterForAssistant(_)
+                    | Ask::SetupForAssistant(_)
+            )
         );
         if !assistants || self.assistant_asked.elapsed() >= send_window::SETTLE {
             self.confirm_yes(cx);
@@ -4646,6 +4660,7 @@ impl Nimbra {
             Some(Ask::FilterForAssistant(asked)) if asked.answer.wanted(asked.until) => {
                 asked.answer.give(true)
             }
+            Some(Ask::SetupForAssistant(asked)) => self.set_up_for_assistant(&asked, cx),
             Some(Ask::FilterForAssistant(_)) | None => {}
         }
         cx.notify();

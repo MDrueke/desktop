@@ -114,6 +114,27 @@ app-assistant-filter-title = Permiteți ca { $name } să adauge un filtru?
 app-assistant-filter-body = { $name } vrea să adauge acest filtru la { $account }. De acum înainte va sorta acolo e-mailurile noi. Îl puteți modifica în Setări › Filtre.
 app-assistant-filter-delete-title = Permiteți ca { $name } să șteargă un filtru?
 app-assistant-filter-delete-body = { $name } vrea să șteargă acest filtru din { $account }. E-mailurile deja sortate rămân unde sunt.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Permiteți ca { $name } să adauge o căsuță poștală inteligentă?
+app-assistant-smart-body = { $name } vrea să adauge această căsuță poștală inteligentă în bara laterală. Ea doar listează e-mailuri și nu mută nimic.
+app-assistant-smart-add = Adaugă căsuța poștală inteligentă
+app-assistant-smart-change-title = Permiteți ca { $name } să modifice o căsuță poștală inteligentă?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } vrea să modifice „{ $mailbox }” astfel.
+app-assistant-smart-delete-title = Permiteți ca { $name } să șteargă o căsuță poștală inteligentă?
+app-assistant-smart-delete-body = { $name } vrea să șteargă această căsuță poștală inteligentă. E-mailurile pe care le listează rămân unde sunt.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = De asemenea
+app-assistant-change = Modifică
+app-assistant-setting-title = Permiteți ca { $name } să modifice o setare?
+app-assistant-setting-body = { $name } vrea să modifice această setare. O puteți schimba la loc în Setări.
+app-assistant-setting = Setare
+app-assistant-setting-now = Acum
+# Before the value the setting would have.
+app-assistant-setting-then = Devine
+app-assistant-setting-on = Activat
+app-assistant-setting-off = Dezactivat
 app-full-access-title = Încă o permisiune
 app-full-access-body = Ștergerea definitivă necesită acces complet la e-mail de la Google, pe care Nimbra nu îl cere decât când e nevoie. Google se deschide în browser pentru a-l permite; nu se șterge nimic până nu o faceți.
 app-full-access-continue = Continuă în browser

@@ -112,6 +112,27 @@ app-assistant-filter-title = { $name } hozzáadhat egy szűrőt?
 app-assistant-filter-body = { $name } hozzá szeretné adni ezt a szűrőt ehhez a fiókhoz: { $account }. Mostantól rendezi ott az új leveleket. A Beállítások › Szűrők részben módosíthatja.
 app-assistant-filter-delete-title = { $name } törölhet egy szűrőt?
 app-assistant-filter-delete-body = { $name } törölni szeretné ezt a szűrőt ebből a fiókból: { $account }. A már rendezett levelek a helyükön maradnak.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = { $name } hozzáadhat egy intelligens postafiókot?
+app-assistant-smart-body = { $name } hozzá szeretné adni ezt az intelligens postafiókot az oldalsávhoz. Csak listázza a leveleket, és semmit sem helyez át.
+app-assistant-smart-add = Intelligens postafiók hozzáadása
+app-assistant-smart-change-title = { $name } módosíthat egy intelligens postafiókot?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } erre szeretné módosítani ezt: „{ $mailbox }”.
+app-assistant-smart-delete-title = { $name } törölhet egy intelligens postafiókot?
+app-assistant-smart-delete-body = { $name } törölni szeretné ezt az intelligens postafiókot. A benne listázott levelek a helyükön maradnak.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Továbbá
+app-assistant-change = Módosítás
+app-assistant-setting-title = { $name } módosíthat egy beállítást?
+app-assistant-setting-body = { $name } módosítani szeretné ezt a beállítást. A Beállításokban visszaállíthatja.
+app-assistant-setting = Beállítás
+app-assistant-setting-now = Most
+# Before the value the setting would have.
+app-assistant-setting-then = Új érték
+app-assistant-setting-on = Be
+app-assistant-setting-off = Ki
 app-full-access-title = Még egy engedély
 app-full-access-body = A végleges törléshez a Google teljes levélhozzáférése kell, amit a Nimbra csak akkor kér, amikor szükség van rá. Az engedélyezéshez a Google megnyílik a böngészőben; amíg nem engedélyezi, semmi sem törlődik.
 app-full-access-continue = Folytatás a böngészőben

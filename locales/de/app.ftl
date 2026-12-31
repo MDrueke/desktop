@@ -108,6 +108,27 @@ app-assistant-filter-title = Darf { $name } einen Filter hinzufügen?
 app-assistant-filter-body = { $name } möchte diesen Filter zu { $account } hinzufügen. Er sortiert dort ab jetzt neue E-Mails. Du kannst ihn in Einstellungen › Filter ändern.
 app-assistant-filter-delete-title = Darf { $name } einen Filter löschen?
 app-assistant-filter-delete-body = { $name } möchte diesen Filter aus { $account } löschen. Bereits sortierte E-Mails bleiben, wo sie sind.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Darf { $name } ein intelligentes Postfach hinzufügen?
+app-assistant-smart-body = { $name } möchte dieses intelligente Postfach zur Seitenleiste hinzufügen. Es listet E-Mails nur auf und verschiebt nichts.
+app-assistant-smart-add = Intelligentes Postfach hinzufügen
+app-assistant-smart-change-title = Darf { $name } ein intelligentes Postfach ändern?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } möchte „{ $mailbox }“ wie folgt ändern.
+app-assistant-smart-delete-title = Darf { $name } ein intelligentes Postfach löschen?
+app-assistant-smart-delete-body = { $name } möchte dieses intelligente Postfach löschen. Die E-Mails, die es auflistet, bleiben, wo sie sind.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Außerdem
+app-assistant-change = Ändern
+app-assistant-setting-title = Darf { $name } eine Einstellung ändern?
+app-assistant-setting-body = { $name } möchte diese Einstellung ändern. Du kannst sie in den Einstellungen wieder zurückändern.
+app-assistant-setting = Einstellung
+app-assistant-setting-now = Jetzt
+# Before the value the setting would have.
+app-assistant-setting-then = Wird zu
+app-assistant-setting-on = Ein
+app-assistant-setting-off = Aus
 app-full-access-title = Noch eine Berechtigung
 app-full-access-body = Endgültiges Löschen braucht den vollen E-Mail-Zugriff bei Google, den Nimbra erst anfragt, wenn er nötig ist. Google öffnet sich in deinem Browser, um ihn zu erlauben; bis dahin wird nichts gelöscht.
 app-full-access-continue = Im Browser fortfahren

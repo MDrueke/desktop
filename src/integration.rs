@@ -96,6 +96,9 @@ pub enum Event {
     /// An assistant asks to make or delete a filter: Nimbra shows it and asks the user.
     #[cfg_attr(test, allow(dead_code))]
     McpFilter(Box<crate::mcp::FilterAsked>),
+    /// An assistant asks to set up a smart mailbox or change a setting: Nimbra asks the user.
+    #[cfg_attr(test, allow(dead_code))]
+    McpSetup(Box<crate::mcp::SetupAsked>),
     /// An assistant snoozes threads, or cancels their snooze: the snoozed list is the app's.
     #[cfg_attr(test, allow(dead_code))]
     McpSnooze(Box<crate::mcp::show::SnoozeAsked>),

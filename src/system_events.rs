@@ -706,6 +706,7 @@ impl Nimbra {
                 cx.activate(true);
             }
             Event::McpFilter(asked) => self.ask_about_filter_for_assistant(*asked, cx),
+            Event::McpSetup(asked) => self.ask_about_setup_for_assistant(*asked, cx),
             Event::McpChoice(asked) => self.ask_about_mail_for_assistant(*asked, cx),
             Event::McpSnooze(asked) => self.snooze_for_assistant(*asked, cx),
             Event::McpConnected { client, on } => {
@@ -2487,5 +2488,47 @@ mod window_tests {
         late.until = std::time::Instant::now();
         event(&nimbra, cx, Event::McpFilter(late));
         assert!(!asking(&nimbra, cx));
+    }
+
+    #[test]
+    fn an_assistants_setting_changes_on_a_yes_only() {
+        use crate::mcp::setup::Knob;
+        use crate::mcp::{Setup, SetupAsked};
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let ask = |knob: Knob, to| {
+            let (answer, answered) = futures::channel::oneshot::channel();
+            let asked = SetupAsked {
+                client: "claude".into(),
+                what: Setup::Setting { knob, from: 0, to },
+                until: std::time::Instant::now() + crate::mcp::SEND_WAIT,
+                answer,
+            };
+            (Event::McpSetup(Box::new(asked)), answered)
+        };
+        let now = |knob: Knob, cx: &mut gpui::VisualTestContext| {
+            nimbra.read_with(cx, |n, _| knob.now(&n.settings))
+        };
+        // Closed: no.
+        let before = now(Knob::TextSize, cx);
+        let (closed, mut answered) = ask(Knob::TextSize, 5);
+        event(&nimbra, cx, closed);
+        crate::app::a11y_tests::screen_reader_on(cx);
+        crate::app::a11y_tests::redraw(cx);
+        let tree = crate::app::a11y_tests::A11yTree::of(cx);
+        tree.expect("AlertDialog", "Let Claude change a setting?");
+        nimbra.update(cx, |n, _| n.confirm = None);
+        assert!(answered.try_recv().is_err());
+        assert_eq!(now(Knob::TextSize, cx), before);
+        // Yes: every one of them takes each of its values.
+        for knob in Knob::ALL {
+            for to in (0..knob.values().len()).rev() {
+                let (asked, mut answered) = ask(knob, to);
+                event(&nimbra, cx, asked);
+                nimbra.update(cx, |n, cx| n.confirm_yes(cx));
+                assert_eq!(answered.try_recv(), Ok(Some(true)));
+                assert_eq!(now(knob, cx), to, "{knob:?}");
+            }
+        }
     }
 }

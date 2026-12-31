@@ -112,6 +112,27 @@ app-assistant-filter-title = { $name } bir filtre ekleyebilsin mi?
 app-assistant-filter-body = { $name }, { $account } hesabına bu filtreyi eklemek istiyor. Bundan sonra oradaki yeni postaları düzenler. Ayarlar › Filtreler bölümünden değiştirebilirsiniz.
 app-assistant-filter-delete-title = { $name } bir filtreyi silebilsin mi?
 app-assistant-filter-delete-body = { $name }, { $account } hesabından bu filtreyi silmek istiyor. Zaten düzenlediği postalar oldukları yerde kalır.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = { $name } bir akıllı posta kutusu ekleyebilsin mi?
+app-assistant-smart-body = { $name }, kenar çubuğuna bu akıllı posta kutusunu eklemek istiyor. Bu kutu postaları yalnızca listeler, hiçbir şeyi taşımaz.
+app-assistant-smart-add = Akıllı posta kutusu ekle
+app-assistant-smart-change-title = { $name } bir akıllı posta kutusunu değiştirebilsin mi?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name }, “{ $mailbox }” kutusunu aşağıdaki gibi değiştirmek istiyor.
+app-assistant-smart-delete-title = { $name } bir akıllı posta kutusunu silebilsin mi?
+app-assistant-smart-delete-body = { $name } bu akıllı posta kutusunu silmek istiyor. Listelediği postalar oldukları yerde kalır.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Ayrıca
+app-assistant-change = Değiştir
+app-assistant-setting-title = { $name } bir ayarı değiştirebilsin mi?
+app-assistant-setting-body = { $name } bu ayarı değiştirmek istiyor. Ayarlar bölümünden eski haline getirebilirsiniz.
+app-assistant-setting = Ayar
+app-assistant-setting-now = Şimdi
+# Before the value the setting would have.
+app-assistant-setting-then = Yeni değer
+app-assistant-setting-on = Açık
+app-assistant-setting-off = Kapalı
 app-full-access-title = Bir izin daha
 app-full-access-body = Kalıcı olarak silmek için Google’ın tam posta erişimi gerekir; Nimbra bunu gerekene kadar istemez. İzin vermeniz için Google tarayıcınızda açılır; siz izin verene kadar hiçbir şey silinmez.
 app-full-access-continue = Tarayıcıda devam et

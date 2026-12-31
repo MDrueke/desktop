@@ -115,6 +115,27 @@ app-assistant-filter-title = { $name }에서 필터를 추가하도록 허용하
 app-assistant-filter-body = { $name }에서 { $account } 계정에 이 필터를 추가하려고 합니다. 이제부터 그 계정의 새 메일을 분류합니다. 설정 › 필터에서 변경할 수 있습니다.
 app-assistant-filter-delete-title = { $name }에서 필터를 삭제하도록 허용하겠습니까?
 app-assistant-filter-delete-body = { $name }에서 { $account } 계정의 이 필터를 삭제하려고 합니다. 이미 분류된 메일은 그대로 남습니다.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = { $name }에서 스마트 메일함을 추가하도록 허용하겠습니까?
+app-assistant-smart-body = { $name }에서 사이드바에 이 스마트 메일함을 추가하려고 합니다. 메일을 나열하기만 하고 아무것도 옮기지 않습니다.
+app-assistant-smart-add = 스마트 메일함 추가
+app-assistant-smart-change-title = { $name }에서 스마트 메일함을 변경하도록 허용하겠습니까?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name }에서 “{ $mailbox }”을(를) 다음과 같이 변경하려고 합니다.
+app-assistant-smart-delete-title = { $name }에서 스마트 메일함을 삭제하도록 허용하겠습니까?
+app-assistant-smart-delete-body = { $name }에서 이 스마트 메일함을 삭제하려고 합니다. 여기에 나열된 메일은 그대로 남습니다.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = 추가 옵션
+app-assistant-change = 변경
+app-assistant-setting-title = { $name }에서 설정을 변경하도록 허용하겠습니까?
+app-assistant-setting-body = { $name }에서 이 설정을 변경하려고 합니다. 설정에서 되돌릴 수 있습니다.
+app-assistant-setting = 설정
+app-assistant-setting-now = 현재
+# Before the value the setting would have.
+app-assistant-setting-then = 변경 후
+app-assistant-setting-on = 켬
+app-assistant-setting-off = 끔
 app-full-access-title = 권한이 하나 더 필요합니다
 app-full-access-body = 영구적으로 삭제하려면 Google의 전체 메일 접근 권한이 필요하며, Nimbra는 필요할 때까지 이 권한을 요청하지 않습니다. 허용할 수 있도록 브라우저에서 Google이 열리며, 허용하기 전에는 아무것도 삭제되지 않습니다.
 app-full-access-continue = 브라우저에서 계속

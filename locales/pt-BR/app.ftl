@@ -108,6 +108,27 @@ app-assistant-filter-title = Permitir que { $name } adicione um filtro?
 app-assistant-filter-body = { $name } quer adicionar este filtro a { $account }. A partir de agora, ele vai organizar os novos e-mails de lá. Você pode alterá-lo em Ajustes › Filtros.
 app-assistant-filter-delete-title = Permitir que { $name } exclua um filtro?
 app-assistant-filter-delete-body = { $name } quer excluir este filtro de { $account }. Os e-mails já organizados ficam onde estão.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Permitir que { $name } adicione uma caixa de correio inteligente?
+app-assistant-smart-body = { $name } quer adicionar esta caixa de correio inteligente à barra lateral. Ela só lista e-mails e não move nada.
+app-assistant-smart-add = Adicionar caixa de correio inteligente
+app-assistant-smart-change-title = Permitir que { $name } altere uma caixa de correio inteligente?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } quer alterar “{ $mailbox }” para o seguinte.
+app-assistant-smart-delete-title = Permitir que { $name } exclua uma caixa de correio inteligente?
+app-assistant-smart-delete-body = { $name } quer excluir esta caixa de correio inteligente. Os e-mails que ela lista ficam onde estão.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Também
+app-assistant-change = Alterar
+app-assistant-setting-title = Permitir que { $name } altere um ajuste?
+app-assistant-setting-body = { $name } quer alterar este ajuste. Você pode desfazer a alteração em Ajustes.
+app-assistant-setting = Ajuste
+app-assistant-setting-now = Agora
+# Before the value the setting would have.
+app-assistant-setting-then = Muda para
+app-assistant-setting-on = Ativado
+app-assistant-setting-off = Desativado
 app-full-access-title = Mais uma permissão
 app-full-access-body = Excluir permanentemente exige o acesso completo do Google aos e-mails, que o Nimbra só pede quando precisa. O Google abre no seu navegador para permitir; nada é excluído até você permitir.
 app-full-access-continue = Continuar no navegador

@@ -1111,6 +1111,106 @@ async fn a_filter_is_made_or_deleted_only_with_the_users_yes() {
     user(None);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn nimbra_is_set_up_only_with_the_users_yes() {
+    use super::Setup;
+    let _serial = super::tests_serial().await;
+    let user = |answer: Option<bool>| {
+        let mut user = super::TEST_SETUP_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.0 = answer;
+        std::mem::take(&mut user.1)
+    };
+    user(None);
+    let hidden = serde_json::from_value(json!({
+        "id": "h", "name": "Hidden", "any": false,
+        "conditions": [{"field": "account", "how": "is", "value": "off@example.com"}],
+    }))
+    .unwrap();
+    crate::smart_mailboxes::show_sample(vec![hidden]);
+    *TEST_ACCOUNTS.lock().unwrap() = ["setup", "off"]
+        .map(|name| {
+            let email = format!("{name}@example.com");
+            let fake = Fake::new(&email) as Arc<mail::Client>;
+            (name.to_string(), email, fake)
+        })
+        .to_vec();
+    let mut levels = Access::default();
+    levels.levels.insert("setup".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Setter"]));
+    let (server_end, client_end) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Setter")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    // One that names an account assistants can't see is not told of.
+    let kept = || async {
+        let list = call(&client, "list_smart_mailboxes", json!({})).await;
+        structured(&list)["smart_mailboxes"]
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+    assert!(kept().await.is_empty());
+    let gone = call(&client, "delete_smart_mailbox", json!({"id": "h"})).await;
+    assert_eq!(structured(&gone)["deleted"], false);
+    assert!(user(None).is_empty());
+
+    let make = json!({"name": "Emailings", "match": "any", "conditions": [
+        {"field": "recipient", "how": "contains", "value": "emailings@example.com"},
+    ]});
+    let refused = call(&client, "create_smart_mailbox", make.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(kept().await.is_empty());
+    assert!(matches!(&user(Some(true))[..], [Setup::AddMailbox(m)] if m.name == "Emailings"));
+    structured(&call(&client, "create_smart_mailbox", make.clone()).await);
+    let list = kept().await;
+    assert_eq!(list[0]["conditions"], make["conditions"]);
+    assert_eq!(list[0]["match"], "any");
+
+    let mut change = make;
+    change["id"] = list[0]["id"].clone();
+    change["name"] = json!("Campaigns");
+    user(None);
+    let refused = call(&client, "update_smart_mailbox", change.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert_eq!(kept().await[0]["name"], "Emailings");
+    user(Some(true));
+    structured(&call(&client, "update_smart_mailbox", change).await);
+    assert_eq!(kept().await[0]["name"], "Campaigns");
+
+    let deleted = call(
+        &client,
+        "delete_smart_mailbox",
+        json!({"id": list[0]["id"]}),
+    )
+    .await;
+    assert_eq!(structured(&deleted)["deleted"], true);
+    // The hidden one is still there.
+    assert_eq!(crate::smart_mailboxes::all().len(), 1);
+    user(Some(true));
+
+    let theme = structured(&call(&client, "list_settings", json!({})).await)["settings"][0].clone();
+    assert_eq!(theme["setting"], "theme");
+    let now = theme["value"].as_str().unwrap();
+    let other = if now == "dark" { "light" } else { "dark" };
+    let to = |value: &str| json!({"setting": "theme", "value": value});
+    let changed = structured(&call(&client, "change_setting", to(other)).await);
+    assert_eq!(changed["value"], other);
+    assert!(matches!(&user(Some(true))[..], [Setup::Setting { .. }]));
+    // As it is already, or not one of its values: nothing to ask.
+    structured(&call(&client, "change_setting", to(now)).await);
+    let wrong = call(&client, "change_setting", to("pink")).await;
+    assert_eq!(wrong.is_error, Some(true));
+    assert!(user(None).is_empty());
+    crate::smart_mailboxes::show_sample(Vec::new());
+}
+
 /// A socket path of its own for a test of the helper's connecting; nothing listens there.
 #[cfg(unix)]
 fn quiet_socket(name: &str) -> std::path::PathBuf {

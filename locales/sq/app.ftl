@@ -112,6 +112,27 @@ app-assistant-filter-title = Ta lejoni { $name } të shtojë një filtër?
 app-assistant-filter-body = { $name } do të shtojë këtë filtër te { $account }. Tani e tutje do të rendisë postën e re atje. Mund ta ndryshoni te Preferencat › Filtrat.
 app-assistant-filter-delete-title = Ta lejoni { $name } të fshijë një filtër?
 app-assistant-filter-delete-body = { $name } do të fshijë këtë filtër nga { $account }. Posta që ka renditur tashmë mbetet aty ku është.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Ta lejoni { $name } të shtojë një kuti inteligjente?
+app-assistant-smart-body = { $name } do të shtojë këtë kuti inteligjente në shiritin anësor. Ajo vetëm liston postë dhe nuk zhvendos asgjë.
+app-assistant-smart-add = Shto kutinë inteligjente
+app-assistant-smart-change-title = Ta lejoni { $name } të ndryshojë një kuti inteligjente?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } do ta ndryshojë “{ $mailbox }” si më poshtë.
+app-assistant-smart-delete-title = Ta lejoni { $name } të fshijë një kuti inteligjente?
+app-assistant-smart-delete-body = { $name } do të fshijë këtë kuti inteligjente. Posta që ajo liston mbetet aty ku është.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Gjithashtu
+app-assistant-change = Ndrysho
+app-assistant-setting-title = Ta lejoni { $name } të ndryshojë një preferencë?
+app-assistant-setting-body = { $name } do të ndryshojë këtë preferencë. Mund ta ktheni si më parë te Preferencat.
+app-assistant-setting = Preferenca
+app-assistant-setting-now = Tani
+# Before the value the setting would have.
+app-assistant-setting-then = Bëhet
+app-assistant-setting-on = Aktiv
+app-assistant-setting-off = Joaktiv
 app-full-access-title = Edhe një leje
 app-full-access-body = Fshirja përgjithmonë kërkon qasje të plotë të Google në postë, të cilën Nimbra nuk e kërkon derisa të duhet. Google hapet në shfletues për ta lejuar; nuk fshihet asgjë derisa ta lejoni.
 app-full-access-continue = Vazhdo në shfletues

@@ -112,6 +112,27 @@ app-assistant-filter-title = La { $name } legge til et filter?
 app-assistant-filter-body = { $name } vil legge til dette filteret i { $account }. Det sorterer ny e-post der fra nå av. Du kan endre det i Innstillinger › Filtre.
 app-assistant-filter-delete-title = La { $name } slette et filter?
 app-assistant-filter-delete-body = { $name } vil slette dette filteret fra { $account }. E-post det allerede har sortert, blir der den er.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = La { $name } legge til en smart postboks?
+app-assistant-smart-body = { $name } vil legge til denne smarte postboksen i sidepanelet. Den viser bare e-post og flytter ingenting.
+app-assistant-smart-add = Legg til smart postboks
+app-assistant-smart-change-title = La { $name } endre en smart postboks?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } vil endre «{ $mailbox }» til dette.
+app-assistant-smart-delete-title = La { $name } slette en smart postboks?
+app-assistant-smart-delete-body = { $name } vil slette denne smarte postboksen. E-posten den viser, blir der den er.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Også
+app-assistant-change = Endre
+app-assistant-setting-title = La { $name } endre en innstilling?
+app-assistant-setting-body = { $name } vil endre denne innstillingen. Du kan endre den tilbake i Innstillinger.
+app-assistant-setting = Innstilling
+app-assistant-setting-now = Nå
+# Before the value the setting would have.
+app-assistant-setting-then = Endres til
+app-assistant-setting-on = På
+app-assistant-setting-off = Av
 app-full-access-title = Én tillatelse til
 app-full-access-body = Permanent sletting krever full e-posttilgang fra Google, som Nimbra ikke ber om før det trengs. Google åpnes i nettleseren slik at du kan gi tillatelse; ingenting slettes før du gjør det.
 app-full-access-continue = Fortsett i nettleseren

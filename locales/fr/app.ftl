@@ -110,6 +110,27 @@ app-assistant-filter-title = Autoriser { $name } à ajouter un filtre ?
 app-assistant-filter-body = { $name } souhaite ajouter ce filtre à { $account }. Il y triera désormais les nouveaux e-mails. Vous pouvez le modifier dans Réglages › Filtres.
 app-assistant-filter-delete-title = Autoriser { $name } à supprimer un filtre ?
 app-assistant-filter-delete-body = { $name } souhaite supprimer ce filtre de { $account }. Les e-mails déjà triés restent où ils sont.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Autoriser { $name } à ajouter une boîte aux lettres intelligente ?
+app-assistant-smart-body = { $name } souhaite ajouter cette boîte aux lettres intelligente à la barre latérale. Elle ne fait que lister des e-mails et ne déplace rien.
+app-assistant-smart-add = Ajouter la boîte aux lettres intelligente
+app-assistant-smart-change-title = Autoriser { $name } à modifier une boîte aux lettres intelligente ?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } souhaite modifier « { $mailbox } » comme suit.
+app-assistant-smart-delete-title = Autoriser { $name } à supprimer une boîte aux lettres intelligente ?
+app-assistant-smart-delete-body = { $name } souhaite supprimer cette boîte aux lettres intelligente. Les e-mails qu’elle liste restent où ils sont.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Aussi
+app-assistant-change = Modifier
+app-assistant-setting-title = Autoriser { $name } à modifier un réglage ?
+app-assistant-setting-body = { $name } souhaite modifier ce réglage. Vous pouvez le rétablir dans Réglages.
+app-assistant-setting = Réglage
+app-assistant-setting-now = Actuellement
+# Before the value the setting would have.
+app-assistant-setting-then = Devient
+app-assistant-setting-on = Activé
+app-assistant-setting-off = Désactivé
 app-full-access-title = Une autorisation de plus
 app-full-access-body = La suppression définitive demande l’accès complet de Google à votre courrier, que Nimbra ne demande qu’en cas de besoin. Google s’ouvre dans votre navigateur pour l’autoriser ; rien n’est supprimé avant votre accord.
 app-full-access-continue = Continuer dans le navigateur

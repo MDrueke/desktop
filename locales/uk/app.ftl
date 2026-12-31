@@ -120,6 +120,27 @@ app-assistant-filter-title = Дозволити асистенту { $name } д�
 app-assistant-filter-body = Асистент { $name } хоче додати цей фільтр до облікового запису { $account }. Відтепер він сортуватиме там нову пошту. Змінити його можна в розділі «Параметри › Фільтри».
 app-assistant-filter-delete-title = Дозволити асистенту { $name } видалити фільтр?
 app-assistant-filter-delete-body = Асистент { $name } хоче видалити цей фільтр з облікового запису { $account }. Уже відсортована пошта залишиться на місці.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Дозволити асистенту { $name } додати динамічну скриньку?
+app-assistant-smart-body = Асистент { $name } хоче додати цю динамічну скриньку на бічну панель. Вона лише показує листи й нічого не переміщує.
+app-assistant-smart-add = Додати динамічну скриньку
+app-assistant-smart-change-title = Дозволити асистенту { $name } змінити динамічну скриньку?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = Асистент { $name } хоче змінити скриньку «{ $mailbox }» так, як показано нижче.
+app-assistant-smart-delete-title = Дозволити асистенту { $name } видалити динамічну скриньку?
+app-assistant-smart-delete-body = Асистент { $name } хоче видалити цю динамічну скриньку. Листи, які в ній показано, залишаться на місці.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Також
+app-assistant-change = Змінити
+app-assistant-setting-title = Дозволити асистенту { $name } змінити параметр?
+app-assistant-setting-body = Асистент { $name } хоче змінити цей параметр. Повернути його можна в розділі «Параметри».
+app-assistant-setting = Параметр
+app-assistant-setting-now = Зараз
+# Before the value the setting would have.
+app-assistant-setting-then = Стане
+app-assistant-setting-on = Увімкнено
+app-assistant-setting-off = Вимкнено
 app-full-access-title = Ще один дозвіл
 app-full-access-body = Для остаточного видалення потрібен повний доступ до пошти Google, який Nimbra не запитує, доки він не знадобиться. Google відкриється у вашому браузері, щоб ви могли його надати; нічого не буде видалено, доки ви цього не зробите.
 app-full-access-continue = Продовжити в браузері

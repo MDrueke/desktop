@@ -3285,7 +3285,7 @@ impl Nimbra {
 
     /// Closes a question (`close`) once the assistant has stopped waiting for its answer, at
     /// `until` at the latest: a yes after it would do nothing.
-    fn close_unanswered<T: Send + 'static>(
+    pub(super) fn close_unanswered<T: Send + 'static>(
         &self,
         answer: Answer<T>,
         until: std::time::Instant,

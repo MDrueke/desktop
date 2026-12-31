@@ -112,6 +112,27 @@ app-assistant-filter-title = Να επιτραπεί στο { $name } να πρ�
 app-assistant-filter-body = Το { $name } θέλει να προσθέσει αυτό το φίλτρο στον λογαριασμό { $account }. Από εδώ και πέρα θα ταξινομεί εκεί τα νέα μηνύματα. Μπορείτε να το αλλάξετε στις Ρυθμίσεις › Φίλτρα.
 app-assistant-filter-delete-title = Να επιτραπεί στο { $name } να διαγράψει ένα φίλτρο;
 app-assistant-filter-delete-body = Το { $name } θέλει να διαγράψει αυτό το φίλτρο από τον λογαριασμό { $account }. Τα μηνύματα που έχει ήδη ταξινομήσει μένουν εκεί που είναι.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Να επιτραπεί στο { $name } να προσθέσει ένα έξυπνο γραμματοκιβώτιο;
+app-assistant-smart-body = Το { $name } θέλει να προσθέσει αυτό το έξυπνο γραμματοκιβώτιο στην πλαϊνή στήλη. Εμφανίζει μόνο μηνύματα και δεν μετακινεί τίποτα.
+app-assistant-smart-add = Προσθήκη έξυπνου γραμματοκιβωτίου
+app-assistant-smart-change-title = Να επιτραπεί στο { $name } να αλλάξει ένα έξυπνο γραμματοκιβώτιο;
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = Το { $name } θέλει να αλλάξει το «{ $mailbox }» ως εξής.
+app-assistant-smart-delete-title = Να επιτραπεί στο { $name } να διαγράψει ένα έξυπνο γραμματοκιβώτιο;
+app-assistant-smart-delete-body = Το { $name } θέλει να διαγράψει αυτό το έξυπνο γραμματοκιβώτιο. Τα μηνύματα που εμφανίζει μένουν εκεί που είναι.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Επίσης
+app-assistant-change = Αλλαγή
+app-assistant-setting-title = Να επιτραπεί στο { $name } να αλλάξει μια ρύθμιση;
+app-assistant-setting-body = Το { $name } θέλει να αλλάξει αυτή τη ρύθμιση. Μπορείτε να την επαναφέρετε στις Ρυθμίσεις.
+app-assistant-setting = Ρύθμιση
+app-assistant-setting-now = Τώρα
+# Before the value the setting would have.
+app-assistant-setting-then = Αλλάζει σε
+app-assistant-setting-on = Ενεργό
+app-assistant-setting-off = Ανενεργό
 app-full-access-title = Μία ακόμη άδεια
 app-full-access-body = Η οριστική διαγραφή χρειάζεται πλήρη πρόσβαση στην αλληλογραφία Google, την οποία το Nimbra δεν ζητά μέχρι να χρειαστεί. Η Google ανοίγει στο πρόγραμμα περιήγησης για να την επιτρέψετε· τίποτα δεν διαγράφεται μέχρι να το κάνετε.
 app-full-access-continue = Συνέχεια στο πρόγραμμα περιήγησης

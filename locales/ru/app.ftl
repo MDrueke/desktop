@@ -121,6 +121,27 @@ app-assistant-filter-title = Разрешить ассистенту { $name } �
 app-assistant-filter-body = Ассистент { $name } хочет добавить этот фильтр в аккаунт { $account }. С этого момента он будет сортировать там новую почту. Изменить его можно в разделе «Настройки › Фильтры».
 app-assistant-filter-delete-title = Разрешить ассистенту { $name } удалить фильтр?
 app-assistant-filter-delete-body = Ассистент { $name } хочет удалить этот фильтр из аккаунта { $account }. Уже отсортированная почта останется на месте.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Разрешить ассистенту { $name } добавить смарт-ящик?
+app-assistant-smart-body = Ассистент { $name } хочет добавить этот смарт-ящик на боковую панель. Смарт-ящик только показывает письма и ничего не перемещает.
+app-assistant-smart-add = Добавить смарт-ящик
+app-assistant-smart-change-title = Разрешить ассистенту { $name } изменить смарт-ящик?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = Ассистент { $name } хочет изменить смарт-ящик «{ $mailbox }» следующим образом.
+app-assistant-smart-delete-title = Разрешить ассистенту { $name } удалить смарт-ящик?
+app-assistant-smart-delete-body = Ассистент { $name } хочет удалить этот смарт-ящик. Письма, которые в нём показаны, останутся на месте.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Также
+app-assistant-change = Изменить
+app-assistant-setting-title = Разрешить ассистенту { $name } изменить настройку?
+app-assistant-setting-body = Ассистент { $name } хочет изменить эту настройку. Вернуть её можно в разделе «Настройки».
+app-assistant-setting = Настройка
+app-assistant-setting-now = Сейчас
+# Before the value the setting would have.
+app-assistant-setting-then = Станет
+app-assistant-setting-on = Включено
+app-assistant-setting-off = Выключено
 app-full-access-title = Ещё одно разрешение
 app-full-access-body = Для удаления навсегда нужен полный доступ к почте Google, который Nimbra не запрашивает, пока он не понадобится. Google откроется в браузере, чтобы вы его разрешили; ничего не удаляется, пока вы этого не сделаете.
 app-full-access-continue = Продолжить в браузере

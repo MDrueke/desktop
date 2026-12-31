@@ -58,12 +58,9 @@ impl Field {
     }
 }
 
-/// The mailboxes every account has, as a condition keeps their names.
-const PLACES: [&str; 5] = ["Inbox", "Sent", "Drafts", "Trash", "Spam"];
-
 /// What the value chosen for a condition is called: a mailbox every account has goes by its
 /// name in the app's language, a label or an account by its own.
-fn chosen_name(field: Field, value: &str) -> SharedString {
+pub(super) fn chosen_name(field: Field, value: &str) -> SharedString {
     match value {
         _ if field == Field::Account => value.to_string().into(),
         "Inbox" => t!("app-view-inbox"),
@@ -85,7 +82,7 @@ fn widths((field, how): (f32, f32)) -> (f32, (f32, f32)) {
 }
 
 impl How {
-    fn name(self) -> SharedString {
+    pub(super) fn name(self) -> SharedString {
         match self {
             How::Contains => t!("smart-how-contains"),
             How::ContainsNot => t!("smart-how-contains-not"),
@@ -817,7 +814,7 @@ impl Nimbra {
                 accounts
             };
         }
-        let mut names: Vec<String> = PLACES.map(String::from).to_vec();
+        let mut names: Vec<String> = smart_mailboxes::PLACES.map(String::from).to_vec();
         let accounts = self.settings.accounts.iter().map(|a| a.id.as_str());
         let labels = accounts.map(|id| (id, self.labels_of(id)));
         names.extend(
