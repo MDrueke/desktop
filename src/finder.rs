@@ -1162,7 +1162,7 @@ impl Nimbra {
             return;
         }
         let asked = self.searched_clients();
-        let kept_count = self.kept_count(&query, &asked);
+        let kept_count = self.kept_count(&query, &asked, self.finder_stop.clone());
         let messages = self.messages_in(View::Search);
         let here = self.account_id.clone();
         cx.spawn(async move |this, cx| {
@@ -2853,7 +2853,7 @@ impl Nimbra {
             // How many there are in all, for the list's header: an IMAP account answers
             // from the search just run, once it is done.
             let query = self.query.clone();
-            let kept_count = self.kept_count(&query, &asked);
+            let kept_count = self.kept_count(&query, &asked, Arc::default());
             cx.spawn(async move |this, cx| {
                 let executor = cx.background_executor().clone();
                 let total = match kept_count {

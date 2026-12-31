@@ -2112,11 +2112,13 @@ impl Nimbra {
 
     /// How many conversations a search finds in all, counted in the kept mail when it
     /// answers the search whole (`kept_whole`): exact, where the servers can only estimate.
-    /// `None` when it does not, the servers counting instead (`count_search`).
+    /// `None` when it does not, the servers counting instead (`count_search`). Given up on once
+    /// `stop` is set.
     pub(super) fn kept_count(
         &self,
         query: &str,
         asked: &[(Option<String>, Arc<nimbra_core::mail::Client>)],
+        stop: Arc<std::sync::atomic::AtomicBool>,
     ) -> Option<impl std::future::Future<Output = Option<(usize, bool)>> + use<>> {
         if self.messages_in(View::Search) {
             return None;
@@ -2134,9 +2136,9 @@ impl Nimbra {
             let mut total = 0;
             for (account, db) in asked {
                 let label = |name: &str| labels.id(Some(&account), name);
-                total += db
-                    .search_count(&with_me(&request, &own, &account), label)
-                    .ok()?;
+                let request = with_me(&request, &own, &account);
+                total +=
+                    nimbra_core::quota::unless(&stop, || db.search_count(&request, label)).ok()?;
             }
             Some((total, true))
         })
