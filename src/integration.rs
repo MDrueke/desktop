@@ -105,6 +105,9 @@ pub enum Event {
     /// The assistants' server asks what the user typed in a draft since it was saved.
     #[cfg_attr(test, allow(dead_code))]
     McpTyped(Box<crate::mcp::suggest::TypedAsked>),
+    /// An assistant reads the settings, or asks what a change of them comes to.
+    #[cfg_attr(test, allow(dead_code))]
+    McpSettings(Box<crate::mcp::settings_json::SettingsAsked>),
     /// An assistant snoozes threads, or cancels their snooze: the snoozed list is the app's.
     #[cfg_attr(test, allow(dead_code))]
     McpSnooze(Box<crate::mcp::show::SnoozeAsked>),

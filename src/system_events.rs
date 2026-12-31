@@ -709,6 +709,7 @@ impl Nimbra {
             Event::McpSetup(asked) => self.ask_about_setup_for_assistant(*asked, cx),
             Event::McpSuggest(asked) => self.suggest_for_assistant(*asked, cx),
             Event::McpTyped(asked) => self.typed_for_assistant(*asked),
+            Event::McpSettings(asked) => self.tell_settings_to_assistant(*asked),
             Event::McpChoice(asked) => self.ask_about_mail_for_assistant(*asked, cx),
             Event::McpSnooze(asked) => self.snooze_for_assistant(*asked, cx),
             Event::McpConnected { client, on } => {
@@ -2494,8 +2495,10 @@ mod window_tests {
 
     #[test]
     fn an_assistants_setting_changes_on_a_yes_only() {
+        use crate::app::assistant_settings::tests::Allowed;
         use crate::mcp::setup::Knob;
         use crate::mcp::{Setup, SetupAsked};
+        let _allowed = Allowed::to("claude", crate::mcp::access::Level::Triage);
         let mut app = gpui::TestAppContext::single();
         let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
         let ask = |knob: Knob, to| {

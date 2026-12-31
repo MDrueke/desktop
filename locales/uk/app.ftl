@@ -143,6 +143,24 @@ app-assistant-setting-on = Увімкнено
 app-assistant-setting-off = Вимкнено
 app-assistant-suggest-title = Дозволити асистенту { $name } пропонувати зміни в цій чернетці?
 app-assistant-suggest-body = Асистент { $name } хоче запропонувати зміни в листі «{ $subject }» в обліковому записі { $account }. Прийняти або відхилити їх можна просто в листі. Доки ви не закриєте Nimbra, він може читати те, що ви пишете в цій чернетці, і пропонувати нові зміни.
+app-assistant-settings-title = { $n ->
+        [1] Дозволити асистенту { $name } змінити параметр?
+        [one] Дозволити асистенту { $name } змінити { $n } параметр?
+        [few] Дозволити асистенту { $name } змінити { $n } параметри?
+       *[other] Дозволити асистенту { $name } змінити { $n } параметрів?
+    }
+app-assistant-settings-body = { $n ->
+        [1] Асистент { $name } хоче змінити цей параметр. Повернути його можна в розділі «Параметри».
+       *[other] Асистент { $name } хоче змінити ці параметри, усі разом. Повернути їх можна в розділі «Параметри».
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Нічого
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Скорочення: { $action }
+app-assistant-settings-hide-sidebar = Сховати бічну панель
+app-assistant-settings-hidden-mailboxes = Приховані скриньки
 app-full-access-title = Ще один дозвіл
 app-full-access-body = Для остаточного видалення потрібен повний доступ до пошти Google, який Nimbra не запитує, доки він не знадобиться. Google відкриється у вашому браузері, щоб ви могли його надати; нічого не буде видалено, доки ви цього не зробите.
 app-full-access-continue = Продовжити в браузері

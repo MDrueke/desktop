@@ -912,6 +912,7 @@ settings-assistants-did-change-smart = { $name } a demandé la modification d’
 settings-assistants-did-delete-smart = { $name } a demandé la suppression d’une boîte aux lettres intelligente
 settings-assistants-did-settings = { $name } a consulté vos réglages
 settings-assistants-did-change-setting = { $name } a demandé la modification d’un réglage
+settings-assistants-did-change-settings = { $name } a demandé la modification de vos réglages
 settings-assistants-no-activity = Rien pour l’instant.
 settings-assistants-was-refused = Refusé
 settings-assistants-failed = Échec

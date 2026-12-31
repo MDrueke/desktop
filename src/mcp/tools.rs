@@ -54,6 +54,7 @@ impl Tools {
                 + Self::notes_router()
                 + Self::filters_router()
                 + Self::setup_router()
+                + Self::settings_json_router()
                 + Self::files_router()
                 + Self::show_router()
                 + Self::choices_router()
@@ -171,7 +172,8 @@ fn named_level(tool: &str) -> Option<Level> {
         | "open_file"
         | "open_nimbra"
         | "list_smart_mailboxes"
-        | "list_settings" => Level::Read,
+        | "list_settings"
+        | "read_settings_json" => Level::Read,
         "change_threads"
         | "change_messages"
         | "label_threads"
@@ -186,7 +188,8 @@ fn named_level(tool: &str) -> Option<Level> {
         | "create_smart_mailbox"
         | "update_smart_mailbox"
         | "delete_smart_mailbox"
-        | "change_setting" => Level::Triage,
+        | "change_setting"
+        | "change_settings_json" => Level::Triage,
         "create_draft"
         | "read_draft"
         | "update_draft"
@@ -1180,6 +1183,7 @@ mod tests {
             + Tools::notes_router()
             + Tools::filters_router()
             + Tools::setup_router()
+            + Tools::settings_json_router()
             + Tools::show_router()
             + Tools::choices_router()
             + Tools::suggest_router();

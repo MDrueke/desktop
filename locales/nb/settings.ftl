@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = { $name } ba om å endre en smart postbok
 settings-assistants-did-delete-smart = { $name } ba om å slette en smart postboks
 settings-assistants-did-settings = { $name } så på innstillingene dine
 settings-assistants-did-change-setting = { $name } ba om å endre en innstilling
+settings-assistants-did-change-settings = { $name } ba om å endre innstillingene dine
 settings-assistants-no-activity = Ingenting ennå.
 settings-assistants-was-refused = Avvist
 settings-assistants-failed = Mislyktes

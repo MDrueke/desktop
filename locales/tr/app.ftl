@@ -135,6 +135,22 @@ app-assistant-setting-on = Açık
 app-assistant-setting-off = Kapalı
 app-assistant-suggest-title = { $name } bu taslakta değişiklik önerebilsin mi?
 app-assistant-suggest-body = { $name }, { $account } hesabındaki “{ $subject }” için değişiklik önermek istiyor. Değişiklikleri iletide kabul eder veya reddedersiniz. Nimbra’dan çıkana kadar bu taslağa yazdıklarınızı okuyabilir ve yeniden öneride bulunabilir.
+app-assistant-settings-title = { $n ->
+        [1] { $name } bir ayarı değiştirebilsin mi?
+       *[other] { $name } { $n } ayarı değiştirebilsin mi?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } bu ayarı değiştirmek istiyor. Ayarlar bölümünden eski haline getirebilirsiniz.
+       *[other] { $name } bu ayarların tümünü birlikte değiştirmek istiyor. Ayarlar bölümünden eski haline getirebilirsiniz.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Hiçbiri
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Kısayol: { $action }
+app-assistant-settings-hide-sidebar = Kenar çubuğunu gizle
+app-assistant-settings-hidden-mailboxes = Gizli posta kutuları
 app-full-access-title = Bir izin daha
 app-full-access-body = Kalıcı olarak silmek için Google’ın tam posta erişimi gerekir; Nimbra bunu gerekene kadar istemez. İzin vermeniz için Google tarayıcınızda açılır; siz izin verene kadar hiçbir şey silinmez.
 app-full-access-continue = Tarayıcıda devam et

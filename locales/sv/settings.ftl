@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = { $name } bad om att ändra en smart brev
 settings-assistants-did-delete-smart = { $name } bad om att radera en smart brevlåda
 settings-assistants-did-settings = { $name } tittade på dina inställningar
 settings-assistants-did-change-setting = { $name } bad om att ändra en inställning
+settings-assistants-did-change-settings = { $name } bad om att ändra dina inställningar
 settings-assistants-no-activity = Inget än.
 settings-assistants-was-refused = Nekad
 settings-assistants-failed = Misslyckades

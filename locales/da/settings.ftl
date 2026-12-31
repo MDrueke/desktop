@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = { $name } bad om at ændre en smart postk
 settings-assistants-did-delete-smart = { $name } bad om at slette en smart postkasse
 settings-assistants-did-settings = { $name } kiggede på dine indstillinger
 settings-assistants-did-change-setting = { $name } bad om at ændre en indstilling
+settings-assistants-did-change-settings = { $name } bad om at ændre dine indstillinger
 settings-assistants-no-activity = Intet endnu.
 settings-assistants-was-refused = Afvist
 settings-assistants-failed = Mislykkedes

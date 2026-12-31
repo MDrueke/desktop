@@ -385,7 +385,7 @@ fn set_finder_icon(app: &std::path::Path, choice: &Choice) -> bool {
     })
 }
 
-fn find(key: &str) -> Option<&'static Choice> {
+pub fn find(key: &str) -> Option<&'static Choice> {
     CHOICES.iter().find(|choice| choice.key == key)
 }
 

@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = { $name } hat gebeten, ein intelligentes 
 settings-assistants-did-delete-smart = { $name } hat gebeten, ein intelligentes Postfach zu löschen
 settings-assistants-did-settings = { $name } hat deine Einstellungen angesehen
 settings-assistants-did-change-setting = { $name } hat gebeten, eine Einstellung zu ändern
+settings-assistants-did-change-settings = { $name } hat gebeten, deine Einstellungen zu ändern
 settings-assistants-no-activity = Noch nichts.
 settings-assistants-was-refused = Abgelehnt
 settings-assistants-failed = Fehlgeschlagen

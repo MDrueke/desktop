@@ -917,6 +917,7 @@ settings-assistants-did-change-smart = { $name } ha chiesto di modificare una ca
 settings-assistants-did-delete-smart = { $name } ha chiesto di eliminare una casella smart
 settings-assistants-did-settings = { $name } ha esaminato le tue impostazioni
 settings-assistants-did-change-setting = { $name } ha chiesto di modificare un’impostazione
+settings-assistants-did-change-settings = { $name } ha chiesto di modificare le tue impostazioni
 settings-assistants-no-activity = Ancora niente.
 settings-assistants-was-refused = Rifiutato
 settings-assistants-failed = Non riuscito

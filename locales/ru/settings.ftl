@@ -947,6 +947,7 @@ settings-assistants-did-change-smart = { $name }: запрос на измене
 settings-assistants-did-delete-smart = { $name }: запрос на удаление смарт-ящика
 settings-assistants-did-settings = { $name }: просмотр ваших настроек
 settings-assistants-did-change-setting = { $name }: запрос на изменение настройки
+settings-assistants-did-change-settings = { $name }: запрос на изменение ваших настроек
 settings-assistants-no-activity = Пока ничего.
 settings-assistants-was-refused = Отказано
 settings-assistants-failed = Ошибка

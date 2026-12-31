@@ -137,6 +137,22 @@ app-assistant-setting-on = 打开
 app-assistant-setting-off = 关闭
 app-assistant-suggest-title = 允许 { $name } 对这份草稿提出修改建议吗？
 app-assistant-suggest-body = { $name } 想对 { $account } 中的“{ $subject }”提出修改建议。你可以在邮件中接受或拒绝。在你退出 Nimbra 之前，它可以读取你在这份草稿中输入的内容，并再次提出建议。
+app-assistant-settings-title = { $n ->
+        [1] 允许 { $name } 更改设置吗？
+       *[other] 允许 { $name } 更改 { $n } 项设置吗？
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } 想更改这项设置。你可以在“设置”中改回来。
+       *[other] { $name } 想一起更改这些设置。你可以在“设置”中改回来。
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = 无
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = 快捷键：{ $action }
+app-assistant-settings-hide-sidebar = 隐藏边栏
+app-assistant-settings-hidden-mailboxes = 已隐藏的邮箱
 app-full-access-title = 还需要一项权限
 app-full-access-body = 永久删除需要 Google 的完整邮件访问权限，Nimbra 在需要之前不会申请。Google 会在你的浏览器中打开以供你授权；在你授权之前不会删除任何内容。
 app-full-access-continue = 在浏览器中继续

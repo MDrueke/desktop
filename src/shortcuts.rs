@@ -622,6 +622,18 @@ pub fn keys(id: &str) -> Vec<String> {
     find(id).map_or_else(Vec::new, |s| keys_in(&current(), s))
 }
 
+/// Every action whose keys can be changed, with those it has now.
+pub fn all_keys() -> Overrides {
+    let current = current();
+    let keys = |s: &Shortcut| (s.id.to_string(), keys_in(&current, s));
+    TABLE.iter().map(keys).collect()
+}
+
+/// `keys` for `shortcut` as shown where room is short: Nimbra's own for `None`.
+pub fn shown_keys(shortcut: &Shortcut, keys: Option<Vec<String>>) -> String {
+    compact(&keys.unwrap_or_else(|| defaults_of(shortcut))).join(" ")
+}
+
 /// A binding of `key` to `action` in `context`, or `None` when GPUI cannot take the key.
 pub fn binding(key: &str, action: Box<dyn Action>, context: Option<&str>) -> Option<KeyBinding> {
     let context = context
@@ -1071,6 +1083,33 @@ fn put(overrides: &mut Overrides, shortcut: &Shortcut, keys: Vec<String>) {
 /// clashes with) from every other action, which may be left with none.
 pub fn replace(overrides: &Overrides, id: &str, key: &str) -> Overrides {
     set_keys(overrides, id, &[key.to_string()])
+}
+
+/// `overrides` with `keys` for `id` (none given: Nimbra's own), as an assistant asks: held to
+/// what Settings takes, and taken from the other actions as it does. `Err` says why not.
+pub fn asked(
+    overrides: &Overrides,
+    id: &str,
+    keys: Option<&[String]>,
+    fixed: &[(String, SharedString)],
+) -> Result<Overrides, String> {
+    let shortcut = find(id).ok_or_else(|| format!("no action {id} to give keys to"))?;
+    let Some(keys) = keys else {
+        return Ok(set_keys(overrides, id, &defaults_of(shortcut)));
+    };
+    let mut clean = Vec::new();
+    for key in keys {
+        let key = normalize(key)
+            .filter(|key| fits(shortcut, key))
+            .ok_or_else(|| format!("{id} can't have the key {key}"))?;
+        if let Taken::Fixed(name) = taken(overrides, id, &key, fixed) {
+            return Err(format!("{key} is always {name}: give {id} another key"));
+        }
+        if !clean.contains(&key) {
+            clean.push(key);
+        }
+    }
+    Ok(set_keys(overrides, id, &clean))
 }
 
 /// Gives `id` exactly `keys`, taking each from the other actions.

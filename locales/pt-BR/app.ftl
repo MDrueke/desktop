@@ -131,6 +131,22 @@ app-assistant-setting-on = Ativado
 app-assistant-setting-off = Desativado
 app-assistant-suggest-title = Permitir que { $name } sugira alterações neste rascunho?
 app-assistant-suggest-body = { $name } quer sugerir alterações em “{ $subject }”, em { $account }. Você as aceita ou rejeita na mensagem. Até você encerrar o Nimbra, ele pode ler o que você escreve neste rascunho e sugerir de novo.
+app-assistant-settings-title = { $n ->
+        [1] Permitir que { $name } altere um ajuste?
+       *[other] Permitir que { $name } altere { $n } ajustes?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } quer alterar este ajuste. Você pode desfazer a alteração em Ajustes.
+       *[other] { $name } quer alterar estes ajustes, todos de uma vez. Você pode desfazer as alterações em Ajustes.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Nada
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Atalho: { $action }
+app-assistant-settings-hide-sidebar = Ocultar a barra lateral
+app-assistant-settings-hidden-mailboxes = Caixas ocultas
 app-full-access-title = Mais uma permissão
 app-full-access-body = Excluir permanentemente exige o acesso completo do Google aos e-mails, que o Nimbra só pede quando precisa. O Google abre no seu navegador para permitir; nada é excluído até você permitir.
 app-full-access-continue = Continuar no navegador

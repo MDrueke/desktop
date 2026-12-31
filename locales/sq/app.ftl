@@ -135,6 +135,22 @@ app-assistant-setting-on = Aktiv
 app-assistant-setting-off = Joaktiv
 app-assistant-suggest-title = Ta lejoni { $name } të sugjerojë ndryshime në këtë skicë?
 app-assistant-suggest-body = { $name } do të sugjerojë ndryshime te “{ $subject }” në { $account }. I pranoni ose i refuzoni te mesazhi. Derisa ta mbyllni Nimbra-n, mund të lexojë çfarë shkruani në këtë skicë dhe të sugjerojë sërish.
+app-assistant-settings-title = { $n ->
+        [1] Ta lejoni { $name } të ndryshojë një preferencë?
+       *[other] Ta lejoni { $name } të ndryshojë { $n } preferenca?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } do të ndryshojë këtë preferencë. Mund ta ktheni si më parë te Preferencat.
+       *[other] { $name } do të ndryshojë këto preferenca, të gjitha njëherësh. Mund t’i ktheni si më parë te Preferencat.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Asgjë
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Shkurtore: { $action }
+app-assistant-settings-hide-sidebar = Fshih shiritin anësor
+app-assistant-settings-hidden-mailboxes = Kutitë e fshehura
 app-full-access-title = Edhe një leje
 app-full-access-body = Fshirja përgjithmonë kërkon qasje të plotë të Google në postë, të cilën Nimbra nuk e kërkon derisa të duhet. Google hapet në shfletues për ta lejuar; nuk fshihet asgjë derisa ta lejoni.
 app-full-access-continue = Vazhdo në shfletues

@@ -898,6 +898,7 @@ settings-assistants-did-change-smart = { $name } bir akıllı posta kutusunun de
 settings-assistants-did-delete-smart = { $name } bir akıllı posta kutusunun silinmesini istedi
 settings-assistants-did-settings = { $name } ayarlarınıza baktı
 settings-assistants-did-change-setting = { $name } bir ayarın değiştirilmesini istedi
+settings-assistants-did-change-settings = { $name } ayarlarınızın değiştirilmesini istedi
 settings-assistants-no-activity = Henüz bir şey yok.
 settings-assistants-was-refused = Reddedildi
 settings-assistants-failed = Başarısız

@@ -951,6 +951,7 @@ settings-assistants-did-change-smart = { $name }: poproszono o zmianę inteligen
 settings-assistants-did-delete-smart = { $name }: poproszono o usunięcie inteligentnej skrzynki
 settings-assistants-did-settings = { $name }: przejrzano twoje ustawienia
 settings-assistants-did-change-setting = { $name }: poproszono o zmianę ustawienia
+settings-assistants-did-change-settings = { $name }: poproszono o zmianę twoich ustawień
 settings-assistants-no-activity = Na razie nic.
 settings-assistants-was-refused = Odmówiono
 settings-assistants-failed = Nie powiodło się

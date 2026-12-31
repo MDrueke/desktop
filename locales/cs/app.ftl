@@ -151,6 +151,23 @@ app-assistant-setting-on = Zapnuto
 app-assistant-setting-off = Vypnuto
 app-assistant-suggest-title = Povolit asistentovi { $name } navrhnout změny tohoto konceptu?
 app-assistant-suggest-body = { $name } chce navrhnout změny zprávy „{ $subject }“ v účtu { $account }. Přijmeš je nebo odmítneš přímo ve zprávě. Dokud Nimbru neukončíš, může číst, co do tohoto konceptu píšeš, a navrhovat další změny.
+app-assistant-settings-title = { $n ->
+        [1] Povolit asistentovi { $name } změnit nastavení?
+        [few] Povolit asistentovi { $name } změnit { $n } nastavení?
+       *[other] Povolit asistentovi { $name } změnit { $n } nastavení?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } chce změnit toto nastavení. Zpátky ho můžeš změnit v Nastavení.
+       *[other] { $name } chce změnit tato nastavení, všechna najednou. Zpátky je můžeš změnit v Nastavení.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Nic
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Zkratka: { $action }
+app-assistant-settings-hide-sidebar = Skrýt postranní panel
+app-assistant-settings-hidden-mailboxes = Skryté schránky
 app-full-access-title = Ještě jedno oprávnění
 app-full-access-body = Trvalé mazání vyžaduje plný přístup k poště Google, o který Nimbra nežádá, dokud není potřeba. Google se otevře v prohlížeči, kde ho povolíš; do té doby se nic nesmaže.
 app-full-access-continue = Pokračovat v prohlížeči

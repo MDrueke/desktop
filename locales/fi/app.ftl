@@ -135,6 +135,22 @@ app-assistant-setting-on = Päällä
 app-assistant-setting-off = Pois
 app-assistant-suggest-title = Saako { $name } ehdottaa muutoksia tähän luonnokseen?
 app-assistant-suggest-body = { $name } haluaa ehdottaa muutoksia viestiin ”{ $subject }” tilillä { $account }. Hyväksyt tai hylkäät ne viestissä. Kunnes lopetat Nimbran, se voi lukea, mitä kirjoitat tähän luonnokseen, ja ehdottaa uudelleen.
+app-assistant-settings-title = { $n ->
+        [1] Saako { $name } muuttaa asetusta?
+       *[other] Saako { $name } muuttaa { $n } asetusta?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } haluaa muuttaa tätä asetusta. Voit muuttaa sen takaisin asetuksissa.
+       *[other] { $name } haluaa muuttaa nämä asetukset, kaikki yhdellä kertaa. Voit muuttaa ne takaisin asetuksissa.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Ei mitään
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Pikanäppäin: { $action }
+app-assistant-settings-hide-sidebar = Piilota sivupalkki
+app-assistant-settings-hidden-mailboxes = Piilotetut postilaatikot
 app-full-access-title = Vielä yksi lupa
 app-full-access-body = Pysyvä poistaminen vaatii Googlen täyden pääsyn sähköpostiin, jota Nimbra ei pyydä ennen kuin sitä tarvitaan. Google avautuu selaimessa luvan antamista varten. Mitään ei poisteta ennen kuin annat sen.
 app-full-access-continue = Jatka selaimessa

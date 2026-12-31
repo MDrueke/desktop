@@ -996,6 +996,7 @@ settings-assistants-did-change-smart = { $name }: žádost o změnu dynamické s
 settings-assistants-did-delete-smart = { $name }: žádost o smazání dynamické schránky
 settings-assistants-did-settings = { $name }: prohlédnuto tvé nastavení
 settings-assistants-did-change-setting = { $name }: žádost o změnu nastavení
+settings-assistants-did-change-settings = { $name }: žádost o změnu tvého nastavení
 settings-assistants-no-activity = Zatím nic.
 settings-assistants-was-refused = Odmítnuto
 settings-assistants-failed = Selhalo

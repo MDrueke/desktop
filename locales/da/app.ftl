@@ -135,6 +135,22 @@ app-assistant-setting-on = Til
 app-assistant-setting-off = Fra
 app-assistant-suggest-title = Må { $name } foreslå ændringer til denne kladde?
 app-assistant-suggest-body = { $name } vil foreslå ændringer til “{ $subject }” i { $account }. Du accepterer eller afviser dem i beskeden. Indtil du afslutter Nimbra, kan den læse, hvad du skriver i denne kladde, og foreslå igen.
+app-assistant-settings-title = { $n ->
+        [1] Må { $name } ændre en indstilling?
+       *[other] Må { $name } ændre { $n } indstillinger?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } vil ændre denne indstilling. Du kan ændre den tilbage i Indstillinger.
+       *[other] { $name } vil ændre disse indstillinger, alle på én gang. Du kan ændre dem tilbage i Indstillinger.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Ingen
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Genvej: { $action }
+app-assistant-settings-hide-sidebar = Skjul indholdsoversigt
+app-assistant-settings-hidden-mailboxes = Skjulte postkasser
 app-full-access-title = Én tilladelse mere
 app-full-access-body = Permanent sletning kræver fuld adgang til din mail hos Google, og den beder Nimbra først om, når der er brug for den. Google åbner i din browser, så du kan give adgang; intet slettes, før du gør det.
 app-full-access-continue = Fortsæt i browseren

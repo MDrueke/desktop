@@ -26,6 +26,7 @@ mod notes;
 pub(crate) mod peer;
 pub mod place;
 pub mod relay;
+pub mod settings_json;
 pub mod setup;
 pub mod show;
 pub mod suggest;
@@ -217,6 +218,8 @@ pub enum Setup {
         from: usize,
         to: usize,
     },
+    /// Those of the settings JSON, changed together.
+    Settings(Vec<settings_json::SettingChange>),
 }
 
 /// Asks the user about it in Nimbra, and waits for the answer.

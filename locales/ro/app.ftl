@@ -137,6 +137,23 @@ app-assistant-setting-on = Activat
 app-assistant-setting-off = Dezactivat
 app-assistant-suggest-title = Permiteți ca { $name } să sugereze modificări în această ciornă?
 app-assistant-suggest-body = { $name } vrea să sugereze modificări în „{ $subject }” din { $account }. Le acceptați sau le respingeți în mesaj. Până închideți Nimbra, poate citi ce scrieți în această ciornă și poate sugera din nou.
+app-assistant-settings-title = { $n ->
+        [1] Permiteți ca { $name } să modifice o setare?
+        [few] Permiteți ca { $name } să modifice { $n } setări?
+       *[other] Permiteți ca { $name } să modifice { $n } de setări?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } vrea să modifice această setare. O puteți schimba la loc în Setări.
+       *[other] { $name } vrea să modifice aceste setări, toate odată. Le puteți schimba la loc în Setări.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Nimic
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Scurtătură: { $action }
+app-assistant-settings-hide-sidebar = Ascunde bara laterală
+app-assistant-settings-hidden-mailboxes = Căsuțe ascunse
 app-full-access-title = Încă o permisiune
 app-full-access-body = Ștergerea definitivă necesită acces complet la e-mail de la Google, pe care Nimbra nu îl cere decât când e nevoie. Google se deschide în browser pentru a-l permite; nu se șterge nimic până nu o faceți.
 app-full-access-continue = Continuă în browser

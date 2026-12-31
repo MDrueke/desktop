@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = { $name } pyysi muuttamaan älykästä po
 settings-assistants-did-delete-smart = { $name } pyysi poistamaan älykkään postilaatikon
 settings-assistants-did-settings = { $name } katsoi asetuksiasi
 settings-assistants-did-change-setting = { $name } pyysi muuttamaan asetusta
+settings-assistants-did-change-settings = { $name } pyysi muuttamaan asetuksiasi
 settings-assistants-no-activity = Ei vielä mitään.
 settings-assistants-was-refused = Estetty
 settings-assistants-failed = Epäonnistui

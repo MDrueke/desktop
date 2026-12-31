@@ -133,6 +133,22 @@ app-assistant-setting-on = Activé
 app-assistant-setting-off = Désactivé
 app-assistant-suggest-title = Autoriser { $name } à suggérer des modifications dans ce brouillon ?
 app-assistant-suggest-body = { $name } souhaite suggérer des modifications dans « { $subject } » sur { $account }. Vous les acceptez ou les refusez dans le message. Jusqu’à ce que vous quittiez Nimbra, il peut lire ce que vous écrivez dans ce brouillon et faire d’autres suggestions.
+app-assistant-settings-title = { $n ->
+        [1] Autoriser { $name } à modifier un réglage ?
+       *[other] Autoriser { $name } à modifier { $n } réglages ?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } souhaite modifier ce réglage. Vous pouvez le rétablir dans Réglages.
+       *[other] { $name } souhaite modifier ces réglages, tous ensemble. Vous pouvez les rétablir dans Réglages.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Rien
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Raccourci : { $action }
+app-assistant-settings-hide-sidebar = Masquer la barre latérale
+app-assistant-settings-hidden-mailboxes = Boîtes masquées
 app-full-access-title = Une autorisation de plus
 app-full-access-body = La suppression définitive demande l’accès complet de Google à votre courrier, que Nimbra ne demande qu’en cas de besoin. Google s’ouvre dans votre navigateur pour l’autoriser ; rien n’est supprimé avant votre accord.
 app-full-access-continue = Continuer dans le navigateur

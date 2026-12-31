@@ -950,6 +950,7 @@ settings-assistants-did-change-smart = { $name }: запит на зміненн
 settings-assistants-did-delete-smart = { $name }: запит на видалення динамічної скриньки
 settings-assistants-did-settings = { $name }: перегляд ваших параметрів
 settings-assistants-did-change-setting = { $name }: запит на змінення параметра
+settings-assistants-did-change-settings = { $name }: запит на змінення ваших параметрів
 settings-assistants-no-activity = Поки нічого.
 settings-assistants-was-refused = Відмовлено
 settings-assistants-failed = Помилка

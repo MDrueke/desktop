@@ -165,7 +165,7 @@ fn put_changes(file: &mut Value, before: &Value, now: &Value) {
 
 /// Keeps in `wanted` only the settings that differ from `mine`: putting the others in effect
 /// again would do more than nothing (a save folder on an unplugged drive is given up).
-fn keep_changes(wanted: &mut Value, mine: &Value) {
+pub(super) fn keep_changes(wanted: &mut Value, mine: &Value) {
     for part in ["preferences", "app"] {
         if let (Some(Value::Object(wanted)), Some(mine)) = (wanted.get_mut(part), mine.get(part)) {
             wanted.retain(|name, value| mine.get(name) != Some(value));
@@ -180,8 +180,16 @@ impl Nimbra {
     }
 
     /// The settings as the file has them.
-    fn settings_as_file(&self) -> Option<Value> {
+    pub(super) fn settings_as_file(&self) -> Option<Value> {
         let mut all = self.settings_whole()?;
+        leave_out(&mut all);
+        Some(all)
+    }
+
+    /// The settings as the file would have them with `backup` in place.
+    pub(super) fn settings_file_with(&self, backup: &Backup) -> Option<Value> {
+        let bytes = self.preferences_file_with(backup).ok()?;
+        let mut all: Value = serde_json::from_slice(&bytes).ok()?;
         leave_out(&mut all);
         Some(all)
     }

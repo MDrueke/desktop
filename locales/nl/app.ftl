@@ -131,6 +131,22 @@ app-assistant-setting-on = Aan
 app-assistant-setting-off = Uit
 app-assistant-suggest-title = Mag { $name } wijzigingen in dit concept voorstellen?
 app-assistant-suggest-body = { $name } wil wijzigingen voorstellen in ‘{ $subject }’ in { $account }. Je accepteert of weigert ze in het bericht. Totdat je Nimbra afsluit, kan { $name } lezen wat je in dit concept typt en opnieuw voorstellen doen.
+app-assistant-settings-title = { $n ->
+        [1] Mag { $name } een instelling wijzigen?
+       *[other] Mag { $name } { $n } instellingen wijzigen?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } wil deze instelling wijzigen. Je kunt dit terugzetten in Instellingen.
+       *[other] { $name } wil deze instellingen wijzigen, allemaal tegelijk. Je kunt ze terugzetten in Instellingen.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Niets
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Sneltoets: { $action }
+app-assistant-settings-hide-sidebar = Verberg navigatiekolom
+app-assistant-settings-hidden-mailboxes = Verborgen mailboxen
 app-full-access-title = Nog één toestemming
 app-full-access-body = Definitief verwijderen vereist volledige e-mailtoegang van Google, en daar vraagt Nimbra pas om als het nodig is. Google opent in je browser om het toe te staan; er wordt niets verwijderd tot je dat doet.
 app-full-access-continue = Ga verder in browser

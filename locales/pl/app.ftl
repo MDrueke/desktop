@@ -143,6 +143,23 @@ app-assistant-setting-on = Włączone
 app-assistant-setting-off = Wyłączone
 app-assistant-suggest-title = Pozwolić asystentowi { $name } zaproponować zmiany w tej wersji roboczej?
 app-assistant-suggest-body = { $name } chce zaproponować zmiany w wiadomości „{ $subject }” na koncie { $account }. Zaakceptujesz je lub odrzucisz w wiadomości. Dopóki nie zamkniesz Nimbry, może czytać to, co piszesz w tej wersji roboczej, i proponować kolejne zmiany.
+app-assistant-settings-title = { $n ->
+        [1] Pozwolić asystentowi { $name } zmienić ustawienie?
+        [few] Pozwolić asystentowi { $name } zmienić { $n } ustawienia?
+       *[other] Pozwolić asystentowi { $name } zmienić { $n } ustawień?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } chce zmienić to ustawienie. Możesz to cofnąć w Ustawieniach.
+       *[other] { $name } chce zmienić te ustawienia, wszystkie naraz. Możesz to cofnąć w Ustawieniach.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Brak
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Skrót: { $action }
+app-assistant-settings-hide-sidebar = Ukryj pasek boczny
+app-assistant-settings-hidden-mailboxes = Ukryte skrzynki
 app-full-access-title = Jeszcze jedno uprawnienie
 app-full-access-body = Trwałe usuwanie wymaga pełnego dostępu do poczty Google, o który Nimbra prosi dopiero wtedy, gdy jest potrzebny. Google otworzy się w przeglądarce, aby na to zezwolić; nic nie zostanie usunięte, dopóki tego nie zrobisz.
 app-full-access-continue = Kontynuuj w przeglądarce

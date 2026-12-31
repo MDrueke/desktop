@@ -883,6 +883,7 @@ settings-assistants-did-change-smart = { $name }がスマートメールボッ�
 settings-assistants-did-delete-smart = { $name }がスマートメールボックスの削除を依頼しました
 settings-assistants-did-settings = { $name }が設定を確認しました
 settings-assistants-did-change-setting = { $name }が設定の変更を依頼しました
+settings-assistants-did-change-settings = { $name }があなたの設定の変更を依頼しました
 settings-assistants-no-activity = まだありません。
 settings-assistants-was-refused = 拒否
 settings-assistants-failed = 失敗

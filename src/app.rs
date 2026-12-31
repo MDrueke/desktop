@@ -214,6 +214,8 @@ mod scam_card;
 #[path = "color_rule_sheet.rs"]
 mod color_rule_sheet;
 pub(crate) use color_rule_sheet::rule_sheet_bindings;
+#[path = "assistant_settings.rs"]
+mod assistant_settings;
 #[path = "assistant_setup.rs"]
 mod assistant_setup;
 #[path = "assistant_suggest.rs"]

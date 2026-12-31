@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = { $name } pidió cambiar un buzón inteli
 settings-assistants-did-delete-smart = { $name } pidió eliminar un buzón inteligente
 settings-assistants-did-settings = { $name } consultó tus ajustes
 settings-assistants-did-change-setting = { $name } pidió cambiar un ajuste
+settings-assistants-did-change-settings = { $name } pidió cambiar tus ajustes
 settings-assistants-no-activity = Nada todavía.
 settings-assistants-was-refused = Rechazado
 settings-assistants-failed = Falló

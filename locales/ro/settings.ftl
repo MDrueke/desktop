@@ -928,6 +928,7 @@ settings-assistants-did-change-smart = { $name } a cerut modificarea unei căsu�
 settings-assistants-did-delete-smart = { $name } a cerut ștergerea unei căsuțe poștale inteligente
 settings-assistants-did-settings = { $name } a consultat setările
 settings-assistants-did-change-setting = { $name } a cerut modificarea unei setări
+settings-assistants-did-change-settings = { $name } a cerut modificarea setărilor dvs.
 settings-assistants-no-activity = Nimic încă.
 settings-assistants-was-refused = Refuzat
 settings-assistants-failed = Eșuat

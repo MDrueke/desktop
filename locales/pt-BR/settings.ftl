@@ -914,6 +914,7 @@ settings-assistants-did-change-smart = { $name } pediu para alterar uma caixa de
 settings-assistants-did-delete-smart = { $name } pediu para excluir uma caixa de correio inteligente
 settings-assistants-did-settings = { $name } consultou seus ajustes
 settings-assistants-did-change-setting = { $name } pediu para alterar um ajuste
+settings-assistants-did-change-settings = { $name } pediu para alterar seus ajustes
 settings-assistants-no-activity = Nada ainda.
 settings-assistants-was-refused = Recusado
 settings-assistants-failed = Falhou

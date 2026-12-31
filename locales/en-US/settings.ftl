@@ -949,6 +949,7 @@ settings-assistants-did-change-smart = { $name } asked to change a smart mailbox
 settings-assistants-did-delete-smart = { $name } asked to delete a smart mailbox
 settings-assistants-did-settings = { $name } looked at your settings
 settings-assistants-did-change-setting = { $name } asked to change a setting
+settings-assistants-did-change-settings = { $name } asked to change your settings
 settings-assistants-no-activity = Nothing yet.
 settings-assistants-was-refused = Refused
 settings-assistants-failed = Failed

@@ -1096,12 +1096,15 @@ fn did(name: &str, tool: &str) -> String {
         "create_filter" => t!("settings-assistants-did-add-filter", name = name),
         "delete_filter" => t!("settings-assistants-did-delete-filter", name = name),
         "list_smart_mailboxes" => t!("settings-assistants-did-smart", name = name),
-        "list_settings" => t!("settings-assistants-did-settings", name = name),
+        "list_settings" | "read_settings_json" => {
+            t!("settings-assistants-did-settings", name = name)
+        }
         // Only the user's yes does these.
         "create_smart_mailbox" => t!("settings-assistants-did-add-smart", name = name),
         "update_smart_mailbox" => t!("settings-assistants-did-change-smart", name = name),
         "delete_smart_mailbox" => t!("settings-assistants-did-delete-smart", name = name),
         "change_setting" => t!("settings-assistants-did-change-setting", name = name),
+        "change_settings_json" => t!("settings-assistants-did-change-settings", name = name),
         _ => return format!("{name} · {tool}"),
     };
     said.to_string()

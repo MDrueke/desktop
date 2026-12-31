@@ -135,6 +135,22 @@ app-assistant-setting-on = Be
 app-assistant-setting-off = Ki
 app-assistant-suggest-title = { $name } javasolhat módosításokat ehhez a piszkozathoz?
 app-assistant-suggest-body = { $name } módosításokat szeretne javasolni ehhez: „{ $subject }” ({ $account }). Az üzenetben fogadhatja el vagy utasíthatja el őket. Amíg ki nem lép a Nimbrából, elolvashatja, amit ebbe a piszkozatba ír, és újabb javaslatokat tehet.
+app-assistant-settings-title = { $n ->
+        [1] { $name } módosíthat egy beállítást?
+       *[other] { $name } módosíthat { $n } beállítást?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } módosítani szeretné ezt a beállítást. A Beállításokban visszaállíthatja.
+       *[other] { $name } módosítani szeretné ezeket a beállításokat, mindet egyszerre. A Beállításokban visszaállíthatja őket.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Semmi
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Billentyűparancs: { $action }
+app-assistant-settings-hide-sidebar = Oldalsáv elrejtése
+app-assistant-settings-hidden-mailboxes = Rejtett postafiókok
 app-full-access-title = Még egy engedély
 app-full-access-body = A végleges törléshez a Google teljes levélhozzáférése kell, amit a Nimbra csak akkor kér, amikor szükség van rá. Az engedélyezéshez a Google megnyílik a böngészőben; amíg nem engedélyezi, semmi sem törlődik.
 app-full-access-continue = Folytatás a böngészőben

@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = { $name } pediu para alterar uma caixa de
 settings-assistants-did-delete-smart = { $name } pediu para eliminar uma caixa de correio inteligente
 settings-assistants-did-settings = { $name } consultou as suas definições
 settings-assistants-did-change-setting = { $name } pediu para alterar uma definição
+settings-assistants-did-change-settings = { $name } pediu para alterar as suas definições
 settings-assistants-no-activity = Ainda nada.
 settings-assistants-was-refused = Recusado
 settings-assistants-failed = Falhou

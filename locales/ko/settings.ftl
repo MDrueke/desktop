@@ -883,6 +883,7 @@ settings-assistants-did-change-smart = { $name }에서 스마트 메일함 변�
 settings-assistants-did-delete-smart = { $name }에서 스마트 메일함 삭제를 요청했습니다
 settings-assistants-did-settings = { $name }에서 설정을 확인했습니다
 settings-assistants-did-change-setting = { $name }에서 설정 변경을 요청했습니다
+settings-assistants-did-change-settings = { $name }에서 사용자의 설정 변경을 요청했습니다
 settings-assistants-no-activity = 아직 없습니다.
 settings-assistants-was-refused = 거부됨
 settings-assistants-failed = 실패

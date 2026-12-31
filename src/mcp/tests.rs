@@ -1238,6 +1238,46 @@ async fn nimbra_is_set_up_only_with_the_users_yes() {
     crate::smart_mailboxes::show_sample(Vec::new());
 }
 
+#[tokio::test]
+async fn the_settings_json_changes_only_with_the_users_yes() {
+    use super::Setup;
+    let _serial = super::tests_serial().await;
+    let user = |answer: Option<bool>| {
+        let mut user = super::TEST_SETUP_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.0 = answer;
+        std::mem::take(&mut user.1)
+    };
+    user(None);
+    let fake = Fake::new("json@example.com") as Arc<mail::Client>;
+    *TEST_ACCOUNTS.lock().unwrap() = vec![("json".into(), "json@example.com".into(), fake)];
+    let mut levels = Access::default();
+    levels.levels.insert("json".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Setter"]));
+    let (server_end, client_end) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Setter")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    let json = structured(&call(&client, "read_settings_json", json!({})).await);
+    assert_eq!(json["settings"]["preferences"]["theme"], "light");
+    let to = |theme: &str| json!({"settings": {"preferences": {"theme": theme}}});
+    let refused = call(&client, "change_settings_json", to("dark")).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(matches!(&user(Some(true))[..], [Setup::Settings(all)] if all.len() == 1));
+    let changed = structured(&call(&client, "change_settings_json", to("dark")).await);
+    assert_eq!(changed["changed"], json!(["preferences.theme"]));
+    assert_eq!(user(Some(true)).len(), 1);
+    let same = structured(&call(&client, "change_settings_json", to("light")).await);
+    assert_eq!(same["changed"], json!([]));
+    assert!(user(None).is_empty());
+}
+
 /// A socket path of its own for a test of the helper's connecting; nothing listens there.
 #[cfg(unix)]
 fn quiet_socket(name: &str) -> std::path::PathBuf {

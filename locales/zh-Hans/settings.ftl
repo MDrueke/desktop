@@ -887,6 +887,7 @@ settings-assistants-did-change-smart = { $name } 请求更改智能邮箱
 settings-assistants-did-delete-smart = { $name } 请求删除智能邮箱
 settings-assistants-did-settings = { $name } 查看了你的设置
 settings-assistants-did-change-setting = { $name } 请求更改设置
+settings-assistants-did-change-settings = { $name } 请求更改你的多项设置
 settings-assistants-no-activity = 暂无记录。
 settings-assistants-was-refused = 已拒绝
 settings-assistants-failed = 失败

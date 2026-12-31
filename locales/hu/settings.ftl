@@ -898,6 +898,7 @@ settings-assistants-did-change-smart = { $name } egy intelligens postafiók mód
 settings-assistants-did-delete-smart = { $name } egy intelligens postafiók törlését kérte
 settings-assistants-did-settings = { $name } megnézte a beállításait
 settings-assistants-did-change-setting = { $name } egy beállítás módosítását kérte
+settings-assistants-did-change-settings = { $name } a beállításai módosítását kérte
 settings-assistants-no-activity = Még semmi.
 settings-assistants-was-refused = Elutasítva
 settings-assistants-failed = Sikertelen

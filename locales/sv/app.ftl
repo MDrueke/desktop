@@ -135,6 +135,22 @@ app-assistant-setting-on = På
 app-assistant-setting-off = Av
 app-assistant-suggest-title = Får { $name } föreslå ändringar i det här utkastet?
 app-assistant-suggest-body = { $name } vill föreslå ändringar i ”{ $subject }” i { $account }. Du godkänner eller avvisar dem i meddelandet. Tills du avslutar Nimbra kan den läsa det du skriver i det här utkastet och föreslå igen.
+app-assistant-settings-title = { $n ->
+        [1] Får { $name } ändra en inställning?
+       *[other] Får { $name } ändra { $n } inställningar?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } vill ändra den här inställningen. Du kan ändra tillbaka i Inställningar.
+       *[other] { $name } vill ändra de här inställningarna, alla på en gång. Du kan ändra tillbaka dem i Inställningar.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Inget
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Kortkommando: { $action }
+app-assistant-settings-hide-sidebar = Göm sidofältet
+app-assistant-settings-hidden-mailboxes = Dolda brevlådor
 app-full-access-title = En behörighet till
 app-full-access-body = Att radera permanent kräver full åtkomst till din e-post hos Google, något Nimbra inte ber om förrän det behövs. Google öppnas i webbläsaren så att du kan tillåta det; inget raderas förrän du gör det.
 app-full-access-continue = Fortsätt i webbläsaren

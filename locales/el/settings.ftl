@@ -910,6 +910,7 @@ settings-assistants-did-change-smart = Το { $name } ζήτησε να αλλά
 settings-assistants-did-delete-smart = Το { $name } ζήτησε να διαγραφεί ένα έξυπνο γραμματοκιβώτιο
 settings-assistants-did-settings = Το { $name } είδε τις ρυθμίσεις σας
 settings-assistants-did-change-setting = Το { $name } ζήτησε να αλλάξει μια ρύθμιση
+settings-assistants-did-change-settings = Το { $name } ζήτησε να αλλάξει τις ρυθμίσεις σας
 settings-assistants-no-activity = Τίποτα ακόμη.
 settings-assistants-was-refused = Απορρίφθηκε
 settings-assistants-failed = Απέτυχε
