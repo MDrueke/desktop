@@ -1112,8 +1112,8 @@ settings-quick-actions-detail = Useita vaiheita yhdellä näppäimellä, kuten m
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Luo mallipohja kirjoittamalla viesti ja valitsemalla Mallipohjat-valikosta Tallenna mallipohjaksi. Päivitä mallipohja tallentamalla uusi versio samalla nimellä.
-settings-templates-rename = Nimeä uudelleen
+settings-templates-new = Uusi mallipohja
+settings-templates-edit = Muokkaa mallipohjaa
 settings-templates-delete = Poista mallipohja
 settings-templates-deleted = ”{ $name }” poistettu
 settings-templates-undo = Kumoa

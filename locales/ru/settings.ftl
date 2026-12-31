@@ -1157,8 +1157,8 @@ settings-quick-actions-detail = Несколько шагов одной кла�
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Чтобы создать шаблон, напишите письмо и выберите «Сохранить как шаблон» в меню «Шаблоны». Чтобы обновить шаблон, сохраните новую версию под тем же названием.
-settings-templates-rename = Переименовать
+settings-templates-new = Новый шаблон
+settings-templates-edit = Изменить шаблон
 settings-templates-delete = Удалить шаблон
 settings-templates-deleted = «{ $name }» удалён
 settings-templates-undo = Отменить

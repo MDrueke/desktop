@@ -1119,8 +1119,8 @@ settings-quick-actions-detail = Più passaggi con un solo tasto, come segnare co
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Per creare un modello, scrivi un messaggio e scegli Salva come modello dal menu Modelli. Per aggiornarlo, salva la nuova versione con lo stesso nome.
-settings-templates-rename = Rinomina
+settings-templates-new = Nuovo modello
+settings-templates-edit = Modifica modello
 settings-templates-delete = Elimina modello
 settings-templates-deleted = «{ $name }» eliminato
 settings-templates-undo = Annulla

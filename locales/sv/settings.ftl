@@ -1096,8 +1096,8 @@ settings-quick-actions-detail = Flera steg med en tangent, som att markera som l
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Skapa en mall genom att skriva ett meddelande och välja Spara som mall i menyn Mallar. Uppdatera en mall genom att spara den nya versionen med samma namn.
-settings-templates-rename = Byt namn
+settings-templates-new = Ny mall
+settings-templates-edit = Redigera mall
 settings-templates-delete = Radera mall
 settings-templates-deleted = ”{ $name }” raderad
 settings-templates-undo = Ångra

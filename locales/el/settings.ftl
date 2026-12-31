@@ -1112,8 +1112,8 @@ settings-quick-actions-detail = Πολλά βήματα με ένα πλήκτρ
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Για να δημιουργήσετε πρότυπο, γράψτε ένα μήνυμα και επιλέξτε Αποθήκευση ως πρότυπο από το μενού Πρότυπα. Για να ενημερώσετε ένα, αποθηκεύστε τη νέα έκδοση με το ίδιο όνομα.
-settings-templates-rename = Μετονομασία
+settings-templates-new = Νέο πρότυπο
+settings-templates-edit = Επεξεργασία προτύπου
 settings-templates-delete = Διαγραφή προτύπου
 settings-templates-deleted = Το «{ $name }» διαγράφηκε
 settings-templates-undo = Αναίρεση

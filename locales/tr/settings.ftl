@@ -1084,8 +1084,8 @@ settings-quick-actions-detail = Tek tuşla birkaç adım: örneğin okundu olara
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Şablon oluşturmak için bir ileti yazın ve Şablonlar menüsünden Şablon olarak kaydet’i seçin. Güncellemek için yeni sürümü aynı adla kaydedin.
-settings-templates-rename = Yeniden adlandır
+settings-templates-new = Yeni şablon
+settings-templates-edit = Şablonu düzenle
 settings-templates-delete = Şablonu sil
 settings-templates-deleted = “{ $name }” silindi
 settings-templates-undo = Geri al

@@ -131,7 +131,7 @@ impl SettingsWindow {
         at: (f32, f32),
         cx: &mut Context<Self>,
     ) {
-        let Some((id, SigMode::Text)) = self.sig_loaded.clone() else {
+        let Some(Edited::Signature(id, SigMode::Text)) = self.sig_loaded.clone() else {
             return;
         };
         let (pictures, _) = paste_media::split_pasted_paths(paths);
@@ -143,7 +143,7 @@ impl SettingsWindow {
     /// A paste the editor handed over because the clipboard holds a picture or files: the
     /// picture goes in at the cursor. Anything else is pasted as text.
     pub(super) fn paste_into_signature(&mut self, cx: &mut Context<Self>) {
-        let Some((id, SigMode::Text)) = self.sig_loaded.clone() else {
+        let Some(Edited::Signature(id, SigMode::Text)) = self.sig_loaded.clone() else {
             return;
         };
         let sources: Vec<Source> = match paste_media::read_clipboard(cx) {
@@ -205,7 +205,7 @@ impl SettingsWindow {
         mut at: Option<(f32, f32)>,
         cx: &mut Context<Self>,
     ) {
-        if self.sig_loaded.as_ref() == Some(&(id.to_string(), SigMode::Text))
+        if self.sig_loaded == Some(Edited::Signature(id.to_string(), SigMode::Text))
             && let Some(editor) = &self.sig_editor
         {
             for picture in pictures {
@@ -256,18 +256,10 @@ impl SettingsWindow {
     /// Opens the signature's HTML in the text editor, its pictures as the editor holds
     /// pictures, and any just chosen from another tab put in.
     pub(super) fn load_signature_text(&mut self, session: u64, html: &str) {
+        self.load_editor_text(session, &signature_pictures::embed(html));
         let Some(editor) = &self.sig_editor else {
             return;
         };
-        self.sig_images.clear();
-        let shown = signature_pictures::embed(html);
-        let html = paste_media::ingest_data_images(&shown, &mut self.sig_images);
-        editor.allow_images(true);
-        editor.clear_images();
-        for (id, picture) in &self.sig_images {
-            editor.put_image(id, &picture.data_uri);
-        }
-        editor.load(session, &html, "", false);
         for picture in std::mem::take(&mut self.sig_pending_pictures) {
             editor.insert_image(
                 &picture.id,
@@ -277,6 +269,22 @@ impl SettingsWindow {
             );
             self.sig_images.insert(picture.id.clone(), picture);
         }
+    }
+
+    /// Opens HTML with its pictures in it (`data:`) in the text editor. The editor holds
+    /// them by their ids, so it does not send them whole with each key typed.
+    pub(super) fn load_editor_text(&mut self, session: u64, html: &str) {
+        let Some(editor) = &self.sig_editor else {
+            return;
+        };
+        self.sig_images.clear();
+        let html = paste_media::ingest_data_images(html, &mut self.sig_images);
+        editor.allow_images(true);
+        editor.clear_images();
+        for (id, picture) in &self.sig_images {
+            editor.put_image(id, &picture.data_uri);
+        }
+        editor.load(session, &html, "", false);
     }
 
     /// The text editor's HTML as the signature keeps it: its pictures the kept ones again

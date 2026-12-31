@@ -1096,8 +1096,8 @@ settings-quick-actions-detail = Varios pasos con una tecla, como marcar como le�
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Para crear una plantilla, escribe un mensaje y elige Guardar como plantilla en el menú Plantillas. Para actualizarla, guarda la nueva versión con el mismo nombre.
-settings-templates-rename = Cambiar nombre
+settings-templates-new = Nueva plantilla
+settings-templates-edit = Editar plantilla
 settings-templates-delete = Eliminar plantilla
 settings-templates-deleted = «{ $name }» eliminada
 settings-templates-undo = Deshacer

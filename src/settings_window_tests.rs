@@ -3557,3 +3557,290 @@ fn where_the_next_message_lands_is_picked_under_reading() {
     press(settings, cx, "landing", "left");
     assert_eq!(landing(cx), Landing::Top);
 }
+
+/// The Settings window on Composing, with templates "Lunch" and "Thanks" there.
+fn with_templates(
+    nimbra: &Entity<Nimbra>,
+    cx: &mut VisualTestContext,
+) -> WindowHandle<SettingsWindow> {
+    nimbra.update(cx, |n, cx| {
+        for (name, subject) in [("Lunch", "Lunch in {{month}}"), ("Thanks", "")] {
+            n.settings
+                .save_template(name, "Untitled", subject, "<div>Hi {{to_first_name}}</div>")
+                .expect("the template is saved");
+        }
+        n.save_settings(cx);
+    });
+    let settings = open_settings(nimbra, cx);
+    keys(settings, cx, "secondary-5");
+    settings
+}
+
+/// The first template as saved on disk: its name, subject and HTML.
+fn first_template() -> (String, String, String) {
+    let template = saved().templates.remove(0);
+    (template.name, template.subject, template.html)
+}
+
+/// The field focused, all of it picked, and `text` typed over it.
+fn retype(
+    settings: WindowHandle<SettingsWindow>,
+    cx: &mut VisualTestContext,
+    field: fn(&SettingsWindow) -> &Entity<TextInput>,
+    text: &str,
+) {
+    settings
+        .update(cx, |s, window, cx| {
+            let input = field(s).clone();
+            input.update(cx, |input, cx| input.select_all_text(cx));
+            window.focus(&input.read(cx).focus_handle(cx), cx);
+        })
+        .expect("the Settings window is open");
+    cx.run_until_parked();
+    if text.is_empty() {
+        keys(settings, cx, "backspace");
+    }
+    cx.cx.simulate_input(settings.into(), text);
+    cx.run_until_parked();
+}
+
+/// What the page's editor reports once `html` is typed in it (tests have no web view).
+fn write_text(settings: WindowHandle<SettingsWindow>, cx: &mut VisualTestContext, html: &str) {
+    settings
+        .update(cx, |s, _, cx| {
+            s.sig_loaded = s.sig_editor_wanted(cx);
+            let event = crate::editor::EditorEvent::Content {
+                session: s.sig_session,
+                html: html.to_string(),
+                text: String::new(),
+                edited: true,
+            };
+            s.signature_editor_event(event, cx);
+        })
+        .expect("the Settings window is open");
+    cx.run_until_parked();
+}
+
+fn template_errors(
+    settings: WindowHandle<SettingsWindow>,
+    cx: &mut VisualTestContext,
+) -> (Option<SharedString>, Option<SharedString>) {
+    settings
+        .read_with(cx, |s, _| {
+            let editing = s.template_editing.as_ref().expect("the page is open");
+            editing.errors()
+        })
+        .expect("the Settings window is open")
+}
+
+#[test]
+fn a_templates_name_subject_and_text_are_changed_on_its_page() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    press(settings, cx, ("template-edit", 0usize), "space");
+    retype(settings, cx, |s| &s.template_name, "Dinner");
+    retype(
+        settings,
+        cx,
+        |s| &s.template_subject,
+        "Dinner on {{weekday}}",
+    );
+    write_text(settings, cx, "<div>Dear <b>{{to_name|you}}</b></div>");
+    let (name, subject, html) = first_template();
+    assert_eq!(
+        (name.as_str(), subject.as_str()),
+        ("Dinner", "Dinner on {{weekday}}")
+    );
+    assert!(html.contains("<b>{{to_name|you}}</b>"), "{html}");
+    assert_eq!(saved().templates.len(), 2);
+    // Escape goes back to the list, with the keyboard at the same template.
+    keys(settings, cx, "escape");
+    settings
+        .update(cx, |s, window, cx| {
+            assert!(s.template_editing.is_none());
+            let pencil = s.stops.handle(("template-edit", 0usize), cx);
+            assert!(pencil.is_focused(window));
+        })
+        .expect("the Settings window is still open");
+}
+
+#[test]
+fn a_template_keeps_its_name_while_the_one_typed_is_taken_or_empty() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    press(settings, cx, ("template-edit", 0usize), "space");
+    retype(settings, cx, |s| &s.template_name, "thanks");
+    assert_eq!(first_template().0, "Lunch");
+    assert_eq!(
+        template_errors(settings, cx).0,
+        Some(t!("compose-templates-taken"))
+    );
+    cx.cx.simulate_input(settings.into(), " a lot");
+    cx.run_until_parked();
+    assert_eq!(first_template().0, "thanks a lot");
+    assert_eq!(template_errors(settings, cx).0, None);
+    retype(settings, cx, |s| &s.template_name, "");
+    assert_eq!(first_template().0, "Lunch");
+}
+
+#[test]
+fn a_template_left_empty_keeps_its_last_text_and_says_so() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    press(settings, cx, ("template-edit", 0usize), "space");
+    let before = first_template().2;
+    write_text(settings, cx, "<div><br></div>");
+    assert_eq!(first_template().2, before);
+    assert_eq!(
+        template_errors(settings, cx).1,
+        Some(t!("compose-templates-empty"))
+    );
+    // The subject is saved all the same, and does not hide what is wrong with the text.
+    retype(settings, cx, |s| &s.template_subject, "Hello");
+    assert_eq!(first_template().1, "Hello");
+    assert!(template_errors(settings, cx).1.is_some());
+    write_text(settings, cx, "<div>Hello</div>");
+    assert!(first_template().2.contains("Hello"));
+    assert_eq!(template_errors(settings, cx).1, None);
+}
+
+#[test]
+fn a_picture_in_a_template_is_saved_inside_it() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    press(settings, cx, ("template-edit", 0usize), "space");
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([120, 80, 230, 255]))
+        .write_to(&mut png, image::ImageFormat::Png)
+        .expect("a picture");
+    let picture = crate::paste_media::prepare_image(png.get_ref()).expect("a picture");
+    // The editor holds it by its id.
+    let whole = format!("<div>Logo <img src=\"{}\"></div>", picture.data_uri);
+    let held = settings
+        .update(cx, |s, _, _| {
+            crate::paste_media::ingest_data_images(&whole, &mut s.sig_images)
+        })
+        .expect("the Settings window is open");
+    assert!(!held.contains("data:image/"), "{held}");
+    write_text(settings, cx, &held);
+    assert!(first_template().2.contains(&picture.data_uri));
+}
+
+#[test]
+fn leaving_composing_closes_a_templates_page() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    press(settings, cx, ("template-edit", 1usize), "space");
+    keys(settings, cx, "secondary-1");
+    keys(settings, cx, "secondary-5");
+    let (open, wanted) = settings
+        .read_with(cx, |s, cx| {
+            let wanted = s.sig_editor_wanted(cx);
+            (
+                s.template_editing.is_some(),
+                matches!(wanted, Some(Edited::Template(_))),
+            )
+        })
+        .expect("the Settings window is open");
+    assert_eq!((open, wanted), (false, false));
+}
+
+#[test]
+fn a_template_replaced_from_the_composer_is_read_again() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    let replace = |cx: &mut VisualTestContext, subject: &str| {
+        nimbra.update(cx, |n, cx| {
+            n.settings
+                .save_template("Lunch", "Untitled", subject, "<div>New</div>")
+                .expect("the template is saved");
+            cx.notify();
+        });
+        cx.run_until_parked();
+    };
+    let shown = |cx: &mut VisualTestContext| {
+        settings
+            .read_with(cx, |s, cx| {
+                (s.template_subject.read(cx).text(), s.sig_loaded.is_some())
+            })
+            .expect("the Settings window is open")
+    };
+    press(settings, cx, ("template-edit", 0usize), "space");
+    // What the page saves itself is not read again: the editor keeps its cursor.
+    write_text(settings, cx, "<div>Old</div>");
+    assert!(shown(cx).1);
+    // Replaced while its page is open.
+    replace(cx, "One");
+    assert_eq!(shown(cx), ("One".to_string(), false));
+    // Replaced while the list shows, the editor still holding the text from before.
+    write_text(settings, cx, "<div>Old</div>");
+    keys(settings, cx, "escape");
+    replace(cx, "Two");
+    press(settings, cx, ("template-edit", 0usize), "space");
+    assert_eq!(shown(cx), ("Two".to_string(), false));
+}
+
+#[test]
+fn a_new_template_is_kept_from_its_first_text() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    let kept = || {
+        let templates = saved().templates;
+        let names = templates.into_iter().map(|t| (t.name, t.subject));
+        names.skip(2).collect::<Vec<_>>()
+    };
+    // Left without a text, none is made, and the keyboard is back at the button.
+    press(settings, cx, "template-new", "space");
+    retype(settings, cx, |s| &s.template_name, "Dinner");
+    keys(settings, cx, "escape");
+    assert_eq!(kept(), []);
+    let at_button = settings
+        .update(cx, |s, window, cx| {
+            s.stops.handle("template-new", cx).is_focused(window)
+        })
+        .expect("the Settings window is open");
+    assert!(at_button);
+    // With one, it is made once, and typing on changes that one.
+    press(settings, cx, "template-new", "space");
+    retype(settings, cx, |s| &s.template_name, "Dinner");
+    retype(settings, cx, |s| &s.template_subject, "On {{date}}");
+    write_text(settings, cx, "<div>H</div>");
+    let reloads = settings
+        .read_with(cx, |s, cx| s.sig_loaded != s.sig_editor_wanted(cx))
+        .expect("the Settings window is open");
+    assert!(!reloads, "the editor keeps its cursor");
+    write_text(settings, cx, "<div>Hi</div>");
+    retype(settings, cx, |s| &s.template_name, "Supper");
+    assert_eq!(kept(), [("Supper".to_string(), "On {{date}}".to_string())]);
+}
+
+#[test]
+fn a_new_template_never_replaces_another() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    let before = first_template();
+    for typed in ["lunch", ""] {
+        press(settings, cx, "template-new", "space");
+        retype(settings, cx, |s| &s.template_name, typed);
+        write_text(settings, cx, "<div>Other</div>");
+        let taken = template_errors(settings, cx).0.is_some();
+        assert_eq!(taken, !typed.is_empty());
+        keys(settings, cx, "escape");
+    }
+    assert_eq!(first_template(), before);
+    let names: Vec<_> = saved().templates.into_iter().map(|t| t.name).collect();
+    let untitled = t!("compose-templates-untitled");
+    let second = format!("{untitled} 2");
+    assert_eq!(
+        names,
+        ["Lunch", "Thanks", untitled.as_ref(), second.as_str()]
+    );
+}

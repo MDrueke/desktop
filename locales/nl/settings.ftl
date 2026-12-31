@@ -1096,8 +1096,8 @@ settings-quick-actions-detail = Meerdere stappen met één toets, zoals markeren
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Schrijf een bericht en kies Bewaren als sjabloon in het menu Sjablonen om een sjabloon te maken. Bewaar de nieuwe versie onder dezelfde naam om het bij te werken.
-settings-templates-rename = Naam wijzigen
+settings-templates-new = Nieuw sjabloon
+settings-templates-edit = Sjabloon bewerken
 settings-templates-delete = Sjabloon verwijderen
 settings-templates-deleted = “{ $name }” verwijderd
 settings-templates-undo = Herstel

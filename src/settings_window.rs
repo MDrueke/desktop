@@ -166,9 +166,18 @@ enum SigPick {
     Nothing,
 }
 
+/// What the formatted editor holds: the picked signature, or the template whose page is open.
+#[derive(Clone, PartialEq)]
+enum Edited {
+    Signature(String, SigMode),
+    Template(String),
+}
+
 /// The signature editor's height: room for a long signature without the page scrolling.
 const SIG_EDITOR_HEIGHT: f32 = 240.;
-/// Its toolbar's: the 28pt buttons, 5 above and below, and its line.
+/// A template's: a whole message is written there.
+const TEMPLATE_EDITOR_HEIGHT: f32 = 320.;
+/// The signature toolbar's: the 28pt buttons, 5 above and below, and its line.
 const SIG_TOOLBAR_HEIGHT: f32 = 39.;
 /// How far in the signature editor's native view sits from its frame's edge (points): past
 /// the frame's rounded corners, which the square view would otherwise cover.
@@ -359,10 +368,11 @@ pub(super) struct SettingsWindow {
     sig_source: Option<(String, String)>,
     /// The signature asking to be deleted (id, name), in a dialog.
     confirm_delete: Option<(String, String)>,
-    /// Composing › Templates: the one being renamed, its name field, and the one just
-    /// deleted with its place, for Undo (`settings_templates.rs`).
-    template_renaming: Option<settings_templates::Renaming>,
+    /// Composing › Templates: the one whose page is open, its name and subject fields, and
+    /// the one just deleted with its place, for Undo (`settings_templates.rs`).
+    template_editing: Option<settings_templates::Editing>,
     template_name: Entity<TextInput>,
+    template_subject: Entity<TextInput>,
     template_deleted: Option<(usize, nimbra_core::settings::Template)>,
     /// Why Undo could not put it back.
     template_undo_error: Option<SharedString>,
@@ -382,8 +392,8 @@ pub(super) struct SettingsWindow {
     /// blank first frames never flash).
     sig_painted: bool,
     sig_editor_dark: Option<bool>,
-    /// What the editor shows (signature id, mode), and the session it was loaded as.
-    sig_loaded: Option<(String, SigMode)>,
+    /// What the editor shows, and the session it was loaded as.
+    sig_loaded: Option<Edited>,
     sig_session: u64,
     /// Bold, italic, underline (then bullets, numbers) at the editor's cursor: its toolbar's
     /// buttons show which are on.
@@ -731,6 +741,7 @@ impl SettingsWindow {
         let sig_name = field(cx, || t!("settings-signature-name-placeholder"));
         let own_name = field(cx, || t!("settings-address-name-placeholder"));
         let template_name = field(cx, || t!("compose-templates-name"));
+        let template_subject = field(cx, || t!("compose-subject"));
         let always_bcc = field(cx, || t!("settings-always-bcc-placeholder"));
         let nickname = field(cx, SharedString::default);
         let smime_password = field(cx, || t!("settings-smime-password-placeholder"));
@@ -853,19 +864,18 @@ impl SettingsWindow {
             }
         }));
         subscriptions.push(
-            cx.subscribe(
-                &template_name,
-                |this, _, event: &InputEvent, cx| match event {
-                    InputEvent::Enter | InputEvent::Blur => this.finish_renaming(true, cx),
-                    InputEvent::Changed => {
-                        if let Some(renaming) = this.template_renaming.as_mut() {
-                            renaming.error = None;
-                        }
-                        cx.notify();
-                    }
-                    _ => {}
-                },
-            ),
+            cx.subscribe(&template_name, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Changed) {
+                    this.template_name_changed(cx);
+                }
+            }),
+        );
+        subscriptions.push(
+            cx.subscribe(&template_subject, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Changed) {
+                    this.template_subject_changed(cx);
+                }
+            }),
         );
         subscriptions.push(cx.subscribe(&own_name, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Changed) {
@@ -919,8 +929,9 @@ impl SettingsWindow {
             nickname_for: None,
             sig_source: None,
             confirm_delete: None,
-            template_renaming: None,
+            template_editing: None,
             template_name,
+            template_subject,
             template_deleted: None,
             template_undo_error: None,
             sig_editor: None,
@@ -1110,6 +1121,7 @@ impl SettingsWindow {
         self.quick_delete = None;
         self.filters.leave();
         self.activity_page = false;
+        self.template_editing = None;
         if let Some(account) = account {
             if self.alias_account.as_ref() != Some(&account) {
                 self.alias_account = Some(account.clone());
@@ -1788,6 +1800,7 @@ impl Render for SettingsWindow {
             }));
         }
         self.follow_color_rules(cx);
+        self.follow_template(cx);
         if let Some(focus) = self.pending_focus.take() {
             window.focus(&focus, cx);
         }
@@ -1844,7 +1857,10 @@ impl Render for SettingsWindow {
             Tab::Appearance if self.on_color_rules() => self.color_rules_page(&t, cx),
             Tab::Appearance => self.appearance(&t, cx),
             Tab::Reading => self.reading(&t, cx),
-            Tab::Composing => self.composing(&t, cx),
+            Tab::Composing => match self.edited_template(cx) {
+                Some(template) => self.template_page(&t, &template, cx),
+                None => self.composing(&t, cx),
+            },
             Tab::Notifications => self.notifications(&t, cx),
             Tab::Privacy => self.privacy(&t, cx),
             Tab::Assistants => self.assistants(&t, cx),
@@ -1866,6 +1882,14 @@ impl Render for SettingsWindow {
                 self.quick_title().map(|title| (tab.label(), title))
             }
             Tab::Filters => self.filters.title().map(|title| (tab.label(), title)),
+            Tab::Composing => self.edited_template(cx).map(|template| {
+                let title = if template.id.is_empty() {
+                    t!("settings-templates-new")
+                } else {
+                    template.name.into()
+                };
+                (tab.label(), title)
+            }),
             Tab::Assistants if self.activity_page => {
                 Some((tab.label(), t!("settings-assistants-activity-all")))
             }
@@ -1958,11 +1982,6 @@ impl Render for SettingsWindow {
             // from a section, as ⌘W does.
             .on_action(cx.listener(|this, _: &Dismiss, window, cx| {
                 if this.close_over_color_rules(cx) {
-                    return;
-                }
-                // Naming a template: Escape keeps its old name.
-                if this.template_renaming.is_some() {
-                    this.finish_renaming(false, cx);
                     return;
                 }
                 // From the search field, or with a query still behind the page (after a
@@ -3852,12 +3871,14 @@ impl SettingsWindow {
         let editing = !adding && self.editing_account.take().is_some();
         let quick = self.close_quick(cx);
         let color_rules = self.close_color_rules(cx);
+        let template = self.close_template(cx);
         let on_page = self.blocked_page
             || color_rules
             || self.activity_page
             || adding
             || editing
             || quick
+            || template
             || self.filters.leave();
         self.blocked_page = false;
         self.activity_page = false;
@@ -6951,33 +6972,6 @@ impl SettingsWindow {
             group(t, None, templates),
             cx,
         ));
-        let caption = |id: &'static str, said: SharedString| {
-            div()
-                .id(id)
-                .role(Role::Label)
-                .aria_label(said.clone())
-                .px(dp(4.))
-                .mt(dp(-4.))
-                .child(meta(said, t.text3))
-                .into_any_element()
-        };
-        let has_templates = !self.owner.read(cx).settings.templates.is_empty();
-        if has_templates {
-            groups.push(caption("templates-caption", t!("settings-templates-how")));
-        }
-        let names = super::template_variables::typed(super::template_variables::NAMES);
-        groups.push(caption(
-            "templates-variables",
-            t!("template-variables-how", names = names),
-        ));
-        groups.push(caption(
-            "templates-own-variables",
-            t!(
-                "template-variables-own",
-                own = "{{amount}}",
-                backup = "{{to_first_name|there}}"
-            ),
-        ));
         groups
     }
 
@@ -9830,58 +9824,13 @@ impl SettingsWindow {
                     || (mode == SigMode::Text && fits)
                     || (mode == SigMode::Preview && in_view) =>
             {
-                let editor = self.sig_editor.clone();
-                let drawn = self.sig_editor.clone();
-                let editor_focus = self.sig_editor_focus.clone();
-                let left = self.sig_editor_left.clone();
-                let field = div()
-                    .id("sig-editor")
-                    // The editor's own web view says what is in it; this holds its focus,
-                    // named as the signature.
-                    .role(Role::Group)
-                    .aria_label(signature_name(&signature.name))
-                    .described(hint.clone())
-                    .key_context("Editor")
-                    .track_focus(&self.sig_editor_focus)
-                    .relative()
-                    .child(self.stops.reveal_for(&self.sig_editor_focus, 10., t))
-                    .h(dp(SIG_EDITOR_HEIGHT))
-                    .child(
-                        gpui::canvas(
-                            move |bounds, window, _| {
-                                if let Some(editor) = &editor {
-                                    editor.set_scale(window.scale_factor());
-                                    // Inset past the frame's rounded corners (radius 10:
-                                    // its arc is 3 in at the diagonal), so the square
-                                    // native view never covers them; the frame's own
-                                    // background, the page's colour, fills the band.
-                                    let inset = SIG_EDITOR_INSET;
-                                    left.set(f32::from(bounds.origin.x) + inset);
-                                    editor.set_bounds(
-                                        f32::from(bounds.origin.x) + inset,
-                                        f32::from(bounds.origin.y) + inset,
-                                        f32::from(bounds.size.width) - 2. * inset,
-                                        f32::from(bounds.size.height) - 2. * inset,
-                                    );
-                                    editor.prepaint(window)
-                                } else {
-                                    None
-                                }
-                            },
-                            // A native view draws itself; on Linux the app draws it.
-                            move |_, hitbox, window, cx| {
-                                if let Some(editor) = &drawn {
-                                    editor.paint(hitbox, &editor_focus, window, cx);
-                                }
-                            },
-                        )
-                        .size_full(),
-                    );
+                let name = signature_name(&signature.name);
+                let field = self.editor_area(t, name, hint.clone(), SIG_EDITOR_HEIGHT);
                 if mode == SigMode::Text {
                     div()
                         .flex()
                         .flex_col()
-                        .child(self.signature_toolbar(t, cx))
+                        .child(self.editor_toolbar(t, false, cx))
                         .child(field)
                         .into_any_element()
                 } else {
@@ -9917,7 +9866,9 @@ impl SettingsWindow {
                     })),
                 )
                 .into_any_element(),
-            SigMode::Html | SigMode::Preview => self.signature_preview(t, &full),
+            SigMode::Html | SigMode::Preview => {
+                self.signature_preview(t, t!("settings-signature-preview"), &full)
+            }
         };
         div()
             .flex()
@@ -9967,9 +9918,71 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// The formatting buttons over the signature's text editor, as the composer has them:
-    /// what a signature uses (bold, italic, underline, links, clearing), not lists or quotes.
-    fn signature_toolbar(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
+    /// Where the editor's web view goes: it is told its place each frame.
+    fn editor_area(
+        &self,
+        t: &Theme,
+        name: SharedString,
+        hint: SharedString,
+        height: f32,
+    ) -> Stateful<Div> {
+        let editor = self.sig_editor.clone();
+        let drawn = self.sig_editor.clone();
+        let editor_focus = self.sig_editor_focus.clone();
+        let left = self.sig_editor_left.clone();
+        div()
+            .id("sig-editor")
+            // The editor's own web view says what is in it; this holds its focus,
+            // named as what it holds.
+            .role(Role::Group)
+            .aria_label(name)
+            .described(hint)
+            .key_context("Editor")
+            .track_focus(&self.sig_editor_focus)
+            .relative()
+            .child(self.stops.reveal_for(&self.sig_editor_focus, 10., t))
+            .h(dp(height))
+            .child(
+                gpui::canvas(
+                    move |bounds, window, _| {
+                        if let Some(editor) = &editor {
+                            editor.set_scale(window.scale_factor());
+                            // Inset past the frame's rounded corners (radius 10:
+                            // its arc is 3 in at the diagonal), so the square
+                            // native view never covers them; the frame's own
+                            // background, the page's colour, fills the band.
+                            let inset = SIG_EDITOR_INSET;
+                            left.set(f32::from(bounds.origin.x) + inset);
+                            editor.set_bounds(
+                                f32::from(bounds.origin.x) + inset,
+                                f32::from(bounds.origin.y) + inset,
+                                f32::from(bounds.size.width) - 2. * inset,
+                                f32::from(bounds.size.height) - 2. * inset,
+                            );
+                            editor.prepaint(window)
+                        } else {
+                            None
+                        }
+                    },
+                    // A native view draws itself; on Linux the app draws it.
+                    move |_, hitbox, window, cx| {
+                        if let Some(editor) = &drawn {
+                            editor.paint(hitbox, &editor_focus, window, cx);
+                        }
+                    },
+                )
+                .size_full(),
+            )
+    }
+
+    /// The formatting buttons over the text editor, as the composer has them. A signature
+    /// has no use for lists, quotes and indents: only a `template`'s editor has them.
+    fn editor_toolbar(
+        &self,
+        t: &Theme,
+        template: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let f = self.sig_format;
         let tool = |id: usize,
                     name: &'static str,
@@ -9982,7 +9995,10 @@ impl SettingsWindow {
                 .id(("sig-format", id))
                 .role(Role::Button)
                 // Bold, italic, underline and strikethrough say whether they are on.
-                .when((2..=5).contains(&id), |d| d.aria_toggled(active.into()))
+                // So do the lists.
+                .when(matches!(id, 2..=5 | 12 | 13), |d| {
+                    d.aria_toggled(active.into())
+                })
                 .press(t)
                 .flex()
                 .flex_none()
@@ -10040,12 +10056,15 @@ impl SettingsWindow {
         let gap = || div().w(dp(1.)).h(dp(16.)).mx(dp(4.)).bg(t.border);
         // Nothing to undo (or redo) yet: shown, but faded.
         let dim = |d: Stateful<Div>| d.aria_disabled(true).opacity(0.35).cursor_default();
-        // The message's toolbar, but for what a signature has no use for (lists, quotes,
-        // indents).
+        let label = if template {
+            t!("compose-toolbar-a11y")
+        } else {
+            t!("settings-signature-text")
+        };
         div()
             .id("sig-toolbar")
             .role(Role::Toolbar)
-            .aria_label(t!("settings-signature-text"))
+            .aria_label(label)
             .flex()
             .flex_wrap()
             .items_center()
@@ -10087,6 +10106,48 @@ impl SettingsWindow {
             .child(tool(7, "link", "compose-format-link", "⌘K", "link", false))
             .child(gap())
             .child(menu_tool(8, "align-left", "compose-format-align", "align"))
+            .when(template, |d| {
+                d.child(tool(
+                    12,
+                    "bullets",
+                    "compose-format-bullets",
+                    "⇧⌘8",
+                    "insertUnorderedList",
+                    f[3],
+                ))
+                .child(tool(
+                    13,
+                    "numbers",
+                    "compose-format-numbers",
+                    "⇧⌘7",
+                    "insertOrderedList",
+                    f[4],
+                ))
+                .child(tool(
+                    14,
+                    "outdent",
+                    "compose-format-outdent",
+                    "",
+                    "outdent",
+                    false,
+                ))
+                .child(tool(
+                    15,
+                    "indent",
+                    "compose-format-indent",
+                    "",
+                    "indent",
+                    false,
+                ))
+                .child(tool(
+                    16,
+                    "quote",
+                    "compose-format-quote",
+                    "",
+                    "blockquote",
+                    false,
+                ))
+            })
             .child(gap())
             .child(tool(
                 9,
@@ -10100,7 +10161,7 @@ impl SettingsWindow {
             .child(tool(10, "undo", "compose-format-undo", "⌘Z", "undo", false).when(!f[6], dim))
             .child(tool(11, "redo", "compose-format-redo", "⇧⌘Z", "redo", false).when(!f[7], dim))
             // Writing help, when it's on: the body becomes its chat.
-            .when(Self::sig_ai_available(), |d| {
+            .when(!template && Self::sig_ai_available(), |d| {
                 d.child(div().flex_1()).child(self.sig_ai_button(t, cx))
             })
     }
@@ -10114,13 +10175,13 @@ impl SettingsWindow {
 
     /// The signature drawn natively, as the reader draws mail (when the web view can't
     /// show it). Nothing is fetched: images are placeholders with their description.
-    fn signature_preview(&self, t: &Theme, html: &str) -> AnyElement {
+    fn signature_preview(&self, t: &Theme, label: SharedString, html: &str) -> AnyElement {
         let blocks = crate::rich::from_html(html);
         div()
             .id("sig-preview")
             // The signature as a document, each block read in turn.
             .role(Role::Document)
-            .aria_label(t!("settings-signature-preview"))
+            .aria_label(label)
             .h(dp(SIG_EDITOR_HEIGHT))
             .overflow_y_scroll()
             .px(dp(20.))
@@ -10143,14 +10204,17 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// The editor is wanted for the picked signature in Text (when it fits) or HTML, while
-    /// Composing is shown and no dialog covers it: (signature id, mode).
-    fn sig_editor_wanted(&self, cx: &App) -> Option<(String, SigMode)> {
+    /// The editor is wanted, while Composing is shown and no dialog covers it, for the
+    /// template whose page is open, or for the picked signature in Text (when it fits) or HTML.
+    fn sig_editor_wanted(&self, cx: &App) -> Option<Edited> {
         if self.tab != Tab::Composing
             || self.confirm_delete.is_some()
             || self.confirm_remove.is_some()
         {
             return None;
+        }
+        if let Some(template) = self.edited_template(cx) {
+            return Some(Edited::Template(template.id));
         }
         let signature = self.sig_editing(cx)?;
         // Writing help's chat stands in its place.
@@ -10162,7 +10226,7 @@ impl SettingsWindow {
             SigMode::Text => crate::signature::fits_text_editor(&signature.html),
             SigMode::Preview => self.preview_in_view(&signature.full_html()),
         };
-        shown.then_some((signature.id, self.sig_mode))
+        shown.then_some(Edited::Signature(signature.id, self.sig_mode))
     }
 
     /// Creates, fills, shows or hides the signature editor to match what is picked.
@@ -10256,29 +10320,48 @@ impl SettingsWindow {
                 // 12 from the frame's edge, less the view's inset.
                 "--pad": format!("{}px", 12. - SIG_EDITOR_INSET),
             }));
-            editor.placeholder(&t!("settings-signature-placeholder"));
-            editor.label(&t!("compose-signature-a11y"));
             self.sig_editor_dark = Some(dark);
         }
         if self.sig_loaded.as_ref() != Some(&wanted) {
-            let (html, full) = self
-                .owner
-                .read(cx)
-                .settings
-                .signature(&wanted.0)
-                .map(|s| (s.html.clone(), s.full_html()))
-                .unwrap_or_default();
             self.sig_session += 1;
-            match wanted.1 {
-                SigMode::Html => {
-                    let text = match &self.sig_source {
-                        Some((id, text)) if *id == wanted.0 => text.clone(),
-                        _ => crate::signature::source_lines(&html),
-                    };
-                    editor.source(self.sig_session, &text);
+            let template = matches!(wanted, Edited::Template(_));
+            // Before the load: a message keeps tables, a signature does not.
+            editor.signature_pictures(!template);
+            if template {
+                editor.placeholder(&t!("compose-body-placeholder"));
+                editor.label(&t!("compose-body-a11y"));
+            } else {
+                editor.placeholder(&t!("settings-signature-placeholder"));
+                editor.label(&t!("compose-signature-a11y"));
+            }
+            match &wanted {
+                Edited::Template(id) => {
+                    let template = self.owner.read(cx).settings.template(id);
+                    let html = template.map(|t| t.html.clone()).unwrap_or_default();
+                    self.load_editor_text(self.sig_session, &html);
                 }
-                SigMode::Preview => editor.preview(&crate::signature::for_display(&full)),
-                SigMode::Text => self.load_signature_text(self.sig_session, &html),
+                Edited::Signature(id, mode) => {
+                    let (html, full) = self
+                        .owner
+                        .read(cx)
+                        .settings
+                        .signature(id)
+                        .map(|s| (s.html.clone(), s.full_html()))
+                        .unwrap_or_default();
+                    match mode {
+                        SigMode::Html => {
+                            let text = match &self.sig_source {
+                                Some((source_id, text)) if source_id == id => text.clone(),
+                                _ => crate::signature::source_lines(&html),
+                            };
+                            editor.source(self.sig_session, &text);
+                        }
+                        SigMode::Preview => {
+                            editor.preview(&crate::signature::for_display(&full));
+                        }
+                        SigMode::Text => self.load_signature_text(self.sig_session, &html),
+                    }
+                }
             }
             if std::mem::take(&mut self.sig_reveal) {
                 editor.reveal();
@@ -10306,7 +10389,6 @@ impl SettingsWindow {
             EditorEvent::Ready => {
                 if let Some(editor) = &self.sig_editor {
                     editor.tab_leaves();
-                    editor.signature_pictures(true);
                 }
                 self.sig_editor_ready = true;
                 self.sig_loaded = None;
@@ -10326,15 +10408,17 @@ impl SettingsWindow {
                 html,
                 edited: true,
                 ..
-            } if session == self.sig_session => {
-                if let Some((id, SigMode::Text)) = loaded {
+            } if session == self.sig_session => match loaded {
+                Some(Edited::Signature(id, SigMode::Text)) => {
                     let html = self.signature_from_text(&html);
                     self.sig_ai_edited(&id);
                     self.change_signature(&id, cx, |s| s.html = html);
                 }
-            }
+                Some(Edited::Template(_)) => self.template_text_changed(&html, cx),
+                _ => {}
+            },
             EditorEvent::Source { session, text } if session == self.sig_session => {
-                if let Some((id, SigMode::Html)) = loaded {
+                if let Some(Edited::Signature(id, SigMode::Html)) = loaded {
                     let html = crate::signature::clean(&text);
                     self.sig_source = Some((id.clone(), text));
                     self.sig_ai_edited(&id);
@@ -10348,7 +10432,13 @@ impl SettingsWindow {
                     editor.insert_plain(&text);
                 }
             }
+            EditorEvent::Paste { .. } if matches!(loaded, Some(Edited::Template(_))) => {
+                self.paste_into_template(cx)
+            }
             EditorEvent::Paste { .. } => self.paste_into_signature(cx),
+            EditorEvent::Dropped { paths, at } if matches!(loaded, Some(Edited::Template(_))) => {
+                self.drop_on_template(paths, Some(at), cx)
+            }
             EditorEvent::Dropped { paths, at } => self.drop_on_signature(paths, at, cx),
             EditorEvent::Focused => {
                 self.sig_parked = false;

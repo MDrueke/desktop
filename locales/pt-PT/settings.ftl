@@ -1096,8 +1096,8 @@ settings-quick-actions-detail = Vários passos com uma tecla, como marcar como l
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Para criar um modelo, escreva uma mensagem e escolha Guardar como modelo no menu Modelos. Para o atualizar, guarde a nova versão com o mesmo nome.
-settings-templates-rename = Mudar o nome
+settings-templates-new = Novo modelo
+settings-templates-edit = Editar modelo
 settings-templates-delete = Eliminar modelo
 settings-templates-deleted = “{ $name }” eliminado
 settings-templates-undo = Anular
