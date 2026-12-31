@@ -18,6 +18,9 @@
 - **Another program on your Linux computer can no longer cut Nimbra off from the desktop or fill its memory** with a message made for it. Notifications, the tray and your saved sign-ins depend on that connection.
 - **A message's ⋯ menu always fits on the screen.** Low in the window it opened under its button all the same, so its last items, **Delete** among them, could be cut off. It now opens above the button when there is no room below, and so does the conversation's own ⋯ menu. Thanks, [Snehit70](https://github.com/Snehit70).
 - **Text you select in Nimbra on Linux can be pasted with a middle click** in other apps, and tools that act on selected text see it. It works in emails, in what you write and in Nimbra's own fields, but never for a password.
+- **Tags on iCloud stay on their emails.** Opening a tag's mailbox showed it empty and took the tag off every email on this computer, though iCloud still had it. Its mailbox now lists them, searching for a tag finds them, and renaming or deleting one reaches them all. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Tags on Zoho Mail show, and can be put on and taken off** without moving the email out of its folder. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **What you do as the connection drops waits for it to come back** on IMAP accounts, instead of failing with “You're offline.” Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ## [0.1.93] - 2026-12-31
 
