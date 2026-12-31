@@ -5,6 +5,15 @@ settings-backup-title = Ayarları yedekle
 # Shown under the buttons until one is used.
 settings-backup-detail = Tercihler, hesaplar, imzalar, şablonlar, filtreler, adresler, notlar, etiket renkleri, renk kuralları, akıllı posta kutuları, kısayollar, hızlı eylemler ve kaydırma eylemleri tek bir dosyada. Renk kuralları ve akıllı posta kutuları, onlara verdiğiniz adresleri ve sözcükleri içerir. Parolalar, oturum bilgileri ve postalar dahil değildir. Dosya şifrelenmez.
 settings-backup-export = Dışa aktar…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Ayar dosyası
+settings-file-detail = Tercihleriniz ve kısayollarınız JSON olarak; düzenleyebilir veya diğer yapılandırma dosyalarınızla birlikte tutabilirsiniz. Dosyada değiştirdikleriniz Nimbra’ya döndüğünüzde geçerli olur. Hesaplar dahil değildir.
+settings-file-open = Dosyayı aç
+settings-file-not-an-object = içinde ayar yok
+settings-file-not-read = Ayar dosyası okunamadı ve hiçbir şey değiştirilmedi: { $error }
+settings-file-not-made = Ayar dosyası oluşturulamadı: { $error }
+settings-file-not-saved = Ayar dosyası kaydedilemedi, bu yüzden Ayarlar’da değiştirdikleriniz dosyada yok: { $error }
 settings-backup-import = İçe aktar…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = İçe aktar

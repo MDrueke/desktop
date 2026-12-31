@@ -5,6 +5,15 @@ settings-backup-title = Ruani një kopje të preferencave
 # Shown under the buttons until one is used.
 settings-backup-detail = Preferencat, llogaritë, nënshkrimet, shabllonet, filtrat, adresat, shënimet, ngjyrat e etiketave, rregullat e ngjyrave, kutitë inteligjente, shkurtoret, veprimet e shpejta dhe veprimet me rrëshqitje, në një skedar. Rregullat e ngjyrave dhe kutitë inteligjente mbajnë adresat dhe fjalët që u keni dhënë. Fjalëkalimet, hyrjet dhe posta mbeten jashtë. Skedari nuk është i enkriptuar.
 settings-backup-export = Eksporto…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Skedari i preferencave
+settings-file-detail = Preferencat dhe shkurtoret tuaja si JSON, për t’i redaktuar ose për t’i mbajtur me skedarët e tjerë të konfigurimit. Ajo që ndryshoni në të hyn në fuqi kur ktheheni te Nimbra. Llogaritë mbeten jashtë.
+settings-file-open = Hap skedarin
+settings-file-not-an-object = nuk përmban preferenca
+settings-file-not-read = Skedari i preferencave nuk u lexua dot dhe asgjë nuk ndryshoi: { $error }
+settings-file-not-made = Skedari i preferencave nuk u krijua: { $error }
+settings-file-not-saved = Skedari i preferencave nuk u ruajt, ndaj ajo që ndryshuat te Preferencat nuk është në të: { $error }
 settings-backup-import = Importo…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importo

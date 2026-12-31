@@ -5,6 +5,15 @@ settings-backup-title = Резервная копия настроек
 # Shown under the buttons until one is used.
 settings-backup-detail = Параметры, аккаунты, подписи, шаблоны, фильтры, адреса, заметки, цвета ярлыков, правила цветов, смарт-ящики, сочетания клавиш, быстрые действия и действия смахивания в одном файле. Правила цветов и смарт-ящики содержат указанные вами адреса и слова. Пароли, данные входа и почта в него не попадают. Файл не зашифрован.
 settings-backup-export = Экспорт…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Файл настроек
+settings-file-detail = Ваши параметры и сочетания клавиш в формате JSON: их можно править или хранить вместе с другими файлами конфигурации. Изменения в файле вступают в силу, когда вы возвращаетесь в Nimbra. Аккаунты в него не попадают.
+settings-file-open = Открыть файл
+settings-file-not-an-object = в нём нет настроек
+settings-file-not-read = Не удалось прочитать файл настроек, ничего не изменено: { $error }
+settings-file-not-made = Не удалось создать файл настроек: { $error }
+settings-file-not-saved = Не удалось сохранить файл настроек, поэтому в нём нет того, что вы изменили в Настройках: { $error }
 settings-backup-import = Импорт…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Импортировать

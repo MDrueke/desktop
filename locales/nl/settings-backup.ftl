@@ -5,6 +5,15 @@ settings-backup-title = Maak een reservekopie van instellingen
 # Shown under the buttons until one is used.
 settings-backup-detail = Voorkeuren, accounts, handtekeningen, sjablonen, filters, adressen, notities, labelkleuren, kleurregels, slimme postbussen, sneltoetsen, snelle acties en veegacties, in één bestand. Kleurregels en slimme postbussen bevatten de adressen en woorden die je erin hebt gezet. Wachtwoorden, inloggegevens en e-mail blijven erbuiten. Het bestand is niet versleuteld.
 settings-backup-export = Exporteer…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Instellingenbestand
+settings-file-detail = Je voorkeuren en sneltoetsen als JSON, om te bewerken of bij je andere configuratiebestanden te bewaren. Wat je erin wijzigt, geldt zodra je terugkeert naar Nimbra. Accounts blijven erbuiten.
+settings-file-open = Open bestand
+settings-file-not-an-object = het bevat geen instellingen
+settings-file-not-read = Het instellingenbestand kon niet worden gelezen en er is niets gewijzigd: { $error }
+settings-file-not-made = Het instellingenbestand kon niet worden gemaakt: { $error }
+settings-file-not-saved = Het instellingenbestand kon niet worden bewaard, dus wat je in Instellingen hebt gewijzigd staat er niet in: { $error }
 settings-backup-import = Importeer…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importeer

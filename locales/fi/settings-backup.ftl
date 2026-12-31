@@ -5,6 +5,15 @@ settings-backup-title = Varmuuskopioi asetukset
 # Shown under the buttons until one is used.
 settings-backup-detail = Asetukset, tilit, allekirjoitukset, mallipohjat, suodattimet, osoitteet, muistiinpanot, tunnisteiden värit, värisäännöt, älykkäät postilaatikot, pikanäppäimet, pikatoiminnot ja pyyhkäisytoiminnot yhdessä tiedostossa. Värisäännöt ja älykkäät postilaatikot sisältävät niihin antamasi osoitteet ja sanat. Salasanat, kirjautumiset ja viestit jäävät pois. Tiedostoa ei salata.
 settings-backup-export = Vie…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Asetustiedosto
+settings-file-detail = Asetuksesi ja pikanäppäimesi JSON-muodossa muokattavaksi tai säilytettäväksi muiden määritystiedostojesi kanssa. Tiedostoon tekemäsi muutokset tulevat voimaan, kun palaat Nimbraan. Tilit jäävät pois.
+settings-file-open = Avaa tiedosto
+settings-file-not-an-object = siinä ei ole asetuksia
+settings-file-not-read = Asetustiedostoa ei voitu lukea, eikä mitään muutettu: { $error }
+settings-file-not-made = Asetustiedostoa ei voitu luoda: { $error }
+settings-file-not-saved = Asetustiedostoa ei voitu tallentaa, joten Asetuksissa tekemäsi muutokset puuttuvat siitä: { $error }
 settings-backup-import = Tuo…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Tuo

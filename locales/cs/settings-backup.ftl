@@ -5,6 +5,15 @@ settings-backup-title = Zálohovat nastavení
 # Shown under the buttons until one is used.
 settings-backup-detail = Předvolby, účty, podpisy, šablony, filtry, adresy, poznámky, barvy štítků, pravidla barev, dynamické schránky, zkratky, rychlé akce a akce přejetí v jednom souboru. Pravidla barev a dynamické schránky obsahují zadané adresy a slova. Hesla, přihlášení a pošta se nezálohují. Soubor není šifrovaný.
 settings-backup-export = Exportovat…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Soubor s nastavením
+settings-file-detail = Tvoje předvolby a zkratky ve formátu JSON, k úpravám nebo k uložení mezi ostatní konfigurační soubory. Co v něm změníš, začne platit, jakmile se vrátíš do Nimbra. Účty v něm nejsou.
+settings-file-open = Otevřít soubor
+settings-file-not-an-object = neobsahuje žádné nastavení
+settings-file-not-read = Soubor s nastavením nešlo přečíst a nic se nezměnilo: { $error }
+settings-file-not-made = Soubor s nastavením nešlo vytvořit: { $error }
+settings-file-not-saved = Soubor s nastavením nešlo uložit, takže v něm není to, co se změnilo v Nastavení: { $error }
 settings-backup-import = Importovat…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importovat

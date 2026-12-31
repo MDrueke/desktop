@@ -5,6 +5,15 @@ settings-backup-title = Säkerhetskopiera inställningar
 # Shown under the buttons until one is used.
 settings-backup-detail = Inställningar, konton, signaturer, mallar, filter, adresser, anteckningar, etikettfärger, färgregler, smarta brevlådor, kortkommandon, snabbåtgärder och svepåtgärder, i en fil. Färgregler och smarta brevlådor innehåller de adresser och ord som du har angett. Lösenord, inloggningar och e-post ingår inte. Filen är inte krypterad.
 settings-backup-export = Exportera…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Inställningsfil
+settings-file-detail = Dina inställningar och kortkommandon som JSON, att redigera eller ha tillsammans med dina andra konfigurationsfiler. Det du ändrar i filen börjar gälla när du kommer tillbaka till Nimbra. Konton ingår inte.
+settings-file-open = Öppna fil
+settings-file-not-an-object = den innehåller inga inställningar
+settings-file-not-read = Inställningsfilen kunde inte läsas och inget ändrades: { $error }
+settings-file-not-made = Inställningsfilen kunde inte skapas: { $error }
+settings-file-not-saved = Inställningsfilen kunde inte sparas, så det du ändrade i Inställningar finns inte i den: { $error }
 settings-backup-import = Importera…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importera

@@ -414,6 +414,8 @@ mod quick_save;
 #[path = "row_people.rs"]
 mod row_people;
 
+#[path = "settings_file.rs"]
+mod settings_file;
 #[path = "shortcuts_sheet.rs"]
 mod shortcuts_sheet;
 use shortcuts_sheet::ShortcutsSheet;
@@ -1799,6 +1801,8 @@ pub struct Nimbra {
     invites: HashMap<(String, String), Option<Vec<crate::invite::Event>>>,
     /// Where saved attachments go (Settings › General, `saving.rs`).
     save_to: crate::saving::SaveTo,
+    /// The settings as a file someone edits, once they asked for it.
+    settings_file: settings_file::SettingsFile,
     /// The message window at the bottom (floats above the email, which is a native view)
     /// and the message it shows.
     notice_window: Option<menus::Floating<NoticeToast>>,
@@ -3036,6 +3040,7 @@ impl Nimbra {
             dragging_files: None,
             invites: HashMap::new(),
             save_to: crate::saving::load(),
+            settings_file: Default::default(),
             notice_window: None,
             suggest_window: None,
             contacts_scans: HashSet::new(),
@@ -4108,6 +4113,7 @@ impl Nimbra {
         // Every way out: ⌘Q, the Dock, logging out.
         cx.on_app_quit(|this, cx| {
             this.finish_before_quit(cx);
+            this.write_settings_file(true, cx);
             // A new version waiting takes this one's place once it has quit.
             if this.update_ready.is_some() && crate::update::enabled() {
                 crate::update::install_on_quit(this.restart_for_update);
@@ -4115,6 +4121,7 @@ impl Nimbra {
             async {}
         })
         .detach();
+        this.read_settings_file(cx);
         this.watch_for_updates(cx);
         this.greet_new_version(cx);
         // A portable copy whose folders could not be kept to this user (a FAT or exFAT
@@ -6881,6 +6888,9 @@ impl Nimbra {
                     // have been sent or deleted there.
                     this.recheck_drafts(cx);
                     this.question_takes_keys(cx);
+                    this.read_settings_file(cx);
+                } else {
+                    this.write_settings_file(false, cx);
                 }
             }));
             // After the first frame: nothing of it waits on the Keychain or Contacts.

@@ -1824,10 +1824,13 @@ impl Render for SettingsWindow {
                     crate::notify::refresh_settings();
                     this.read_mail_app(cx);
                     this.came_forward(cx);
+                    this.owner.update(cx, |n, cx| n.read_settings_file(cx));
                 } else {
                     // Gone to the back while a key was being typed: the app's keys were let
                     // go for it (`start_record`), and the window in front needs them.
                     this.end_record(cx);
+                    this.owner
+                        .update(cx, |n, cx| n.write_settings_file(false, cx));
                 }
             }));
         }

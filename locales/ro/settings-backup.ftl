@@ -5,6 +5,15 @@ settings-backup-title = Fă backup setărilor
 # Shown under the buttons until one is used.
 settings-backup-detail = Preferințe, conturi, semnături, șabloane, filtre, adrese, note, culorile etichetelor, reguli de culoare, căsuțe poștale inteligente, scurtături, acțiuni rapide și acțiuni de glisare, într-un singur fișier. Regulile de culoare și căsuțele poștale inteligente conțin adresele și cuvintele pe care le-ați dat. Parolele, conectările și e-mailurile nu sunt incluse. Fișierul nu este criptat.
 settings-backup-export = Exportă…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Fișierul de setări
+settings-file-detail = Preferințele și scurtăturile dvs. în format JSON, de editat sau de păstrat alături de celelalte fișiere de configurare. Ce modificați în el se aplică atunci când reveniți în Nimbra. Conturile nu sunt incluse.
+settings-file-open = Deschide fișierul
+settings-file-not-an-object = nu conține setări
+settings-file-not-read = Fișierul de setări nu a putut fi citit și nu s-a modificat nimic: { $error }
+settings-file-not-made = Fișierul de setări nu a putut fi creat: { $error }
+settings-file-not-saved = Fișierul de setări nu a putut fi salvat, așa că nu conține ce ați modificat în Setări: { $error }
 settings-backup-import = Importă…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importă

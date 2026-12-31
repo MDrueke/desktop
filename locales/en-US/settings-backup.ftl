@@ -5,6 +5,15 @@ settings-backup-title = Back up settings
 # Shown under the buttons until one is used.
 settings-backup-detail = Preferences, accounts, signatures, templates, filters, addresses, notes, label colors, color rules, smart mailboxes, shortcuts, quick actions and swipe actions, in one file. Color rules and smart mailboxes hold the addresses and words you gave them. Passwords, sign-ins and mail stay out. The file is not encrypted.
 settings-backup-export = Export…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Settings file
+settings-file-detail = Your preferences and shortcuts as JSON, to edit or keep with your other configuration files. What you change in it takes effect when you come back to Nimbra. Accounts stay out.
+settings-file-open = Open file
+settings-file-not-an-object = it holds no settings
+settings-file-not-read = The settings file could not be read, and nothing was changed: { $error }
+settings-file-not-made = The settings file could not be made: { $error }
+settings-file-not-saved = The settings file could not be saved, so what you changed in Settings is not in it: { $error }
 settings-backup-import = Import…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Import

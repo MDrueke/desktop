@@ -5,6 +5,15 @@ settings-backup-title = 備份設定
 # Shown under the buttons until one is used.
 settings-backup-detail = 偏好設定、帳號、簽名、範本、篩選器、地址、備註、標籤顏色、顏色規則、智慧型信箱、快速鍵、快速動作和滑動動作，全部存成一個檔案。顏色規則和智慧型信箱包含你填寫的地址和字詞。不包含密碼、登入資訊和郵件。檔案未加密。
 settings-backup-export = 輸出…
+
+# The settings as a file someone edits by hand.
+settings-file-title = 設定檔案
+settings-file-detail = JSON 格式的偏好設定和快速鍵，可供編輯，或與你的其他設定檔放在一起。在檔案中所做的更改會在你返回 Nimbra 時生效。不包含帳號。
+settings-file-open = 打開檔案
+settings-file-not-an-object = 其中沒有設定
+settings-file-not-read = 無法讀取設定檔案，未做任何更改：{ $error }
+settings-file-not-made = 無法建立設定檔案：{ $error }
+settings-file-not-saved = 無法儲存設定檔案，因此其中沒有你在設定中所做的更改：{ $error }
 settings-backup-import = 輸入…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = 輸入

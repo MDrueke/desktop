@@ -148,7 +148,9 @@ On Windows, Nimbra can keep everything in one folder of its own instead of `%APP
 want programs in their profile. Each release has `Nimbra-Portable-<version>.zip` (and
 `Nimbra-Portable.zip`, always the newest): `nimbra.exe`, `nimbra-mcp.exe` and an empty file
 named `portable`. Unzipped into a folder, Nimbra keeps its settings and the encrypted mail
-store in `Data` in that folder, and the cache, the log and WebView2's files in `Cache`. Or
+store in `Data` in that folder, and the cache, the log and WebView2's files in `Cache`. The
+settings file someone edits by hand (`preferences.json`, [guide](guide.md#the-settings-file))
+is in `Data` too. Or
 set `NIMBRA_HOME` to an absolute folder, which is then used the same way, with or without
 the file. `src/folders.rs` (`portable_root`) decides it once at start; everything that writes
 asks `folders::data()` and `folders::cache()`, so nothing else changes, and assistants are

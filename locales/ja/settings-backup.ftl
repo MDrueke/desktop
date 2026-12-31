@@ -5,6 +5,15 @@ settings-backup-title = 設定をバックアップ
 # Shown under the buttons until one is used.
 settings-backup-detail = 環境設定、アカウント、署名、テンプレート、フィルタ、アドレス、メモ、ラベルのカラー、カラールール、スマートメールボックス、ショートカット、クイックアクション、スワイプアクションを1つのファイルにまとめます。カラールールとスマートメールボックスには、指定したアドレスと言葉が含まれます。パスワード、サインイン情報、メールは含まれません。ファイルは暗号化されません。
 settings-backup-export = 書き出す…
+
+# The settings as a file someone edits by hand.
+settings-file-title = 設定ファイル
+settings-file-detail = 環境設定とショートカットをJSON形式で保存したファイルです。編集したり、ほかの構成ファイルと一緒に管理したりできます。ファイルでの変更は、Nimbraに戻ると反映されます。アカウントは含まれません。
+settings-file-open = ファイルを開く
+settings-file-not-an-object = 設定が含まれていません
+settings-file-not-read = 設定ファイルを読み込めなかったため、何も変更されませんでした：{ $error }
+settings-file-not-made = 設定ファイルを作成できませんでした：{ $error }
+settings-file-not-saved = 設定ファイルを保存できなかったため、「設定」での変更はファイルに含まれていません：{ $error }
 settings-backup-import = 読み込む…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = 読み込む

@@ -5,6 +5,15 @@ settings-backup-title = Beállítások mentése
 # Shown under the buttons until one is used.
 settings-backup-detail = Beállítások, fiókok, aláírások, sablonok, szűrők, címek, jegyzetek, címkeszínek, színszabályok, intelligens postafiókok, billentyűparancsok, gyorsműveletek és húzási műveletek, egy fájlban. A színszabályok és az intelligens postafiókok tartalmazzák a bennük megadott címeket és szavakat. A jelszavak, a bejelentkezések és a levelek kimaradnak. A fájl nincs titkosítva.
 settings-backup-export = Exportálás…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Beállításfájl
+settings-file-detail = A beállításai és billentyűparancsai JSON formátumban, szerkesztéshez vagy a többi konfigurációs fájlja mellé. Amit módosít benne, az a Nimbra alkalmazásba visszatérve lép életbe. A fiókok kimaradnak.
+settings-file-open = Fájl megnyitása
+settings-file-not-an-object = nem tartalmaz beállításokat
+settings-file-not-read = Nem sikerült beolvasni a beállításfájlt, és semmi sem változott: { $error }
+settings-file-not-made = A beállításfájl nem készült el: { $error }
+settings-file-not-saved = Nem sikerült menteni a beállításfájlt, ezért nincs benne, amit a Beállításokban módosított: { $error }
 settings-backup-import = Importálás…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importálás
