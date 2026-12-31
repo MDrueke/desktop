@@ -7,7 +7,8 @@
 //!
 //! It is all in the two greys of `inks`, in soft rounded lines: no accent colours, no pictures,
 //! labels or buttons, and nothing marked as open or unread, so that it reads as a place
-//! quietly being filled and not as mail.
+//! quietly being filled and not as mail. Only a search says what it is doing
+//! (`searching_pill`).
 
 use super::*;
 use crate::list_look::Separation;
@@ -57,6 +58,36 @@ pub(super) fn inks(t: &Theme) -> (Hsla, Hsla) {
     (t.border.opacity(0.8), t.border.opacity(0.45))
 }
 
+/// Over the list while a search looks for it, which can take seconds in years of mail: the
+/// one thing here in words, so the wait is not taken for an empty answer.
+fn searching_pill(t: &Theme) -> Div {
+    div()
+        .absolute()
+        .top(dp(crate::ui::top_bar() + 14.))
+        .left_0()
+        .right_0()
+        .flex()
+        .justify_center()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(dp(8.))
+                .px(dp(14.))
+                .py(dp(7.))
+                .rounded_full()
+                .border_1()
+                .border_color(t.border)
+                .bg(t.surface)
+                .shadow_sm()
+                .child(crate::ui::spinning(
+                    icon("reload", 13., t.violet),
+                    Duration::from_millis(900),
+                ))
+                .child(crate::ui::meta(t!("search-searching"), t.text2)),
+        )
+}
+
 /// A line of text's ink, centred in that line's height.
 pub(super) fn ink(
     width: impl Into<gpui::Length> + Clone,
@@ -103,18 +134,30 @@ fn shield() -> Div {
 
 impl Nimbra {
     pub(super) fn skeleton(&self, t: &Theme, cx: &App) -> impl IntoElement {
-        // Its shapes are decoration: a screen reader hears only that mail is loading.
+        // Its shapes are decoration: a screen reader hears only that mail is loading, or
+        // being searched.
+        let searching = self.mailbox.base() == View::Search;
         div()
             .id("loading")
             .role(gpui::Role::Status)
-            .aria_label(t!("list-loading-a11y"))
+            .aria_label(if searching {
+                t!("search-searching")
+            } else {
+                t!("list-loading-a11y")
+            })
             .aria_live(gpui::Live::Polite)
             .flex()
             .flex_1()
             .min_w(dp(0.))
             .h_full()
             .bg(t.surface)
-            .when(self.list_open, |d| d.child(self.skeleton_list(t, cx)))
+            .when(self.list_open, |d| {
+                d.child(
+                    self.skeleton_list(t, cx)
+                        .relative()
+                        .when(searching, |d| d.child(searching_pill(t))),
+                )
+            })
             .when(!self.list_fills(), |d| {
                 d.child(self.skeleton_reading(t, cx))
             })

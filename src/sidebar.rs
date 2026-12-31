@@ -1065,7 +1065,7 @@ impl Nimbra {
                     .cursor_pointer()
                     .hover(move |s| s.bg(hover))
                     .on_click(cx.listener(|this, _, _, cx| this.reload(cx)))
-                    .child(if self.shows_checking() {
+                    .child(if self.shows_checking() || self.searching_here() {
                         // Keeps turning for as long as a mailbox request is in flight.
                         crate::ui::spinning(
                             icon("reload", 17., t.violet),

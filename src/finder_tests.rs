@@ -214,6 +214,42 @@ fn searched_offline(typed: &str, error: anyhow::Error) -> (bool, Vec<String>, bo
 }
 
 #[test]
+fn a_search_says_it_is_looking_until_the_kept_mail_is_looked_through() {
+    use crate::app::a11y_tests::{A11yTree, redraw, screen_reader_on};
+    let fake = lunch();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    crate::app::app_tests::downloaded(&nimbra, cx);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.search_unkept("lunch", None, cx);
+        assert!(nimbra.searching_here());
+    });
+    wait(cx, Duration::from_secs(2));
+    assert!(!nimbra.read_with(cx, |n, _| n.searching_here()));
+    assert_eq!(rows(&nimbra, cx), ["lunch"]);
+
+    // The servers answered with nothing, and this Mac is still looking.
+    screen_reader_on(cx);
+    let mut said = |here: Option<(u64, Option<SharedString>)>| {
+        nimbra.update(cx, |nimbra, cx| {
+            nimbra.mails.clear();
+            nimbra.done.clear();
+            nimbra.search_here = here;
+            cx.notify();
+        });
+        redraw(cx);
+        A11yTree::of(cx)
+            .find("Status", &t!("search-searching"))
+            .is_some()
+    };
+    assert!(
+        said(Some((u64::MAX, None))),
+        "not taken for an empty answer"
+    );
+    assert!(!said(None));
+}
+
+#[test]
 fn an_offline_search_says_so_only_once_the_kept_mail_has_nothing_either() {
     let offline = || nimbra_core::mail::Offline.into();
     for error in [offline, || anyhow::anyhow!("no connection")] {

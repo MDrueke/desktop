@@ -7106,7 +7106,7 @@ impl Nimbra {
         // The loading lines fade out when what they waited for is there, instead of
         // vanishing.
         let zero_waiting_now = !self.any_visible() && self.zero_while_loading();
-        let checking = (self.shows_checking() || self.holding_unlisted())
+        let checking = (self.shows_checking() || self.searching_here() || self.holding_unlisted())
             && !self.pull_hold
             && self.pull == 0.;
         let reading = self.reader_loading();
@@ -7808,7 +7808,12 @@ impl Nimbra {
                     d.child(self.subscriptions_view(&t, window.is_a11y_active(), cx))
                 }
                 _ if zero_shown => d.child(self.zero(&t, self.zero_line.showing(), cx)),
-                Status::Ready if empty && (self.next_page_coming() || self.holding_unlisted()) => {
+                Status::Ready
+                    if empty
+                        && (self.next_page_coming()
+                            || self.searching_here()
+                            || self.holding_unlisted()) =>
+                {
                     d.child(self.skeleton(&t, cx))
                 }
                 Status::Demo | Status::Ready if empty => d.child(self.empty_mailbox(&t, cx)),
