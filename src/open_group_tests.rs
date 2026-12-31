@@ -237,6 +237,54 @@ fn offline_says_so_and_scrolling_tries_again() {
 }
 
 #[test]
+fn back_online_an_open_group_goes_on_by_itself() {
+    let fake = long("me@example.com", "m");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    grouped(&nimbra, cx);
+    add_older(&fake, "old", ANA, 20, 300);
+    set_offline(&fake, true);
+    open(&nimbra, cx, ANA);
+    settle(cx);
+    assert_eq!(slots(&nimbra, cx).last(), Some(&Slot::Offline));
+    // Still offline: a check that fails asks for nothing more.
+    check(&nimbra, cx);
+    settle(cx);
+    assert_eq!(slots(&nimbra, cx).last(), Some(&Slot::Offline));
+    set_offline(&fake, false);
+    cx.executor().advance_clock(crate::outbox::RETRY_EVERY * 2);
+    settle(cx);
+    assert!(!nimbra.read_with(cx, |nimbra, _| nimbra.offline));
+    assert_eq!(shown(&nimbra, cx).len(), 22);
+    assert!(!slots(&nimbra, cx).contains(&Slot::Offline));
+}
+
+#[test]
+fn an_account_back_online_adds_its_mail_to_an_open_group() {
+    let (mine, work) = (long("me@example.com", "a"), long("work@example.com", "b"));
+    let mut app = gpui::TestAppContext::single();
+    let accounts = [mine.clone(), work.clone()];
+    let (_one, _, nimbra, cx) =
+        launched_after(&mut app, &accounts, |ids| left_on_all_inboxes(&ids[0]));
+    grouped(&nimbra, cx);
+    add_older(&mine, "olda", ANA, 3, 300);
+    add_older(&work, "oldb", ANA, 3, 400);
+    set_offline(&work, true);
+    open(&nimbra, cx, ANA);
+    settle(cx);
+    assert_eq!(shown(&nimbra, cx).len(), 7);
+    // Not reached yet: it says so again.
+    check(&nimbra, cx);
+    settle(cx);
+    assert_eq!(slots(&nimbra, cx).last(), Some(&Slot::Offline));
+    set_offline(&work, false);
+    cx.executor().advance_clock(crate::outbox::RETRY_EVERY * 2);
+    settle(cx);
+    assert_eq!(shown(&nimbra, cx).len(), 10);
+    assert!(!slots(&nimbra, cx).contains(&Slot::Offline));
+}
+
+#[test]
 fn five_empty_pages_wait_for_a_scroll() {
     let fake = long("me@example.com", "m");
     let mut app = gpui::TestAppContext::single();

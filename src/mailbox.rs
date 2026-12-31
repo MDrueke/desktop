@@ -884,6 +884,7 @@ impl Nimbra {
     /// it was asked meanwhile.
     pub(super) fn refresh(&mut self, cx: &mut Context<Self>) {
         self.more_failed.remove(&self.mailbox);
+        self.older_back_online(cx);
         if self.in_scheduled() {
             self.reread_scheduled(cx);
             self.show_scheduled(cx);

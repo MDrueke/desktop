@@ -115,6 +115,14 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// A check for mail, back online: what stopped without a connection goes on by itself.
+    pub(super) fn older_back_online(&mut self, cx: &mut Context<Self>) {
+        let open = self.open_group.as_ref();
+        if !self.offline && open.is_some_and(|open| open.older.offline) {
+            self.wake_older(cx);
+        }
+    }
+
     /// Before each frame: what is looked for follows the list's Unread.
     pub(super) fn tend_older(&mut self) {
         let Some(open) = &self.open_group else {
