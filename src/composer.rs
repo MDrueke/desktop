@@ -3458,8 +3458,56 @@ impl Nimbra {
         });
     }
 
+    /// The conversation `id` of `account`, in any list here that has it.
+    fn listed_thread(&self, account: &str, id: &str) -> Option<&Mail> {
+        self.mails
+            .iter()
+            .chain(self.cache.values().flatten())
+            .find(|m| m.id.as_deref() == Some(id) && self.account_of(m) == account)
+    }
+
+    /// The draft `draft` of the row `id` in Drafts is gone, deleted or sent: the row is
+    /// hidden until a listing no longer has it. One whose conversation has another draft,
+    /// saved elsewhere since it was listed here, is that one's: shown again.
+    pub(super) fn draft_row_gone(
+        &mut self,
+        account: &str,
+        id: &str,
+        draft: String,
+        cx: &mut Context<Self>,
+    ) {
+        let key = (id.to_string(), account.to_string());
+        let Some(deleted) = self.hidden_drafts.get_mut(&key) else {
+            return;
+        };
+        *deleted = true;
+        let Some(client) = self.client_for(Some(account)) else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let thread = key.0.clone();
+            let left = cx
+                .background_executor()
+                .spawn(async move { client.draft_for_thread(mail::thread_of_row(&thread)) })
+                .await;
+            if !left.is_ok_and(|left| left.id != draft) {
+                return;
+            }
+            this.update(cx, |this, cx| {
+                if this.hidden_drafts.contains_key(&key) {
+                    let (id, account) = key;
+                    this.show_draft_row(Some(account.clone()), &id, true, cx);
+                    this.drafts_changed(&account, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     /// Hides (or shows again) a discarded draft's row in Drafts while its delete waits out
-    /// the undo delay; the listing after the delete has it gone for good.
+    /// the undo delay; the listing after the delete has it gone for good. A row stands for
+    /// its whole conversation: with another draft in it, it stays, and is still counted.
     pub(super) fn show_draft_row(
         &mut self,
         account: Option<String>,
@@ -3470,6 +3518,10 @@ impl Nimbra {
         let shown = self.account_id.clone();
         let account = account.unwrap_or_else(|| shown.clone());
         let key = (id.to_string(), account.clone());
+        let another = |m: &Mail| crate::tally::drafts_in(&m.message_labels, m.listed_in) > 1;
+        if !show && self.listed_thread(&account, id).is_some_and(another) {
+            return;
+        }
         // Out of Drafts, or back: its count moves with it, and every list of Drafts kept
         // for a return (the account's, every account's) leaves it out until it is undone.
         let moved = if show {
@@ -5571,6 +5623,7 @@ impl Nimbra {
                     });
                     let working = self.writes.begin();
                     cx.spawn(async move |this, cx| {
+                        let gone = id.clone();
                         let result = cx
                             .background_executor()
                             .spawn(async move {
@@ -5604,17 +5657,12 @@ impl Nimbra {
                                 }
                                 Ok(()) => {
                                     // Gone from Gmail: hidden until a listing agrees.
-                                    if let Some(id) = &listed {
-                                        let account = account
-                                            .clone()
-                                            .unwrap_or_else(|| this.account_id.clone());
-                                        if let Some(deleted) =
-                                            this.hidden_drafts.get_mut(&(id.clone(), account))
-                                        {
-                                            *deleted = true;
-                                        }
-                                    }
-                                    if let Some(id) = &listed {
+                                    if let Some(id) = &listed
+                                        && this
+                                            .hidden_drafts
+                                            .contains_key(&(id.clone(), whose.clone()))
+                                    {
+                                        this.draft_row_gone(&whose, id, gone, cx);
                                         for list in this.cache.values_mut() {
                                             list.retain(|m| m.id.as_deref() != Some(id.as_str()));
                                         }
@@ -6734,6 +6782,7 @@ impl Nimbra {
     ) {
         let working = self.writes.begin();
         cx.spawn(async move |this, cx| {
+            let gone = id.clone();
             let result = cx
                 .background_executor()
                 .spawn(async move {
@@ -6757,9 +6806,8 @@ impl Nimbra {
                         }
                     }
                     _ => {
-                        if let Some(deleted) = key.and_then(|key| this.hidden_drafts.get_mut(&key))
-                        {
-                            *deleted = true;
+                        if let Some((row, account)) = key {
+                            this.draft_row_gone(&account, &row, gone, cx);
                         }
                     }
                 }

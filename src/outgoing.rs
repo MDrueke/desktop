@@ -1031,9 +1031,9 @@ impl Nimbra {
     /// `composer`'s message went: sent from a draft, the draft is out of Drafts, as is its
     /// count. Again changes nothing.
     pub(super) fn sent_from_draft(&mut self, composer: &Composer, cx: &mut Context<Self>) {
-        if composer.draft_id.is_none() {
+        let Some(draft) = composer.draft_id.clone() else {
             return;
-        }
+        };
         // Its Drafts row: the one it was opened from or shown as, else the conversation it
         // was saved in (a reply written in its conversation, listed in Drafts by its id).
         let Some(id) = composer
@@ -1046,9 +1046,7 @@ impl Nimbra {
         let account = composer.account.clone();
         self.show_draft_row(account.clone(), &id, false, cx);
         let account = account.unwrap_or_else(|| self.account_id.clone());
-        if let Some(deleted) = self.hidden_drafts.get_mut(&(id, account)) {
-            *deleted = true;
-        }
+        self.draft_row_gone(&account, &id, draft, cx);
     }
 
     /// Gmail answered a send, or could not be reached. Its account may not be the one
