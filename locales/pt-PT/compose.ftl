@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } de { $count }
 compose-templates = Modelos
 compose-templates-search = Pesquisar modelos
 compose-templates-none = Nenhum modelo guardado
+compose-templates-none-yet = Ainda não há modelos. Crie um com “Novo modelo” em Definições › Escrita ou com “Guardar como modelo” ao escrever uma mensagem.
 compose-templates-save = Guardar como modelo…
 compose-templates-manage = Gerir modelos…
 compose-templates-save-title = Guardar como modelo

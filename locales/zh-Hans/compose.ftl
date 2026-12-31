@@ -201,6 +201,7 @@ compose-suggestion-address-a11y = { $address }，{ $position } / { $count }
 compose-templates = 模板
 compose-templates-search = 搜索模板
 compose-templates-none = 没有已保存的模板
+compose-templates-none-yet = 还没有模板。请在“设置 › 撰写”中用“新建模板”创建，或在写邮件时选择“存为模板”。
 compose-templates-save = 存为模板…
 compose-templates-manage = 管理模板…
 compose-templates-save-title = 存为模板

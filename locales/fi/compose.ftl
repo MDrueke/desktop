@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position }/{ $count }
 compose-templates = Mallipohjat
 compose-templates-search = Hae mallipohjia
 compose-templates-none = Ei tallennettuja mallipohjia
+compose-templates-none-yet = Ei vielä mallipohjia. Luo sellainen valinnalla ”Uusi mallipohja” kohdassa Asetukset › Kirjoittaminen tai valinnalla ”Tallenna mallipohjaksi”, kun kirjoitat viestiä.
 compose-templates-save = Tallenna mallipohjaksi…
 compose-templates-manage = Hallitse mallipohjia…
 compose-templates-save-title = Tallenna mallipohjaksi

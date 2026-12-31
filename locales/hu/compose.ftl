@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } / { $count }
 compose-templates = Sablonok
 compose-templates-search = Keresés a sablonok között
 compose-templates-none = Nincsenek mentett sablonok
+compose-templates-none-yet = Még nincsenek sablonok. Hozzon létre egyet az „Új sablon” gombbal a Beállítások › Írás részben, vagy a „Mentés sablonként” paranccsal üzenet írása közben.
 compose-templates-save = Mentés sablonként…
 compose-templates-manage = Sablonok kezelése…
 compose-templates-save-title = Mentés sablonként

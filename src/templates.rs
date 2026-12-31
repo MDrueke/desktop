@@ -75,11 +75,53 @@ pub(super) fn why_not(error: TemplateError) -> SharedString {
     }
 }
 
+/// The template a key picks in a menu of templates, from 0: 1 to 9. A French or Belgian
+/// keyboard types a digit with Shift only, so there the same keys pick without it.
+pub(super) fn picked_by(keystroke: &gpui::Keystroke, cx: &App) -> Option<usize> {
+    let held = keystroke.modifiers;
+    if held.control || held.alt || held.platform || held.function {
+        return None;
+    }
+    let mut typed = keystroke.key.chars();
+    let key = typed.next().filter(|_| typed.next().is_none())?;
+    let digit = match key {
+        '1'..='9' => key.to_digit(10)?,
+        _ if !held.shift && azerty(cx.keyboard_layout().id()) => azerty_digit(key)?,
+        _ => return None,
+    };
+    Some(digit as usize - 1)
+}
+
+/// Whether a keyboard layout, by its system's name for it, has its digits under Shift.
+fn azerty(layout: &str) -> bool {
+    let layout = layout.to_lowercase();
+    let named = ["azerty", "belgian"].iter().any(|n| layout.contains(n));
+    let french = layout.ends_with(".french") || layout.contains(".french-");
+    named || french || matches!(layout.as_str(), "fr" | "be" | "0000040c" | "0000080c")
+}
+
+/// The digit on an AZERTY key, by what the key types without Shift (a Mac's and a PC's).
+fn azerty_digit(key: char) -> Option<u32> {
+    Some(match key {
+        '&' => 1,
+        'é' => 2,
+        '"' => 3,
+        '\'' => 4,
+        '(' => 5,
+        '§' | '-' => 6,
+        'è' => 7,
+        '!' | '_' => 8,
+        'ç' => 9,
+        _ => return None,
+    })
+}
+
 impl Nimbra {
     /// The Templates menu's items, kept in `template_choices`, and the templates as the
     /// picker lists them (searched by name and subject).
     pub(super) fn template_items(
         &mut self,
+        menu: Menu,
         t: &Theme,
         cx: &App,
     ) -> (
@@ -95,7 +137,10 @@ impl Nimbra {
         if choices.is_empty() {
             choices.push(TemplateChoice::None);
         }
-        choices.push(TemplateChoice::Save);
+        // Nothing is written yet to save, answering with one.
+        if menu == Menu::Templates {
+            choices.push(TemplateChoice::Save);
+        }
         choices.push(TemplateChoice::Manage);
         let written = self.compose.as_ref().is_some_and(|c| c.body_written(cx));
         let items = choices
@@ -138,6 +183,80 @@ impl Nimbra {
             .collect();
         self.template_choices = choices;
         (items, tree)
+    }
+
+    /// T, in the window `shown_in` when it is not the main one: the templates, to answer
+    /// with one. With none, says so there.
+    pub(super) fn pick_answer(
+        &mut self,
+        shown_in: Option<gpui::AnyWindowHandle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.settings.templates.is_empty() {
+            return self.toggle_menu(Menu::ReplyWith, window, cx);
+        }
+        self.say_in(shown_in, t!("compose-templates-none-yet"));
+        cx.notify();
+    }
+
+    /// Answers the open conversation with the template at `index` of the menu T opened, in
+    /// the window it was opened in. It is written, never sent.
+    pub(super) fn reply_with(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(TemplateChoice::Insert(id)) = self.template_choices.get(index).cloned() else {
+            return self.template_chosen(index, cx);
+        };
+        match self.more_from.and_then(|h| h.downcast::<MessageWindow>()) {
+            Some(host) => {
+                let this = cx.weak_entity();
+                cx.defer(move |cx| {
+                    host.update(cx, |host, window, cx| {
+                        this.update(cx, |this, _| this.answer_with = Some(id)).ok();
+                        host.reply(ComposeKind::Reply, window, cx);
+                        this.update(cx, |this, _| this.answer_with = None).ok();
+                    })
+                    .ok();
+                })
+            }
+            None => {
+                self.answer_with = Some(id);
+                self.open_compose(ComposeKind::Reply, cx);
+                self.answer_with = None;
+            }
+        }
+    }
+
+    /// The answer just opened starts with the template it was asked for with, its variables
+    /// filled in; one already being written has it put in, as from the composer's menu.
+    pub(super) fn start_with_template(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.answer_with.take() else {
+            return;
+        };
+        let written = self.compose.as_ref().is_some_and(|c| c.body_written(cx));
+        let Some(template) = self.settings.template(&id).filter(|_| !written) else {
+            return self.insert_template(&id, cx);
+        };
+        let (_, html, missing) = self.filled_template("", &template.html, cx);
+        let text = nimbra_core::signature::to_text(&html);
+        // The editor may still be starting: it opens with it.
+        if let Some(composer) = self.compose.as_mut().filter(|c| c.rich) {
+            composer.text = text.clone();
+            composer.html = html.clone();
+            composer.load = Some(html);
+            composer.focus_body = true;
+        }
+        // In the plain fields too, as a draft's is: the editor may turn out not to start.
+        self.replace_plain_lines(&text, cx);
+        self.say_missing(missing);
+        cx.notify();
+    }
+
+    /// Names the variables a template put into the message had nothing to say for.
+    fn say_missing(&mut self, missing: Vec<String>) {
+        if !missing.is_empty() {
+            let names = template_variables::typed(missing);
+            self.notice = Some(t!("template-variables-missing", names = names));
+        }
     }
 
     /// The Templates menu, above the composer's button (`at`: the button's top left, in
@@ -234,10 +353,7 @@ impl Nimbra {
             self.back_to_message(cx);
         }
         self.composer_changed(cx);
-        if !missing.is_empty() {
-            let names = template_variables::typed(missing);
-            self.notice = Some(t!("template-variables-missing", names = names));
-        }
+        self.say_missing(missing);
         cx.notify();
     }
 
@@ -505,5 +621,36 @@ impl Nimbra {
                 )
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::*;
+
+    #[test]
+    fn digits_without_shift_are_known_on_french_keyboards_only() {
+        for layout in [
+            "com.apple.keylayout.French",
+            "com.apple.keylayout.French-PC",
+            "com.apple.keylayout.ABC-AZERTY",
+            "com.apple.keylayout.Belgian",
+            "0000040C",
+        ] {
+            assert!(azerty(layout), "{layout}");
+        }
+        for layout in [
+            "com.apple.keylayout.US",
+            "com.apple.keylayout.CanadianFrench-PC",
+            "com.apple.keylayout.SwissFrench",
+            "zed.keyboard.example",
+            "00000409",
+        ] {
+            assert!(!azerty(layout), "{layout}");
+        }
+        let mac: Vec<_> = "&é\"'(§è!ç".chars().filter_map(azerty_digit).collect();
+        let pc: Vec<_> = "&é\"'(-è_ç".chars().filter_map(azerty_digit).collect();
+        assert_eq!(mac, (1..=9).collect::<Vec<_>>());
+        assert_eq!(pc, mac);
     }
 }

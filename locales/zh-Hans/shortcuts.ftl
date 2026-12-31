@@ -59,6 +59,7 @@ shortcuts-action-select-all = 全选
 shortcuts-action-compose = 新邮件
 shortcuts-action-reply = 回复
 shortcuts-action-reply-all = 全部回复
+shortcuts-action-reply-with = 用模板回复
 shortcuts-action-forward-message = 转发
 shortcuts-action-send = 发送
 shortcuts-action-send-later = 稍后发送

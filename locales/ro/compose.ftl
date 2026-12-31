@@ -213,6 +213,7 @@ compose-suggestion-address-a11y = { $address }, { $position } din { $count }
 compose-templates = Șabloane
 compose-templates-search = Căutați șabloane
 compose-templates-none = Niciun șablon salvat
+compose-templates-none-yet = Niciun șablon deocamdată. Creați unul cu „Șablon nou” din Setări › Compunere sau cu „Salvați ca șablon” când scrieți un mesaj.
 compose-templates-save = Salvați ca șablon…
 compose-templates-manage = Gestionați șabloanele…
 compose-templates-save-title = Salvați ca șablon

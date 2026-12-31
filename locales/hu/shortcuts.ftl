@@ -59,6 +59,7 @@ shortcuts-action-select-all = Az összes kijelölése
 shortcuts-action-compose = Új üzenet
 shortcuts-action-reply = Válasz
 shortcuts-action-reply-all = Válasz mindenkinek
+shortcuts-action-reply-with = Válasz sablonnal
 shortcuts-action-forward-message = Továbbítás
 shortcuts-action-send = Küldés
 shortcuts-action-send-later = Küldés később

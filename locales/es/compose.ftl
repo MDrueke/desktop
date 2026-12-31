@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } de { $count }
 compose-templates = Plantillas
 compose-templates-search = Buscar plantillas
 compose-templates-none = No hay plantillas guardadas
+compose-templates-none-yet = Aún no hay plantillas. Crea una con «Nueva plantilla» en Ajustes › Redacción, o con «Guardar como plantilla» al escribir un mensaje.
 compose-templates-save = Guardar como plantilla…
 compose-templates-manage = Gestionar plantillas…
 compose-templates-save-title = Guardar como plantilla

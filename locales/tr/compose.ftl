@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } / { $count }
 compose-templates = Şablonlar
 compose-templates-search = Şablonlarda ara
 compose-templates-none = Kayıtlı şablon yok
+compose-templates-none-yet = Henüz şablon yok. Ayarlar › Yazma bölümündeki “Yeni şablon” ile ya da ileti yazarken “Şablon olarak kaydet” ile bir tane oluşturun.
 compose-templates-save = Şablon olarak kaydet…
 compose-templates-manage = Şablonları yönet…
 compose-templates-save-title = Şablon olarak kaydet

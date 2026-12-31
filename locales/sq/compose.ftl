@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } nga { $count }
 compose-templates = Shabllonet
 compose-templates-search = Kërko te shabllonet
 compose-templates-none = Nuk ka shabllone të ruajtura
+compose-templates-none-yet = Ende nuk ka shabllone. Krijoni një me “Shabllon i ri” te Preferencat › Shkrimi, ose me “Ruaje si shabllon” kur shkruani një mesazh.
 compose-templates-save = Ruaje si shabllon…
 compose-templates-manage = Menaxho shabllonet…
 compose-templates-save-title = Ruaje si shabllon

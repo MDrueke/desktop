@@ -204,6 +204,7 @@ compose-suggestion-address-a11y = { $address }、{ $position } / { $count }
 compose-templates = テンプレート
 compose-templates-search = テンプレートを検索
 compose-templates-none = 保存済みのテンプレートはありません
+compose-templates-none-yet = テンプレートはまだありません。「設定 › 作成」の「新規テンプレート」、またはメッセージの作成中に「テンプレートとして保存」で作成できます。
 compose-templates-save = テンプレートとして保存…
 compose-templates-manage = テンプレートを管理…
 compose-templates-save-title = テンプレートとして保存

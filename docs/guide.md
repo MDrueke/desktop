@@ -193,6 +193,8 @@ Each account has its own signatures, made in **Settings › Composing**: pick th
 
 Save a message you write often as a template: the **Templates** button beside **Attach files** has **Save as template…**, which keeps its subject and text, with formatting and pictures. Pick a template there to put it in at the cursor; its subject is used only when yours is empty. A name you already have replaces that template. Make, change or delete them in **Settings › Composing › Templates**: **New template** and the pencil open a page with the name, subject and text, saved as you type. Undo brings a deleted one back. A backup from **Settings › General** keeps them, and importing one adds them to those you have.
 
+To answer with a template straight away, press **T** on a conversation and then its number, **1** to **9**: the reply is written, its variables filled in, ready to read over and send. In a reply or forward you already have open to that message, it goes in there, to the same people. The numbers work in the composer's menu too, and with no template yet, **T** says how to make one.
+
 Variables in a template's subject or text are filled in when you put it into a message:
 
 | Variable | Example |

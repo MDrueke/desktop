@@ -219,6 +219,7 @@ compose-suggestion-address-a11y = { $address }, { $position } из { $count }
 compose-templates = Шаблоны
 compose-templates-search = Поиск шаблонов
 compose-templates-none = Нет сохранённых шаблонов
+compose-templates-none-yet = Шаблонов пока нет. Создайте шаблон кнопкой «Новый шаблон» в разделе «Настройки › Написание» или командой «Сохранить как шаблон», когда пишете письмо.
 compose-templates-save = Сохранить как шаблон…
 compose-templates-manage = Управление шаблонами…
 compose-templates-save-title = Сохранить как шаблон

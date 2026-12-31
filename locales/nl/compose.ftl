@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } van { $count }
 compose-templates = Sjablonen
 compose-templates-search = Sjablonen zoeken
 compose-templates-none = Geen bewaarde sjablonen
+compose-templates-none-yet = Nog geen sjablonen. Maak er een met ‘Nieuw sjabloon’ in Instellingen › Opstellen, of met ‘Bewaren als sjabloon’ terwijl je een bericht schrijft.
 compose-templates-save = Bewaren als sjabloon…
 compose-templates-manage = Sjablonen beheren…
 compose-templates-save-title = Bewaren als sjabloon

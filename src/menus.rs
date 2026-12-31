@@ -228,6 +228,7 @@ impl Menu {
             }
             Menu::Signature => t!("settings-signatures"),
             Menu::Templates => t!("compose-templates"),
+            Menu::ReplyWith => t!("shortcuts-action-reply-with"),
             Menu::Answer => t!("compose-answer-tip"),
             Menu::Copy | Menu::Email => t!("actions-menu-copy"),
             Menu::Image => t!("actions-menu-image-a11y"),
@@ -285,6 +286,8 @@ pub(super) enum Menu {
     Signature,
     /// The composer's templates, Save as template and Manage templates (`templates.rs`).
     Templates,
+    /// The templates, to answer the open conversation with one.
+    ReplyWith,
     /// Reply, Reply all or Forward, from the composer's switch on an answer (`switch_answer`).
     Answer,
     /// Right-click on the reader's text: Copy (`copy_from` says which reader).
@@ -2123,6 +2126,15 @@ impl MenuPopup {
             .is_some_and(|p| !p.search.read(cx).text().trim().is_empty())
     }
 
+    /// Whether 1 to 9 pick a row, as its number says: a menu of templates, nothing typed.
+    fn numbered(&self, cx: &App) -> bool {
+        self.templates() && !self.searching(cx)
+    }
+
+    fn templates(&self) -> bool {
+        matches!(self.menu, Menu::Templates | Menu::ReplyWith)
+    }
+
     /// → and ←: shows or folds away the labels inside the lit one; whether it did.
     fn fold_active(&mut self, open: bool, cx: &mut Context<Self>) -> bool {
         let searching = self.searching(cx);
@@ -2337,6 +2349,15 @@ impl MenuPopup {
         }
         let held = keystroke.modifiers;
         if keystroke.key == "c" && held.secondary(cx) && !held.shift && self.copy_person_pick(cx) {
+            return true;
+        }
+        // 1 to 9 pick a template, until a search is typed.
+        if self.numbered(cx)
+            && self.is_open(window, cx)
+            && let Some(index) = super::templates::picked_by(keystroke, cx)
+            && index < self.trail.len()
+        {
+            self.choose(index, window, cx);
             return true;
         }
         if keystroke.modifiers.modified() || self.keys_elsewhere(cx) || !self.is_open(window, cx) {
@@ -2800,7 +2821,10 @@ impl MenuPopup {
         let label = name.map_or_else(|| label.clone(), SharedString::from);
         let enabled = self.enabled;
         let hover = t.hover;
-        let key = self.keys.get(index).filter(|k| !k.is_empty()).cloned();
+        let numbers_off = self.templates() && self.searching(cx);
+        let key = (self.keys.get(index))
+            .filter(|k| !k.is_empty() && !numbers_off)
+            .cloned();
         let switch = self
             .switch
             .filter(|(row, _)| *row == index)
@@ -2872,7 +2896,7 @@ impl MenuPopup {
             .children(
                 self.trail
                     .get(index)
-                    .filter(|n| !n.is_empty())
+                    .filter(|n| !n.is_empty() && !numbers_off)
                     .map(|n| mono(n.clone(), t.text3).text_size(dp(12.))),
             )
             .children(
@@ -3192,7 +3216,7 @@ impl Nimbra {
         }
         if matches!(
             menu,
-            Menu::More | Menu::Message(_) | Menu::Row(_) | Menu::Person(_)
+            Menu::More | Menu::Message(_) | Menu::Row(_) | Menu::Person(_) | Menu::ReplyWith
         ) {
             self.more_from = Some(window.window_handle());
             // A message window shows its own design or the reader on its own: it says
@@ -3206,6 +3230,7 @@ impl Nimbra {
             Menu::Labels
             | Menu::MoveTo
             | Menu::Quick
+            | Menu::ReplyWith
             | Menu::RowCategory
             | Menu::More
             | Menu::Message(_) => Some(self.meant_for(&self.targets())),
@@ -3469,8 +3494,11 @@ impl Nimbra {
                 self.signature_choices = choices;
                 items
             }
-            Menu::Templates => {
-                let (items, tree) = self.template_items(&t, cx);
+            Menu::Templates | Menu::ReplyWith => {
+                let (items, tree) = self.template_items(menu, &t, cx);
+                trail = (1..=tree.len().min(9))
+                    .map(|n| n.to_string().into())
+                    .collect();
                 template_tree = tree;
                 items
             }
@@ -3767,7 +3795,7 @@ impl Nimbra {
         let picking = if let Menu::Ai(super::ai_compose::AiPage::Translate(_)) = menu {
             // Writing help's languages, with the row for a typed one last.
             Some((self.ai_language_tree(), items.len(), Some(items.len() - 1)))
-        } else if menu == Menu::Templates {
+        } else if matches!(menu, Menu::Templates | Menu::ReplyWith) {
             // The templates, searched, then Save as template and Manage templates.
             let rest = template_tree.len();
             (rest > 0).then_some((template_tree, rest, None))
@@ -3897,10 +3925,12 @@ impl Nimbra {
             // Under its button, wherever the toolbar has it: Label and Move to start at the
             // button's left edge, ⋯ (at the far right) ends at its right one.
             // Opened from a row's menu, where that was (below).
-            Menu::Labels | Menu::MoveTo | Menu::Quick if beside.is_none() => match anchored {
-                Some((left, bottom, _)) => (left, bottom + 4.),
-                None => (pane_left + 150., 50.),
-            },
+            Menu::Labels | Menu::MoveTo | Menu::Quick | Menu::ReplyWith if beside.is_none() => {
+                match anchored {
+                    Some((left, bottom, _)) => (left, bottom + 4.),
+                    None => (pane_left + 150., 50.),
+                }
+            }
             // Under Files' chips, from their left edge.
             Menu::FileKinds | Menu::FileSenders => match anchored {
                 Some((left, bottom, _)) => (left, bottom + 4.),
@@ -3955,6 +3985,7 @@ impl Nimbra {
             | Menu::Labels
             | Menu::MoveTo
             | Menu::Quick
+            | Menu::ReplyWith
             | Menu::Label(_)
             | Menu::EveryLabel(_)
             | Menu::Smart(_)
@@ -4000,6 +4031,7 @@ impl Nimbra {
             Menu::Labels
                 | Menu::MoveTo
                 | Menu::Quick
+                | Menu::ReplyWith
                 | Menu::More
                 | Menu::Message(_)
                 | Menu::Queue
@@ -4043,6 +4075,8 @@ impl Nimbra {
                     .unwrap_or_default()
             });
             keys.collect()
+        } else if matches!(menu, Menu::Templates | Menu::ReplyWith) {
+            trail.clone()
         } else {
             Vec::new()
         };
@@ -4100,7 +4134,7 @@ impl Nimbra {
                     let t = Theme::of(dark);
                     let placeholder = if free.is_some() {
                         t!("ai-language-search")
-                    } else if menu == Menu::Templates {
+                    } else if matches!(menu, Menu::Templates | Menu::ReplyWith) {
                         t!("compose-templates-search")
                     } else {
                         t!("actions-menu-search")
@@ -5162,7 +5196,12 @@ impl Nimbra {
     ) {
         if matches!(
             menu,
-            Menu::Labels | Menu::MoveTo | Menu::Quick | Menu::More | Menu::Message(_)
+            Menu::Labels
+                | Menu::MoveTo
+                | Menu::Quick
+                | Menu::ReplyWith
+                | Menu::More
+                | Menu::Message(_)
         ) && !self.still_meant(&meant, cx)
         {
             return;
@@ -5432,6 +5471,7 @@ impl Nimbra {
                 }
             }
             (Menu::Templates, index) => self.template_chosen(index, cx),
+            (Menu::ReplyWith, index) => self.reply_with(index, cx),
             (Menu::Signature, index) => match self.signature_choices.get(index).cloned() {
                 Some(SignatureChoice::Use(id) | SignatureChoice::Reset(id)) => {
                     self.set_compose_signature(Some(id), cx)
@@ -6464,6 +6504,7 @@ impl Nimbra {
             | Menu::From
             | Menu::Signature
             | Menu::Templates
+            | Menu::ReplyWith
             | Menu::Answer
             | Menu::Category(_)
             | Menu::RowCategory

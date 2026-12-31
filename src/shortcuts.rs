@@ -30,9 +30,9 @@ use crate::app::{
     GoAllMail, GoDrafts, GoInbox, GoScheduled, GoSent, GoSnoozed, GoStarred, HideApp, HideWindow,
     Last, MarkDone, MarkUnread, Minimize, MoveTo, Next, NextSpace, OpenInWindow, OpenSettings,
     OpenSnooze, PageDown, PageUp, PickDown, PickThread, PickUp, Prev, PrevSpace, Print,
-    PrintMessage, Reload, Reply, ReplyAll, ReportSpam, SaveDraft, SearchAnywhere, SelectAllThreads,
-    SendLaterMenu, SendMail, SendScheduledNow, ShowPerson, ShowSubscriptions, ToggleCcBcc,
-    ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette, ToggleReaderImages,
+    PrintMessage, Reload, Reply, ReplyAll, ReplyWith, ReportSpam, SaveDraft, SearchAnywhere,
+    SelectAllThreads, SendLaterMenu, SendMail, SendScheduledNow, ShowPerson, ShowSubscriptions,
+    ToggleCcBcc, ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette, ToggleReaderImages,
     ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme, Trash, Undo,
 };
 
@@ -331,6 +331,7 @@ pub static TABLE: &[Shortcut] = {
         s("compose", Writing, &["c", "cmd-n"], None, boxed::<Compose>),
         s("reply", Writing, &["r"], M, boxed::<Reply>),
         s("reply-all", Writing, &["a"], M, boxed::<ReplyAll>),
+        s("reply-with", Writing, &["t"], M, boxed::<ReplyWith>),
         s(
             "forward-message",
             Writing,
@@ -1543,6 +1544,7 @@ mod tests {
         ("c", M, "Compose"),
         ("r", M, "Reply"),
         ("a", M, "ReplyAll"),
+        ("t", M, "ReplyWith"),
         ("f", M, "ForwardMessage"),
         ("j", M, "Next"),
         ("down", M, "Next"),

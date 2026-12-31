@@ -59,6 +59,7 @@ shortcuts-action-select-all = 全選
 shortcuts-action-compose = 新郵件
 shortcuts-action-reply = 回覆
 shortcuts-action-reply-all = 全部回覆
+shortcuts-action-reply-with = 用範本回覆
 shortcuts-action-forward-message = 轉寄
 shortcuts-action-send = 寄出
 shortcuts-action-send-later = 稍後寄出

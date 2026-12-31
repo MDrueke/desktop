@@ -59,6 +59,7 @@ shortcuts-action-select-all = Tout sélectionner
 shortcuts-action-compose = Nouveau message
 shortcuts-action-reply = Répondre
 shortcuts-action-reply-all = Répondre à tous
+shortcuts-action-reply-with = Répondre avec un modèle
 shortcuts-action-forward-message = Transférer
 shortcuts-action-send = Envoyer
 shortcuts-action-send-later = Envoyer plus tard

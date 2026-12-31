@@ -59,6 +59,7 @@ shortcuts-action-select-all = Vælg alle
 shortcuts-action-compose = Ny besked
 shortcuts-action-reply = Svar
 shortcuts-action-reply-all = Svar alle
+shortcuts-action-reply-with = Svar med en skabelon
 shortcuts-action-forward-message = Videresend
 shortcuts-action-send = Send
 shortcuts-action-send-later = Send senere

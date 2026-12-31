@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } av { $count }
 compose-templates = Maler
 compose-templates-search = Søk i maler
 compose-templates-none = Ingen lagrede maler
+compose-templates-none-yet = Ingen maler ennå. Lag en med «Ny mal» i Innstillinger › Skriving, eller med «Lagre som mal» mens du skriver en melding.
 compose-templates-save = Lagre som mal …
 compose-templates-manage = Behandle maler …
 compose-templates-save-title = Lagre som mal

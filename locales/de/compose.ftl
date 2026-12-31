@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } von { $count }
 compose-templates = Vorlagen
 compose-templates-search = Vorlagen durchsuchen
 compose-templates-none = Keine gespeicherten Vorlagen
+compose-templates-none-yet = Noch keine Vorlagen. Erstelle eine mit „Neue Vorlage“ in Einstellungen › Verfassen oder beim Schreiben einer Nachricht mit „Als Vorlage speichern“.
 compose-templates-save = Als Vorlage speichern …
 compose-templates-manage = Vorlagen verwalten …
 compose-templates-save-title = Als Vorlage speichern

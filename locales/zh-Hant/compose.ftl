@@ -201,6 +201,7 @@ compose-suggestion-address-a11y = { $address }，{ $position } / { $count }
 compose-templates = 範本
 compose-templates-search = 搜尋範本
 compose-templates-none = 沒有已儲存的範本
+compose-templates-none-yet = 還沒有範本。請在「設定 › 撰寫」中用「新增範本」建立，或在寫郵件時選擇「儲存為範本」。
 compose-templates-save = 儲存為範本…
 compose-templates-manage = 管理範本…
 compose-templates-save-title = 儲存為範本

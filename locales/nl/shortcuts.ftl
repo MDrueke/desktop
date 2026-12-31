@@ -59,6 +59,7 @@ shortcuts-action-select-all = Selecteer alles
 shortcuts-action-compose = Nieuw bericht
 shortcuts-action-reply = Beantwoord
 shortcuts-action-reply-all = Beantwoord allen
+shortcuts-action-reply-with = Beantwoord met een sjabloon
 shortcuts-action-forward-message = Stuur door
 shortcuts-action-send = Verstuur
 shortcuts-action-send-later = Verstuur later

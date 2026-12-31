@@ -59,6 +59,7 @@ shortcuts-action-select-all = Επιλογή όλων
 shortcuts-action-compose = Νέο μήνυμα
 shortcuts-action-reply = Απάντηση
 shortcuts-action-reply-all = Απάντηση σε όλους
+shortcuts-action-reply-with = Απάντηση με πρότυπο
 shortcuts-action-forward-message = Προώθηση
 shortcuts-action-send = Αποστολή
 shortcuts-action-send-later = Αποστολή αργότερα

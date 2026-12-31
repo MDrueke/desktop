@@ -59,6 +59,7 @@ shortcuts-action-select-all = Tümünü seç
 shortcuts-action-compose = Yeni ileti
 shortcuts-action-reply = Yanıtla
 shortcuts-action-reply-all = Tümünü yanıtla
+shortcuts-action-reply-with = Şablonla yanıtla
 shortcuts-action-forward-message = İlet
 shortcuts-action-send = Gönder
 shortcuts-action-send-later = Daha sonra gönder

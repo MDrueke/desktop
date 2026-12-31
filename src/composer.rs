@@ -277,6 +277,8 @@ pub(super) struct AnswerOnLoad {
     kind: ComposeKind,
     /// The message window it is asked for in; none in the main window.
     pub(super) here: Option<gpui::AnyWindowHandle>,
+    /// The template it starts with (`Nimbra::answer_with`).
+    template: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -1404,6 +1406,7 @@ impl Nimbra {
             message: known.then(|| source.key()),
             kind,
             here,
+            template: self.answer_with.take(),
         });
         self.load_body(id, account, cx);
         true
@@ -1441,12 +1444,15 @@ impl Nimbra {
         let Some(source) = source else {
             return;
         };
+        self.answer_with = answer.template;
         match answer.here {
             Some(here) => self.reply_in_window(answer.kind, Some(source), here, cx),
             None => self.on_desk(None, cx, |this, cx| {
                 this.open_compose_from(answer.kind, Some(source), cx)
             }),
         }
+        // It may not have opened (a dialog is up): not for the next message, then.
+        self.answer_with = None;
     }
 
     /// Opens the composer to reply to, reply to all on, or forward one message. A message
@@ -1485,7 +1491,11 @@ impl Nimbra {
                 ComposeKind::Reply | ComposeKind::ReplyAll | ComposeKind::Forward
             ) && source.as_ref().is_some_and(answering)
             {
-                self.switch_answer(kind, cx);
+                // A template goes into the answer as it is, to whom it goes.
+                if self.answer_with.is_none() {
+                    self.switch_answer(kind, cx);
+                }
+                self.start_with_template(cx);
                 return;
             }
             self.replace_compose(cx);
@@ -1697,6 +1707,7 @@ impl Nimbra {
         // Shown in the window it is written in (`desk.rs`), floating there.
         self.compose_host = self.desk_at;
         self.compose_detached = false;
+        self.start_with_template(cx);
         self.dock_opened();
         // Settings › Composing: in a window of its own from the start.
         if self.settings.compose_in_window {

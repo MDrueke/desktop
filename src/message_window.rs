@@ -1306,6 +1306,12 @@ impl Render for MessageWindow {
             .on_action(cx.listener(|this, _: &ForwardMessage, window, cx| {
                 this.reply(ComposeKind::Forward, window, cx)
             }))
+            // T: the templates, to answer with one here.
+            .on_action(cx.listener(|this, _: &ReplyWith, window, cx| {
+                this.on_thread(window, cx, |n, window, cx| {
+                    n.pick_answer(Some(window.window_handle()), window, cx)
+                })
+            }))
             .on_action(cx.listener(|this, _: &ToggleStar, window, cx| this.star(window, cx)))
             .on_action(cx.listener(|this, _: &MarkUnread, window, cx| this.unread(window, cx)))
             .on_action(cx.listener(|this, _: &MarkDone, window, cx| {

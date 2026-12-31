@@ -59,6 +59,7 @@ shortcuts-action-select-all = Выбрать все
 shortcuts-action-compose = Новое письмо
 shortcuts-action-reply = Ответить
 shortcuts-action-reply-all = Ответить всем
+shortcuts-action-reply-with = Ответить по шаблону
 shortcuts-action-forward-message = Переслать
 shortcuts-action-send = Отправить
 shortcuts-action-send-later = Отправить позже

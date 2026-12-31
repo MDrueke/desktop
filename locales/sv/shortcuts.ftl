@@ -59,6 +59,7 @@ shortcuts-action-select-all = Markera alla
 shortcuts-action-compose = Nytt meddelande
 shortcuts-action-reply = Svara
 shortcuts-action-reply-all = Svara alla
+shortcuts-action-reply-with = Svara med en mall
 shortcuts-action-forward-message = Vidarebefordra
 shortcuts-action-send = Skicka
 shortcuts-action-send-later = Skicka senare

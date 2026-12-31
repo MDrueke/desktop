@@ -59,6 +59,7 @@ shortcuts-action-select-all = Selectează tot
 shortcuts-action-compose = Mesaj nou
 shortcuts-action-reply = Răspunde
 shortcuts-action-reply-all = Răspunde tuturor
+shortcuts-action-reply-with = Răspunde cu un șablon
 shortcuts-action-forward-message = Redirecționează
 shortcuts-action-send = Trimite
 shortcuts-action-send-later = Trimite mai târziu

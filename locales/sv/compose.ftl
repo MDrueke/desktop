@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } av { $count }
 compose-templates = Mallar
 compose-templates-search = Sök bland mallar
 compose-templates-none = Inga sparade mallar
+compose-templates-none-yet = Inga mallar än. Skapa en med ”Ny mall” i Inställningar › Skriva, eller med ”Spara som mall” när du skriver ett meddelande.
 compose-templates-save = Spara som mall …
 compose-templates-manage = Hantera mallar …
 compose-templates-save-title = Spara som mall

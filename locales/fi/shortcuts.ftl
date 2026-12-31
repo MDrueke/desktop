@@ -59,6 +59,7 @@ shortcuts-action-select-all = Valitse kaikki
 shortcuts-action-compose = Uusi viesti
 shortcuts-action-reply = Vastaa
 shortcuts-action-reply-all = Vastaa kaikille
+shortcuts-action-reply-with = Vastaa mallipohjalla
 shortcuts-action-forward-message = Välitä
 shortcuts-action-send = Lähetä
 shortcuts-action-send-later = Lähetä myöhemmin

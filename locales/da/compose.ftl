@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } af { $count }
 compose-templates = Skabeloner
 compose-templates-search = Søg i skabeloner
 compose-templates-none = Ingen gemte skabeloner
+compose-templates-none-yet = Ingen skabeloner endnu. Opret en med “Ny skabelon” i Indstillinger › Skrivning eller med “Gem som skabelon”, mens du skriver en besked.
 compose-templates-save = Gem som skabelon…
 compose-templates-manage = Administrer skabeloner…
 compose-templates-save-title = Gem som skabelon

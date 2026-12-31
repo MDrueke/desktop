@@ -59,6 +59,7 @@ shortcuts-action-select-all = Marker alt
 shortcuts-action-compose = Ny melding
 shortcuts-action-reply = Svar
 shortcuts-action-reply-all = Svar alle
+shortcuts-action-reply-with = Svar med en mal
 shortcuts-action-forward-message = Videresend
 shortcuts-action-send = Send
 shortcuts-action-send-later = Send senere

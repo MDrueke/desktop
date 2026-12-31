@@ -59,6 +59,7 @@ shortcuts-action-select-all = Përzgjidh të gjitha
 shortcuts-action-compose = Mesazh i ri
 shortcuts-action-reply = Përgjigju
 shortcuts-action-reply-all = Përgjigju të gjithëve
+shortcuts-action-reply-with = Përgjigju me një shabllon
 shortcuts-action-forward-message = Përcill
 shortcuts-action-send = Dërgo
 shortcuts-action-send-later = Dërgo më vonë

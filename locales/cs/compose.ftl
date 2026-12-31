@@ -231,6 +231,7 @@ compose-suggestion-address-a11y = { $address }, { $position } z { $count }
 compose-templates = Šablony
 compose-templates-search = Hledat šablony
 compose-templates-none = Žádné uložené šablony
+compose-templates-none-yet = Zatím žádné šablony. Vytvoř ji pomocí „Nová šablona“ v Nastavení › Psaní, nebo pomocí „Uložit jako šablonu“ při psaní zprávy.
 compose-templates-save = Uložit jako šablonu…
 compose-templates-manage = Spravovat šablony…
 compose-templates-save-title = Uložit jako šablonu

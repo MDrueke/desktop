@@ -59,6 +59,7 @@ shortcuts-action-select-all = 모두 선택
 shortcuts-action-compose = 새로운 메시지
 shortcuts-action-reply = 답장
 shortcuts-action-reply-all = 전체 답장
+shortcuts-action-reply-with = 템플릿으로 답장
 shortcuts-action-forward-message = 전달
 shortcuts-action-send = 보내기
 shortcuts-action-send-later = 나중에 보내기

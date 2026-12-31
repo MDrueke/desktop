@@ -207,6 +207,7 @@ compose-suggestion-address-a11y = { $address }, { $position } από { $count }
 compose-templates = Πρότυπα
 compose-templates-search = Αναζήτηση προτύπων
 compose-templates-none = Δεν υπάρχουν αποθηκευμένα πρότυπα
+compose-templates-none-yet = Δεν υπάρχουν ακόμη πρότυπα. Δημιουργήστε ένα με το «Νέο πρότυπο» στις Ρυθμίσεις › Σύνταξη ή με το «Αποθήκευση ως πρότυπο» ενώ γράφετε ένα μήνυμα.
 compose-templates-save = Αποθήκευση ως πρότυπο…
 compose-templates-manage = Διαχείριση προτύπων…
 compose-templates-save-title = Αποθήκευση ως πρότυπο

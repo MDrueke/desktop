@@ -201,6 +201,7 @@ compose-suggestion-address-a11y = { $address }, { $position } / { $count }
 compose-templates = 템플릿
 compose-templates-search = 템플릿 검색
 compose-templates-none = 저장된 템플릿이 없습니다
+compose-templates-none-yet = 아직 템플릿이 없습니다. 설정 › 작성의 “새 템플릿”이나 메시지를 쓰는 중에 “템플릿으로 저장”으로 만드세요.
 compose-templates-save = 템플릿으로 저장…
 compose-templates-manage = 템플릿 관리…
 compose-templates-save-title = 템플릿으로 저장

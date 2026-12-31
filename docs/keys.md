@@ -85,6 +85,7 @@ A [quick action](guide.md#quick-actions) runs several steps with one key of your
 | --- | --- |
 | `C` or `⌘N` | New message |
 | `R` / `A` | Reply / reply all to the open thread |
+| `T` then `1` … `9` | Reply with a template, by its number (on a French keyboard, without `⇧`) |
 | `F` | Forward the open thread |
 | `⌘Z` | Undo send, for six seconds after Send |
 | `⇧⌘S` | Send the open scheduled message now (in Scheduled); there `H` changes its time and `⌫` cancels its schedule |

@@ -59,6 +59,7 @@ shortcuts-action-select-all = すべてを選択
 shortcuts-action-compose = 新規メッセージ
 shortcuts-action-reply = 返信
 shortcuts-action-reply-all = 全員に返信
+shortcuts-action-reply-with = テンプレートで返信
 shortcuts-action-forward-message = 転送
 shortcuts-action-send = 送信
 shortcuts-action-send-later = あとで送信

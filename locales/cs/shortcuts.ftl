@@ -59,6 +59,7 @@ shortcuts-action-select-all = Vybrat vše
 shortcuts-action-compose = Nová zpráva
 shortcuts-action-reply = Odpovědět
 shortcuts-action-reply-all = Odpovědět všem
+shortcuts-action-reply-with = Odpovědět pomocí šablony
 shortcuts-action-forward-message = Přeposlat
 shortcuts-action-send = Odeslat
 shortcuts-action-send-later = Odeslat později

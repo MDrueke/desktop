@@ -59,6 +59,7 @@ shortcuts-action-select-all = Alles auswählen
 shortcuts-action-compose = Neue E-Mail
 shortcuts-action-reply = Antworten
 shortcuts-action-reply-all = Allen antworten
+shortcuts-action-reply-with = Mit einer Vorlage antworten
 shortcuts-action-forward-message = Weiterleiten
 shortcuts-action-send = Senden
 shortcuts-action-send-later = Später senden

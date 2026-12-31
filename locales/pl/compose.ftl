@@ -222,6 +222,7 @@ compose-suggestion-address-a11y = { $address }, { $position } z { $count }
 compose-templates = Szablony
 compose-templates-search = Szukaj szablonów
 compose-templates-none = Brak zapisanych szablonów
+compose-templates-none-yet = Nie ma jeszcze szablonów. Utwórz szablon przyciskiem „Nowy szablon” w Ustawieniach › Pisanie albo poleceniem „Zapisz jako szablon” podczas pisania wiadomości.
 compose-templates-save = Zapisz jako szablon…
 compose-templates-manage = Zarządzaj szablonami…
 compose-templates-save-title = Zapisz jako szablon
