@@ -2189,6 +2189,9 @@ pub struct Nimbra {
     /// for (`tick_label`): on and off again must reach the server in that order.
     ticked: Option<mailbox::Over>,
     tick_after: Option<mailbox::Over>,
+    /// The open label a move takes its conversations out of as it labels them
+    /// (`move_selected`), while it does.
+    move_out_of: Option<String>,
     /// What the open menu, the snooze panel and the label sheet were opened for. A refresh
     /// can move or remove rows under each, so they check before acting (see `still_meant`).
     menu_for: Option<MeantFor>,
@@ -3283,6 +3286,7 @@ impl Nimbra {
             targets_for: None,
             ticked: None,
             tick_after: None,
+            move_out_of: None,
             revealing: Vec::new(),
             address_room: Default::default(),
             menu_for: None,

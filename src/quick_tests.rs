@@ -1640,6 +1640,30 @@ fn only_what_keeps_the_open_label_stays_listed() {
     assert_eq!(listed(&nimbra, cx), all);
 }
 
+/// A move takes it out of the open label without being told to (desktop#1708). Undo puts it
+/// back, and one refused is listed again.
+#[test]
+fn a_move_leaves_the_open_label() {
+    let mut app = gpui::TestAppContext::single();
+    let (fake, _one, nimbra, cx) = work_open(&mut app);
+    let to_bills = QuickAction {
+        then: Then::Move("Bills".into()),
+        ..action("To Bills")
+    };
+    run(&nimbra, &["filed"], &to_bills, cx);
+    assert_eq!(there(&fake, "filed"), ["bills"]);
+    assert_eq!(listed(&nimbra, cx), ["in", "last"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&fake, "filed"), ["work"]);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+
+    // The server does not know it any more, so it refuses the folder.
+    fake.threads.lock().unwrap().retain(|t| t.id != "filed");
+    run(&nimbra, &["filed"], &to_bills, cx);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+    assert_eq!(here(&nimbra, "filed", cx).0, ["work"]);
+}
+
 /// Refused or cancelled, it is listed again with its label, and Undo is for the others.
 #[test]
 fn refused_or_cancelled_it_is_back_under_the_open_label() {

@@ -753,6 +753,146 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
     assert_eq!(fake.labels_of("t1"), ["Label_9"]);
 }
 
+/// Two folders, Work (`Label_9`) and Old (`Label_8`), and a tag. In Work: t1 and t2, alone.
+fn two_folders() -> std::sync::Arc<Fake> {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", &["Label_9"], 2_000));
+    fake.add(Fake::thread("t2", &["Label_9"], 1_000));
+    let tag = mail::Label {
+        proton: Some(mail::Proton::Labels),
+        ..mail::Label::new("Tag", "Labels/Todo")
+    };
+    fake.labels.lock().unwrap().extend([
+        mail::Label::new("Label_9", "Work"),
+        mail::Label::new("Label_8", "Old"),
+        tag,
+    ]);
+    fake
+}
+
+fn move_into(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, label: &str) {
+    nimbra.update(cx, |n, cx| {
+        n.move_selected(MoveTarget::Label(label.into()), cx)
+    });
+    cx.run_until_parked();
+}
+
+/// Moved from Work to Old: out of Work in the same change, off its list at once and after a
+/// check, and back in Work alone with Undo.
+fn moves_out_of_the_open_folder(
+    fake: &std::sync::Arc<Fake>,
+    nimbra: &Entity<Nimbra>,
+    cx: &mut VisualTestContext,
+) {
+    open_label_named(nimbra, cx, "Label_9");
+    assert_eq!(rows(nimbra, cx), ["t1", "t2"]);
+    nimbra.update(cx, |n, _| n.selected = 0);
+    move_into(nimbra, cx, "Label_8");
+    assert_eq!(
+        asked_of(fake, "t1"),
+        ["relabel +[\"Label_8\"] -[\"Label_9\"]"]
+    );
+    assert_eq!(rows(nimbra, cx), ["t2"]);
+    nimbra.update(cx, |n, cx| n.refresh(cx));
+    cx.run_until_parked();
+    assert_eq!(rows(nimbra, cx), ["t2"]);
+    undo(nimbra, cx);
+    assert_eq!(
+        asked_of(fake, "t1")[1..],
+        ["relabel +[\"Label_9\"] -[\"Label_8\"]"]
+    );
+    assert_eq!(rows(nimbra, cx), ["t1", "t2"]);
+    let on = fake.labels_of("t1");
+    assert!(on.contains(&"Label_9".into()) && !on.contains(&"Label_8".into()));
+}
+
+/// desktop#1708: it was put in Old and left in Work too.
+#[test]
+fn a_move_from_one_folder_to_another_leaves_the_first_on_imap() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    moves_out_of_the_open_folder(&fake, &nimbra, cx);
+}
+
+#[test]
+fn a_move_from_one_label_to_another_leaves_the_first_on_gmail() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    moves_out_of_the_open_folder(&fake, &nimbra, cx);
+}
+
+#[test]
+fn several_picked_leave_the_open_folder_together() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&nimbra, cx, "Label_9");
+    pick(&nimbra, cx, &[0, 1]);
+    move_into(&nimbra, cx, "Label_8");
+    assert!(rows(&nimbra, cx).is_empty());
+    assert_eq!(fake.labels_of("t2"), ["Label_8"]);
+    undo(&nimbra, cx);
+    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
+    assert_eq!(fake.labels_of("t2"), ["Label_9"]);
+}
+
+/// A tag sits beside the folder: neither into one nor out of one does mail leave.
+#[test]
+fn a_move_to_or_from_a_tag_takes_nothing_off() {
+    let fake = two_folders();
+    fake.add(Fake::thread("t3", &["Tag", "Label_9"], 500));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&nimbra, cx, "Label_9");
+    nimbra.update(cx, |n, _| n.selected = 0);
+    move_into(&nimbra, cx, "Tag");
+    assert!(fake.labels_of("t1").contains(&"Label_9".into()));
+    open_label_named(&nimbra, cx, "Tag");
+    let row = nimbra
+        .read_with(cx, |n, _| n.row_of("t3", &n.account_id))
+        .expect("listed");
+    nimbra.update(cx, |n, _| n.selected = row);
+    move_into(&nimbra, cx, "Label_8");
+    assert!(fake.labels_of("t3").contains(&"Tag".into()));
+}
+
+/// Refused, it is back in the open folder, with nothing of the move left to undo.
+#[test]
+fn a_refused_move_is_back_in_the_open_folder() {
+    let fake = two_folders();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&nimbra, cx, "Label_9");
+    nimbra.update(cx, |n, _| n.selected = 0);
+    // The server does not know it any more, so it refuses the folder.
+    fake.threads.lock().unwrap().retain(|t| t.id != "t1");
+    move_into(&nimbra, cx, "Label_8");
+    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
+    assert_eq!(on_row(&nimbra, cx, "t1"), ["Label_9"]);
+}
+
+/// One with a message in the other folder already: Undo puts all of it back in the open one
+/// and leaves that message where it was too.
+#[test]
+fn undo_of_a_move_between_folders_keeps_what_was_there_before() {
+    let fake = partly_filed(&[&["Label_9"], &["Label_8", "Label_9"]]);
+    fake.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("Label_8", "Old"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    open_label_named(&nimbra, cx, "Label_9");
+    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    move_into(&nimbra, cx, "Label_8");
+    assert_eq!(each_of(&fake, "t1"), [["Label_8"]; 2]);
+    undo(&nimbra, cx);
+    let back: [&[&str]; 2] = [&["Label_9"], &["Label_8", "Label_9"]];
+    assert_eq!(each_of(&fake, "t1"), back);
+}
+
 #[test]
 fn undo_takes_back_a_move_to_inbox_after_going_to_the_inbox() {
     let fake = Fake::new("me@example.com");

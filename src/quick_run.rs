@@ -601,11 +601,18 @@ impl Nimbra {
             tagging.extend(self.relabel_row(row, &plan.add, &plan.remove, cx));
             // Out of the open folder on a server that keeps each message in one: the row
             // leaves it at once, as out of the inbox (`move_selected`).
-            let left = plan
+            let open = plan
                 .folder
                 .as_ref()
                 .filter(|_| !from_inbox)
                 .and_then(|folder| self.folder_it_leaves(row, folder));
+            // On any other server the open label is taken off in the same change, unless a
+            // copy is kept there.
+            let (left, off) = match open {
+                Some((open, true)) => (Some(open), None),
+                Some((open, false)) if plan.copy.as_ref() != Some(&open) => (None, Some(open)),
+                _ => (None, None),
+            };
             let mut tagged = self.mails[row].labels.clone();
             // The copy with the folder: refused, the other steps are taken back too. Off the
             // list or not, Undo takes the copy away by itself, once the mail is back.
@@ -616,10 +623,12 @@ impl Nimbra {
                     let copy = plan.copy.as_slice();
                     into.extend(self.relabel_row(row, copy, &[], cx));
                     into.extend(self.rest_into(row, folder));
+                    // Last, so that none of it is in no folder on the way.
+                    into.extend(self.relabel_row(row, &[], off.as_slice(), cx));
                 }
                 _ => {
                     let new: Vec<String> = plan.copy.iter().chain(&plan.folder).cloned().collect();
-                    into.extend(self.relabel_row(row, &new, &[], cx));
+                    into.extend(self.relabel_row(row, &new, off.as_slice(), cx));
                 }
             }
             // Out of the inbox, IMAP mail that is in another folder too is only gone from the
@@ -889,16 +898,14 @@ impl Nimbra {
     }
 
     /// The open folder, when moving the conversation in `row` to `folder` takes it out of
-    /// there: on a server that keeps each message in one folder.
-    fn folder_it_leaves(&self, row: usize, folder: &str) -> Option<String> {
+    /// there, and whether the server does that by itself, as it keeps each message in one.
+    fn folder_it_leaves(&self, row: usize, folder: &str) -> Option<(String, bool)> {
         let account = self.account_of(self.mails.get(row)?);
-        let open = self.open_label(account)?;
+        let open = self.open_label_left(account, folder)?;
         let only = self
             .client_for(Some(account))
             .is_some_and(|client| client.folders_only());
-        let on = [open.to_string()];
-        (only && super::labels::folders_left(self.labels_of(account), &on, folder).contains(&on[0]))
-            .then(|| on[0].clone())
+        Some((open, only))
     }
 
     /// Puts labels on the conversation in `row` and takes others off, here only: what is
@@ -1156,7 +1163,7 @@ impl Nimbra {
     }
 
     /// The row back in the list, with nothing left of it for Undo to bring back.
-    fn list_again(&mut self, row: usize, cx: &mut Context<Self>) {
+    pub(super) fn list_again(&mut self, row: usize, cx: &mut Context<Self>) {
         self.done[row] = false;
         if let Some(position) = self.history.iter().rposition(|i| *i == row) {
             self.forget_cleared(position, cx);
