@@ -138,12 +138,25 @@ fn unchanged(wanted: &Wanted, there: &[String]) -> bool {
             .all(|m| !m.draft && there.contains(&m.message_id))
 }
 
+/// An address as its mailbox is told by: in lower case, and for Gmail without what Gmail
+/// ignores (dots, a `+tag`, `googlemail.com`). None for a name that is no address: the same
+/// one on two servers says nothing.
+fn mailbox_address(address: &str) -> Option<String> {
+    let address = address.trim().to_lowercase();
+    let (name, domain) = address.rsplit_once('@')?;
+    if !matches!(domain, "gmail.com" | "googlemail.com") {
+        return Some(address);
+    }
+    let name = name.split('+').next().unwrap_or_default().replace('.', "");
+    Some(format!("{name}@gmail.com"))
+}
+
 impl Nimbra {
     /// The folders of the other accounts the open or picked conversations can go to, a
     /// group for each account under its address: those of the Space shown that are
-    /// connected and can take mail from elsewhere (over IMAP, Gmail's with an app password
-    /// too, for now). None for conversations of several accounts. The sample has them only
-    /// with its Spaces, and only each account's inbox: it has no folders.
+    /// connected and can take mail from elsewhere (`takes_mail`). None for conversations of
+    /// several accounts. The sample has them only with its Spaces, and only each account's
+    /// inbox: it has no folders.
     pub(super) fn across_places(&self) -> Vec<(String, Vec<Across>)> {
         let Some(own) = self.targets_account() else {
             return Vec::new();
@@ -204,15 +217,16 @@ impl Nimbra {
         self.settings
             .space_accounts()
             .map(|account| account.id.clone())
-            .filter(|id| id != own && self.over_imap(id) && !self.settings.is_off(id))
+            .filter(|id| id != own && self.takes_mail(id) && !self.settings.is_off(id))
             .filter(|id| self.client_for(Some(id)).is_some())
             .filter(|id| !self.same_mailbox(own, id))
             .collect()
     }
 
     /// Whether two accounts open one mailbox: they sign in to the same server with the same
-    /// name (an address and its alias), or `other` is on its own a mailbox that `own` has
-    /// as a shared one.
+    /// name (an address and its alias), one of them in another way with the same address
+    /// (Google's sign-in and an app password, JMAP and IMAP), or `other` is on its own a
+    /// mailbox that `own` has as a shared one.
     fn same_mailbox(&self, own: &str, other: &str) -> bool {
         let login = |id: &str| {
             self.servers_of(id).map(|servers| {
@@ -223,12 +237,35 @@ impl Nimbra {
         if login(own).is_some_and(|own| login(other) == Some(own)) {
             return true;
         }
+        // Not both over IMAP: there is no server to compare, so the addresses they sign in
+        // with say it.
+        if login(own).is_none() || login(other).is_none() {
+            let (own, other) = (self.sign_in_addresses(own), self.sign_in_addresses(other));
+            if own.iter().any(|address| other.contains(address)) {
+                return true;
+            }
+        }
         let email = self.email_of(other).unwrap_or_default();
         self.settings
             .accounts
             .iter()
             .find(|account| account.id == own)
             .is_some_and(|account| account.shared_mailbox(&email).is_some())
+    }
+
+    /// The addresses an account signs in with, each as its mailbox is told by
+    /// (`mailbox_address`): its own, and the names its servers know it by that are one.
+    fn sign_in_addresses(&self, id: &str) -> Vec<String> {
+        let Some(account) = self.settings.accounts.iter().find(|a| a.id == id) else {
+            return Vec::new();
+        };
+        let jmap = account.jmap.as_ref();
+        std::iter::once(account.email.as_str())
+            .chain(account.servers.as_ref().map(|s| s.username.as_str()))
+            .chain(jmap.map(|s| s.username.as_str()))
+            .chain(jmap.and_then(|s| s.login.as_deref()))
+            .filter_map(mailbox_address)
+            .collect()
     }
 
     /// Moves the open or picked conversations into a folder of another account, or with

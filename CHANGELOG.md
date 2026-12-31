@@ -2,10 +2,15 @@
 
 ## [Unreleased]
 
+### New
+
+- **Move or copy mail to Gmail and JMAP accounts too.** **Move to** and **Copy to** now list the folders of every connected account in the same Space, Gmail signed in with Google and Fastmail or other JMAP accounts included, not only those over IMAP. Thanks, [kurrat](https://github.com/kurrat).
+
 ### Fixed
 
 - **An open sender group picks up again when you're back online.** With **Group mail by sender** on, a group that lost the connection while it looked for older mail kept saying “You're offline” until you scrolled. It now goes on by itself. Thanks, [dvasyliev](https://github.com/dvasyliev).
 - **Moving mail from one folder to another takes it out of the first.** Move to, a drag onto the sidebar or a quick action added the new folder but left the conversation in the open one too, on most IMAP accounts. It now leaves the open folder, or the open label on Gmail and Fastmail as in Gmail itself, and Undo puts it back. Tags stay on. Thanks, [hubertciebiada](https://github.com/hubertciebiada).
+- **A suggested contact never shows someone else's address as its name.** A sender can write any text as their name, an email address too, so a suggestion in To could look like someone you know while the mail went to the sender. Such names are no longer kept or shown. Thanks, [kurrat](https://github.com/kurrat).
 
 ## [0.1.93] - 2026-12-31
 

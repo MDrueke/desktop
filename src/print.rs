@@ -716,6 +716,7 @@ mod tests {
         let mut styled = plain("Read the docs\nnow");
         styled.spans = vec![
             Span {
+                phone: None,
                 range: 0..4,
                 bold: true,
                 italic: false,
@@ -723,6 +724,7 @@ mod tests {
                 link: None,
             },
             Span {
+                phone: None,
                 range: 9..13,
                 bold: false,
                 italic: false,
@@ -731,6 +733,7 @@ mod tests {
             },
             // Not on a character boundary or out of order: left plain.
             Span {
+                phone: None,
                 range: 2..3,
                 bold: true,
                 italic: false,
