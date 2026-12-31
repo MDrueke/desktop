@@ -1,5 +1,11 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A sender's group keeps its full count.** With **Group mail by sender** on and the whole list loaded, the next check for mail could turn "40" back into "40+" until you scrolled again.
+
 ## [0.1.92] - 2026-12-31
 
 ### New

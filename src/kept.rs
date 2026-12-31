@@ -267,6 +267,18 @@ pub(super) fn rows_down_to(
         page.rows.extend(stored.rows);
         page.cursor = stored.cursor;
     }
+    // As many rows as asked for, which may be all there are: a list scrolled to its end is
+    // read again just as deep, and would say there is more.
+    if page.more
+        && page.rows.len() >= count
+        && let Some(cursor) = page.cursor.as_deref()
+    {
+        let past = db.page_of(view, label_id, Some(cursor), 1, messages)?;
+        if past.end && past.rows.is_empty() {
+            page.more = false;
+            page.cursor = None;
+        }
+    }
     Ok(page)
 }
 

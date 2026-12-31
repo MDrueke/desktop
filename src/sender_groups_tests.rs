@@ -1522,6 +1522,11 @@ fn a_group_that_may_have_older_mail_says_so() {
     assert!(!row.more);
     assert_eq!(row.counted(), "40");
     assert_eq!(row.count_spoken(), "40 conversations");
+    // A check after that reads as many as are listed, and finds nothing past them. Before:
+    // it said there was more.
+    nimbra.update(cx, |nimbra, cx| nimbra.refresh(cx));
+    settle(cx);
+    assert_eq!(said(&nimbra, cx).counted(), "40");
 }
 
 /// How long a frame of a list of 20,000 conversations takes: plain, grouped, and with a
