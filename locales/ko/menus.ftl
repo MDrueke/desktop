@@ -121,6 +121,9 @@ palette-enter-run = 실행
 palette-hint-navigate = 탐색
 palette-hint-commands = 명령
 palette-hint-close = 닫기
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = 단축키 변경
+palette-hint-remove = 단축키 제거
 
 menu-message-view-source = 원본 보기
 palette-view-source = 원본 보기

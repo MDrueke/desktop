@@ -121,6 +121,9 @@ palette-enter-run = Kör
 palette-hint-navigate = Navigera
 palette-hint-commands = Kommandon
 palette-hint-close = Stäng
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Ändra kortkommando
+palette-hint-remove = Ta bort kortkommando
 
 menu-message-view-source = Visa källkod
 palette-view-source = Visa källkod

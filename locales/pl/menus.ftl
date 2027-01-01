@@ -123,6 +123,9 @@ palette-enter-run = Uruchom
 palette-hint-navigate = Nawigacja
 palette-hint-commands = Polecenia
 palette-hint-close = Zamknij
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Zmień skrót
+palette-hint-remove = Usuń skrót
 
 menu-message-view-source = Pokaż źródło
 palette-view-source = Pokaż źródło

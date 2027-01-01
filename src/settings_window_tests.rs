@@ -4232,3 +4232,74 @@ fn every_setting_a_preset_sets_is_changed_with_the_keyboard() {
     press(settings, cx, "mailbox-names", "left");
     assert_eq!(look(cx).names, MailboxNames::AppleMail);
 }
+
+#[test]
+fn a_key_given_in_the_palette_is_listed_changed_and_removed() {
+    let mut app = gpui::TestAppContext::single();
+    let server = server_with("me@work.example", "w1");
+    let label = nimbra_core::mail::Label::new("L1", "Receipts");
+    server.labels.lock().unwrap().push(label);
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server]);
+    let id = format!("{}label:{}:L1", crate::shortcuts::ROW, ids[0]);
+    let keys_of = || crate::shortcuts::current().get(&id).cloned();
+    crate::shortcuts::set_current([(id.clone(), vec!["g r".to_string()])].into());
+    let settings = open_settings(&nimbra, cx);
+    keys(settings, cx, "secondary-9");
+    let wait = |cx: &mut VisualTestContext| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(1));
+        cx.run_until_parked();
+    };
+    // Typed on a free key: changed at once.
+    press(settings, cx, keys_stop(&id), "space");
+    keys(settings, cx, "y");
+    wait(cx);
+    assert_eq!(keys_of(), Some(vec!["y".to_string()]));
+    // On Mark done's: asked about first, as for an action.
+    press(settings, cx, keys_stop(&id), "space");
+    keys(settings, cx, "e");
+    wait(cx);
+    assert_eq!(keys_of(), Some(vec!["y".to_string()]));
+    settings
+        .update(cx, |s, _, cx| {
+            assert!(s.ask.is_some());
+            s.confirm_ask(cx);
+        })
+        .unwrap();
+    assert_eq!(keys_of(), Some(vec!["e".to_string()]));
+    assert!(crate::shortcuts::keys("mark-done").is_empty());
+    // Mark done takes it back, by the label's name in the question.
+    press(settings, cx, "sc-keys-mark-done", "space");
+    keys(settings, cx, "e");
+    wait(cx);
+    settings
+        .update(cx, |s, _, cx| {
+            let losers = &s.ask.as_ref().expect("asked").losers;
+            assert_eq!(losers, std::slice::from_ref(&id));
+            let named = s.owner.read(cx).shortcut_name(&losers[0]);
+            assert_eq!(named, "Receipts");
+            s.confirm_ask(cx);
+        })
+        .unwrap();
+    assert_eq!(keys_of(), None);
+    // Its button takes the key away, and the keyboard stays in the list.
+    settings
+        .update(cx, |s, _, cx| {
+            let next = crate::shortcuts::replace(&crate::shortcuts::current(), &id, "y");
+            s.apply_shortcuts(next, cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let first = crate::shortcuts::TABLE.len();
+    press(settings, cx, ("sc-reset", first), "space");
+    assert_eq!(keys_of(), None);
+    settings
+        .update(cx, |s, window, cx| {
+            let open = s.stops.handle("palette-keys", cx);
+            assert!(open.is_focused(window));
+        })
+        .unwrap();
+    // The button over them opens the palette in the main window.
+    press(settings, cx, "palette-keys", "space");
+    assert!(nimbra.read_with(cx, |nimbra, _| nimbra.palette));
+}

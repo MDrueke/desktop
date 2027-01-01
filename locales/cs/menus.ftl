@@ -123,6 +123,9 @@ palette-enter-run = Spustit
 palette-hint-navigate = Pohyb
 palette-hint-commands = Příkazy
 palette-hint-close = Zavřít
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Změnit zkratku
+palette-hint-remove = Odebrat zkratku
 
 menu-message-view-source = Zobrazit zdroj
 palette-view-source = Zobrazit zdroj

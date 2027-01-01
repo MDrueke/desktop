@@ -806,6 +806,7 @@ const ONE_LANGUAGE: &[&str] = &[
     "mute_label",
     "move_to",
     "note",
+    "palette_key",
     "schedule_cancelled",
     "schedule_changed",
     "schedule_due",
@@ -1917,6 +1918,7 @@ flows! {
     message_window on [Imap];
     settings_scrolled on [Imap];
     settings_changed on [Imap];
+    palette_key on [Gmail];
     signed_out on [Imap, Two];
     nothing on [Empty];
     first_load on [Down];

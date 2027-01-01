@@ -367,6 +367,33 @@ pub(super) fn message_window(f: &mut Flow) {
     f.see("Body of invoice");
 }
 
+/// Gives a label a key in the palette, goes there by it, finds it in Settings and removes it.
+pub(super) fn palette_key(f: &mut Flow) {
+    // A name that no command has, in any language.
+    f.click("ListBoxOption", "Studio Nord");
+    f.keys("l");
+    f.click("MenuItem", &t!("actions-menu-create-new"));
+    f.types("Tax 2024");
+    f.keys("enter");
+    f.waits(Duration::from_secs(5));
+    f.keys("secondary-k");
+    f.types("Tax 2024");
+    f.keys("secondary-enter");
+    // Go to Sent has it: asked about, and taken.
+    f.keys("g t");
+    f.keys("enter");
+    f.keys("escape");
+    f.keys("g t");
+    f.listed(LUNCH, false);
+    f.listed("Invoice 2024-031", true);
+    f.keys("g i");
+    f.listed(LUNCH, true);
+    f.keys("secondary-,");
+    f.in_new_window();
+    f.click("Tab", &t!("settings-tab-shortcuts"));
+    f.click("Button", &t!("palette-hint-remove"));
+}
+
 /// Each page of Settings, down to its end.
 pub(super) fn settings_scrolled(f: &mut Flow) {
     f.keys("secondary-,");

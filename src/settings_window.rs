@@ -71,6 +71,11 @@ mod settings_signature_ai;
 mod settings_signature_picture;
 #[path = "settings_smart.rs"]
 mod settings_smart;
+// Settings › Shortcuts › From the command palette.
+#[path = "settings_palette_keys.rs"]
+mod settings_palette_keys;
+pub(super) use quick_page::names_line;
+use settings_palette_keys::{Change, Given};
 #[path = "settings_templates.rs"]
 mod settings_templates;
 
@@ -615,12 +620,12 @@ pub(super) struct SettingsWindow {
     sc_search: Entity<TextInput>,
     record_focus: FocusHandle,
     /// The shortcut whose key was typed last, whose field has the keyboard after.
-    last_record: Option<&'static str>,
+    last_record: Option<SharedString>,
     /// Whether the recorder had the keyboard at the last frame.
     record_held: bool,
     record_epoch: usize,
     ask: Option<Ask>,
-    refused: Option<(&'static str, SharedString)>,
+    refused: Option<(SharedString, SharedString)>,
     /// Reset all shortcuts, or choosing a preset over keys changed by hand, asks first, in
     /// a dialog: `reset_to` is the preset the keys go back to.
     confirm_reset_shortcuts: bool,
@@ -1055,7 +1060,7 @@ impl SettingsWindow {
             mail_app: None,
             making_default: false,
             record: (screen == "settings-shortcuts-record").then_some(Record {
-                id: "next",
+                id: "next".into(),
                 first: None,
             }),
             sc_search,
@@ -1071,16 +1076,18 @@ impl SettingsWindow {
                     "prev",
                 ));
                 Ask {
-                    id: "next",
+                    id: "next".into(),
                     keys: vec!["g".into()],
-                    losers: vec![
+                    losers: [
                         "go-inbox",
                         "go-starred",
                         "go-snoozed",
                         "go-sent",
                         "go-drafts",
                         "go-all-mail",
-                    ],
+                    ]
+                    .map(String::from)
+                    .to_vec(),
                     reset: false,
                 }
             }),
@@ -11924,7 +11931,15 @@ impl SettingsWindow {
                 let rows = rows
                     .into_iter()
                     .enumerate()
-                    .map(|(n, (i, s))| self.shortcut_row(t, i, s, &now, n + 1 == count, cx))
+                    .map(|(n, (i, s))| {
+                        let given = Given {
+                            id: s.id.into(),
+                            name: s.name(),
+                            keys: shortcuts::keys_in(&now, s),
+                            change: shortcuts::changed(&now, s.id).then_some(Change::Reset),
+                        };
+                        self.shortcut_row(t, i, given, n + 1 == count, cx)
+                    })
                     .collect();
                 Some(group(t, Some(&section.title()), rows))
             })
@@ -11933,6 +11948,9 @@ impl SettingsWindow {
             let name = name.to_lowercase();
             words.iter().all(|w| name.contains(w))
         };
+        if let Some(rows) = self.palette_group(t, !words.is_empty(), named, cx) {
+            out.insert(0, rows);
+        }
         if let Some(quick) = self.quick_group(t, !words.is_empty(), named, cx) {
             out.insert(0, quick);
         }
@@ -12085,21 +12103,25 @@ impl SettingsWindow {
         out
     }
 
-    /// One action's row: its name, its keys (click to type new ones), a reset when they
-    /// are not its own, and under it the question or refusal about a key typed for it.
+    /// One action's row, or one the command palette gave a key to: its name, its keys (click
+    /// to type new ones), a reset when they are not its own (or a way to take them away), and
+    /// under it the question or refusal about a key typed for it.
     fn shortcut_row(
         &self,
         t: &Theme,
         i: usize,
-        s: &'static crate::shortcuts::Shortcut,
-        now: &crate::shortcuts::Overrides,
+        given: Given,
         last: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         use crate::shortcuts;
-        let id = s.id;
+        let Given {
+            id,
+            name,
+            keys,
+            change,
+        } = given;
         let recording = self.record.as_ref().filter(|r| r.id == id);
-        let keys = shortcuts::keys_in(now, s);
         let caps = shortcuts::compact(&keys);
         // The keys sit in a field of their own, one shape whatever it holds: the keys, "No
         // key", or the key being typed (violet). Same border in every state, so nothing jumps.
@@ -12146,13 +12168,13 @@ impl SettingsWindow {
                     // (pressed, it waits for new ones).
                     .role(Role::Button)
                     .when_speaking(|d| {
-                        d.aria_label(s.name()).aria_value(if caps.is_empty() {
+                        d.aria_label(name.clone()).aria_value(if caps.is_empty() {
                             t!("settings-shortcuts-no-key").to_string()
                         } else {
                             caps.join(" / ")
                         })
                     })
-                    .stop(self.stops.get(keys_stop(id), cx), t)
+                    .stop(self.stops.get(keys_stop(&id), cx), t)
                     .cursor_pointer()
                     .hover(move |d| d.border_color(strong))
                     .press(t)
@@ -12167,13 +12189,14 @@ impl SettingsWindow {
                             .into_iter()
                             .chain(std::iter::once(kbd(t, cap).into_any_element()))
                     }))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.start_record(id, window, cx);
+                    .on_click(cx.listener({
+                        let id = id.clone();
+                        move |this, _, window, cx| this.start_record(id.clone(), window, cx)
                     }))
                     .into_any_element()
             }
         };
-        let changed = shortcuts::changed(now, id) && recording.is_none();
+        let change = change.filter(|_| recording.is_none());
         let line = div()
             .flex()
             .items_center()
@@ -12181,20 +12204,42 @@ impl SettingsWindow {
             .min_h(dp(48.))
             .px(dp(16.))
             .py(dp(8.))
-            .child(div().flex_1().text_color(t.text2).child(s.name()))
-            .when(changed, |d| {
-                let back = shortcuts::compact(&shortcuts::defaults(id)).join(" / ");
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(dp(0.))
+                    .text_color(t.text2)
+                    .child(name.clone()),
+            )
+            .when_some(change, |d, change| {
+                let (glyph, does, back) = match change {
+                    Change::Reset => (
+                        "reload",
+                        t!("settings-shortcuts-reset-one"),
+                        shortcuts::compact(&shortcuts::defaults(&id)).join(" / "),
+                    ),
+                    Change::Remove => ("x", t!("palette-hint-remove"), String::new()),
+                };
+                let id = id.clone();
                 d.child(
-                    icon_button(t, "reload")
+                    icon_button(t, glyph)
                         .size(dp(28.))
                         .id(("sc-reset", i))
                         .role(Role::Button)
-                        .aria_label(t!("settings-shortcuts-reset-one"))
-                        .when_speaking(|d| d.aria_description(format!("{}\n{back}", s.name())))
+                        .aria_label(does.clone())
+                        .when_speaking(|d| {
+                            d.aria_description(crate::a11y::spoken_join([
+                                name.as_ref(),
+                                back.as_str(),
+                            ]))
+                        })
                         .stop(self.stops.get(("sc-reset", i), cx), t)
                         .press(t)
-                        .tooltip(tip(t.dark, t!("settings-shortcuts-reset-one"), back))
-                        .on_click(cx.listener(move |this, _, _, cx| this.reset_one(id, cx))),
+                        .tooltip(tip(t.dark, does, back))
+                        .on_click(cx.listener(move |this, _, _, cx| match change {
+                            Change::Reset => this.reset_one(id.clone(), cx),
+                            Change::Remove => this.remove_row_key(&id, cx),
+                        })),
                 )
             })
             .child(keys_area);
@@ -12208,10 +12253,13 @@ impl SettingsWindow {
             let mut all: Vec<SharedString> = ask
                 .losers
                 .iter()
-                .filter_map(|l| shortcuts::find(l))
-                .map(|l| l.name())
+                .map(|l| self.owner.read(cx).shortcut_name(l))
                 .collect();
-            all.extend(quick_with(id, &ask.keys).into_iter().map(|a| a.name.into()));
+            all.extend(
+                quick_with(&id, &ask.keys)
+                    .into_iter()
+                    .map(|a| a.name.into()),
+            );
             // Two names at most, then how many more: G alone is the start of every Go to.
             let names = quick_page::names_line(&all);
             let question = if ask.reset {
@@ -12321,10 +12369,19 @@ impl SettingsWindow {
 
     /// Starts typing a key for `id`: the app's keys are let go meanwhile, so ⌘R or E is
     /// taken as the new key rather than done.
-    fn start_record(&mut self, id: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+    fn start_record(
+        &mut self,
+        id: impl Into<SharedString>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let id = id.into();
         self.ask = None;
         self.refused = None;
-        self.record = Some(Record { id, first: None });
+        self.record = Some(Record {
+            id: id.clone(),
+            first: None,
+        });
         self.last_record = Some(id);
         self.record_epoch += 1;
         cx.clear_key_bindings();
@@ -12334,7 +12391,7 @@ impl SettingsWindow {
 
     /// After a key was typed for a shortcut (or Escape): its keys field has the keyboard again.
     fn keys_back(&mut self, cx: &mut Context<Self>) {
-        if let Some(id) = self.last_record {
+        if let Some(id) = &self.last_record {
             self.pending_focus = Some(self.stops.handle(keys_stop(id), cx));
         }
     }
@@ -12364,7 +12421,7 @@ impl SettingsWindow {
         let Some(step) = shortcuts::normalize(&keystroke.unparse(crate::shortcuts::OS)) else {
             return;
         };
-        let needs_chord = shortcuts::find(record.id).is_some_and(shortcuts::needs_chord);
+        let needs_chord = shortcuts::given(&record.id).is_some_and(shortcuts::needs_chord);
         match record.first {
             // G, then I: the second step of a two-step key.
             Some(first) if plain => self.commit_key(record.id, format!("{first} {step}"), cx),
@@ -12401,7 +12458,7 @@ impl SettingsWindow {
 
     /// The key typed for `id`: given at once, asked about when another action has it, or
     /// refused when it cannot be one.
-    fn commit_key(&mut self, id: &'static str, key: String, cx: &mut Context<Self>) {
+    fn commit_key(&mut self, id: SharedString, key: String, cx: &mut Context<Self>) {
         use crate::shortcuts::{self, Taken};
         self.end_record(cx);
         self.keys_back(cx);
@@ -12409,7 +12466,7 @@ impl SettingsWindow {
             self.quick_key_typed(key, cx);
             return;
         }
-        let Some(shortcut) = shortcuts::find(id) else {
+        let Some(shortcut) = shortcuts::given(&id) else {
             return;
         };
         if !shortcuts::fits(shortcut, &key) {
@@ -12418,7 +12475,7 @@ impl SettingsWindow {
             return;
         }
         let now = shortcuts::current();
-        match shortcuts::taken(&now, id, &key, &crate::fixed_keys()) {
+        match shortcuts::taken(&now, &id, &key, &crate::fixed_for(&id)) {
             Taken::Fixed(name) => {
                 self.refused = Some((
                     id,
@@ -12440,7 +12497,7 @@ impl SettingsWindow {
                 cx.notify();
             }
             // A quick action's key: asked about too.
-            Taken::Free | Taken::Own if !quick_with(id, std::slice::from_ref(&key)).is_empty() => {
+            Taken::Free | Taken::Own if !quick_with(&id, std::slice::from_ref(&key)).is_empty() => {
                 self.ask = Some(Ask {
                     id,
                     keys: vec![key],
@@ -12450,22 +12507,22 @@ impl SettingsWindow {
                 cx.notify();
             }
             Taken::Free | Taken::Own => {
-                let next = shortcuts::replace(&now, id, &key);
+                let next = shortcuts::replace(&now, &id, &key);
                 self.apply_shortcuts(next, cx);
             }
         }
     }
 
     /// Reset on a row: its own keys again, asking first when another action has one now.
-    fn reset_one(&mut self, id: &'static str, cx: &mut Context<Self>) {
+    fn reset_one(&mut self, id: SharedString, cx: &mut Context<Self>) {
         use crate::shortcuts;
         self.refused = None;
         let now = shortcuts::current();
-        let keys = shortcuts::defaults(id);
-        let losers = shortcuts::losers(&now, id, &keys);
-        if losers.is_empty() && quick_with(id, &keys).is_empty() {
+        let keys = shortcuts::defaults(&id);
+        let losers = shortcuts::losers(&now, &id, &keys);
+        if losers.is_empty() && quick_with(&id, &keys).is_empty() {
             self.ask = None;
-            self.apply_shortcuts(shortcuts::reset_taking(&now, id), cx);
+            self.apply_shortcuts(shortcuts::reset_taking(&now, &id), cx);
         } else {
             self.ask = Some(Ask {
                 id,
@@ -12483,7 +12540,7 @@ impl SettingsWindow {
         let Some(ask) = self.ask.take() else {
             return;
         };
-        if !quick_with(ask.id, &ask.keys).is_empty() {
+        if !quick_with(&ask.id, &ask.keys).is_empty() {
             let mut actions = crate::quick_actions::current();
             for key in &ask.keys {
                 actions = crate::quick_actions::without_key(actions, key, "");
@@ -12492,9 +12549,9 @@ impl SettingsWindow {
         }
         let now = shortcuts::current();
         let next = if ask.reset {
-            shortcuts::reset_taking(&now, ask.id)
+            shortcuts::reset_taking(&now, &ask.id)
         } else {
-            shortcuts::replace(&now, ask.id, &ask.keys[0])
+            shortcuts::replace(&now, &ask.id, &ask.keys[0])
         };
         self.apply_shortcuts(next, cx);
     }
@@ -14343,8 +14400,9 @@ mod provider_tests {
     }
 }
 
-/// The quick actions that lose their key when the shortcut `id` gets `keys`.
-fn quick_with(id: &str, keys: &[String]) -> Vec<crate::quick_actions::QuickAction> {
+/// The quick actions that lose their key when the shortcut, or the palette's row, `id` gets
+/// `keys`.
+pub(super) fn quick_with(id: &str, keys: &[String]) -> Vec<crate::quick_actions::QuickAction> {
     if !crate::shortcuts::in_mail(id) {
         return Vec::new();
     }
@@ -14357,7 +14415,7 @@ fn quick_with(id: &str, keys: &[String]) -> Vec<crate::quick_actions::QuickActio
 }
 
 /// A shortcut's keys field's stop id.
-fn keys_stop(id: &'static str) -> SharedString {
+fn keys_stop(id: &str) -> SharedString {
     SharedString::from(format!("sc-keys-{id}"))
 }
 
@@ -14365,16 +14423,16 @@ fn keys_stop(id: &'static str) -> SharedString {
 /// of a two-step key (G, then I).
 #[derive(Clone)]
 struct Record {
-    id: &'static str,
+    id: SharedString,
     first: Option<String>,
 }
 
 /// A question before keys move to `id` from `losers`: a new key, or its own keys back
 /// (`reset`).
 struct Ask {
-    id: &'static str,
+    id: SharedString,
     keys: Vec<String>,
-    losers: Vec<&'static str>,
+    losers: Vec<String>,
     reset: bool,
 }
 

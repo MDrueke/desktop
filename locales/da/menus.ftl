@@ -121,6 +121,9 @@ palette-enter-run = Udfør
 palette-hint-navigate = Naviger
 palette-hint-commands = Kommandoer
 palette-hint-close = Luk
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Skift genvej
+palette-hint-remove = Fjern genvej
 
 menu-message-view-source = Vis kildekode
 palette-view-source = Vis kildekode

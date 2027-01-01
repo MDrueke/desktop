@@ -1156,6 +1156,14 @@ settings-compose-in-window = Deschide mesajele noi și răspunsurile într-o fer
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Acțiuni rapide
 settings-quick-actions-detail = Mai mulți pași cu o singură tastă, cum ar fi marcarea ca citit, adăugarea unei etichete și mutarea.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Din paleta de comenzi
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Și căsuțele poștale, etichetele, conturile și spațiile pot avea o scurtătură. Alegeți una acolo și apăsați ⌘↵.
+       *[other] Și căsuțele poștale, etichetele, conturile și spațiile pot avea o scurtătură. Alegeți una acolo și apăsați Ctrl+↵.
+    }
+settings-palette-keys-open = Deschide paleta
 
 ## Composing › Templates (the composer's saved messages)
 

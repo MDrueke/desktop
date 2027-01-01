@@ -1132,6 +1132,14 @@ settings-compose-in-window = Neue Nachrichten und Antworten in einem neuen Fenst
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Schnellaktionen
 settings-quick-actions-detail = Mehrere Schritte mit einer Taste, etwa als gelesen markieren, mit einem Label versehen und verschieben.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Aus der Befehlspalette
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Auch Postfächer, Labels, Konten und Bereiche können einen Kurzbefehl haben. Wähle dort einen Eintrag und drücke ⌘↵.
+       *[other] Auch Postfächer, Labels, Konten und Bereiche können einen Kurzbefehl haben. Wähle dort einen Eintrag und drücke Strg+↵.
+    }
+settings-palette-keys-open = Palette öffnen
 
 ## Composing › Templates (the composer's saved messages)
 

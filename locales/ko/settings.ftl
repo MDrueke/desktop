@@ -1099,6 +1099,14 @@ settings-compose-in-window = 새 메시지와 답장을 새 창에서 열기
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = 빠른 동작
 settings-quick-actions-detail = 읽음으로 표시, 라벨 추가, 이동 같은 여러 단계를 키 하나로 실행합니다.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = 명령 팔레트에서
+settings-palette-keys-detail =
+    { $os ->
+        [macos] 편지함, 라벨, 계정, 스페이스에도 단축키를 지정할 수 있습니다. 팔레트에서 항목을 선택하고 ⌘↵ 키를 누르십시오.
+       *[other] 편지함, 라벨, 계정, 스페이스에도 단축키를 지정할 수 있습니다. 팔레트에서 항목을 선택하고 Ctrl+↵ 키를 누르십시오.
+    }
+settings-palette-keys-open = 팔레트 열기
 
 ## Composing › Templates (the composer's saved messages)
 

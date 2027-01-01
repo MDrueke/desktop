@@ -121,6 +121,9 @@ palette-enter-run = Voer uit
 palette-hint-navigate = Navigeer
 palette-hint-commands = Opdrachten
 palette-hint-close = Sluit
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Wijzig sneltoets
+palette-hint-remove = Verwijder sneltoets
 
 menu-message-view-source = Bron weergeven
 palette-view-source = Bron weergeven

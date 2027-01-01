@@ -121,6 +121,9 @@ palette-enter-run = Esegui
 palette-hint-navigate = Naviga
 palette-hint-commands = Comandi
 palette-hint-close = Chiudi
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Cambia scorciatoia
+palette-hint-remove = Rimuovi scorciatoia
 
 menu-message-view-source = Visualizza sorgente
 palette-view-source = Visualizza sorgente

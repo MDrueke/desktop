@@ -121,6 +121,9 @@ palette-enter-run = Futtatás
 palette-hint-navigate = Navigálás
 palette-hint-commands = Parancsok
 palette-hint-close = Bezárás
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Billentyűparancs módosítása
+palette-hint-remove = Billentyűparancs eltávolítása
 
 menu-message-view-source = Forrás megtekintése
 palette-view-source = Forrás megtekintése

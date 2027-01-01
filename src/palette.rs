@@ -282,6 +282,8 @@ impl Nimbra {
         self.menu = None;
         self.leave_sidebar(cx);
         self.palette = true;
+        self.palette_record = None;
+        self.palette_answered = None;
         self.palette_for = Some(self.meant_for(&self.targets()));
         self.palette_copy = false;
         self.set_palette_mode(mode, cx);
@@ -292,6 +294,8 @@ impl Nimbra {
     pub(super) fn close_palette(&mut self, cx: &mut Context<Self>) {
         if self.palette {
             self.palette = false;
+            self.palette_record = None;
+            self.palette_answered = None;
             self.pending_focus = Some(self.focus.clone());
             cx.notify();
         }
@@ -322,6 +326,10 @@ impl Nimbra {
         let placeholder = self.palette_placeholder();
         self.palette_input
             .update(cx, |input, cx| input.set_placeholder(&placeholder, cx));
+        // The words typed can find other rows now: no key is being typed for one.
+        if self.palette_record.take().is_some() {
+            self.pending_focus = Some(self.palette_input.read(cx).focus_handle(cx));
+        }
         let lit = self.palette_sel;
         self.palette_changed(cx);
         self.light_palette_row(lit);
@@ -342,6 +350,10 @@ impl Nimbra {
             self.palette_copy = false;
         }
         self.palette_mode = mode;
+        // Move to clicked while a key was typed for a row: the words go in the field again.
+        if self.palette_record.take().is_some() {
+            self.pending_focus = Some(self.palette_input.read(cx).focus_handle(cx));
+        }
         let placeholder = self.palette_placeholder();
         self.palette_input.update(cx, |input, cx| {
             input.set(String::new(), 0, cx);
@@ -352,6 +364,8 @@ impl Nimbra {
 
     /// The words changed: the rows are found again, and the first is lit.
     pub(super) fn palette_changed(&mut self, cx: &mut Context<Self>) {
+        // Pasted while a key was typed: it was for the row lit before.
+        self.palette_record = None;
         let query = self.palette_input.read(cx).text();
         // 1 to 3 typed first in Move to: the place moved to lately with that key.
         if self.palette_mode == PaletteMode::Move
@@ -399,10 +413,20 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// The open conversation's message is one a server has the source of.
+    pub(super) fn can_view_source(&self) -> bool {
+        !self.is_demo()
+            && self.mailbox.base() != View::Drafts
+            && self
+                .mails
+                .get(self.selected)
+                .is_some_and(|m| !m.header.key.is_empty())
+    }
+
     /// The commands, mailboxes and labels `query` finds, and a search of mail for it. With
     /// nothing typed, where to go is what the sidebar shows; words find what is folded away
     /// or hidden there too.
-    fn command_rows(&self, query: &str) -> Vec<PaletteRow> {
+    pub(super) fn command_rows(&self, query: &str) -> Vec<PaletteRow> {
         let words = query.trim();
         // As in the menu bar, not with a conversation only first in line, none open or lit,
         // nor with a lit group's row, which is no conversation's.
@@ -478,14 +502,7 @@ impl Nimbra {
                 Some((conversation, row(icon, name.to_string(), key, run)))
             })
             .partition(|(conversation, _)| *conversation);
-        let can_view_source = open
-            && !self.is_demo()
-            && self.mailbox.base() != View::Drafts
-            && self
-                .mails
-                .get(self.selected)
-                .is_some_and(|m| !m.header.key.is_empty());
-        if can_view_source {
+        if open && self.can_view_source() {
             let at = this
                 .iter()
                 .position(|(_, r)| matches!(r.run, PaletteRun::Command("toggle-original")))
@@ -723,6 +740,7 @@ impl Nimbra {
             );
             rows.extend(headed(vec![search], t!("palette-head-mail")));
         }
+        self.show_given_keys(&mut rows);
         rows
     }
 
@@ -958,7 +976,13 @@ impl Nimbra {
         if for_threads && meant.is_some() && !self.still_meant(&meant, cx) {
             return;
         }
-        match row.run {
+        let name = name_typed(&row.label, &typed);
+        self.run_row(row.run, name, cx);
+    }
+
+    /// Does what a row does, the bar closed. `name`: what a new label starts with.
+    pub(super) fn run_row(&mut self, run: PaletteRun, name: &str, cx: &mut Context<Self>) {
+        match run {
             PaletteRun::Command(id) => {
                 let Some(shortcut) = crate::shortcuts::find(id) else {
                     return;
@@ -995,7 +1019,7 @@ impl Nimbra {
                 self.move_selected(target, cx)
             }
             PaletteRun::MoveAcross(to) => self.move_across(to, cx),
-            PaletteRun::NewLabel => self.open_new_label(true, name_typed(&row.label, &typed), cx),
+            PaletteRun::NewLabel => self.open_new_label(true, name, cx),
             PaletteRun::Search(words) => {
                 self.focus_search(cx);
                 self.search_for(&words, None, cx);
@@ -1079,8 +1103,9 @@ impl Nimbra {
             }))
             .child(icon(row.icon, 16., if active { t.text } else { t.text2 }))
             .child(
+                // Gives way to the row's key, and to the one being typed.
                 div()
-                    .flex_none()
+                    .min_w_0()
                     .max_w(dp(380.))
                     .truncate()
                     .when(active, |d| d.font_weight(FontWeight::MEDIUM))
@@ -1096,14 +1121,16 @@ impl Nimbra {
                         .child(meta(row.hint.clone(), t.text3)),
                 )
             })
-            .when(!row.key.is_empty(), |d| {
-                d.child(
+            .map(|d| match self.record_cap(t).filter(|_| active) {
+                Some(typing) => d.child(typing),
+                None if row.key.is_empty() => d,
+                None => d.child(
                     div()
                         .flex()
                         .flex_none()
                         .gap(dp(3.))
                         .children(row.key.split(' ').map(|k| kbd(t, k))),
-                )
+                ),
             });
         Some(line.into_any_element())
     }
@@ -1208,7 +1235,13 @@ impl Nimbra {
             .child(
                 super::finder::panel(t, panel_w)
                     .id("palette")
-                    .key_context("Palette")
+                    .capture_key_up(cx.listener(|this, _, _, _| this.palette_answered = None))
+                    .key_context(super::palette_keys::PALETTE)
+                    .on_action(cx.listener(
+                        |this, _: &super::palette_keys::ChangeKey, window, cx| {
+                            this.start_record(window, cx)
+                        },
+                    ))
                     .role(gpui::Role::Dialog)
                     .aria_label(if moving {
                         t!("palette-move-to-badge")
@@ -1281,7 +1314,11 @@ impl Nimbra {
                             })
                             .children(rows),
                     )
+                    .children(self.record_note(t))
                     .child({
+                        let change_key = crate::shortcuts::glyph("cmd-enter");
+                        let change_keys = [change_key.as_str()];
+                        let change = t!("palette-hint-shortcut");
                         let (navigate, commands, close) = (
                             t!("palette-hint-navigate"),
                             t!("palette-hint-commands"),
@@ -1302,8 +1339,18 @@ impl Nimbra {
                             PaletteMode::Move => hints.push((&["⌫"], &commands)),
                             PaletteMode::Into => hints.push((&["⌫"], &move_to)),
                         }
+                        if self.lit_row_id().is_some() {
+                            hints.push((&change_keys, &change));
+                        }
                         hints.push((&["esc"], &close));
-                        super::finder::panel_footer(t, panel_w, &hints, cx)
+                        match self.record_hints() {
+                            Some(typing) => {
+                                let typing: Vec<(&[&str], &str)> =
+                                    typing.iter().map(|(k, l)| (&k[..], l.as_ref())).collect();
+                                super::finder::panel_footer(t, panel_w, &typing, cx)
+                            }
+                            None => super::finder::panel_footer(t, panel_w, &hints, cx),
+                        }
                     }),
             )
     }

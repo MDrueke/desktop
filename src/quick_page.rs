@@ -11,6 +11,9 @@ pub(super) const KEY: &str = "quick-action";
 /// The quick action on the page, not saved yet.
 pub(super) struct Draft {
     pub(super) action: QuickAction,
+    /// Its key was typed or taken away here. Else the one it has when it is saved stays: the
+    /// command palette can give it another meanwhile.
+    key_set: bool,
     new: bool,
     pub(super) name: Entity<TextInput>,
     /// Why the key typed can't be one.
@@ -46,7 +49,7 @@ impl crate::glide::Card for DraggedQuick {
 }
 
 /// Names in a sentence: two at most, then how many more.
-pub(super) fn names_line(all: &[SharedString]) -> String {
+pub(in crate::app) fn names_line(all: &[SharedString]) -> String {
     match all {
         [] => String::new(),
         [one] => one.to_string(),
@@ -354,6 +357,7 @@ impl SettingsWindow {
         self.pending_focus = Some(name.read(cx).focus_handle(cx));
         self.quick_delete = None;
         self.quick = Some(Draft {
+            key_set: false,
             action,
             new,
             name,
@@ -403,10 +407,15 @@ impl SettingsWindow {
 
     /// Save: its key is taken from whatever has it now, as the page said.
     pub(super) fn save_quick(&mut self, cx: &mut Context<Self>) {
-        let Some(action) = self.quick_ready(cx) else {
+        let Some(mut action) = self.quick_ready(cx) else {
             return;
         };
         let mut actions = quick_actions::current();
+        if self.quick.as_ref().is_some_and(|draft| !draft.key_set)
+            && let Some(now) = actions.iter().find(|a| a.id == action.id)
+        {
+            action.key = now.key.clone();
+        }
         if let Some(key) = &action.key {
             actions = quick_actions::without_key(actions, key, &action.id);
             let now = shortcuts::current();
@@ -436,9 +445,19 @@ impl SettingsWindow {
                     name = name
                 ))
             }
-            _ => draft.action.key = Some(key),
+            _ => {
+                draft.action.key = Some(key);
+                draft.key_set = true;
+            }
         }
         cx.notify();
+    }
+
+    fn clear_quick_key(&mut self, cx: &mut Context<Self>) {
+        if let Some(draft) = &mut self.quick {
+            draft.key_set = true;
+        }
+        self.change_quick(cx, |action| action.key = None);
     }
 
     fn change_quick(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut QuickAction)) {
@@ -628,7 +647,7 @@ impl SettingsWindow {
                         .press(t)
                         .labelled_tip(t.dark, t!("quick-key-clear"), "")
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.change_quick(cx, |action| action.key = None);
+                            this.clear_quick_key(cx);
                             this.pending_focus = Some(this.stops.handle(keys_stop(KEY), cx));
                         })),
                 )
@@ -640,8 +659,7 @@ impl SettingsWindow {
                 match shortcuts::taken_in_mail(&now, key, &crate::fixed_in_mail()) {
                     Taken::Used(ids) => ids
                         .iter()
-                        .filter_map(|id| shortcuts::find(id))
-                        .map(|s| s.name())
+                        .map(|id| self.owner.read(cx).shortcut_name(id))
                         .collect(),
                     _ => Vec::new(),
                 };

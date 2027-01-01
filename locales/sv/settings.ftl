@@ -1132,6 +1132,14 @@ settings-compose-in-window = Öppna nya meddelanden och svar i ett nytt fönster
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Snabbåtgärder
 settings-quick-actions-detail = Flera steg med en tangent, som att markera som läst, lägga till en etikett och flytta.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Från kommandopaletten
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Brevlådor, etiketter, konton och områden kan också ha ett kortkommando. Välj ett där och tryck på ⌘↵.
+       *[other] Brevlådor, etiketter, konton och områden kan också ha ett kortkommando. Välj ett där och tryck på Ctrl+↵.
+    }
+settings-palette-keys-open = Öppna paletten
 
 ## Composing › Templates (the composer's saved messages)
 

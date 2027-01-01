@@ -121,6 +121,9 @@ palette-enter-run = 執行
 palette-hint-navigate = 瀏覽
 palette-hint-commands = 指令
 palette-hint-close = 關閉
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = 更改快速鍵
+palette-hint-remove = 移除快速鍵
 
 menu-message-view-source = 檢視原始檔
 palette-view-source = 檢視原始檔

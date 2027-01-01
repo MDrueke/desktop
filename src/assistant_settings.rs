@@ -258,6 +258,10 @@ fn offered(all: &Value) -> Value {
     if let Some(Value::Object(list)) = offered[APP].get_mut("list") {
         list.remove(LIST_HEIGHT);
     }
+    // A key given to a label or an account in the palette goes by its name.
+    if let Some(Value::Object(keys)) = offered[APP].get_mut(SHORTCUTS) {
+        keys.retain(|id, _| !id.starts_with(crate::shortcuts::ROW));
+    }
     offered
 }
 
@@ -328,16 +332,29 @@ fn with_shortcuts(asked: Value) -> Result<Value, String> {
         if let Some(key) = wanted.iter().find(|key| !has.contains(key)) {
             return Err(format!("{key} is asked for by {id} and by another action"));
         }
-        // A quick action's is the user's to give up. Which one it is isn't told.
+        // A quick action's, and one the user gave to a mailbox, a label or an account in the
+        // palette, is theirs to give up. Which one it is isn't told.
         let had = crate::shortcuts::keys_in(&now, shortcut);
         let quick = has.iter().filter(|key| !had.contains(key)).find(|key| {
-            crate::shortcuts::in_mail(id) && !crate::quick_actions::with_key(key, "").is_empty()
+            let clashes = |k: &String| crate::shortcuts::clashes(k, key);
+            let of_row = crate::shortcuts::rows(&now).any(|(_, keys)| keys.iter().any(clashes));
+            let of_quick = !crate::quick_actions::with_key(key, "").is_empty();
+            crate::shortcuts::in_mail(id) && (of_row || of_quick)
         });
         if let Some(key) = quick {
             return Err(format!(
-                "{key} runs one of the user's quick actions: give {id} another key"
+                "{key} is the key of one of the user's quick actions, mailboxes or labels: \
+                 give {id} another key"
             ));
         }
+    }
+    // However it came about, by the message editor's keys say: none of theirs is let go.
+    if !crate::shortcuts::rows(&now).eq(crate::shortcuts::rows(&next)) {
+        return Err(
+            "a key asked for is the key of one of the user's mailboxes or labels: \
+             give another key"
+                .into(),
+        );
     }
     Ok(serde_json::json!(next))
 }
@@ -940,6 +957,28 @@ pub(super) mod tests {
             assert_eq!(names, ["mark-done", "reply"]);
             assert!(told.changes[1].values().starts_with('R'));
         });
+    }
+
+    #[test]
+    fn a_labels_key_is_refused_and_the_label_not_told() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = launched(&mut app);
+        let id = format!("{}label:zoe", crate::shortcuts::ROW);
+        crate::shortcuts::set_current([(id, vec!["ctrl-alt-9".to_string()])].into());
+        let ask = |id: &str| json!({"app": {"shortcuts": {id: ["ctrl-alt-9"]}}});
+        let (asked, read) = nimbra.read_with(cx, |n, _| {
+            let read = n.settings_for_assistant(None).unwrap();
+            // One of the mail list's, and one of the message editor's.
+            let asked = ["mark-done", "send"].map(|id| n.settings_for_assistant(Some(&ask(id))));
+            (asked, read)
+        });
+        crate::shortcuts::set_current(Default::default());
+        for asked in asked {
+            let why = asked.err().unwrap();
+            assert!(why.contains("labels") && !why.contains("zoe"), "{why}");
+        }
+        assert!(!read.shortcuts.keys().any(|id| id.contains("zoe")));
+        assert!(!read.settings.to_string().contains("zoe"));
     }
 
     #[test]

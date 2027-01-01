@@ -121,6 +121,9 @@ palette-enter-run = 実行
 palette-hint-navigate = 選択
 palette-hint-commands = コマンド
 palette-hint-close = 閉じる
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = ショートカットを変更
+palette-hint-remove = ショートカットを削除
 
 menu-message-view-source = ソースを表示
 palette-view-source = ソースを表示

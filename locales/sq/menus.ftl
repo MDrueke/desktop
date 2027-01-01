@@ -121,6 +121,9 @@ palette-enter-run = Ekzekuto
 palette-hint-navigate = Lëviz
 palette-hint-commands = Komandat
 palette-hint-close = Mbyll
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Ndrysho shkurtoren
+palette-hint-remove = Hiq shkurtoren
 
 menu-message-view-source = Shfaq burimin
 palette-view-source = Shfaq burimin

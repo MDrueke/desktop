@@ -121,6 +121,9 @@ palette-enter-run = Suorita
 palette-hint-navigate = Liiku
 palette-hint-commands = Komennot
 palette-hint-close = Sulje
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Vaihda pikanäppäin
+palette-hint-remove = Poista pikanäppäin
 
 menu-message-view-source = Näytä lähdekoodi
 palette-view-source = Näytä lähdekoodi

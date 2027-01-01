@@ -1120,6 +1120,14 @@ settings-compose-in-window = Yeni iletileri ve yanıtları yeni bir pencerede a�
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Hızlı eylemler
 settings-quick-actions-detail = Tek tuşla birkaç adım: örneğin okundu olarak işaretleme, etiket ekleme ve taşıma.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Komut paletinden
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Posta kutularının, etiketlerin, hesapların ve alanların da kısayolu olabilir. Orada birini seçip ⌘↵ tuşlarına basın.
+       *[other] Posta kutularının, etiketlerin, hesapların ve alanların da kısayolu olabilir. Orada birini seçip Ctrl+↵ tuşlarına basın.
+    }
+settings-palette-keys-open = Paleti aç
 
 ## Composing › Templates (the composer's saved messages)
 

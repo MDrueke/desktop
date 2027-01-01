@@ -1132,6 +1132,14 @@ settings-compose-in-window = Nieuwe berichten en antwoorden in een nieuw venster
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Snelle acties
 settings-quick-actions-detail = Meerdere stappen met één toets, zoals markeren als gelezen, een label toevoegen en verplaatsen.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Uit het opdrachtenpalet
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Postbussen, labels, accounts en ruimtes kunnen ook een sneltoets hebben. Kies er daar een en druk op ⌘↵.
+       *[other] Postbussen, labels, accounts en ruimtes kunnen ook een sneltoets hebben. Kies er daar een en druk op Ctrl+↵.
+    }
+settings-palette-keys-open = Open palet
 
 ## Composing › Templates (the composer's saved messages)
 

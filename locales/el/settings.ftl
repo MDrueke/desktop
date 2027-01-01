@@ -1148,6 +1148,14 @@ settings-compose-in-window = Άνοιγμα νέων μηνυμάτων και �
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Γρήγορες ενέργειες
 settings-quick-actions-detail = Πολλά βήματα με ένα πλήκτρο, όπως σήμανση ως αναγνωσμένου, προσθήκη ετικέτας και μετακίνηση.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Από την παλέτα εντολών
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Συντόμευση μπορούν να έχουν και τα γραμματοκιβώτια, οι ετικέτες, οι λογαριασμοί και οι χώροι. Επιλέξτε ένα στοιχείο εκεί και πατήστε ⌘↵.
+       *[other] Συντόμευση μπορούν να έχουν και τα γραμματοκιβώτια, οι ετικέτες, οι λογαριασμοί και οι χώροι. Επιλέξτε ένα στοιχείο εκεί και πατήστε Ctrl+↵.
+    }
+settings-palette-keys-open = Άνοιγμα παλέτας
 
 ## Composing › Templates (the composer's saved messages)
 

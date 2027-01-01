@@ -426,6 +426,9 @@ use reading::*;
 
 #[path = "palette.rs"]
 mod palette;
+#[path = "palette_keys.rs"]
+mod palette_keys;
+pub use palette_keys::{RunPaletteRow, palette_key_bindings};
 
 // The sidebar, the list and the reading pane, each a view of its own (`panes.rs`).
 #[path = "panes.rs"]
@@ -2573,6 +2576,10 @@ pub struct Nimbra {
     palette_scroll: gpui::ScrollHandle,
     /// What a row picked runs once the keyboard is back on the mail (an action, a menu).
     palette_after: Option<PaletteAfter>,
+    /// The key being typed for the palette's lit row (`palette_keys.rs`).
+    palette_record: Option<palette_keys::Record>,
+    /// While ↵, pressed to answer a question about a key, is still down: its repeats run nothing.
+    palette_answered: Option<gpui::Subscription>,
     /// The labels moved to lately, newest first, by (account, label id).
     recent_moves: Vec<(String, String)>,
     dark: bool,
@@ -3538,6 +3545,8 @@ impl Nimbra {
             palette_rows: Vec::new(),
             palette_scroll: gpui::ScrollHandle::new(),
             palette_after: None,
+            palette_record: None,
+            palette_answered: None,
             recent_moves: Vec::new(),
             dark: std::env::var("NIMBRA_THEME").as_deref() != Ok("light"),
             list_open: std::env::var("NIMBRA_LIST").as_deref() != Ok("closed"),
@@ -7536,6 +7545,9 @@ impl Nimbra {
                 }
             }))
             .on_action(cx.listener(|this, go: &GoNumber, _, cx| this.go_number(go.0, cx)))
+            .on_action(
+                cx.listener(|this, row: &RunPaletteRow, _, cx| this.run_row_by_key(&row.0, cx)),
+            )
             // Doing nothing (no Spaces, or none at that place), the key goes on: the
             // Outlook preset's ⌃5 still stars.
             .on_action(cx.listener(|this, go: &GoSpace, _, cx| {

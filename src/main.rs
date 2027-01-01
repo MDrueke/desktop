@@ -541,8 +541,8 @@ pub fn fixed_keys() -> Vec<(String, SharedString)> {
         .collect()
 }
 
-/// `fixed_keys`, and the Spaces' while there are any, for a quick action's key: one does not
-/// take the place of a Space's (`spaces::space_key_label`).
+/// `fixed_keys`, and the Spaces' while there are any, for a quick action's key or one given to
+/// a row of the palette: neither takes the place of a Space's (`spaces::space_key_label`).
 pub fn fixed_in_mail() -> Vec<(String, SharedString)> {
     let mut keys = fixed_keys();
     if app::spaces::space_keys_on() {
@@ -551,6 +551,14 @@ pub fn fixed_in_mail() -> Vec<(String, SharedString)> {
         keys.extend(own.map(|key| (key.to_string(), t!("shortcuts-fixed-go-space"))));
     }
     keys
+}
+
+/// The fixed keys that the shortcut `id` cannot take.
+pub fn fixed_for(id: &str) -> Vec<(String, SharedString)> {
+    match id.starts_with(shortcuts::ROW) {
+        true => fixed_in_mail(),
+        false => fixed_keys(),
+    }
 }
 
 /// What a fixed key does, as the conflict prompt says it.
@@ -809,6 +817,7 @@ pub fn apply_shortcuts(cx: &mut App) {
     cx.bind_keys(app::rule_sheet_bindings());
     cx.bind_keys(app::account_link_bindings());
     cx.bind_keys(app::settings_key_bindings());
+    cx.bind_keys(app::palette_key_bindings());
     // Tab into the open conversation and through it; before the table, as below.
     cx.bind_keys(app::reader_key_bindings());
     // ⌃1 to ⌃9 (Alt off a Mac), only while there are Spaces, and before the table: a key a

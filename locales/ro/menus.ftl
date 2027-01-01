@@ -122,6 +122,9 @@ palette-enter-run = Rulează
 palette-hint-navigate = Navigare
 palette-hint-commands = Comenzi
 palette-hint-close = Închide
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Schimbă scurtătura
+palette-hint-remove = Elimină scurtătura
 
 menu-message-view-source = Vezi sursa
 palette-view-source = Vezi sursa

@@ -121,6 +121,9 @@ palette-enter-run = Çalıştır
 palette-hint-navigate = Gezin
 palette-hint-commands = Komutlar
 palette-hint-close = Kapat
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Kısayolu değiştir
+palette-hint-remove = Kısayolu kaldır
 
 menu-message-view-source = Kaynağı görüntüle
 palette-view-source = Kaynağı görüntüle

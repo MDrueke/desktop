@@ -1196,6 +1196,14 @@ settings-compose-in-window = Открывать новые письма и от�
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Быстрые действия
 settings-quick-actions-detail = Несколько шагов одной клавишей, например отметить как прочитанное, добавить ярлык и переместить.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Из палитры команд
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Сочетание клавиш может быть и у почтовых ящиков, ярлыков, аккаунтов и пространств. Выберите там нужный пункт и нажмите ⌘↵.
+       *[other] Сочетание клавиш может быть и у почтовых ящиков, ярлыков, аккаунтов и пространств. Выберите там нужный пункт и нажмите Ctrl+↵.
+    }
+settings-palette-keys-open = Открыть палитру
 
 ## Composing › Templates (the composer's saved messages)
 

@@ -1106,6 +1106,14 @@ settings-compose-in-window = 在新視窗中打開新郵件和回覆
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = 快速動作
 settings-quick-actions-detail = 用一個按鍵完成多個步驟，例如標示為已讀、加上標籤並移動。
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = 來自指令面板
+settings-palette-keys-detail =
+    { $os ->
+        [macos] 信箱、標籤、帳號和空間也可以有快速鍵。在指令面板中選擇一項，然後按 ⌘↵。
+       *[other] 信箱、標籤、帳號和空間也可以有快速鍵。在指令面板中選擇一項，然後按 Ctrl+↵。
+    }
+settings-palette-keys-open = 開啟面板
 
 ## Composing › Templates (the composer's saved messages)
 

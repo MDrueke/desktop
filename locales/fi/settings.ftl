@@ -1148,6 +1148,14 @@ settings-compose-in-window = Avaa uudet viestit ja vastaukset uudessa ikkunassa
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Pikatoiminnot
 settings-quick-actions-detail = Useita vaiheita yhdellä näppäimellä, kuten merkitse luetuksi, lisää tunniste ja siirrä.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Komentopaletista
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Myös postilaatikoilla, tunnisteilla, tileillä ja tiloilla voi olla pikanäppäin. Valitse sellainen paletista ja paina ⌘↵.
+       *[other] Myös postilaatikoilla, tunnisteilla, tileillä ja tiloilla voi olla pikanäppäin. Valitse sellainen paletista ja paina Ctrl+↵.
+    }
+settings-palette-keys-open = Avaa paletti
 
 ## Composing › Templates (the composer's saved messages)
 

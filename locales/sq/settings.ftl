@@ -1135,6 +1135,14 @@ settings-compose-in-window = Hapi mesazhet e reja dhe përgjigjet në një drita
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Veprime të shpejta
 settings-quick-actions-detail = Disa hapa me një tast, si shënimi si të lexuar, vendosja e një etikete dhe zhvendosja.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Nga paleta e komandave
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Edhe kutitë postare, etiketat, llogaritë dhe hapësirat mund të kenë një shkurtore. Zgjidhni një atje dhe shtypni ⌘↵.
+       *[other] Edhe kutitë postare, etiketat, llogaritë dhe hapësirat mund të kenë një shkurtore. Zgjidhni një atje dhe shtypni Ctrl+↵.
+    }
+settings-palette-keys-open = Hap paletën
 
 ## Composing › Templates (the composer's saved messages)
 

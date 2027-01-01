@@ -1110,6 +1110,14 @@ settings-note-color-detail = Used for notes in the list and in open emails.
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Quick actions
 settings-quick-actions-detail = Several steps with one key, like mark read, label and move.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = From the command palette
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Mailboxes, labels, accounts and Spaces can have a shortcut too. Pick one there and press ⌘↵.
+       *[other] Mailboxes, labels, accounts and Spaces can have a shortcut too. Pick one there and press Ctrl+↵.
+    }
+settings-palette-keys-open = Open palette
 
 ## Settings › Filters: what to do with new mail that matches a search, as Gmail's filters.
 settings-filters-what = Sort new mail as it arrives.

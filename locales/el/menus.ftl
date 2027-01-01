@@ -121,6 +121,9 @@ palette-enter-run = Εκτέλεση
 palette-hint-navigate = Πλοήγηση
 palette-hint-commands = Εντολές
 palette-hint-close = Κλείσιμο
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Αλλαγή συντόμευσης
+palette-hint-remove = Αφαίρεση συντόμευσης
 
 menu-message-view-source = Προβολή πηγαίου κώδικα
 palette-view-source = Προβολή πηγαίου κώδικα

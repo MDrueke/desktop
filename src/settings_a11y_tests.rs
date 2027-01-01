@@ -324,10 +324,10 @@ fn controls_scrolled_out_of_view_are_pressed_where_they_are() {
     let name = keys.label().expect("named by its action").to_string();
     press(&mut scx, &keys);
     let recording = settings
-        .read_with(&scx, |s, _| s.record.as_ref().map(|r| r.id))
+        .read_with(&scx, |s, _| s.record.as_ref().map(|r| r.id.clone()))
         .unwrap()
         .expect("recording a key");
-    let shortcut = crate::shortcuts::find(recording).expect("a shortcut");
+    let shortcut = crate::shortcuts::find(&recording).expect("a shortcut");
     assert_eq!(shortcut.name().as_ref(), name);
 }
 
@@ -747,4 +747,61 @@ fn template_recipients_fields_and_errors_are_accessible_by_keyboard_and_screen_r
             .and_then(|n| n.label().map(str::to_string)),
         Some(t!("compose-subject").to_string())
     );
+}
+
+#[test]
+fn palette_shortcuts_are_opened_recorded_and_removed_with_a_screen_reader() {
+    let mut app = gpui::TestAppContext::single();
+    let server = server_with("me@work.example", "w1");
+    server
+        .labels
+        .lock()
+        .unwrap()
+        .push(nimbra_core::mail::Label::new("L1", "Receipts"));
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server]);
+    let id = format!("{}label:{}:L1", crate::shortcuts::ROW, ids[0]);
+    crate::shortcuts::set_current([(id.clone(), vec!["g r".to_string()])].into());
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Shortcuts);
+
+    let tree = A11yTree::of(&mut scx);
+    let open = tree.expect("Button", &t!("settings-palette-keys-open"));
+    let detail = format!(
+        "{}\n{}",
+        t!("settings-palette-keys"),
+        t!("settings-palette-keys-detail")
+    );
+    assert_eq!(open.description(), Some(detail.as_str()));
+
+    // Pressing the listed palette-row shortcut's key button starts recording, and Escape cancels.
+    let key = tree.expect("Button", "Receipts");
+    assert_eq!(key.value(), Some("G R"));
+    press(&mut scx, &key);
+    redraw(&mut scx);
+    assert_eq!(
+        settings
+            .read_with(&scx, |s, _| s.record.as_ref().map(|r| r.id.clone()))
+            .unwrap()
+            .as_deref(),
+        Some(id.as_str())
+    );
+    A11yTree::of(&mut scx).expect("Status", &t!("settings-shortcuts-type"));
+    scx.simulate_keystrokes("escape");
+    redraw(&mut scx);
+
+    // Pressing its remove button clears the shortcut and removes its row.
+    let tree = A11yTree::of(&mut scx);
+    let remove = tree.expect("Button", &t!("palette-hint-remove"));
+    assert_eq!(remove.description(), Some("Receipts"));
+    press(&mut scx, &remove);
+    redraw(&mut scx);
+    assert!(crate::shortcuts::current().get(&id).is_none());
+    let tree = A11yTree::of(&mut scx);
+    assert!(tree.find("Button", "Receipts").is_none(), "{}", tree.dump());
+
+    // Pressing the From the command palette button opens the palette in the main window.
+    let open = tree.expect("Button", &t!("settings-palette-keys-open"));
+    press(&mut scx, &open);
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.palette));
 }
