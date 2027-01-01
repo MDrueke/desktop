@@ -11,7 +11,8 @@ use gpui::{Bounds, Pixels, point, px, size};
 pub(super) struct SpaceMenu {
     /// The Space, by id (its place can change while the menu is open).
     pub(super) id: String,
-    /// The pointer where it was right-clicked (window points): the menu's bottom left.
+    /// The pointer where it was right-clicked, from the content's corner (`csd::margin`):
+    /// the menu's bottom left.
     at: (f32, f32),
     /// The Icon submenu is open beside it.
     icons: bool,
@@ -138,7 +139,8 @@ fn menu_height() -> f32 {
 }
 
 impl Nimbra {
-    /// Opens a Space's menu at the pointer (the switcher's right-click).
+    /// Opens a Space's menu at the pointer (the switcher's right-click), `at` from the
+    /// content's corner (`csd::margin`).
     pub(super) fn open_space_menu(&mut self, id: String, at: (f32, f32), cx: &mut Context<Self>) {
         self.close_menu_window(cx);
         // Its colour's swatch in view, if the row scrolls.
@@ -637,7 +639,8 @@ impl Nimbra {
 /// Home's right-click menu (the switcher before there are Spaces): one row, Hide the Space
 /// switcher.
 pub(super) struct HomeMenu {
-    /// The pointer where it was right-clicked (window points): the menu's bottom left.
+    /// The pointer where it was right-clicked, from the content's corner (`csd::margin`):
+    /// the menu's bottom left.
     at: (f32, f32),
     /// ↑ or ↓ put the keys on its row.
     active: bool,

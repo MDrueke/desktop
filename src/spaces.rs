@@ -1080,8 +1080,9 @@ impl Nimbra {
                     MouseButton::Right,
                     cx.listener({
                         let id = space.id.clone();
-                        move |this, event: &gpui::MouseDownEvent, _, cx| {
-                            let at = (from_screen(event.position.x), from_screen(event.position.y));
+                        move |this, event: &gpui::MouseDownEvent, window, cx| {
+                            let at = event.position - crate::csd::margin(window.window_handle());
+                            let at = (from_screen(at.x), from_screen(at.y));
                             this.open_space_menu(id.clone(), at, cx);
                         }
                     }),
@@ -1144,8 +1145,9 @@ impl Nimbra {
             .tooltip(tip(t.dark, t!("spaces-home"), ""))
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
-                    let at = (from_screen(event.position.x), from_screen(event.position.y));
+                cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
+                    let at = event.position - crate::csd::margin(window.window_handle());
+                    let at = (from_screen(at.x), from_screen(at.y));
                     this.open_home_menu(at, cx);
                 }),
             );

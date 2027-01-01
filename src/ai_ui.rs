@@ -177,7 +177,8 @@ impl Nimbra {
         if !self.mails.get(self.selected).is_some_and(|m| m.loaded) {
             return;
         }
-        let width = from_screen(crate::csd::content_size(window).width);
+        let area = crate::csd::content_area(window);
+        let least = from_screen(area.left()) + 8.;
         let anchored = under.and_then(|menu| {
             self.menu_anchors
                 .borrow()
@@ -185,8 +186,11 @@ impl Nimbra {
                 .copied()
         });
         self.menu_at = match anchored {
-            Some((_, bottom, right)) => ((right - menus::MENU_WIDTH).max(8.), bottom + 4.),
-            None => ((width - menus::MENU_WIDTH - 24.).max(8.), 56.),
+            Some((_, bottom, right)) => ((right - menus::MENU_WIDTH).max(least), bottom + 4.),
+            None => (
+                (from_screen(area.right()) - menus::MENU_WIDTH - 24.).max(least),
+                from_screen(area.top()) + 56.,
+            ),
         };
         self.toggle_menu(
             Menu::Ai(ai_compose::AiPage::Translate(

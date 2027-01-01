@@ -457,8 +457,8 @@ impl Nimbra {
         if just_dismissed {
             return;
         }
-        let viewport = window.viewport_size();
-        let width = from_screen(viewport.width);
+        let area = crate::csd::content_area(window);
+        let (area_left, area_right) = (from_screen(area.left()), from_screen(area.right()));
         let anchored = self
             .text_size_anchors
             .borrow()
@@ -471,9 +471,9 @@ impl Nimbra {
                 right + 8. - WIDTH,
                 menus::drop_top(bottom, 30., 6., HEIGHT, menus::menu_room(window, cx)),
             ),
-            None => (width - WIDTH - 20., 120.),
+            None => (area_right - WIDTH - 20., from_screen(area.top()) + 120.),
         };
-        let left = left.min(width - WIDTH - 8.).max(8.);
+        let left = left.min(area_right - WIDTH - 8.).max(area_left + 8.);
         let origin = window.bounds().origin;
         let bounds = gpui::Bounds::new(
             gpui::point(

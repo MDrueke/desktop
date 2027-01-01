@@ -2754,6 +2754,7 @@ impl Render for MenuPopup {
         };
         div()
             .id("menu-popup")
+            .debug_selector(|| "menu-popup".into())
             .track_focus(&self.focus)
             .role(gpui::Role::Menu)
             .aria_label(self.menu.a11y_name(self.tags))
@@ -3839,9 +3840,13 @@ impl Nimbra {
             Vec::new()
         };
 
-        // Where the menu goes, in window coordinates: under its button.
-        let viewport = window.viewport_size();
+        // Where the menu goes, in window coordinates: under its button, and within what the
+        // window draws (`csd::content_area`).
+        let area = crate::csd::content_area(window);
+        let (area_left, area_top) = (from_screen(area.left()), from_screen(area.top()));
+        let (area_right, area_bottom) = (from_screen(area.right()), from_screen(area.bottom()));
         let (pane_left, pane_top) = self.reader_at();
+        let (pane_left, pane_top) = (area_left + pane_left, area_top + pane_top);
         // Addresses can be longer than the usual menu: From grows to fit its longest one,
         // so it keeps the same space on its right as on its left.
         let mut person = self
@@ -3952,17 +3957,17 @@ impl Nimbra {
             // Under Files' chips, from their left edge.
             Menu::FileKinds | Menu::FileSenders => match anchored {
                 Some((left, bottom, _)) => (left, bottom + 4.),
-                None => (pane_left, 50.),
+                None => (pane_left, area_top + 50.),
             },
             // Under its button, at the page's right.
             Menu::SubscriptionMailbox => match anchored {
                 Some((_, bottom, right)) => (right - width, bottom + 4.),
-                None => (from_screen(viewport.width) - 20. - width, 50.),
+                None => (area_right - 20. - width, area_top + 50.),
             },
             // Under the list header's pill, from its left edge.
             Menu::Queue => match anchored {
                 Some((left, bottom, _)) => (left, bottom + 6.),
-                None => (pane_left, 50.),
+                None => (pane_left, area_top + 50.),
             },
             // Under the avatar, from its left edge.
             Menu::AvatarColor(_) => match anchored {
@@ -3983,15 +3988,15 @@ impl Nimbra {
                     right - width,
                     drop_top(bottom, 30., 4., height, menu_room(window, cx)),
                 ),
-                None => (from_screen(viewport.width) - 20. - width, pane_top + 50.),
+                None => (area_right - 20. - width, pane_top + 50.),
             },
             // Above the composer's Templates button, from its left edge.
             Menu::Templates => (
                 self.menu_at
                     .0
-                    .min(from_screen(viewport.width) - width - 8.)
-                    .max(8.),
-                (self.menu_at.1 - height - 6.).max(8.),
+                    .min(area_right - width - 8.)
+                    .max(area_left + 8.),
+                (self.menu_at.1 - height - 6.).max(area_top + 8.),
             ),
             // Under the composer's From button, its photos over the button's.
             Menu::From => {
@@ -4019,24 +4024,22 @@ impl Nimbra {
             | Menu::Email
             | Menu::Image
             | Menu::Ai(_) => (
-                self.menu_at.0.min(from_screen(viewport.width) - width - 8.),
-                self.menu_at
-                    .1
-                    .min(from_screen(viewport.height) - height - 8.),
+                self.menu_at.0.min(area_right - width - 8.),
+                self.menu_at.1.min(area_bottom - height - 8.),
             ),
         };
         // Beside the row's menu, its search level with the row: on its right, or on its
         // left where the window has no room.
         let (left, top) = match beside {
             Some((menu_left, menu_right, row_top)) => (
-                if menu_right + 2. + width <= from_screen(viewport.width) - 8. {
+                if menu_right + 2. + width <= area_right - 8. {
                     menu_right + 2.
                 } else {
-                    (menu_left - 2. - width).max(8.)
+                    (menu_left - 2. - width).max(area_left + 8.)
                 },
                 (row_top - 7.)
-                    .min(from_screen(viewport.height) - height - 8.)
-                    .max(8.),
+                    .min(area_bottom - height - 8.)
+                    .max(area_top + 8.),
             ),
             None => (left, top),
         };
@@ -4060,7 +4063,7 @@ impl Nimbra {
                 | Menu::Person(_)
         ) && beside.is_none()
         {
-            left.min(from_screen(viewport.width) - width - 8.).max(8.)
+            left.min(area_right - width - 8.).max(area_left + 8.)
         } else {
             left
         };
@@ -4560,11 +4563,14 @@ impl Nimbra {
             .clone()
             .filter(|(.., opened_in)| *opened_in == window);
         let sub_bounds = sub.as_ref().map(|(_, _, bounds, _)| *bounds);
+        // Drawn from the content's corner, in from the window's where the app draws its frame.
+        let margin = crate::csd::margin(window);
+        let (margin_x, margin_y) = (from_screen(margin.x), from_screen(margin.y));
         let card = |(x, y, w, h): Bounds4| {
             div()
                 .absolute()
-                .left(dp(x))
-                .top(dp(y))
+                .left(dp(x - margin_x))
+                .top(dp(y - margin_y))
                 .w(dp(w))
                 .h(dp(h))
                 .occlude()
@@ -4993,15 +4999,19 @@ impl Nimbra {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let width = from_screen(crate::csd::content_size(window).width);
+        let area = crate::csd::content_area(window);
+        let least = from_screen(area.left()) + 8.;
         let anchored = self
             .menu_anchors
             .borrow()
             .get(&(window.window_handle().window_id(), from))
             .copied();
         self.menu_at = match anchored {
-            Some((_, bottom, right)) => ((right - MENU_WIDTH).max(8.), bottom + 4.),
-            None => ((width - MENU_WIDTH - 24.).max(8.), 56.),
+            Some((_, bottom, right)) => ((right - MENU_WIDTH).max(least), bottom + 4.),
+            None => (
+                (from_screen(area.right()) - MENU_WIDTH - 24.).max(least),
+                from_screen(area.top()) + 56.,
+            ),
         };
         self.toggle_menu(menu, window, cx);
     }
@@ -6720,7 +6730,8 @@ pub(super) fn menu_room(window: &Window, cx: &App) -> (f32, f32) {
         .flatten()
         .and_then(|id| cx.find_display(id));
     let Some(screen) = screen.map(|display| display.visible_bounds()) else {
-        return (0., from_screen(crate::csd::content_size(window).height));
+        let area = crate::csd::content_area(window);
+        return (from_screen(area.top()), from_screen(area.bottom()));
     };
     let top = window.bounds().origin.y;
     (

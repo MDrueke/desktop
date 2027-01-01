@@ -235,6 +235,63 @@ fn a_message_menu_of_its_own_window_stays_on_the_screen() {
     assert_eq!(drop_top(1180., 30., 4., 320., (0., 1080.)), 752.);
 }
 
+/// On GNOME the app draws the window's frame, its content in from the surface's edges: the
+/// pointer and the buttons are placed from the surface's corner, so the menus opened 12
+/// points off and could end past the window.
+#[test]
+fn in_a_frame_of_the_apps_own_a_menu_is_drawn_where_it_was_opened() {
+    crate::csd::FRAMED.set(true);
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let area = cx.update(|window, _| crate::csd::content_area(window));
+    assert!(area.left() > px(0.) && area.bottom() < px(800.), "{area:?}");
+
+    // At the pointer.
+    let mut at_pointer = |x: f32, y: f32| {
+        let at = gpui::point(px(x), px(y));
+        cx.update(|window, cx| nimbra.update(cx, |n, cx| n.open_row_menu(0, at, window, cx)));
+        cx.run_until_parked();
+        let drawn = cx.debug_bounds("menu-popup").expect("the row's menu");
+        nimbra.update(cx, |n, cx| n.close_menu_window(cx));
+        cx.run_until_parked();
+        drawn
+    };
+    let drawn = at_pointer(300., 100.);
+    assert_eq!(drawn.origin, gpui::point(px(300.), px(100.)));
+    // In the window's corner, back inside it.
+    let drawn = at_pointer(1180., 780.);
+    let corner = area.bottom_right() - gpui::point(to_screen(8.), to_screen(8.));
+    assert_eq!(drawn.bottom_right(), corner);
+
+    // Under its button, ending at its right.
+    open_the_top(cx);
+    toolbar(&nimbra, cx, Menu::More);
+    let drawn = cx.debug_bounds("menu-popup").expect("the ⋯ menu");
+    let (_, bottom, right) = cx.update(|window, cx| {
+        let key = (window.window_handle().window_id(), Menu::More);
+        nimbra.read(cx).menu_anchors.borrow()[&key]
+    });
+    let under = gpui::point(to_screen(right), to_screen(bottom + 4.));
+    assert_eq!(drawn.top_right(), under);
+    nimbra.update(cx, |n, cx| n.close_menu_window(cx));
+
+    // Home's, up from the pointer.
+    cx.run_until_parked();
+    let home = cx.debug_bounds("space-home").expect("the Space switcher");
+    let (right, none) = (gpui::MouseButton::Right, gpui::Modifiers::none());
+    cx.simulate_mouse_down(home.center(), right, none);
+    cx.run_until_parked();
+    let drawn = cx.debug_bounds("home-menu").expect("Home's menu");
+    crate::csd::FRAMED.set(false);
+    assert_eq!(drawn.left(), home.center().x);
+    // Its height leaves out its border.
+    let past = drawn.bottom() - home.center().y;
+    assert!((px(0.)..=px(2.)).contains(&past), "{past}");
+}
+
 /// The Text size card opens from a message's ⋯ menu, under the same button, and goes by the
 /// same room.
 #[test]

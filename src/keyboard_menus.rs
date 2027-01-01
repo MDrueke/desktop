@@ -345,6 +345,8 @@ impl Nimbra {
         let place = placed(Keyed::Space(at))
             .map(|b| gpui::point(b.left(), b.top()))
             .unwrap_or_else(|| menu_place(Keyed::Space(at), window));
+        // Drawn from the content's corner (`space_menu_view`).
+        let place = place - crate::csd::margin(window.window_handle());
         self.open_space_menu(id, design(place), cx);
         self.space_menu_from_keys();
     }
