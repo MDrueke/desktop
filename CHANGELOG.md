@@ -1,5 +1,12 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Menus open where you click on GNOME.** In a floating window on Wayland, menus opened slightly below and to the right of the pointer or their button, and a right-click menu near the bottom could be cut off past the window's edge. Thanks, [Snehit70](https://github.com/Snehit70).
+- **The hidden sidebar slides out at the window's left edge on GNOME.** In a floating window on Wayland, moving the pointer to the left edge didn't reveal it unless you went past the window, so it couldn't open when the window sat against the left side of the screen. Thanks, [Snehit70](https://github.com/Snehit70).
+
 ## [0.1.94] - 2026-12-31
 
 ### New
