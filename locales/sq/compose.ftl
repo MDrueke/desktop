@@ -18,6 +18,9 @@ compose-body-placeholder = Shkruani mesazhin…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Shto Cc dhe Bcc
 compose-hide-cc-bcc = Fshih Cc dhe Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Shfaq fushat e adresave
+compose-hide-addresses = Fshih fushat e adresave
 compose-moving-attachments = Po zhvendosen bashkëngjitjet…
 
 # The formatting toolbar (tooltips).

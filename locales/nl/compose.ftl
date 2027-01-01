@@ -18,6 +18,9 @@ compose-body-placeholder = Schrijf je bericht…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Voeg Cc en Bcc toe
 compose-hide-cc-bcc = Verberg Cc en Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Toon adresvelden
+compose-hide-addresses = Verberg adresvelden
 compose-moving-attachments = Bijlagen worden verplaatst…
 
 # The formatting toolbar (tooltips).

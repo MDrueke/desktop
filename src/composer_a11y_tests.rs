@@ -321,3 +321,52 @@ fn the_highlighted_suggestion_is_said_in_the_composer() {
     tree.expect("TextInput", &t!("compose-to"));
     assert!(tree.find("EditableComboBox", &t!("compose-to")).is_none());
 }
+
+#[test]
+fn a_folded_reply_exposes_its_recipients_row_and_fold_button() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = launched_accessible(&mut app);
+    cx.run_until_parked();
+    // Open the first thread and start a reply.
+    cx.simulate_keystrokes("j");
+    redraw(cx);
+    cx.simulate_keystrokes("r");
+    redraw(cx);
+    assert!(nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.folded)));
+
+    let tree = A11yTree::of(cx);
+    let to_text = nimbra.read_with(cx, |n, cx| {
+        n.compose
+            .as_ref()
+            .expect("a composer")
+            .recipients(Field::To, cx)
+    });
+    let expected_row = crate::a11y::spoken_sentences([crate::a11y::spoken_join([
+        t!("compose-to").as_ref(),
+        to_text.as_str(),
+    ])]);
+    let row = tree.expect("Button", &expected_row);
+    assert_eq!(row.expanded(), Some(false));
+    let fold = tree.expect("Button", &t!("compose-show-addresses"));
+    assert_eq!(fold.expanded(), Some(false));
+
+    // Pressing the fold button via a11y opens the address fields.
+    press(cx, &fold);
+    redraw(cx);
+    assert!(nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| !c.folded)));
+    let tree = A11yTree::of(cx);
+    let hide = tree.expect("Button", &t!("compose-hide-addresses"));
+    assert_eq!(hide.expanded(), Some(true));
+
+    // Pressing it again folds the fields back into one row.
+    press(cx, &hide);
+    redraw(cx);
+    assert!(nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.folded)));
+
+    // Pressing the recipients row via a11y opens the fields too.
+    let tree = A11yTree::of(cx);
+    let row = tree.expect("Button", &expected_row);
+    press(cx, &row);
+    redraw(cx);
+    assert!(nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| !c.folded)));
+}

@@ -18,6 +18,9 @@ compose-body-placeholder = Kirjoita viestisi…
 compose-cc-bcc = Kopiot
 compose-add-cc-bcc = Lisää kopio ja piilokopio
 compose-hide-cc-bcc = Piilota kopio ja piilokopio
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Näytä osoitekentät
+compose-hide-addresses = Piilota osoitekentät
 compose-moving-attachments = Siirretään liitteitä…
 
 # The formatting toolbar (tooltips).

@@ -18,6 +18,9 @@ compose-body-placeholder = Napiš zprávu…
 compose-cc-bcc = Kopie a skrytá
 compose-add-cc-bcc = Přidat kopii a skrytou kopii
 compose-hide-cc-bcc = Skrýt kopii a skrytou kopii
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Zobrazit pole adres
+compose-hide-addresses = Skrýt pole adres
 compose-moving-attachments = Přesouvání příloh…
 
 # The formatting toolbar (tooltips).

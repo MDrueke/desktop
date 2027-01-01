@@ -18,6 +18,9 @@ compose-body-placeholder = Напишите письмо…
 compose-cc-bcc = Копия и скрытая
 compose-add-cc-bcc = Добавить копию и скрытую копию
 compose-hide-cc-bcc = Скрыть копию и скрытую копию
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Показать поля адресов
+compose-hide-addresses = Скрыть поля адресов
 compose-moving-attachments = Перенос вложений…
 
 # The formatting toolbar (tooltips).

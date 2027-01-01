@@ -18,6 +18,9 @@ compose-body-placeholder = 메시지 작성…
 compose-cc-bcc = 참조 숨은 참조
 compose-add-cc-bcc = 참조 및 숨은 참조 추가
 compose-hide-cc-bcc = 참조 및 숨은 참조 가리기
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = 주소 입력란 보기
+compose-hide-addresses = 주소 입력란 가리기
 compose-moving-attachments = 첨부 파일을 옮기는 중…
 
 # The formatting toolbar (tooltips).

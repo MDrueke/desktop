@@ -1854,6 +1854,7 @@ impl Nimbra {
         let outgoing = composer.outgoing(cx);
         if let Err(error) = outgoing.recipients() {
             let why = recipients_problem(&outgoing);
+            composer.folded = false;
             composer.error = Some(why.unwrap_or_else(|| error.to_string().into()));
             cx.notify();
             return;
@@ -2122,6 +2123,7 @@ impl Nimbra {
         if let Err(not_ready) = crate::outbox::ready(&outgoing) {
             composer.error = Some(match not_ready {
                 crate::outbox::NotReady::Recipients(error) => {
+                    composer.folded = false;
                     recipients_problem(&outgoing).unwrap_or_else(|| error.into())
                 }
                 crate::outbox::NotReady::Empty => t!("sending-empty"),

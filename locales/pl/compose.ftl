@@ -18,6 +18,9 @@ compose-body-placeholder = Napisz wiadomość…
 compose-cc-bcc = DW UDW
 compose-add-cc-bcc = Dodaj DW i UDW
 compose-hide-cc-bcc = Ukryj DW i UDW
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Pokaż pola adresów
+compose-hide-addresses = Ukryj pola adresów
 compose-moving-attachments = Przenoszenie załączników…
 
 # The formatting toolbar (tooltips).

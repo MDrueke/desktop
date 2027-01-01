@@ -18,6 +18,9 @@ compose-body-placeholder = Skriv ditt meddelande…
 compose-cc-bcc = Kopior
 compose-add-cc-bcc = Lägg till kopia och dold kopia
 compose-hide-cc-bcc = Göm kopiefälten
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Visa adressfälten
+compose-hide-addresses = Göm adressfälten
 compose-moving-attachments = Flyttar bilagorna…
 
 # The formatting toolbar (tooltips).

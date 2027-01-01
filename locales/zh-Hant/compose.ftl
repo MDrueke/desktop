@@ -18,6 +18,9 @@ compose-body-placeholder = 撰寫你的郵件…
 compose-cc-bcc = 副本 密件副本
 compose-add-cc-bcc = 加入副本和密件副本
 compose-hide-cc-bcc = 隱藏副本和密件副本
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = 顯示地址欄位
+compose-hide-addresses = 隱藏地址欄位
 compose-moving-attachments = 正在移動附件…
 
 # The formatting toolbar (tooltips).

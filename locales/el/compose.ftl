@@ -18,6 +18,9 @@ compose-body-placeholder = Γράψτε το μήνυμά σας…
 compose-cc-bcc = Κοιν. Κρυφή
 compose-add-cc-bcc = Προσθήκη κοινοποίησης και κρυφής κοινοποίησης
 compose-hide-cc-bcc = Απόκρυψη κοινοποίησης και κρυφής κοινοποίησης
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Εμφάνιση πεδίων διευθύνσεων
+compose-hide-addresses = Απόκρυψη πεδίων διευθύνσεων
 compose-moving-attachments = Μεταφορά των συνημμένων…
 
 # The formatting toolbar (tooltips).

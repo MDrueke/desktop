@@ -18,6 +18,9 @@ compose-body-placeholder = Írja meg az üzenetét…
 compose-cc-bcc = Másolatok
 compose-add-cc-bcc = Másolat és titkos másolat hozzáadása
 compose-hide-cc-bcc = Másolat és titkos másolat elrejtése
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Címmezők megjelenítése
+compose-hide-addresses = Címmezők elrejtése
 compose-moving-attachments = A mellékletek áthelyezése…
 
 # The formatting toolbar (tooltips).

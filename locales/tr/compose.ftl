@@ -18,6 +18,9 @@ compose-body-placeholder = İletinizi yazın…
 compose-cc-bcc = Bilgi Gizli
 compose-add-cc-bcc = Bilgi ve Gizli ekle
 compose-hide-cc-bcc = Bilgi ve Gizli’yi gizle
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Adres alanlarını göster
+compose-hide-addresses = Adres alanlarını gizle
 compose-moving-attachments = Ekler taşınıyor…
 
 # The formatting toolbar (tooltips).

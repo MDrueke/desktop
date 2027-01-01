@@ -5637,6 +5637,253 @@ fn the_cc_and_bcc_shortcut_hides_them_again_only_while_they_are_empty() {
     assert_eq!(pills(&nimbra, cx)[1], ["bo@example.com"]);
 }
 
+fn folded(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext) -> bool {
+    nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.folded))
+}
+
+#[test]
+fn a_reply_opens_with_its_address_fields_folded_into_one_row() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::ReplyAll, cx));
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    let row = cx.debug_bounds("compose-recipients").expect("the row");
+    assert!(cx.debug_bounds("recipient-0-0").is_none());
+    assert!(cx.debug_bounds("reply-kind").is_some(), "the switch stays");
+    let everyone = pills(&nimbra, cx);
+    assert_eq!(everyone[1], ["bo@example.com"]);
+    // Pressed, the fields are back, with the keyboard in To.
+    cx.simulate_click(row.center(), gpui::Modifiers::default());
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+    assert!(cx.debug_bounds("recipient-1-0").is_some());
+    cx.simulate_input("cy@example.com");
+    // Folded again, what was typed is a recipient too, and nobody is lost.
+    let fold = cx.debug_bounds("compose-fold").expect("the arrow");
+    cx.simulate_click(fold.center(), gpui::Modifiers::default());
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    let mut with_cy = everyone;
+    with_cy[0].push("cy@example.com".into());
+    assert_eq!(pills(&nimbra, cx), with_cy);
+    // Clicking the fold arrow while folded opens the fields again.
+    let fold = cx.debug_bounds("compose-fold").expect("the arrow");
+    cx.simulate_click(fold.center(), gpui::Modifiers::default());
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+}
+
+#[test]
+fn the_keyboard_opens_and_refolds_a_replys_address_fields() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    // The Cc and Bcc shortcut goes to Cc.
+    cx.simulate_keystrokes("alt-t");
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+    cx.simulate_input("cy@example.com");
+    // Shift-Tab from To lands on the fold arrow; Return folds the fields back up.
+    nimbra.update(cx, |n, cx| n.focus_field(Field::To, None, cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("shift-tab enter");
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    assert_eq!(pills(&nimbra, cx)[1], ["cy@example.com"]);
+    // Shift-Tab from Subject lands on the fold arrow; Space opens the fields into To.
+    nimbra.update(cx, |n, cx| n.focus_field(Field::Subject, None, cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("shift-tab");
+    cx.run_until_parked();
+    assert!(
+        folded(&nimbra, cx),
+        "Tab stops on the fold arrow without unfolding"
+    );
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+    // Fold again via keyboard, then Up from Subject unfolds into To.
+    cx.simulate_keystrokes("shift-tab enter");
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    nimbra.update(cx, |n, cx| n.focus_field(Field::Subject, None, cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("up");
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+    let to = nimbra.read_with(cx, |n, cx| {
+        n.compose
+            .as_ref()
+            .expect("a composer")
+            .to
+            .read(cx)
+            .focus_handle(cx)
+    });
+    let to_focused = cx.update(|window, _| to.is_focused(window));
+    assert!(to_focused, "Up from Subject lands focus in To");
+}
+
+#[test]
+fn only_a_reply_folds_its_address_fields() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&nimbra, cx);
+    // A new message opens unfolded with no fold toggle.
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::New, cx));
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+    assert!(cx.debug_bounds("compose-fold").is_none());
+
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    // A forward has nobody yet: its fields show.
+    nimbra.update(cx, |n, cx| n.switch_answer(ComposeKind::Forward, cx));
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+    assert!(cx.debug_bounds("compose-fold").is_none());
+}
+
+#[test]
+fn a_folded_reply_keeps_from_visible_with_two_accounts() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let a = Fake::new("one@example.com");
+    a.add(Fake::thread("t1", &["INBOX"], now - 60_000));
+    let b = Fake::new("two@example.com");
+    b.add(Fake::thread("t2", &["INBOX"], now - 120_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[a, b]);
+    cx.run_until_parked();
+    open_the_top(cx);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    assert!(
+        nimbra.read_with(cx, |n, _| n.can_change_from()),
+        "two accounts allow changing From"
+    );
+    assert!(
+        cx.debug_bounds("compose-from").is_some(),
+        "From stays visible when the user can choose an account (recipients={:?}, fold={:?})",
+        cx.debug_bounds("compose-recipients"),
+        cx.debug_bounds("compose-fold"),
+    );
+    assert!(cx.debug_bounds("compose-recipients").is_some());
+    assert!(cx.debug_bounds("compose-fold").is_some());
+}
+
+#[test]
+fn reply_all_always_bcc_and_invalid_text_keep_recipients_visible() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&nimbra, cx);
+    // Switching from Reply to Reply All adds recipients and unfolds.
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    nimbra.update(cx, |n, cx| n.switch_reply(true, cx));
+    cx.run_until_parked();
+    assert!(
+        !folded(&nimbra, cx),
+        "Reply All unfolds to show added recipients"
+    );
+
+    // Switching Reply All -> Reply when To becomes empty unfolds instead of showing an empty row.
+    nimbra.update(cx, |n, cx| {
+        let composer = n.compose.as_mut().expect("a composer");
+        // Remove the original sender and move the Reply-All recipient into To, then fold.
+        composer.chips[0] = vec!["bo@example.com".into()];
+        composer.chips[1].clear();
+        n.fold_recipients(cx);
+    });
+    cx.run_until_parked();
+    assert!(folded(&nimbra, cx));
+    nimbra.update(cx, |n, cx| n.switch_reply(false, cx));
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+
+    // Invalid un-chipified text in Cc prevents folding.
+    nimbra.update(cx, |n, cx| {
+        let composer = n.compose.as_mut().expect("a composer");
+        composer.chips[0] = vec!["t1@example.com".into()];
+        composer.show_cc = true;
+        composer.cc.update(cx, |input, cx| {
+            input.set("not-an-address".into(), usize::MAX, cx)
+        });
+        n.fold_recipients(cx);
+    });
+    cx.run_until_parked();
+    assert!(
+        !folded(&nimbra, cx),
+        "invalid Cc text keeps the fields open"
+    );
+
+    // Always Bcc opens a new reply unfolded so Bcc is visible.
+    nimbra.update(cx, |n, cx| n.close_compose(cx));
+    cx.run_until_parked();
+    always_bcc(&nimbra, cx, &["audit@example.com"]);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx), "Always Bcc keeps the reply unfolded");
+    assert_eq!(pills(&nimbra, cx)[2], ["audit@example.com"]);
+}
+
+#[test]
+fn a_forward_made_a_reply_keeps_its_address_fields_open() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Forward, cx));
+    cx.run_until_parked();
+    // The keyboard is in To: folded, what is typed would go nowhere.
+    nimbra.update(cx, |n, cx| n.switch_answer(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+    cx.simulate_input("cy@example.com, ");
+    cx.run_until_parked();
+    assert_eq!(pills(&nimbra, cx)[0], ["t1@example.com", "cy@example.com"]);
+}
+
+#[test]
+fn a_reply_to_nobody_does_not_fold() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| {
+        n.focus_field(Field::To, None, cx);
+        n.compose.as_mut().expect("a composer").chips[0].clear();
+        n.fold_recipients(cx);
+    });
+    cx.run_until_parked();
+    assert!(!folded(&nimbra, cx));
+}
+
+#[test]
+fn a_folded_reply_back_from_its_own_window_has_the_keyboard_in_the_message() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    t1_to_several(&nimbra, cx);
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| n.toggle_compose_window(cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| {
+        assert!(n.compose_detached, "in its own window");
+        n.toggle_compose_window(cx);
+        let composer = n.compose.as_ref().expect("a composer");
+        let to = composer.to.read(cx).focus_handle(cx);
+        assert!(composer.folded);
+        assert!(n.pending_focus.is_some() && n.pending_focus != Some(to));
+    });
+}
+
 /// Always Bcc for the account shown (Settings › Composing › Addresses).
 fn always_bcc(nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext, addresses: &[&str]) {
     nimbra.update(cx, |n, _| {
@@ -6024,6 +6271,21 @@ fn a_long_address_in_to_never_runs_under_reply_and_cc_bcc() {
         cx.notify();
     });
     nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::Reply, cx));
+    cx.run_until_parked();
+    // Folded in a narrow pane: the recipients row never runs over the fold arrow or Reply switch.
+    let row = cx.debug_bounds("compose-recipients").expect("folded row");
+    let fold = cx.debug_bounds("compose-fold").expect("fold arrow");
+    let folded_switch = cx.debug_bounds("reply-kind").expect("folded Reply switch");
+    assert!(
+        row.right() <= fold.left(),
+        "folded row ({row:?}) stays clear of fold arrow ({fold:?})"
+    );
+    assert!(
+        row.right() <= folded_switch.left() || row.bottom() <= folded_switch.top(),
+        "folded row ({row:?}) stays clear of Reply switch ({folded_switch:?})"
+    );
+    // Its address fields open folded.
+    nimbra.update(cx, |n, cx| n.focus_field(Field::To, None, cx));
     cx.run_until_parked();
     let pill = cx.debug_bounds("recipient-0-0").expect("the To pill");
     let switch = cx.debug_bounds("reply-kind").expect("the Reply switch");
@@ -8177,6 +8439,9 @@ fn a_pills_x_has_the_same_room_on_its_right_as_over_and_under_it() {
         };
         n.open_compose(ComposeKind::Reply, cx)
     });
+    cx.run_until_parked();
+    // Its address fields open folded.
+    nimbra.update(cx, |n, cx| n.focus_field(Field::To, None, cx));
     cx.run_until_parked();
     even(cx, "recipient-0-0", "recipient-x-0-0");
 }

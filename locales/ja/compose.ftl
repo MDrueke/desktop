@@ -18,6 +18,9 @@ compose-body-placeholder = メッセージを入力…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = CcとBccを追加
 compose-hide-cc-bcc = CcとBccを隠す
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = アドレス欄を表示
+compose-hide-addresses = アドレス欄を隠す
 compose-moving-attachments = 添付ファイルを移動しています…
 
 # The formatting toolbar (tooltips).

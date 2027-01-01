@@ -18,6 +18,9 @@ compose-body-placeholder = Scrieți mesajul…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Adaugă Cc și Bcc
 compose-hide-cc-bcc = Ascunde Cc și Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Afișează câmpurile de adrese
+compose-hide-addresses = Ascunde câmpurile de adrese
 compose-moving-attachments = Se mută atașamentele…
 
 # The formatting toolbar (tooltips).

@@ -18,6 +18,9 @@ compose-body-placeholder = Schreib deine Nachricht …
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Cc und Bcc hinzufügen
 compose-hide-cc-bcc = Cc und Bcc ausblenden
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Adressfelder einblenden
+compose-hide-addresses = Adressfelder ausblenden
 compose-moving-attachments = Anhänge werden übernommen …
 
 # The formatting toolbar (tooltips).
