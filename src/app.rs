@@ -7355,7 +7355,11 @@ impl Nimbra {
         div()
             .id("nimbra")
             .key_context(
-                if self.modal_open() || (self.naming_template() && !composing_elsewhere) {
+                if self.modal_open()
+                    || (self.naming_template() && !composing_elsewhere)
+                    || self.space_menu.is_some()
+                    || self.home_menu.is_some()
+                {
                     crate::shortcuts::MODAL
                 } else if self.compose.is_some() && !composing_elsewhere {
                     "Composer"

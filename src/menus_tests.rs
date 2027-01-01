@@ -84,6 +84,84 @@ fn a_rows_menu_stars_it_with_the_arrow_keys_and_return() {
 }
 
 #[test]
+fn j_and_k_move_in_a_menu_as_the_arrows_do() {
+    let work = server_with("me@work.example", "w1");
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+    let menu = right_click(&nimbra, cx, 0);
+    // Mark as unread, Star, back, then Star.
+    keys(menu, cx, "j j k j enter");
+    assert!(!menu_open(&nimbra, cx));
+    assert_eq!(asked_of(&work, "w1"), ["Star"]);
+}
+
+#[test]
+fn j_and_k_type_in_a_menu_with_a_search() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    keys(menu, cx, "j k");
+    let typed = cx.update(|_, cx| {
+        let nimbra = nimbra.read(cx);
+        let popup = match (&nimbra.menu_window, &nimbra.menu_inline) {
+            (Some(handle), _) => handle.read(cx).expect("the menu's window"),
+            (None, Some((view, ..))) => view.read(cx),
+            (None, None) => panic!("the menu is open"),
+        };
+        let picker = popup.picker.as_ref().expect("Move to has a search");
+        picker.search.read(cx).text().to_string()
+    });
+    assert_eq!(typed, "jk");
+}
+
+#[test]
+fn j_and_k_work_in_writing_help_and_type_in_translate() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    // Writing help's main menu has no search, so J and K move the highlight.
+    let menu = toolbar(&nimbra, cx, Menu::Ai(super::ai_compose::AiPage::Compose));
+    keys(menu, cx, "j j k");
+    let active = cx.update(|_, cx| {
+        let nimbra = nimbra.read(cx);
+        let popup = match (&nimbra.menu_window, &nimbra.menu_inline) {
+            (Some(handle), _) => handle.read(cx).expect("the menu's window"),
+            (None, Some((view, ..))) => view.read(cx),
+            (None, None) => panic!("the menu is open"),
+        };
+        popup.active
+    });
+    assert_eq!(active, Some(0));
+    keys(menu, cx, "escape");
+
+    // Writing help's Translate submenu has a language search, so J and K type there.
+    let translate = toolbar(
+        &nimbra,
+        cx,
+        Menu::Ai(super::ai_compose::AiPage::Translate(
+            super::ai_compose::TranslateFor::Draft,
+        )),
+    );
+    keys(translate, cx, "j k");
+    let typed = cx.update(|_, cx| {
+        let nimbra = nimbra.read(cx);
+        let popup = match (&nimbra.menu_window, &nimbra.menu_inline) {
+            (Some(handle), _) => handle.read(cx).expect("the menu's window"),
+            (None, Some((view, ..))) => view.read(cx),
+            (None, None) => panic!("the menu is open"),
+        };
+        popup
+            .picker
+            .as_ref()
+            .expect("Translate has a search")
+            .search
+            .read(cx)
+            .text()
+            .to_string()
+    });
+    assert_eq!(typed, "jk");
+}
+
+#[test]
 fn escape_closes_a_menu_and_nothing_is_done() {
     let work = server_with("me@work.example", "w1");
     let mut app = gpui::TestAppContext::single();

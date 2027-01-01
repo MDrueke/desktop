@@ -60,7 +60,7 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | No key | **Color mail like this…** gives mail like the open conversation a background color in the list: from its sender, from anyone at the sender's domain, or with its subject. It is in `⌘K` and the conversation's right-click menu, and can be given a key |
 | Right-click a thread, or `⇧F10` / the Menu key | More actions: mark read or unread, star, mark done, **Move to** and **Labels** (or **Tags**; point at one, or press `→` or `↵`, to pick a place; `←` goes back), find mail from the sender, open in Gmail, copy a link, report spam, trash |
 | On a grouped sender's row | `↵` opens the sender's conversations and `esc` goes back; `⇧F10` / the Menu key acts on all of them. Keys for a single conversation do nothing there |
-| `⇧F10` / the Menu key in the sidebar | The menu of the account, label, mailbox or Space the keys are on, as a right-click opens it: color or edit an account; edit, make one inside, **Move up**, **Move down** or delete a label; hide, move or empty a mailbox; rename, colour or delete a Space. `↑` `↓`, `↵` and `esc` work in it. With Orca, its own menu command opens it too (VoiceOver's `VO` `⇧` `M` doesn't yet) |
+| `⇧F10` / the Menu key in the sidebar | The menu of the account, label, mailbox or Space the keys are on, as a right-click opens it: color or edit an account; edit, make one inside, **Move up**, **Move down** or delete a label; hide, move or empty a mailbox; rename, colour or delete a Space. `↑` `↓`, `J` `K`, `↵` and `esc` work in it. With Orca, its own menu command opens it too (VoiceOver's `VO` `⇧` `M` doesn't yet) |
 | `→` / `←` in Labels or Move to | Show or fold away the labels inside the lit one |
 
 ### Subscriptions
@@ -117,7 +117,7 @@ Closing a composer that has something in it asks **Save this draft?**: `↵` sav
 Drafts the same way and opens the new one, as **Edit** on another draft does; Undo brings the other back. `R`, `A` and `F` on the message being answered
 make its draft a Reply, Reply all or Forward, as the switch beside Cc Bcc does. While a message is written, `R`, `A` and `F` work
 once the keyboard is out of it (click the email); the other single-letter keys stay off. The composer's menus (From,
-Send later, writing help) answer to `↑` `↓`, `↵` or `Space`, and `esc`.
+Send later, writing help) answer to `↑` `↓`, `↵` or `Space`, and `esc`, and From and writing help answer to `J` and `K` too.
 
 ## Window
 
@@ -227,7 +227,8 @@ The Snooze menu (`H`) and Send later's (`⇧⌘↵`) work start to finish withou
 | | `↵` or `Space` | Pick it |
 
 In every menu, the pointer and the keys move the same highlight: the row under the pointer is the one `↑` and `↓`
-move from.
+move from. `J` and `K` move it too, except in a menu with a search (they type there), Snooze, Send later and the
+composer toolbar's Font, Size, Colour and Align.
 
 Shortcuts with a bare letter (E, R, S…) work in the list and the reading pane, not while you're typing in a field.
 The menu bar has the same actions under Message (and the command palette under Edit), without the single-letter

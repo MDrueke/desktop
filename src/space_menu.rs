@@ -82,18 +82,18 @@ pub(super) fn menu_key(
             "left" if cell % across == 0 => MenuKey::Back,
             "left" => MenuKey::Cell(cell - 1),
             "right" => MenuKey::Cell((cell + 1).min(cells - 1)),
-            "up" => MenuKey::Cell(cell.saturating_sub(across)),
-            "down" => MenuKey::Cell((cell + across).min(cells - 1)),
+            "up" | "k" => MenuKey::Cell(cell.saturating_sub(across)),
+            "down" | "j" => MenuKey::Cell((cell + across).min(cells - 1)),
             "enter" | "space" => MenuKey::Pick(cell),
             _ => MenuKey::None,
         };
     }
     match (key, row.map(|r| ROWS[r])) {
         ("escape", _) => MenuKey::Close,
-        ("down", None) => MenuKey::Row(0),
-        ("up", None) => MenuKey::Row(rows - 1),
-        ("down", Some(_)) => MenuKey::Row((row.unwrap_or(0) + 1) % rows),
-        ("up", Some(_)) => MenuKey::Row((row.unwrap_or(0) + rows - 1) % rows),
+        ("down" | "j", None) => MenuKey::Row(0),
+        ("up" | "k", None) => MenuKey::Row(rows - 1),
+        ("down" | "j", Some(_)) => MenuKey::Row((row.unwrap_or(0) + 1) % rows),
+        ("up" | "k", Some(_)) => MenuKey::Row((row.unwrap_or(0) + rows - 1) % rows),
         ("right", Some(MenuRow::Icon)) => MenuKey::Cell(0),
         ("right", Some(MenuRow::Color)) => MenuKey::Color(1),
         ("left", Some(MenuRow::Color)) => MenuKey::Color(-1),
@@ -684,7 +684,7 @@ impl Nimbra {
             return false;
         };
         match keystroke.key.as_str() {
-            "up" | "down" => menu.active = true,
+            "up" | "down" | "j" | "k" => menu.active = true,
             "enter" | "space" if menu.active => self.hide_space_switcher(cx),
             "escape" => self.close_home_menu(cx),
             _ => return false,
@@ -932,8 +932,14 @@ mod tests {
         let cells = ICONS.len() + 1;
         assert_eq!(menu_key("down", None, None, cells), MenuKey::Row(0));
         assert_eq!(menu_key("up", None, None, cells), MenuKey::Row(5));
+        assert_eq!(menu_key("j", None, None, cells), MenuKey::Row(0));
+        assert_eq!(menu_key("k", None, None, cells), MenuKey::Row(5));
         assert_eq!(menu_key("down", Some(5), None, cells), MenuKey::Row(0));
         assert_eq!(menu_key("up", Some(0), None, cells), MenuKey::Row(5));
+        assert_eq!(menu_key("j", Some(5), None, cells), MenuKey::Row(0));
+        assert_eq!(menu_key("k", Some(0), None, cells), MenuKey::Row(5));
+        assert_eq!(menu_key("j", None, Some(1), cells), MenuKey::Cell(6));
+        assert_eq!(menu_key("k", None, Some(6), cells), MenuKey::Cell(1));
         assert_eq!(menu_key("right", Some(1), None, cells), MenuKey::Cell(0));
         assert_eq!(menu_key("enter", Some(1), None, cells), MenuKey::Cell(0));
         assert_eq!(menu_key("right", Some(2), None, cells), MenuKey::Color(1));

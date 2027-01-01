@@ -955,6 +955,35 @@ fn a_spaces_menu_hears_a_key_the_editor_stopped() {
     nimbra.read_with(cx, |n, _| assert!(n.space_sheet_here()));
 }
 
+/// In the normal mail view, J and K reach Space's and Home's menus instead of moving the list.
+#[test]
+fn j_and_k_move_in_space_and_home_menus_without_moving_the_list() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx, _, home) = launched_in_spaces(&mut app);
+    // Space's menu: j (Rename) -> j (Icon) -> k (Rename) -> enter opens Rename, list stays at 0.
+    nimbra.update(cx, |n, cx| n.open_space_menu(home, (40., 600.), cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("j j k enter");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.space_sheet_here());
+        assert_eq!(n.selected, 0);
+    });
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+
+    // Home's menu: j highlights the row and enter hides the Space switcher; list still at 0.
+    nimbra.update(cx, |n, cx| n.open_home_menu((40., 80.), cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("j enter");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.home_menu.is_none());
+        assert!(!n.sidebar_prefs.show_space_switcher);
+        assert_eq!(n.selected, 0);
+    });
+}
+
 /// Its menu stays set, with nothing drawn: a message being written has the keys again.
 #[cfg(target_os = "linux")]
 #[test]

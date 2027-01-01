@@ -2381,7 +2381,13 @@ impl MenuPopup {
         }
         let order = self.order(cx);
         let rows = order.len();
-        match keystroke.key.as_str() {
+        // J and K move too, except where they type in a search.
+        let key = match keystroke.key.as_str() {
+            "j" if self.picker.is_none() => "down",
+            "k" if self.picker.is_none() => "up",
+            key => key,
+        };
+        match key {
             "escape" => self.dismiss(window, cx),
             // A folder's folders open and fold; then back to the row's menu, or into the
             // one beside it.
@@ -2396,19 +2402,21 @@ impl MenuPopup {
                     self.choose(index, window, cx)
                 }
             }
-            "down" | "up" if rows > 0 => {
-                let by = if keystroke.key == "down" { 1 } else { rows - 1 };
-                let next = match self.active.and_then(|a| order.iter().position(|i| *i == a)) {
-                    Some(at) => (at + by) % rows,
-                    None if by == 1 => 0,
-                    None => rows - 1,
-                };
-                crate::ui::set_keyboard_focus(true);
-                self.active = Some(order[next]);
-                if let Some(picker) = &self.picker {
-                    picker.scroll.scroll_to_item(next);
+            "down" | "up" => {
+                if rows > 0 {
+                    let by = if key == "down" { 1 } else { rows - 1 };
+                    let next = match self.active.and_then(|a| order.iter().position(|i| *i == a)) {
+                        Some(at) => (at + by) % rows,
+                        None if by == 1 => 0,
+                        None => rows - 1,
+                    };
+                    crate::ui::set_keyboard_focus(true);
+                    self.active = Some(order[next]);
+                    if let Some(picker) = &self.picker {
+                        picker.scroll.scroll_to_item(next);
+                    }
+                    cx.notify();
                 }
-                cx.notify();
             }
             // Space types in the picker's search, unless it is empty in Label, where it
             // ticks the lit label as Return does (a search starting with a space is none).
