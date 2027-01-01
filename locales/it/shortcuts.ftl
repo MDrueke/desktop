@@ -42,6 +42,7 @@ shortcuts-action-snooze = Posticipa
 shortcuts-action-move-to = Sposta in
 shortcuts-action-label = Etichette
 shortcuts-action-note = Aggiungi o modifica una nota
+shortcuts-action-reply-later = Rispondi più tardi
 shortcuts-action-trash = Sposta nel Cestino
 shortcuts-action-report-spam = Segnala come spam
 shortcuts-action-person = Mostra la cronologia con il mittente

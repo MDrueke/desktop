@@ -42,6 +42,7 @@ shortcuts-action-snooze = Halasztás
 shortcuts-action-move-to = Áthelyezés
 shortcuts-action-label = Címkék
 shortcuts-action-note = Jegyzet hozzáadása vagy szerkesztése
+shortcuts-action-reply-later = Válasz később
 shortcuts-action-trash = Áthelyezés a Kukába
 shortcuts-action-report-spam = Spam bejelentése
 shortcuts-action-person = Előzmények megjelenítése a feladóval

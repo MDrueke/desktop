@@ -1453,6 +1453,15 @@ impl Render for MessageWindow {
             ))
             // N: the conversation's note, written in this window.
             .on_action(cx.listener(|this, _: &AddNote, _, cx| this.edit_note(cx)))
+            // ⇧R: on the Reply later pile, or off it.
+            .on_action(cx.listener(|this, _: &ReplyLater, _, cx| {
+                if this.from_file {
+                    return;
+                }
+                let (account, key) = (this.account.clone(), this.key.clone());
+                this.owner
+                    .update(cx, |n, cx| n.toggle_later_key(&account, &key, cx));
+            }))
             // Z, ⌘Z and Edit › Undo, as in the main window: a reply discarded here comes back
             // here.
             .on_action(

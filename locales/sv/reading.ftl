@@ -304,6 +304,31 @@ notes-delete = Radera anteckning
 notes-deleted = Anteckning raderad
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Svara senare
+reply-later-remove = Ta bort från Svara senare
+reply-later-added = { $n ->
+    [one] Tillagd i Svara senare
+   *[other] { $n } tillagda i Svara senare
+}
+reply-later-removed = { $n ->
+    [one] Borttagen från Svara senare
+   *[other] { $n } borttagna från Svara senare
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 att svara på
+   *[other] { $n } att svara på
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Svara i rad
+reply-later-skip = Hoppa över
+reply-later-stop = Stoppa
+reply-later-all-answered = Alla besvarade
+reply-later-empty-title = Inget att svara på
+reply-later-empty-line = Konversationer du lägger i Svara senare väntar här.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Meddelande från { $sender }, { $when }

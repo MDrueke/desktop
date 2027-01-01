@@ -326,6 +326,31 @@ notes-save = Save note
 notes-delete = Delete note
 notes-deleted = Note deleted
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Reply later
+reply-later-remove = Remove from Reply later
+reply-later-added = { $n ->
+    [one] Added to Reply later
+   *[other] { $n } added to Reply later
+}
+reply-later-removed = { $n ->
+    [one] Removed from Reply later
+   *[other] { $n } removed from Reply later
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 to answer
+   *[other] { $n } to answer
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Answer in a row
+reply-later-skip = Skip
+reply-later-stop = Stop
+reply-later-all-answered = All answered
+reply-later-empty-title = Nothing to answer
+reply-later-empty-line = Conversations you put in Reply later wait here.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 # One message of a conversation: who sent it and when; { $when } is a date or time as the reader shows it.

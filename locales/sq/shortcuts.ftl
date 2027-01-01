@@ -42,6 +42,7 @@ shortcuts-action-snooze = Shtyj
 shortcuts-action-move-to = Zhvendos te
 shortcuts-action-label = Etiketat
 shortcuts-action-note = Shto ose ndrysho një shënim
+shortcuts-action-reply-later = Përgjigju më vonë
 shortcuts-action-trash = Hidh në kosh
 shortcuts-action-report-spam = Raporto si spam
 shortcuts-action-person = Shfaq historikun me dërguesin

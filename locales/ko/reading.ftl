@@ -294,6 +294,30 @@ notes-delete = 메모 삭제
 notes-deleted = 메모를 삭제했습니다
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = 나중에 답장
+reply-later-remove = 나중에 답장에서 제거
+reply-later-added = { $n ->
+    [1] 나중에 답장에 추가했습니다
+   *[other] { $n }개를 나중에 답장에 추가했습니다
+}
+reply-later-removed = { $n ->
+    [1] 나중에 답장에서 제거했습니다
+   *[other] { $n }개를 나중에 답장에서 제거했습니다
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+   *[other] 답장할 대화 { $n }개
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = 차례로 답장
+reply-later-skip = 건너뛰기
+reply-later-stop = 중지
+reply-later-all-answered = 모두 답장했습니다
+reply-later-empty-title = 답장할 대화가 없습니다
+reply-later-empty-line = 나중에 답장에 넣어 둔 대화가 여기에서 기다립니다.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = { $sender }님의 메시지, { $when }

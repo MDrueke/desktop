@@ -24,6 +24,8 @@ pub enum Row {
     Subscriptions,
     /// A smart mailbox, by its id.
     Smart(String),
+    /// The Reply later pile, first among the mailboxes while anything is on it.
+    ReplyLater,
     /// The Space switcher, between the rows and Settings: ← and → move along its Spaces.
     Spaces,
     Settings,
@@ -174,6 +176,9 @@ pub struct Sidebar<'a> {
     /// The smart mailboxes, by id, and the one open.
     pub smart: Vec<String>,
     pub smart_open: Option<String>,
+    /// Something is on the Reply later pile, or it is open.
+    pub later: bool,
+    pub later_open: bool,
 }
 
 /// A label as the sidebar's tree has it (`Sidebar::label_tree`): nested labels ("Finance",
@@ -1099,6 +1104,9 @@ impl Sidebar<'_> {
                 labels("labels", false, true).into_iter().map(of).collect()
             } else {
                 let mut listed = Vec::new();
+                if key == "mailbox" && self.later {
+                    listed.push((Row::ReplyLater, self.later_open));
+                }
                 for row in self.listed(key) {
                     let Listed::Mailbox(view) = row else {
                         listed.push((row.row(), self.subscriptions_open));
@@ -1158,6 +1166,7 @@ impl Sidebar<'_> {
     pub fn here(&self) -> Row {
         match self.mailbox {
             _ if self.subscriptions_open => Row::Subscriptions,
+            _ if self.later_open => Row::ReplyLater,
             view if view.base() == View::Search => match &self.smart_open {
                 Some(id) => Row::Smart(id.clone()),
                 None => Row::Search,
@@ -1460,6 +1469,8 @@ mod tests {
             archive_labels: Vec::new(),
             smart: Vec::new(),
             smart_open: None,
+            later: false,
+            later_open: false,
         }
     }
 

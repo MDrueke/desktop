@@ -42,6 +42,7 @@ shortcuts-action-snooze = Αναβολή
 shortcuts-action-move-to = Μετακίνηση σε
 shortcuts-action-label = Ετικέτες
 shortcuts-action-note = Προσθήκη ή επεξεργασία σημείωσης
+shortcuts-action-reply-later = Απάντηση αργότερα
 shortcuts-action-trash = Μετακίνηση στον Κάδο
 shortcuts-action-report-spam = Αναφορά ως ανεπιθύμητου
 shortcuts-action-person = Εμφάνιση ιστορικού με τον αποστολέα

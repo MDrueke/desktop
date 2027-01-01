@@ -42,6 +42,7 @@ shortcuts-action-snooze = Udsæt
 shortcuts-action-move-to = Flyt til
 shortcuts-action-label = Etiketter
 shortcuts-action-note = Tilføj eller rediger en note
+shortcuts-action-reply-later = Svar senere
 shortcuts-action-trash = Flyt til papirkurv
 shortcuts-action-report-spam = Rapportér spam
 shortcuts-action-person = Vis historik med afsenderen

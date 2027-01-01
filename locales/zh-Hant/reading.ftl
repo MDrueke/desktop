@@ -294,6 +294,30 @@ notes-delete = 刪除備註
 notes-deleted = 已刪除備註
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = 稍後回覆
+reply-later-remove = 從「稍後回覆」移除
+reply-later-added = { $n ->
+    [1] 已加入「稍後回覆」
+   *[other] 已將 { $n } 則加入「稍後回覆」
+}
+reply-later-removed = { $n ->
+    [1] 已從「稍後回覆」移除
+   *[other] 已將 { $n } 則從「稍後回覆」移除
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+   *[other] { $n } 則待回覆
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = 依序回覆
+reply-later-skip = 略過
+reply-later-stop = 停止
+reply-later-all-answered = 已全部回覆
+reply-later-empty-title = 沒有待回覆的對話
+reply-later-empty-line = 你放入「稍後回覆」的對話會在這裡等候。
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = 來自 { $sender } 的郵件，{ $when }

@@ -42,6 +42,7 @@ shortcuts-action-snooze = Torkuta
 shortcuts-action-move-to = Siirrä
 shortcuts-action-label = Tunnisteet
 shortcuts-action-note = Lisää tai muokkaa muistiinpanoa
+shortcuts-action-reply-later = Vastaa myöhemmin
 shortcuts-action-trash = Siirrä roskakoriin
 shortcuts-action-report-spam = Ilmoita roskapostiksi
 shortcuts-action-person = Näytä historia lähettäjän kanssa

@@ -176,7 +176,7 @@ fn a_message_stays_scheduled_when_the_account_shown_signs_out_and_leaves_with_it
     let at = now() + DAY;
     nimbra.update(cx, |n, cx| {
         for account in &accounts[1..] {
-            n.add_scheduled(item("d1", at, Some(account)), cx);
+            n.add_scheduled(item("d1", at, Some(account)), None, cx);
         }
     });
     cx.run_until_parked();
@@ -222,7 +222,7 @@ fn a_scheduled_draft_given_another_time_goes_at_that_one_only() {
         store.save("scheduled", &n.scheduled).expect("scheduled");
         n.put_waiting(&account, None, Some(item(&before, at, None)), cx);
         n.draft_resaved(&account, Some(&before), &id, cx);
-        n.add_scheduled(item(&id, at, None), cx);
+        n.add_scheduled(item(&id, at, None), None, cx);
     });
     wait(cx, Duration::from_secs(45));
     assert!(sent(&fake).is_empty());
@@ -240,7 +240,7 @@ fn quitting_keeps_both_of_two_messages_for_the_same_time() {
     let at = now() + DAY;
     let drafts = [&first, &second].map(|id| mail::Provider::draft(&*fake, id).expect("the draft"));
     nimbra.update(cx, |n, cx| {
-        n.add_scheduled(item(&first, at, None), cx);
+        n.add_scheduled(item(&first, at, None), None, cx);
         let [edited, set] = drafts;
         // Closed with edits not saved yet.
         assert!(n.edit_draft(edited, None, cx));
@@ -289,7 +289,7 @@ fn nothing_scheduled_goes_out_while_it_is_edited_or_being_sent() {
     let open = mail::Provider::draft(&*fake, &id).expect("the draft");
     nimbra.update(cx, |n, cx| {
         assert!(n.edit_draft(open, None, cx));
-        n.add_scheduled(item(&id, 1_000, None), cx);
+        n.add_scheduled(item(&id, 1_000, None), None, cx);
     });
     wait(cx, Duration::from_secs(45));
     assert!(sent(&fake).is_empty());
@@ -328,7 +328,7 @@ fn scheduled_after_discarding_its_row(undone: bool) -> [usize; 2] {
     let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
     let account = nimbra.read_with(cx, |n, _| n.account_id.clone());
     nimbra.update(cx, |n, cx| {
-        n.add_scheduled(item(&id, now() + DAY, None), cx);
+        n.add_scheduled(item(&id, now() + DAY, None), None, cx);
         n.select_mailbox(View::Drafts, cx);
     });
     wait(cx, Duration::from_secs(1));

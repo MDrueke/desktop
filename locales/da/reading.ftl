@@ -304,6 +304,31 @@ notes-delete = Slet note
 notes-deleted = Note slettet
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Svar senere
+reply-later-remove = Fjern fra Svar senere
+reply-later-added = { $n ->
+    [one] Føjet til Svar senere
+   *[other] { $n } føjet til Svar senere
+}
+reply-later-removed = { $n ->
+    [one] Fjernet fra Svar senere
+   *[other] { $n } fjernet fra Svar senere
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 at svare på
+   *[other] { $n } at svare på
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Svar i træk
+reply-later-skip = Spring over
+reply-later-stop = Stop
+reply-later-all-answered = Alle besvaret
+reply-later-empty-title = Intet at svare på
+reply-later-empty-line = Samtaler, du lægger i Svar senere, venter her.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Besked fra { $sender }, { $when }

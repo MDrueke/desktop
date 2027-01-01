@@ -304,6 +304,31 @@ notes-delete = Jegyzet törlése
 notes-deleted = Jegyzet törölve
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Válasz később
+reply-later-remove = Eltávolítás a Válasz később listáról
+reply-later-added = { $n ->
+    [one] Hozzáadva a Válasz később listához
+   *[other] { $n } hozzáadva a Válasz később listához
+}
+reply-later-removed = { $n ->
+    [one] Eltávolítva a Válasz később listáról
+   *[other] { $n } eltávolítva a Válasz később listáról
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 megválaszolandó
+   *[other] { $n } megválaszolandó
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Válasz egymás után
+reply-later-skip = Kihagyás
+reply-later-stop = Leállítás
+reply-later-all-answered = Mind megválaszolva
+reply-later-empty-title = Nincs megválaszolandó
+reply-later-empty-line = A Válasz később listára tett beszélgetések itt várakoznak.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Üzenet tőle: { $sender }, { $when }

@@ -156,6 +156,12 @@ A smart mailbox lists the mail that fits its conditions, wherever that mail is: 
 
 On a Mac, **Import from Apple Mail** in **Settings › Smart mailboxes** brings over the ones you have in Mail, and names any it leaves out because of a condition Nimbra doesn't have. macOS may keep Mail's own list from Nimbra: it then reads the copy iCloud keeps, which can be a little behind, and offers **Choose file…** to use Mail's own list instead. With no copy, it asks you for that file: `SyncedSmartMailboxes.plist` in `~/Library/Mail/V10/MailData`. The Library folder is hidden, so press ⇧⌘G in the file window and type the path.
 
+### Reply later
+
+`⇧R` puts the open conversation, or all those picked, in **Reply later**, for the replies you owe but not now. It is also in a conversation's right-click menu and the toolbar's ⋯ menu. The conversation stays where it is, with a small reply arrow on its row, and you can still mark it done: it waits in Reply later all the same. **Reply later** is at the top of the mailboxes in the sidebar while anything is in it, with how many there are, from all your accounts.
+
+Open it and press **Answer in a row**: a reply opens under the first conversation, and sending it (or scheduling it) opens the next one, until none is left. **Skip** goes to the next and leaves that one waiting, keeping what you wrote as a draft; **Stop** ends there. A reply sent from anywhere takes its conversation out of Reply later, and undoing the send puts it back. `⇧R` again takes one out without answering. The list is kept on this computer, encrypted, and nothing about it is sent to your mail server.
+
 ### Quick actions
 
 A quick action does several steps at once on the open thread, or on all those picked. Make one in **Settings › Shortcuts › Quick actions › New**: give it a name, a key if you like, and its steps, each of them optional: mark read or unread, star or remove the star, add labels, remove labels (a mail server's tags are labels here), put a copy in a folder, save the attachments to a folder of this computer or its network, set a reminder (one of the [snooze](#snooze-and-reminders) times, worked out when it runs), then leave the thread where it is, archive it or move it to a folder. Run it with its key, from the quick actions button (the lightning bolt) beside Move to in the toolbar, which is there once you have made one, from the menu a right-click on a thread opens, or by typing its name in the command palette (`⌘K`).

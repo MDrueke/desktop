@@ -304,6 +304,31 @@ notes-delete = Notu sil
 notes-deleted = Not silindi
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Sonra yanıtla
+reply-later-remove = Sonra yanıtla listesinden kaldır
+reply-later-added = { $n ->
+    [one] Sonra yanıtla listesine eklendi
+   *[other] { $n } öğe Sonra yanıtla listesine eklendi
+}
+reply-later-removed = { $n ->
+    [one] Sonra yanıtla listesinden kaldırıldı
+   *[other] { $n } öğe Sonra yanıtla listesinden kaldırıldı
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] Yanıtlanacak 1 görüşme
+   *[other] Yanıtlanacak { $n } görüşme
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Sırayla yanıtla
+reply-later-skip = Atla
+reply-later-stop = Durdur
+reply-later-all-answered = Tümü yanıtlandı
+reply-later-empty-title = Yanıtlanacak bir şey yok
+reply-later-empty-line = Sonra yanıtla listesine eklediğiniz görüşmeler burada bekler.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = { $sender } kişisinden ileti, { $when }

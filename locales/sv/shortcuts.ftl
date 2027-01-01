@@ -42,6 +42,7 @@ shortcuts-action-snooze = Snooza
 shortcuts-action-move-to = Flytta till
 shortcuts-action-label = Etiketter
 shortcuts-action-note = Lägg till eller redigera en anteckning
+shortcuts-action-reply-later = Svara senare
 shortcuts-action-trash = Flytta till papperskorgen
 shortcuts-action-report-spam = Rapportera som skräppost
 shortcuts-action-person = Visa historik med avsändaren

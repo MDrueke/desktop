@@ -566,6 +566,8 @@ impl Nimbra {
                 .map(|m| m.id)
                 .collect(),
             smart_open: self.smart_shown().map(|m| m.id.clone()),
+            later: self.later_shown() || self.later_count() > 0,
+            later_open: self.later_shown(),
         }
     }
 
@@ -872,6 +874,7 @@ impl Nimbra {
             SidebarRow::Mailbox(view) => self.select_mailbox(view, cx),
             SidebarRow::Subscriptions => self.show_subscriptions(cx),
             SidebarRow::Smart(id) => self.open_smart(&id, cx),
+            SidebarRow::ReplyLater => self.open_later(cx),
             SidebarRow::Account(id) => self.show_account(id, cx),
             SidebarRow::Spaces => self.open_band_item(cx),
             SidebarRow::Settings => self.open_shown_account_settings(cx),
@@ -1785,8 +1788,8 @@ impl Nimbra {
         // row: `cursor_on`), mint while a search is on and you are elsewhere. Neither while
         // the finder is open over it: that shows where you are.
         let shown = !self.finder_open;
-        // A smart mailbox's search is its own: the field stays free for another.
-        let searching = !self.query.is_empty() && self.smart_shown().is_none();
+        // A smart mailbox's search is its own, as Reply later's: the field stays free for another.
+        let searching = !self.query.is_empty() && !self.named_list();
         let on = shown && self.mailbox.base() == View::Search && searching;
         let focused = shown && cursor == Some(&SidebarRow::Search);
         let key = crate::shortcuts::label("focus-search");
@@ -1923,7 +1926,7 @@ impl Nimbra {
             self.section_toggle(t, "accounts", t!("sidebar-section-accounts"), &cursor, cx)
         });
         // A smart mailbox is marked itself, not the accounts it looks in.
-        let smart = self.smart_shown().is_some();
+        let smart = self.named_list();
         let every_shown = self.mailbox.is_every() && !smart;
         let account_rows: Vec<AnyElement> = if many {
             self.settings
@@ -2560,7 +2563,27 @@ impl Nimbra {
             )
         };
         let split_rows = section_rows("split");
-        let mailbox_rows = section_rows("mailbox");
+        // Reply later, first among the mailboxes while anything is on the pile.
+        let later_row = bar.later.then(|| {
+            let (title, open) = (t!("reply-later-title"), bar.later_open);
+            let waiting = self.later_count();
+            let count = (waiting > 0).then(|| waiting.to_string());
+            let said = count_said(count.as_deref(), false);
+            let row = nav(t, "reply", &title, count, open, None)
+                .id("sidebar-reply-later")
+                .debug_selector(|| "sidebar-reply-later".into())
+                .map(|d| tree_item(d, title, level("mailbox"), open, said))
+                .map(|d| self.keyed_row(d, &cursor, &SidebarRow::ReplyLater))
+                .press(t)
+                .on_click(cx.listener(|this, _, _, cx| this.open_later(cx)));
+            let row = self
+                .cursor_on(row, t, &cursor, SidebarRow::ReplyLater, open, NAV_RADIUS)
+                .into_any_element();
+            self.fold_row("mailbox", open, 932, row)
+        });
+        let mailbox_rows: Vec<AnyElement> = (later_row.flatten().into_iter())
+            .chain(section_rows("mailbox"))
+            .collect();
         let split_hidden = hidden_row("split", cx);
         let mailbox_hidden = hidden_row("mailbox", cx);
 

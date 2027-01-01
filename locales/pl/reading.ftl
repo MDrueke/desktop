@@ -324,6 +324,37 @@ notes-delete = Usuń notatkę
 notes-deleted = Notatka usunięta
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Odpowiedz później
+reply-later-remove = Usuń z Odpowiedz później
+reply-later-added = { $n ->
+    [one] Dodano do Odpowiedz później
+    [few] Dodano { $n } do Odpowiedz później
+    [many] Dodano { $n } do Odpowiedz później
+   *[other] Dodano { $n } do Odpowiedz później
+}
+reply-later-removed = { $n ->
+    [one] Usunięto z Odpowiedz później
+    [few] Usunięto { $n } z Odpowiedz później
+    [many] Usunięto { $n } z Odpowiedz później
+   *[other] Usunięto { $n } z Odpowiedz później
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 do odpowiedzi
+    [few] { $n } do odpowiedzi
+    [many] { $n } do odpowiedzi
+   *[other] { $n } do odpowiedzi
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Odpowiadaj po kolei
+reply-later-skip = Pomiń
+reply-later-stop = Zatrzymaj
+reply-later-all-answered = Na wszystko odpowiedziano
+reply-later-empty-title = Nic do odpowiedzi
+reply-later-empty-line = Wątki dodane do Odpowiedz później czekają tutaj.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Wiadomość od { $sender }, { $when }

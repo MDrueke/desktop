@@ -1042,10 +1042,11 @@ impl Nimbra {
         self.finder_index = None;
         self.finder_scope = None;
         self.finder_place = self.place_here();
-        // A smart mailbox's search was never typed.
-        let query = match self.smart_shown() {
-            Some(_) => String::new(),
-            None => self.typed_query(),
+        // A smart mailbox's search was never typed, nor Reply later's.
+        let query = if self.named_list() {
+            String::new()
+        } else {
+            self.typed_query()
         };
         self.finder.update(cx, |input, cx| {
             input.set_label(t!("search-a11y"));
@@ -1190,10 +1191,10 @@ impl Nimbra {
                         // Conversations found by their notes too, or with has:note only
                         // those (`notes::Asks`).
                         let asks = crate::notes::Asks::of(&q);
-                        let noted = crate::notes::found(&*client, &of, &asks);
-                        if matches!(asks, crate::notes::Asks::Only(_)) {
-                            return Ok((noted, None));
+                        if asks.alone() {
+                            return Ok((crate::notes::found_alone(&*client, &of, &asks)?, None));
                         }
+                        let noted = crate::notes::found(&*client, &of, &asks);
                         let (mut found, next) = crate::checking::searching(View::Search, || {
                             super::mailbox::list_page(
                                 &*client,
@@ -1684,7 +1685,7 @@ impl Nimbra {
             .filter(|mail| self.note_found(mail, &asks))
             .map(Hit::from_mail)
             .collect();
-        if matches!(asks, crate::notes::Asks::Only(_)) {
+        if asks.alone() {
             return noted;
         }
         let Some(query) = read_query(query) else {
@@ -2347,7 +2348,7 @@ impl Nimbra {
                 let note = self.note_of(&hit.mail).filter(|note| match &asks {
                     crate::notes::Asks::Only(_) => true,
                     crate::notes::Asks::Also(words) => crate::notes::has_words(&note.text, words),
-                    crate::notes::Asks::Nothing => false,
+                    crate::notes::Asks::Later | crate::notes::Asks::Nothing => false,
                 });
                 let noted = note.is_some();
                 let (q, mail) = (searched.clone(), Some((*hit.mail).clone()));
@@ -2808,6 +2809,7 @@ impl Nimbra {
             return;
         }
         self.leave_subscriptions();
+        self.end_later_run();
         let query = as_read(&typed);
         if matches!(self.status, Status::SignedOut | Status::SigningIn) || self.in_empty_space() {
             return;
@@ -2856,6 +2858,11 @@ impl Nimbra {
                 self.done.push(false);
             }
             self.fetch_inbox(cx);
+            // Reply later counts its own: no server knows of it.
+            if self.later_shown() {
+                cx.notify();
+                return;
+            }
             // How many there are in all, for the list's header: an IMAP account answers
             // from the search just run, once it is done.
             let query = self.query.clone();

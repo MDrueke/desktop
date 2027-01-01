@@ -324,6 +324,37 @@ notes-delete = Удалить заметку
 notes-deleted = Заметка удалена
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Ответить позже
+reply-later-remove = Убрать из «Ответить позже»
+reply-later-added = { $n ->
+    [one] Добавлено в «Ответить позже»
+    [few] Добавлено { $n } в «Ответить позже»
+    [many] Добавлено { $n } в «Ответить позже»
+   *[other] Добавлено { $n } в «Ответить позже»
+}
+reply-later-removed = { $n ->
+    [one] Убрано из «Ответить позже»
+    [few] Убрано { $n } из «Ответить позже»
+    [many] Убрано { $n } из «Ответить позже»
+   *[other] Убрано { $n } из «Ответить позже»
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] { $n } ждёт ответа
+    [few] { $n } ждут ответа
+    [many] { $n } ждут ответа
+   *[other] { $n } ждут ответа
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Ответить подряд
+reply-later-skip = Пропустить
+reply-later-stop = Остановить
+reply-later-all-answered = На всё отвечено
+reply-later-empty-title = Отвечать не на что
+reply-later-empty-line = Цепочки, которые вы добавите в «Ответить позже», будут ждать здесь.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Письмо от { $sender }, { $when }

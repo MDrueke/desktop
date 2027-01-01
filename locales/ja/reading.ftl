@@ -294,6 +294,30 @@ notes-delete = メモを削除
 notes-deleted = メモを削除しました
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = あとで返信
+reply-later-remove = 「あとで返信」から外す
+reply-later-added = { $n ->
+    [1] 「あとで返信」に追加しました
+   *[other] { $n }件を「あとで返信」に追加しました
+}
+reply-later-removed = { $n ->
+    [1] 「あとで返信」から外しました
+   *[other] { $n }件を「あとで返信」から外しました
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+   *[other] 未返信 { $n }件
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = まとめて返信
+reply-later-skip = スキップ
+reply-later-stop = 終了
+reply-later-all-answered = すべて返信しました
+reply-later-empty-title = 返信待ちはありません
+reply-later-empty-line = 「あとで返信」に入れた会話がここに並びます。
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = { $sender } からのメッセージ、{ $when }

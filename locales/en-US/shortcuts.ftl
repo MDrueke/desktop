@@ -42,6 +42,7 @@ shortcuts-action-snooze = Snooze
 shortcuts-action-move-to = Move to
 shortcuts-action-label = Labels
 shortcuts-action-note = Add or edit a note
+shortcuts-action-reply-later = Reply later
 shortcuts-action-trash = Move to trash
 shortcuts-action-report-spam = Report spam
 shortcuts-action-person = Show history with the sender

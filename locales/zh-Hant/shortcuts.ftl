@@ -42,6 +42,7 @@ shortcuts-action-snooze = 延後
 shortcuts-action-move-to = 移到
 shortcuts-action-label = 標籤
 shortcuts-action-note = 新增或編輯備註
+shortcuts-action-reply-later = 稍後回覆
 shortcuts-action-trash = 移到垃圾桶
 shortcuts-action-report-spam = 回報垃圾郵件
 shortcuts-action-person = 顯示與寄件者的往來記錄

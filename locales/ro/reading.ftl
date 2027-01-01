@@ -314,6 +314,34 @@ notes-delete = Șterge nota
 notes-deleted = Notă ștearsă
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Răspunde mai târziu
+reply-later-remove = Elimină din Răspunde mai târziu
+reply-later-added = { $n ->
+    [one] Adăugată la Răspunde mai târziu
+    [few] { $n } adăugate la Răspunde mai târziu
+   *[other] { $n } adăugate la Răspunde mai târziu
+}
+reply-later-removed = { $n ->
+    [one] Eliminată din Răspunde mai târziu
+    [few] { $n } eliminate din Răspunde mai târziu
+   *[other] { $n } eliminate din Răspunde mai târziu
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 de răspuns
+    [few] { $n } de răspuns
+   *[other] { $n } de răspuns
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Răspunde la rând
+reply-later-skip = Omite
+reply-later-stop = Oprește
+reply-later-all-answered = Toate au primit răspuns
+reply-later-empty-title = Nimic de răspuns
+reply-later-empty-line = Conversațiile pe care le puneți în Răspunde mai târziu așteaptă aici.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Mesaj de la { $sender }, { $when }

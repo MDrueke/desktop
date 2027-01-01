@@ -42,6 +42,7 @@ shortcuts-action-snooze = Amână
 shortcuts-action-move-to = Mută în
 shortcuts-action-label = Etichete
 shortcuts-action-note = Adaugă sau editează o notă
+shortcuts-action-reply-later = Răspunde mai târziu
 shortcuts-action-trash = Mută la coș
 shortcuts-action-report-spam = Raportează ca spam
 shortcuts-action-person = Afișează istoricul cu expeditorul

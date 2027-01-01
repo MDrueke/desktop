@@ -643,7 +643,7 @@ impl Nimbra {
             Event::DisplayOptions => self.display_options_changed(cx),
             #[cfg(target_os = "windows")]
             Event::Wallpaper => self.notify_sidebar(cx),
-            Event::Notes | Event::ColorRules => cx.refresh_windows(),
+            Event::Notes | Event::ColorRules | Event::ReplyLater => cx.refresh_windows(),
             Event::SmartMailboxes => self.smart_changed(cx),
             Event::Appearance => self.apply_theme(cx),
             // Settings says when macOS has turned these off.

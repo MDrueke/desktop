@@ -71,6 +71,7 @@ mod notify;
 #[cfg(target_os = "linux")]
 mod omarchy;
 mod one_instance;
+mod reply_later;
 // macOS's low limit on open files; what it is raised to is tested on Linux too.
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 mod open_files;

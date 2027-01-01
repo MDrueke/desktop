@@ -304,6 +304,31 @@ notes-delete = Notitie verwijderen
 notes-deleted = Notitie verwijderd
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Later beantwoorden
+reply-later-remove = Verwijder uit Later beantwoorden
+reply-later-added = { $n ->
+    [one] Toegevoegd aan Later beantwoorden
+   *[other] { $n } toegevoegd aan Later beantwoorden
+}
+reply-later-removed = { $n ->
+    [one] Verwijderd uit Later beantwoorden
+   *[other] { $n } verwijderd uit Later beantwoorden
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 om te beantwoorden
+   *[other] { $n } om te beantwoorden
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Achter elkaar beantwoorden
+reply-later-skip = Sla over
+reply-later-stop = Stop
+reply-later-all-answered = Alles beantwoord
+reply-later-empty-title = Niets om te beantwoorden
+reply-later-empty-line = Gesprekken die je in Later beantwoorden zet, wachten hier.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Bericht van { $sender }, { $when }

@@ -4731,7 +4731,9 @@ impl Nimbra {
                             subject,
                             account: composer.account.clone(),
                         };
-                        self.add_scheduled(item, cx);
+                        self.add_scheduled(item, Some(serial), cx);
+                    } else {
+                        self.later_unanswered(serial, cx);
                     }
                     refresh = true;
                 }
@@ -4749,6 +4751,7 @@ impl Nimbra {
                     let why = why.unwrap_or_default();
                     self.say_needs_attention(serial, &why, cx);
                     self.keep_refused(serial, why, cx);
+                    self.later_unanswered(serial, cx);
                 } else {
                     self.unpark(serial, cx)
                 }
@@ -4944,6 +4947,7 @@ impl Nimbra {
         self.parked_due.remove(&serial);
         // Open again, it is not shown in its conversation as sent or kept.
         self.drop_on_its_way(serial, cx);
+        self.later_unanswered(serial, cx);
         // Taken back, perhaps to fill in what Send anyway let through: Send asks again.
         self.parked[pos].1.sent_unfilled.clear();
         // Back in the message window it was discarded in, while that is still open.
@@ -5101,6 +5105,7 @@ impl Nimbra {
 
     /// Closes the composer. Its last edits are still saved to Drafts.
     pub(super) fn close_compose(&mut self, cx: &mut Context<Self>) {
+        self.end_later_run();
         self.compose_ask = false;
         self.pending_focus = Some(self.focus.clone());
         if self
@@ -5585,6 +5590,7 @@ impl Nimbra {
 
     /// The Discard button: closes the composer and deletes its draft, unless undone.
     pub(super) fn discard_compose(&mut self, cx: &mut Context<Self>) {
+        self.end_later_run();
         self.compose_ask = false;
         self.pending_focus = Some(self.focus.clone());
         // A reply in a message window comes back there on Undo (not one in a window of its

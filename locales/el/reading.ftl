@@ -304,6 +304,31 @@ notes-delete = Διαγραφή σημείωσης
 notes-deleted = Η σημείωση διαγράφηκε
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Απάντηση αργότερα
+reply-later-remove = Αφαίρεση από «Απάντηση αργότερα»
+reply-later-added = { $n ->
+    [one] Προστέθηκε στην «Απάντηση αργότερα»
+   *[other] Προστέθηκαν { $n } στην «Απάντηση αργότερα»
+}
+reply-later-removed = { $n ->
+    [one] Αφαιρέθηκε από την «Απάντηση αργότερα»
+   *[other] Αφαιρέθηκαν { $n } από την «Απάντηση αργότερα»
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 προς απάντηση
+   *[other] { $n } προς απάντηση
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Απάντηση στη σειρά
+reply-later-skip = Παράλειψη
+reply-later-stop = Διακοπή
+reply-later-all-answered = Απαντήθηκαν όλες
+reply-later-empty-title = Τίποτα προς απάντηση
+reply-later-empty-line = Οι συζητήσεις που βάζετε στην «Απάντηση αργότερα» περιμένουν εδώ.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Μήνυμα από { $sender }, { $when }

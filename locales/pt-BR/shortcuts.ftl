@@ -42,6 +42,7 @@ shortcuts-action-snooze = Adiar
 shortcuts-action-move-to = Mover para
 shortcuts-action-label = Marcadores
 shortcuts-action-note = Adicionar ou editar uma nota
+shortcuts-action-reply-later = Responder depois
 shortcuts-action-trash = Mover para a Lixeira
 shortcuts-action-report-spam = Denunciar spam
 shortcuts-action-person = Mostrar o histórico com o remetente

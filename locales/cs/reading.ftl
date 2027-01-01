@@ -341,6 +341,37 @@ notes-delete = Smazat poznámku
 notes-deleted = Poznámka smazána
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Odpovědět později
+reply-later-remove = Odebrat z Odpovědět později
+reply-later-added = { $n ->
+    [one] Přidáno do Odpovědět později
+    [few] { $n } přidány do Odpovědět později
+    [many] { $n } přidáno do Odpovědět později
+   *[other] { $n } přidáno do Odpovědět později
+}
+reply-later-removed = { $n ->
+    [one] Odebráno z Odpovědět později
+    [few] { $n } odebrány z Odpovědět později
+    [many] { $n } odebráno z Odpovědět později
+   *[other] { $n } odebráno z Odpovědět později
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 k odpovědi
+    [few] { $n } k odpovědi
+    [many] { $n } k odpovědi
+   *[other] { $n } k odpovědi
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Odpovídat popořadě
+reply-later-skip = Přeskočit
+reply-later-stop = Zastavit
+reply-later-all-answered = Vše zodpovězeno
+reply-later-empty-title = Nic k odpovědi
+reply-later-empty-line = Konverzace, které dáš do Odpovědět později, čekají tady.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Zpráva od { $sender }, { $when }

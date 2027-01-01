@@ -30,11 +30,11 @@ use crate::app::{
     FocusSidebar, Forward, ForwardMessage, GoAllMail, GoDrafts, GoInbox, GoScheduled, GoSent,
     GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone, MarkUnread, Minimize, MoveTo, Next,
     NextSpace, OpenInWindow, OpenSettings, OpenSnooze, PageDown, PageUp, PickDown, PickThread,
-    PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll, ReplyWith, ReportSpam,
-    SaveDraft, SearchAnywhere, SelectAllThreads, SendLaterMenu, SendMail, SendScheduledNow,
-    ShowPerson, ShowSubscriptions, ToggleCcBcc, ToggleFullCompose, ToggleList, ToggleOriginal,
-    TogglePalette, ToggleReaderImages, ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme,
-    Trash, Undo,
+    PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll, ReplyLater, ReplyWith,
+    ReportSpam, SaveDraft, SearchAnywhere, SelectAllThreads, SendLaterMenu, SendMail,
+    SendScheduledNow, ShowPerson, ShowSubscriptions, ToggleCcBcc, ToggleFullCompose, ToggleList,
+    ToggleOriginal, TogglePalette, ToggleReaderImages, ToggleShortcuts, ToggleSidebar, ToggleStar,
+    ToggleTheme, Trash, Undo,
 };
 
 /// The operating system key bindings are read and written for: GPUI spells the platform
@@ -259,6 +259,13 @@ pub static TABLE: &[Shortcut] = {
         s("move-to", Organising, &["v"], M, boxed::<MoveTo>),
         s("label", Organising, &["l"], M, boxed::<AddLabel>),
         s("note", Organising, &["n"], M, boxed::<AddNote>),
+        s(
+            "reply-later",
+            Organising,
+            &["shift-r"],
+            M,
+            boxed::<ReplyLater>,
+        ),
         s(
             "trash",
             Organising,
@@ -1782,6 +1789,8 @@ mod tests {
         ("l", M, "AddLabel"),
         // And N, the conversation's note.
         ("n", M, "AddNote"),
+        // And ⇧R, the Reply later pile.
+        ("shift-r", M, "ReplyLater"),
         // And without a mouse: the context menu, the Unread filter, the sidebar's order and
         // nesting, and the composer's Discard (`keyboard_menus`).
         ("shift-f10", M, "ContextMenu"),

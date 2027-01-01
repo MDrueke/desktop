@@ -42,6 +42,7 @@ shortcuts-action-snooze = Odložit
 shortcuts-action-move-to = Přesunout do
 shortcuts-action-label = Štítky
 shortcuts-action-note = Přidat nebo upravit poznámku
+shortcuts-action-reply-later = Odpovědět později
 shortcuts-action-trash = Přesunout do koše
 shortcuts-action-report-spam = Nahlásit spam
 shortcuts-action-person = Zobrazit historii s odesílatelem

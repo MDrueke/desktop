@@ -3813,6 +3813,15 @@ impl Nimbra {
             )
             // While the message loads, the line the list has while mail is checked.
             .child(self.reader_line.view(t, "reader-loading"))
+            .when(
+                !self.list_open && !self.list_moving() && self.later_running(),
+                |d| {
+                    d.children(
+                        self.later_heading(t, cx)
+                            .map(|h| h.border_b_1().border_color(t.border)),
+                    )
+                },
+            )
             .children(find.map(|bar| super::find_bar::FindBar::view(bar, t, cx)))
             // Conversation (native reader)
             .when(loading, |d| d.child(self.loading_pane(t, m, cx.entity())))

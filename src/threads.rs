@@ -2705,7 +2705,11 @@ impl Nimbra {
             if self.compose.is_some() {
                 // In the main window, the message open there put away for it.
                 self.on_desk(None, cx, |this, cx| {
+                    let was_running = this.later_running();
                     this.replace_compose(cx);
+                    if was_running {
+                        this.resume_later_run();
+                    }
                     this.unpark(serial, cx);
                 });
             } else {

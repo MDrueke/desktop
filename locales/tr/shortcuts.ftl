@@ -42,6 +42,7 @@ shortcuts-action-snooze = Ertele
 shortcuts-action-move-to = Taşı
 shortcuts-action-label = Etiketler
 shortcuts-action-note = Not ekle veya düzenle
+shortcuts-action-reply-later = Sonra yanıtla
 shortcuts-action-trash = Çöp kutusuna taşı
 shortcuts-action-report-spam = Spam bildir
 shortcuts-action-person = Gönderenle geçmişi göster

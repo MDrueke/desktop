@@ -307,6 +307,31 @@ notes-delete = Fshi shënimin
 notes-deleted = Shënimi u fshi
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Përgjigju më vonë
+reply-later-remove = Hiq nga Përgjigju më vonë
+reply-later-added = { $n ->
+    [one] U shtua te Përgjigju më vonë
+   *[other] { $n } u shtuan te Përgjigju më vonë
+}
+reply-later-removed = { $n ->
+    [one] U hoq nga Përgjigju më vonë
+   *[other] { $n } u hoqën nga Përgjigju më vonë
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 për t’u përgjigjur
+   *[other] { $n } për t’u përgjigjur
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Përgjigju me radhë
+reply-later-skip = Anashkalo
+reply-later-stop = Ndalo
+reply-later-all-answered = Të gjitha u përgjigjën
+reply-later-empty-title = Asgjë për t’u përgjigjur
+reply-later-empty-line = Bisedat që i vendos te Përgjigju më vonë presin këtu.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Mesazh nga { $sender }, { $when }

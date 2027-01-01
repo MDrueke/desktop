@@ -2254,6 +2254,7 @@ impl Nimbra {
             .collect();
         self.change_lists(cx, move || {
             crate::notes::forget_account(&gone);
+            crate::reply_later::forget_account(&gone);
             // Messages to send later its list still keeps for others go to their own first.
             if !others.is_empty() {
                 let _ = super::scheduled_view::hand_over(&gone, &others);

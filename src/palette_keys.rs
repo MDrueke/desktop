@@ -105,6 +105,7 @@ impl Nimbra {
             PaletteRun::GoSpace(id) => row(&format!("space:{id}")),
             PaletteRun::Quick(id) => Some(format!("{QUICK}{id}")),
             PaletteRun::Go(SidebarRow::AllInboxes) => row("all-inboxes"),
+            PaletteRun::Go(SidebarRow::ReplyLater) => row("reply-later"),
             PaletteRun::Go(SidebarRow::Smart(id)) => row(&format!("smart:{id}")),
             PaletteRun::Go(SidebarRow::Account(id)) => row(&format!("account:{id}")),
             PaletteRun::Go(SidebarRow::Mailbox(view)) => match view.base() {
@@ -161,6 +162,7 @@ impl Nimbra {
         }
         match name.split_once(':') {
             None if name == "all-inboxes" => t!("palette-all-inboxes"),
+            None if name == "reply-later" => t!("reply-later-title"),
             None if name == "view-source" => t!("palette-view-source"),
             None if name == "copy-source" => t!("palette-copy-source"),
             None if name == "new-space" => t!("spaces-new"),

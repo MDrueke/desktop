@@ -304,6 +304,31 @@ notes-delete = Poista muistiinpano
 notes-deleted = Muistiinpano poistettu
 
 
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Vastaa myöhemmin
+reply-later-remove = Poista Vastaa myöhemmin -listalta
+reply-later-added = { $n ->
+    [one] Lisätty Vastaa myöhemmin -listalle
+   *[other] { $n } lisätty Vastaa myöhemmin -listalle
+}
+reply-later-removed = { $n ->
+    [one] Poistettu Vastaa myöhemmin -listalta
+   *[other] { $n } poistettu Vastaa myöhemmin -listalta
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 odottaa vastausta
+   *[other] { $n } odottaa vastausta
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Vastaa peräkkäin
+reply-later-skip = Ohita
+reply-later-stop = Lopeta
+reply-later-all-answered = Kaikkiin vastattu
+reply-later-empty-title = Ei vastattavaa
+reply-later-empty-line = Vastaa myöhemmin -listalle laittamasi keskustelut odottavat täällä.
+
 ## For screen readers (VoiceOver, Narrator, Orca)
 
 reading-message-a11y = Viesti lähettäjältä { $sender }, { $when }

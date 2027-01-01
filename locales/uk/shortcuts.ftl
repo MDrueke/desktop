@@ -42,6 +42,7 @@ shortcuts-action-snooze = Відкласти
 shortcuts-action-move-to = Перемістити
 shortcuts-action-label = Мітки
 shortcuts-action-note = Додати або змінити нотатку
+shortcuts-action-reply-later = Відповісти пізніше
 shortcuts-action-trash = Перемістити в кошик
 shortcuts-action-report-spam = Позначити як спам
 shortcuts-action-person = Показати історію листування з відправником

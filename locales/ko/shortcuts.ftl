@@ -42,6 +42,7 @@ shortcuts-action-snooze = 다시 알림
 shortcuts-action-move-to = 이동
 shortcuts-action-label = 라벨
 shortcuts-action-note = 메모 추가 또는 편집
+shortcuts-action-reply-later = 나중에 답장
 shortcuts-action-trash = 휴지통으로 이동
 shortcuts-action-report-spam = 스팸 신고
 shortcuts-action-person = 보낸 사람과 주고받은 기록 보기

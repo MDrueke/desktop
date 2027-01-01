@@ -42,6 +42,7 @@ shortcuts-action-snooze = Stel uit
 shortcuts-action-move-to = Verplaats naar
 shortcuts-action-label = Labels
 shortcuts-action-note = Notitie toevoegen of bewerken
+shortcuts-action-reply-later = Later beantwoorden
 shortcuts-action-trash = Verplaats naar prullenmand
 shortcuts-action-report-spam = Meld als spam
 shortcuts-action-person = Geschiedenis met de afzender tonen
