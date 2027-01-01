@@ -373,6 +373,11 @@ impl Nimbra {
                 true
             }
             Step::Scroll(y) => {
+                // On macOS, Began after MayBegin (or a first event with dy >= LOCK_AFTER)
+                // resolves directly to Scroll; let pull-to-refresh hear the gesture start.
+                if phase == Phase::Started {
+                    self.pull_list(event, cx);
+                }
                 self.close_swipe(cx);
                 // What was held back (this event's too), as the list would have scrolled.
                 let at = self.list_scroll.offset();

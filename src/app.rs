@@ -8108,7 +8108,6 @@ impl Nimbra {
                 .when(self.sidebar_grab.is_some(), |d| {
                     d.child(self.sidebar_drag(cx))
                 })
-                .when(self.pull > 0., |d| d.child(self.pull_release(cx)))
                 // Deferred: painted after the panes, which would cover its right half.
                 .child(gpui::deferred(
                     div()
@@ -8148,6 +8147,10 @@ impl Nimbra {
                     cx,
                 ))
             })
+            // Always mounted outside the sidebar block so fingers lifting off the list
+            // disarm `pull_armed` even when the sidebar is hidden and without redrawing on
+            // every trackpad touch.
+            .child(self.pull_release(cx))
             // A press on a row, with Swipe with the mouse on, followed anywhere in the
             // window (`swiping.rs`). Whether or not the sidebar is on screen.
             .when(self.swipes.mouse, |d| d.child(self.mouse_swipe_events(cx)))
