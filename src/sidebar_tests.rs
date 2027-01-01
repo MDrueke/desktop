@@ -1,11 +1,14 @@
 //! The sidebar's labels in a window too short for them all: only those in view are made
 //! (`Nimbra::label_in_view`), and nothing shows, scrolls, drags or opens otherwise for it.
 
-use super::super::app_tests::{OneApp, launched_with, server_with};
+use super::super::app_tests::{OneApp, launched_with, rows, server_with};
+use super::super::bulk_tests::both_connected;
 use super::super::spaces_tests::launched_in_spaces;
 use super::*;
 use gpui::{Bounds, Modifiers, Pixels, ScrollDelta, ScrollEvent, VisualTestContext, point};
 use nimbra_core::listing::NamedLabel;
+use nimbra_core::settings::CategoryStyle;
+use nimbra_core::testing::Fake;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -729,4 +732,236 @@ fn the_keys_keep_their_row_clear_of_the_docked_titles(app: &mut gpui::TestAppCon
             }
         }
     }
+}
+
+/// Two accounts with mail in their inbox categories, signed in, with these styles, on All
+/// inboxes.
+fn all_inboxes_with(
+    app: &mut gpui::TestAppContext,
+    styles: [CategoryStyle; 2],
+) -> (OneApp, Vec<String>, Entity<Nimbra>, &mut VisualTestContext) {
+    let (work, home) = (Fake::new("me@work.example"), Fake::new("me@home.example"));
+    let mail = [
+        (&work, "w-ann", "CATEGORY_PERSONAL", 5_000),
+        (&work, "w-news", "CATEGORY_PROMOTIONS", 4_000),
+        (&home, "h-bob", "CATEGORY_PERSONAL", 3_000),
+        (&home, "h-bill", "CATEGORY_UPDATES", 2_000),
+    ];
+    for (server, id, category, at) in mail {
+        server.add(Fake::thread(id, &["INBOX", "UNREAD", category], at));
+    }
+    let (one, ids, nimbra, cx) = both_connected(app, &[work, home]);
+    nimbra.update(cx, |nimbra, cx| {
+        for (id, style) in ids.iter().zip(styles) {
+            nimbra.settings.inbox_categories.insert(id.clone(), style);
+        }
+        nimbra.select_mailbox(View::ALL_INBOXES, cx);
+    });
+    cx.run_until_parked();
+    (one, ids, nimbra, cx)
+}
+
+/// The inbox categories the sidebar lists.
+fn categories(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) -> Vec<View> {
+    nimbra.read_with(cx, |nimbra, _| nimbra.sidebar_now().section("split"))
+}
+
+#[test]
+fn a_category_under_all_inboxes_lists_every_accounts_mail() {
+    let mut app = gpui::TestAppContext::single();
+    let on = CategoryStyle::Categories;
+    let (_one, _, nimbra, cx) = all_inboxes_with(&mut app, [on, on]);
+    let [people, notifications, newsletters] =
+        [View::Primary, View::Updates, View::Promotions].map(View::every);
+    // Newest first, `*` for unread.
+    let listed = [
+        (people, vec!["w-ann*", "h-bob*"]),
+        (notifications, vec!["h-bill*"]),
+        (newsletters, vec!["w-news*"]),
+    ];
+    for (view, ids) in listed {
+        nimbra.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(view), cx));
+        cx.run_until_parked();
+        assert_eq!(rows(&nimbra, cx), ids, "{view:?}");
+        // Every account's categories still, each with every account's unread.
+        assert_eq!(
+            categories(&nimbra, cx),
+            [people, notifications, newsletters]
+        );
+        let count = nimbra.read_with(cx, |n, _| n.every_count(view));
+        assert_eq!(count, Some(ids.len().to_string()), "{view:?}");
+    }
+    // Archiving there takes it out of the category and its count, in its own account.
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.go_to_row(SidebarRow::Mailbox(people), cx)
+    });
+    cx.run_until_parked();
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.selected = (0..nimbra.mails.len())
+            .find(|&i| nimbra.mails[i].id.as_deref() == Some("h-bob"))
+            .expect("the other account's is listed");
+        nimbra.remove_selected(mail::Change::Archive, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["w-ann*"]);
+    let count = nimbra.read_with(cx, |n, _| n.every_count(people));
+    assert_eq!(count, Some("1".to_string()));
+}
+
+#[test]
+fn all_inboxes_lists_only_the_categories_some_account_has() {
+    let mut app = gpui::TestAppContext::single();
+    let (on, off) = (CategoryStyle::Categories, CategoryStyle::Off);
+    let (_one, ids, nimbra, cx) = all_inboxes_with(&mut app, [on, off]);
+    // One account has them: listed, with its mail alone.
+    let people = View::every(View::Primary);
+    nimbra.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["w-ann*"]);
+    // None has: no section, nor its title.
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.settings.inbox_categories.insert(ids[0].clone(), off);
+        nimbra.select_mailbox(View::ALL_INBOXES, cx);
+    });
+    cx.run_until_parked();
+    assert!(categories(&nimbra, cx).is_empty());
+    assert!(!nimbra.read_with(cx, |n, _| n.sidebar_now().titled("split")));
+}
+
+#[test]
+fn moving_a_category_under_all_inboxes_keeps_the_inbox_first() {
+    let mut app = gpui::TestAppContext::single();
+    let on = CategoryStyle::Categories;
+    let (_one, ids, nimbra, cx) = all_inboxes_with(&mut app, [on, on]);
+    let people = View::every(View::Primary);
+    nimbra.update(cx, |nimbra, cx| {
+        assert!(nimbra.move_sidebar_row(people, 1, cx))
+    });
+    assert_eq!(
+        categories(&nimbra, cx),
+        [View::Updates, View::Primary, View::Promotions].map(View::every)
+    );
+    // An account's own section has the same order, under its Inbox.
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.go_to_row(SidebarRow::Account(ids[1].clone()), cx)
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        categories(&nimbra, cx),
+        [View::Inbox, View::Updates, View::Primary, View::Promotions]
+    );
+}
+
+#[test]
+fn a_category_has_only_the_mail_of_accounts_with_it() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::ImportantOther];
+    let (_one, _, nimbra, cx) = all_inboxes_with(&mut app, styles);
+    // Work has People and the like, home Important and Other: each its own mail alone.
+    for (view, ids) in [
+        (View::Primary, vec!["w-ann*"]),
+        (View::Updates, vec![]),
+        (View::Priority, vec!["h-bob*", "h-bill*"]),
+        (View::Other, vec![]),
+    ] {
+        let view = View::every(view);
+        nimbra.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(view), cx));
+        cx.run_until_parked();
+        assert_eq!(rows(&nimbra, cx), ids, "{view:?}");
+        let count = nimbra.read_with(cx, |n, _| n.every_count(view));
+        let unread = (!ids.is_empty()).then(|| ids.len().to_string());
+        assert_eq!(count, unread, "{view:?}");
+    }
+}
+
+#[test]
+fn new_mail_of_an_account_without_categories_stays_out_of_them() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::Off];
+    let (_one, ids, nimbra, cx) = all_inboxes_with(&mut app, styles);
+    let people = View::every(View::Primary);
+    nimbra.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    let arrive = |cx: &mut VisualTestContext, account: &String, id: &str| {
+        let mut mail = nimbra.read_with(cx, |n, _| n.mails[0].clone());
+        (mail.id, mail.account) = (Some(id.to_string()), Some(account.clone()));
+        nimbra.update(cx, |n, cx| n.arrived(account, vec![mail], cx));
+        cx.run_until_parked();
+    };
+    arrive(cx, &ids[1], "h-new");
+    assert_eq!(rows(&nimbra, cx), ["w-ann*"]);
+    // The other account's does show.
+    arrive(cx, &ids[0], "w-new");
+    let mut listed = rows(&nimbra, cx);
+    listed.sort();
+    assert_eq!(listed, ["w-ann*", "w-new*"]);
+}
+
+#[test]
+fn a_category_no_account_has_any_more_gives_way_to_all_inboxes() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::Off];
+    let (_one, ids, nimbra, cx) = all_inboxes_with(&mut app, styles);
+    let people = View::every(View::Primary);
+    let open = |cx: &mut VisualTestContext| nimbra.read_with(cx, |n, _| n.mailbox);
+    nimbra.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    assert_eq!(open(cx), people);
+    // As when its account is turned off or leaves the Space: the list is checked again.
+    nimbra.update(cx, |nimbra, cx| {
+        let off = CategoryStyle::Off;
+        nimbra.settings.inbox_categories.insert(ids[0].clone(), off);
+        nimbra.refresh(cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(open(cx), View::ALL_INBOXES);
+    // Nor is it gone back to.
+    nimbra.update(cx, |nimbra, cx| nimbra.select_mailbox(people, cx));
+    cx.run_until_parked();
+    assert_eq!(open(cx), View::ALL_INBOXES);
+}
+
+#[test]
+fn a_notification_leaves_a_category_its_account_does_not_have() {
+    let mut app = gpui::TestAppContext::single();
+    let styles = [CategoryStyle::Categories, CategoryStyle::Off];
+    let (_one, ids, nimbra, cx) = all_inboxes_with(&mut app, styles);
+    let people = View::every(View::Primary);
+    for (account, thread, view) in [(0, "w-ann", people), (1, "h-bob", View::ALL_INBOXES)] {
+        nimbra.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+        cx.run_until_parked();
+        let id = format!("acct:{}:{thread}", ids[account]);
+        nimbra.update(cx, |nimbra, cx| nimbra.open_thread(id, cx));
+        cx.run_until_parked();
+        let (open, selected) = nimbra.read_with(cx, |nimbra, _| {
+            (nimbra.mailbox, nimbra.mails[nimbra.selected].id.clone())
+        });
+        assert_eq!((open, selected.as_deref()), (view, Some(thread)));
+    }
+}
+
+#[test]
+fn reset_order_on_a_category_under_all_inboxes_resets_the_categories() {
+    let mut app = gpui::TestAppContext::single();
+    let on = CategoryStyle::Categories;
+    let (_one, _, nimbra, cx) = all_inboxes_with(&mut app, [on, on]);
+    let before = categories(&nimbra, cx);
+    let mailboxes = |cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.sidebar_now().section("mailbox"))
+    };
+    let first = mailboxes(cx)[0];
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.move_sidebar_row(before[0], 1, cx);
+        nimbra.set_hidden(before[2], true, cx);
+        nimbra.move_sidebar_row(first, 1, cx);
+    });
+    let moved = mailboxes(cx);
+    assert_eq!(categories(&nimbra, cx), [before[1], before[0]]);
+    nimbra.update(cx, |nimbra, cx| {
+        let reset = super::super::keyboard_menus::SideAction::ResetOrder;
+        nimbra.run_side_action(Menu::Mailbox(before[0]), reset, cx)
+    });
+    assert_eq!(categories(&nimbra, cx), before);
+    // The mailboxes keep the order they were put in.
+    assert_eq!(mailboxes(cx), moved);
 }

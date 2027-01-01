@@ -1601,6 +1601,29 @@ impl Flow {
         self.step("The inbox has categories".into(), from);
     }
 
+    /// Every account's inbox is sorted into categories: what is unread is from people, and
+    /// the rest automated.
+    fn all_sorted(&mut self) {
+        let from = Instant::now();
+        for server in &self.servers {
+            for thread in server.threads.lock().unwrap().iter_mut() {
+                let unread = thread.labels.iter().any(|label| label == "UNREAD");
+                let category = if unread { "PERSONAL" } else { "UPDATES" };
+                thread.labels.push(format!("CATEGORY_{category}"));
+            }
+        }
+        let nimbra = self.nimbra.upgrade().expect("the app");
+        nimbra.update(&mut self.cx, |nimbra, cx| {
+            let style = nimbra_core::settings::CategoryStyle::Categories;
+            for account in nimbra.settings.accounts.clone() {
+                nimbra.settings.inbox_categories.insert(account.id, style);
+            }
+            nimbra.reload(cx);
+        });
+        wait(&mut self.cx, Duration::from_secs(1));
+        self.step("Every inbox has categories".into(), from);
+    }
+
     /// Its server stops answering.
     fn offline(&mut self) {
         let from = Instant::now();
@@ -1885,6 +1908,7 @@ flows! {
 
     gatekeeper on [Imap];
     sender_category on [Imap];
+    every_category on [Two];
     filter on [Imap];
     mute_label on [Gmail];
     spaces on [Spaces];

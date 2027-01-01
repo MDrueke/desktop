@@ -370,3 +370,72 @@ fn a_muted_label_says_so_after_its_name() {
     redraw(cx);
     assert!(says(cx), "{}", A11yTree::of(cx).dump());
 }
+
+#[test]
+fn inbox_categories_under_all_inboxes_are_accessible_tree_items() {
+    use nimbra_core::settings::CategoryStyle;
+
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx, _work, _home) = launched_in_spaces(&mut app);
+    screen_reader_on(cx);
+    // All accounts have categories off initially: no split section under All inboxes.
+    redraw(cx);
+    let tree = A11yTree::of(cx);
+    assert!(
+        tree.find("TreeItem", &t!("sidebar-section-split"))
+            .is_none(),
+        "{}",
+        tree.dump()
+    );
+
+    // Enable Categories on one account in the Space while the other stays Off.
+    nimbra.update(cx, |n, cx| {
+        n.set_categories(&ids[0], CategoryStyle::Categories, cx);
+    });
+    redraw(cx);
+    let tree = A11yTree::of(cx);
+    let split = item(&tree, &t!("sidebar-section-split"));
+    assert_eq!(split.level(), Some(1), "{}", tree.dump());
+    assert_eq!(split.expanded(), Some(true));
+    let people_name = t!("app-view-primary");
+    let newsletters_name = t!("app-view-promotions");
+    let people = item(&tree, &people_name);
+    assert_eq!(people.level(), Some(2));
+    assert_eq!(people.selected(), Some(false));
+
+    // Pressing People opens the All-inboxes People view.
+    press(cx, &people);
+    redraw(cx);
+    assert_eq!(
+        nimbra.read_with(cx, |n, _| n.mailbox),
+        View::every(View::Primary)
+    );
+    let tree = A11yTree::of(cx);
+    assert_eq!(item(&tree, &people_name).selected(), Some(true));
+
+    // Collapse folds the section (keeping the open category), Expand restores the rest.
+    let split = item(&tree, &t!("sidebar-section-split"));
+    a11y_action(cx, &split, gpui::AccessibleAction::Collapse);
+    past_the_fold(cx);
+    let tree = A11yTree::of(cx);
+    assert_eq!(
+        item(&tree, &t!("sidebar-section-split")).expanded(),
+        Some(false)
+    );
+    assert!(
+        tree.find("TreeItem", &newsletters_name).is_none(),
+        "{}",
+        tree.dump()
+    );
+    item(&tree, &people_name);
+
+    let split = item(&tree, &t!("sidebar-section-split"));
+    a11y_action(cx, &split, gpui::AccessibleAction::Expand);
+    past_the_fold(cx);
+    let tree = A11yTree::of(cx);
+    assert_eq!(
+        item(&tree, &t!("sidebar-section-split")).expanded(),
+        Some(true)
+    );
+    item(&tree, &newsletters_name);
+}

@@ -28,7 +28,7 @@ fn no_microsoft() -> SharedString {
 /// was scrolled, its own mailboxes' lists, and what they go on from. Switching back puts it
 /// on screen at once; its store's read and a check bring it up to date after.
 pub(super) struct LeftView {
-    mailbox: View,
+    pub(super) mailbox: View,
     /// The open label's id: label mailboxes go by position, which may move meanwhile.
     label: Option<String>,
     mails: Vec<Mail>,
@@ -627,7 +627,8 @@ impl Nimbra {
         let base = mailbox.base();
         if super::mailbox::in_split(base)
             && base != View::Inbox
-            && !self.shown_split().contains(&base)
+            && ((mailbox.is_every() && self.settings.space_accounts().count() < 2)
+                || !self.split_of(mailbox.is_every()).contains(&base))
         {
             return;
         }
@@ -656,7 +657,7 @@ impl Nimbra {
             false,
             |_| false,
             |m| m.account.clone().unwrap_or_else(|| id.clone()),
-            |a| spaces::in_shown_space(&self.settings, a),
+            |a| super::mailbox::takes_pending(&self.settings, mailbox, a),
         );
         self.leave_out_hidden_drafts(mailbox, &id, &mut mails);
         self.leave_out_gone(&mut mails);
@@ -1926,7 +1927,7 @@ impl Nimbra {
             listed,
             |m| key_of(m).is_some_and(|key| cleared.contains(&key)),
             |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-            |a| spaces::in_shown_space(&self.settings, a),
+            |a| super::mailbox::takes_pending(&self.settings, self.mailbox, a),
         );
         // Rows made up for new drafts give way to Gmail's own once it lists them.
         self.drop_made_up_listed(&mut fresh);

@@ -333,13 +333,7 @@ impl Nimbra {
         let sum: u32 = self
             .settings
             .space_accounts()
-            .filter(|a| {
-                nimbra_core::listing::takes_part(
-                    view,
-                    a.kind() != AccountKind::Gmail,
-                    self.settings.has_split(a),
-                )
-            })
+            .filter(|a| super::mailbox::takes_part(&self.settings, view, a))
             .map(|a| match (a.id == self.account_id, id == "INBOX") {
                 (_, true) => self.inbox_unread_of(&a.id),
                 (true, false) => of(Some(&self.counts)).saturating_sub(screened(&a.id)),
@@ -559,7 +553,19 @@ impl Nimbra {
             Some(below) => to - usize::from(from < to) + usize::from(below),
         };
         rows.insert(to, row);
-        let order: Vec<String> = rows.into_iter().filter_map(name).collect();
+        let mut order: Vec<String> = rows.into_iter().filter_map(name).collect();
+        // All inboxes lists the categories without the inbox: it keeps its place among each
+        // account's own (first, unless it was moved).
+        if section == "split" && self.every_mode() {
+            let inbox = self
+                .settings
+                .sidebar_order
+                .get(&key)
+                .and_then(|order| order.iter().position(|name| name == "inbox"))
+                .unwrap_or(0)
+                .min(order.len());
+            order.insert(inbox, "inbox".to_string());
+        }
         self.settings.sidebar_order.insert(key, order);
         self.save_settings(cx);
         cx.notify();
@@ -1784,9 +1790,8 @@ impl Nimbra {
             .map(|n| n.to_string());
         let split_toggle =
             self.section_toggle(t, "split", t!("sidebar-section-split"), &cursor, cx);
-        // Titled only where it is not every account's inbox already (All inboxes), and not
-        // for an account without inbox categories, whose inbox heads MAILBOX
-        // (`keyboard::Sidebar::titled`).
+        // Not titled for an account without inbox categories, whose inbox heads MAILBOX, nor
+        // under All inboxes when no account has them (`keyboard::Sidebar::titled`).
         let split_titled = bar.titled("split");
         // How deep a section's rows are in the sidebar's tree, for a screen reader: a level
         // in from its title, or at the top where it has none (Split Inbox's, at times).

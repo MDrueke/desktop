@@ -491,7 +491,7 @@ impl Nimbra {
             false,
             |_| false,
             |m| m.account.clone().unwrap_or_else(|| shown.clone()),
-            |a| spaces::in_shown_space(&self.settings, a),
+            |a| super::mailbox::takes_pending(&self.settings, view, a),
         );
         self.leave_out_gone(&mut mails);
         let (mails, overlap) = self.deduplicate_rows(view, mails);

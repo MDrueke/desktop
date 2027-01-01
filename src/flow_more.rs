@@ -220,6 +220,33 @@ pub(super) fn account_second(f: &mut Flow) {
     f.see("new@example.com");
 }
 
+/// Opens each category under All inboxes, with the mail of both accounts, and an account's own.
+pub(super) fn every_category(f: &mut Flow) {
+    f.servers[1].add({
+        let mut thread = Fake::thread("ferry", &["INBOX", "UNREAD"], 1_710_100_000_000);
+        thread.sender = "Jonas Weber".into();
+        thread.subject = "The ferry on Sunday".into();
+        thread
+    });
+    f.all_sorted();
+    goes_to(f, t!("app-view-all-inboxes"));
+    f.listed(LUNCH, true);
+    f.listed("The ferry on Sunday", true);
+    f.listed("Plan for the spring", true);
+    goes_to(f, t!("app-view-primary"));
+    f.listed(LUNCH, true);
+    f.listed("The ferry on Sunday", true);
+    f.listed("Plan for the spring", false);
+    goes_to(f, t!("app-view-updates"));
+    f.listed(LUNCH, false);
+    f.listed("Plan for the spring", true);
+    // The account's own category has its mail alone.
+    f.click("TreeItem", "me@work.example");
+    goes_to(f, t!("app-view-primary"));
+    f.listed("The ferry on Sunday", true);
+    f.listed(LUNCH, false);
+}
+
 /// Strangers wait until they are let in, or blocked.
 pub(super) fn gatekeeper(f: &mut Flow) {
     f.gatekept();

@@ -8454,3 +8454,66 @@ fn gmail_with_all_mail_hidden_says_what_to_turn_on() {
     let said = error.context("Gmail said no");
     assert_eq!(error_text(&said), "Gmail said no");
 }
+
+#[test]
+fn all_inboxes_lists_each_category_of_the_accounts_that_have_it() {
+    use nimbra_core::settings::CategoryStyle;
+    let server = |email: &str, id: &str| {
+        let fake = Fake::new(email);
+        for (kind, label) in [
+            ("people", "CATEGORY_PERSONAL"),
+            ("news", "CATEGORY_PROMOTIONS"),
+        ] {
+            let id = format!("{id}-{kind}");
+            fake.add(Fake::thread(&id, &["INBOX", "UNREAD", label], 1_000));
+        }
+        fake
+    };
+    let servers = [
+        server("me@work.example", "work"),
+        server("me@home.example", "home"),
+        server("me@club.example", "club"),
+        server("me@plain.example", "plain"),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) =
+        launched_after(&mut app, &servers, |ids| left_on_all_inboxes(&ids[0]));
+    let split = |n: &Nimbra| n.sidebar_now().section("split");
+    // Off everywhere: nothing under All inboxes.
+    nimbra.read_with(cx, |n, _| {
+        assert!(split(n).is_empty() && !n.sidebar_now().titled("split"));
+    });
+    // Two accounts have People and Newsletters, one Important and Other, the last none.
+    nimbra.update(cx, |n, _| {
+        for (id, style) in [
+            (&ids[0], CategoryStyle::Categories),
+            (&ids[1], CategoryStyle::Categories),
+            (&ids[2], CategoryStyle::ImportantOther),
+        ] {
+            n.settings.inbox_categories.insert(id.clone(), style);
+        }
+    });
+    let people = View::every(View::Primary);
+    nimbra.read_with(cx, |n, _| {
+        let all = [
+            View::Priority,
+            View::Primary,
+            View::Updates,
+            View::Promotions,
+            View::Other,
+        ];
+        assert_eq!(split(n), all.map(View::every));
+        assert!(n.sidebar_now().titled("split"));
+    });
+    nimbra.update(cx, |n, cx| n.go_to_row(SidebarRow::Mailbox(people), cx));
+    cx.run_until_parked();
+    let mut listed = rows(&nimbra, cx);
+    listed.sort();
+    // Both unread (`rows`).
+    assert_eq!(listed, ["home-people*", "work-people*"]);
+    nimbra.read_with(cx, |n, _| {
+        assert_eq!(n.mailbox, people);
+        assert!(n.every_mode(), "still every account's sidebar");
+        assert_eq!(n.every_count(people).as_deref(), Some("2"));
+    });
+}

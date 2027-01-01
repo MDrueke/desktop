@@ -657,7 +657,7 @@ impl Nimbra {
 
     /// The section a mailbox's Reset order puts back.
     fn reset_section(&self, view: View) -> &'static str {
-        if super::mailbox::in_split(view) && self.shows_split() {
+        if super::mailbox::in_split(view.base()) && self.shows_split() {
             "split"
         } else {
             "mailbox"

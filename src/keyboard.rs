@@ -383,12 +383,12 @@ impl Sidebar<'_> {
     }
 
     /// Whether the section has a title drawn over its rows, which folds them (and which the
-    /// keys stop on, `rows`). The inbox categories' has none while the account has none, nor
-    /// under All inboxes.
+    /// keys stop on, `rows`). The inbox categories' has none while the account has none, or
+    /// under All inboxes, while no account has.
     pub fn titled(&self, section: &str) -> bool {
         match section {
             "accounts" => self.several(),
-            "split" => (self.demo || !self.split.is_empty()) && !self.every,
+            "split" => self.demo || !self.defaults("split").is_empty(),
             "mailbox" | "labels" => true,
             "smart" => !self.smart.is_empty(),
             "tags" => self.proton() || (!self.demo && (self.has_tags() || self.keeps_tags)),
@@ -408,14 +408,11 @@ impl Sidebar<'_> {
     }
 
     /// The section's mailboxes in their default order. Under All inboxes, every account's,
-    /// without the inbox and the Split Inbox: All inboxes is every account's inbox.
+    /// without the inbox: All inboxes is every account's.
     fn defaults(&self, section: &str) -> Vec<View> {
         let views = self.own_defaults(section);
         if !self.every {
             return views;
-        }
-        if section == "split" {
-            return Vec::new();
         }
         views
             .into_iter()
@@ -2225,9 +2222,9 @@ mod tests {
             assert!(rows.contains(&Row::Mailbox(View::every(view))), "{view:?}");
             assert!(!rows.contains(&Row::Mailbox(view)), "{view:?}");
         }
-        // No Split Inbox: All inboxes is every account's inbox.
-        for view in [View::Primary, View::Updates, View::Promotions, View::Social] {
-            assert!(!rows.contains(&Row::Mailbox(View::every(view))), "{view:?}");
+        // Its categories are every account's too.
+        for view in [View::Primary, View::Updates, View::Promotions] {
+            assert!(rows.contains(&Row::Mailbox(View::every(view))), "{view:?}");
             assert!(!rows.contains(&Row::Mailbox(view)), "{view:?}");
         }
         assert_eq!(all.here(), Row::AllInboxes);
@@ -2366,15 +2363,38 @@ mod tests {
         let labels = rows.iter().position(|r| *r == Row::Section("labels"));
         // Folded: its title, and right after it the next section's.
         assert_eq!(title.map(|at| at + 1), labels);
-        // Under All inboxes Split Inbox has no title; neither has it with folders.
-        let every = sidebar(&ids(2), &[], View::ALL_INBOXES);
-        assert!(!every.rows().contains(&Row::Section("split")));
+        // Without inbox categories the section has no title.
         let folders = Sidebar {
             folders: true,
             split: Vec::new(),
             ..sidebar(&accounts, &[], View::Inbox)
         };
         assert!(!folders.rows().contains(&Row::Section("split")));
+    }
+
+    #[test]
+    fn all_inboxes_lists_every_accounts_categories() {
+        let accounts = ids(2);
+        let categories = [View::Primary, View::Updates, View::Promotions].map(View::every);
+        // On All inboxes, and on one of the categories.
+        for mailbox in [View::ALL_INBOXES, categories[0]] {
+            let every = sidebar(&accounts, &[], mailbox);
+            assert!(every.titled("split"));
+            // Without the inbox: All inboxes is every account's.
+            assert_eq!(every.section("split"), categories);
+            let rows = every.rows();
+            let title = rows.iter().position(|r| *r == Row::Section("split"));
+            let first = rows.iter().position(|r| *r == Row::Mailbox(categories[0]));
+            assert_eq!(title.map(|at| at + 1), first);
+        }
+        // No account has categories: `shown_split` still has the inbox, and nothing shows.
+        let none = Sidebar {
+            split: vec![View::Inbox],
+            ..sidebar(&accounts, &[], View::ALL_INBOXES)
+        };
+        assert!(!none.titled("split"));
+        assert!(none.section("split").is_empty());
+        assert!(!none.rows().contains(&Row::Section("split")));
     }
 
     #[test]

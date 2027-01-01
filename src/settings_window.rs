@@ -7605,8 +7605,7 @@ impl SettingsWindow {
                 let style = STYLES[i];
                 let id = id.clone();
                 this.owner.update(cx, |n, cx| {
-                    n.settings.inbox_categories.insert(id.clone(), style);
-                    n.save_settings(cx);
+                    n.set_categories(&id, style, cx);
                     n.sorting_changed(&id);
                     let open = n.mailbox;
                     if super::mailbox::in_split(open.base())
