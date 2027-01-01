@@ -3315,7 +3315,9 @@ impl Nimbra {
             pruned: HashMap::new(),
             fold_heights: Default::default(),
             text_cuts: Default::default(),
-            fold_line: std::rc::Rc::new(std::cell::Cell::new(53.)),
+            fold_line: std::rc::Rc::new(std::cell::Cell::new(Self::folded_line_height(
+                crate::list_look::load().density,
+            ))),
             fold_lead: Default::default(),
             opened_elsewhere: HashMap::new(),
             revealed: Default::default(),
@@ -5224,6 +5226,9 @@ impl Nimbra {
     pub(super) fn set_look(&mut self, look: crate::list_look::ListLook, cx: &mut Context<Self>) {
         if (look.no_split, look.below) != (self.look.no_split, self.look.below) {
             self.reset_list();
+        }
+        if look.density != self.look.density {
+            self.fold_line.set(Self::folded_line_height(look.density));
         }
         self.look = look;
         crate::flags::follow(look.mark, cx);

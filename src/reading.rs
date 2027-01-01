@@ -3224,7 +3224,7 @@ impl Nimbra {
             .flex()
             .items_center()
             .gap(dp(12.))
-            .py(dp(FOLD_LINE_PAD))
+            .py(dp(self.look.density.space(FOLD_LINE_PAD)))
             .text_size(dp(row_text.size))
             .line_height(dp(row_text.line))
             .border_t_1()
@@ -3912,6 +3912,9 @@ impl Nimbra {
         let m = conv.mail;
         let original = conv.emails.is_some();
         let column = conv.column;
+        // The spaces over and under things follow the list's density.
+        let space = |default| self.look.density.space(default);
+        let gap = space(ORIGINAL_GAP);
         // The width the messages' text has, as the subject's: the column less its sides. A
         // row of attachments has it, less its indent.
         let content_width = column - 2. * if original { ORIGINAL_SIDE } else { READER_SIDE };
@@ -4031,12 +4034,12 @@ impl Nimbra {
         div()
             .flex()
             .flex_col()
-            .gap(dp(if original { ORIGINAL_GAP } else { 22. }))
+            .gap(dp(if original { gap } else { space(22.) }))
             // The original view takes the pane's whole width, as an email in its own
             // formatting does, under a compact head.
             .px(dp(if original { ORIGINAL_SIDE } else { READER_SIDE }))
             .when_some(conv.widest, |d, widest| d.w_full().max_w(dp(widest)))
-            .pt(dp(if original { 16. } else { 40. }))
+            .pt(dp(space(if original { 16. } else { 40. })))
             // As much space under the conversation as over it.
             .pb(dp(if email_last {
                 0.
@@ -4045,19 +4048,19 @@ impl Nimbra {
                 // email (its attachments) has as much room under it as at its side.
                 ORIGINAL_SIDE
                     - if !m.earlier.is_empty() && !newest_first {
-                        LATEST_PAD
+                        space(LATEST_PAD)
                     } else {
                         0.
                     }
             } else {
-                40.
+                space(40.)
             }))
             .child(if original {
-                // As much space under the subject as over it (the column's 16pt top), to
+                // As much space under the subject as over it (the column's top), to
                 // the eye: GPUI sets Geist a point lower in its line than the font's metrics
                 // say, so a point more goes under it.
                 self.subject_row(t, m, 20., column - 2. * ORIGINAL_SIDE, conv.selectable, cx)
-                    .pb(dp(16. - ORIGINAL_GAP + 1.))
+                    .pb(dp(space(16.) - gap + 1.))
             } else {
                 self.subject_row(t, m, 24., column - 2. * READER_SIDE, conv.selectable, cx)
             })
@@ -4160,11 +4163,11 @@ impl Nimbra {
                                         .aria_expanded(true)
                                         .flex()
                                         .flex_col()
-                                        .gap(dp(12.))
+                                        .gap(dp(gap))
                                         // Where its line has its text, so it opens without
                                         // anything in it moving.
-                                        .pt(dp(FOLD_LINE_PAD))
-                                        .pb(dp(14.))
+                                        .pt(dp(space(FOLD_LINE_PAD)))
+                                        .pb(dp(space(LATEST_PAD)))
                                         .px(dp(across))
                                         .border_t_1()
                                         .border_color(t.border)
@@ -4181,16 +4184,12 @@ impl Nimbra {
                                             t,
                                             conv,
                                             k + 1,
-                                            // The gap over it, and the gap or padding
-                                            // under it.
-                                            (
-                                                12.,
-                                                if files_under.is_none() {
-                                                    14.
-                                                } else {
-                                                    12. - ORIGINAL_SIDE
-                                                },
-                                            ),
+                                            // The gap or padding under it.
+                                            if files_under.is_none() {
+                                                space(LATEST_PAD)
+                                            } else {
+                                                gap - ORIGINAL_SIDE
+                                            },
                                             cx,
                                         ))
                                         .children(files_under);
@@ -4222,9 +4221,9 @@ impl Nimbra {
                                     .aria_label(self.message_said(m, 0))
                                     .flex()
                                     .flex_col()
-                                    .gap(dp(12.))
-                                    .pt(dp(FOLD_LINE_PAD))
-                                    .pb(dp(LATEST_PAD))
+                                    .gap(dp(gap))
+                                    .pt(dp(space(FOLD_LINE_PAD)))
+                                    .pb(dp(space(LATEST_PAD)))
                                     .px(dp(across))
                                     .border_t_1()
                                     .border_color(t.border)
@@ -4244,7 +4243,11 @@ impl Nimbra {
                                             t,
                                             conv,
                                             0,
-                                            (12., if trailing { 12. - ORIGINAL_SIDE } else { 14. }),
+                                            if trailing {
+                                                gap - ORIGINAL_SIDE
+                                            } else {
+                                                space(LATEST_PAD)
+                                            },
                                             cx,
                                         )
                                         .when(!m.loaded, |d| {
@@ -4344,7 +4347,7 @@ impl Nimbra {
                     .aria_label(self.message_said(m, 0))
                     .flex()
                     .flex_col()
-                    .gap(dp(if original { ORIGINAL_GAP } else { 22. }))
+                    .gap(dp(if original { gap } else { space(22.) }))
                     .child(self.message_header(t, m, 0, original, conv.selectable, cx))
                     .children(files_over)
                     .children(over.take())
@@ -4354,16 +4357,9 @@ impl Nimbra {
                             t,
                             conv,
                             0,
-                            // The column's gap over and under it (emails show only in the
-                            // original view).
-                            (
-                                ORIGINAL_GAP,
-                                if trailing {
-                                    ORIGINAL_GAP - ORIGINAL_SIDE
-                                } else {
-                                    0.
-                                },
-                            ),
+                            // The column's gap under it (emails show only in the original
+                            // view).
+                            if trailing { gap - ORIGINAL_SIDE } else { 0. },
                             cx,
                         )
                         .when(!m.loaded, |d| {
@@ -5293,7 +5289,7 @@ impl Nimbra {
             // leaves would cut it in a small window. In line with the name, with no gap.
             .children(line.map(|line| line.mt(dp(-8.)).ml(dp(40.))))
             // As far from what is over and under it as from the pane's side: 8 is the
-            // header's own gap over it, and 12 the gap under the header to the email's line.
+            // header's own gap over it, and the gap is under the header to the email's line.
             .when(open && !header.from.address.is_empty(), |d| {
                 let raw_target = (!self.is_demo()
                     && !header.key.is_empty()
@@ -5307,7 +5303,9 @@ impl Nimbra {
                 d.child(
                     self.details_card(t, header, &card_thread, index, raw_target, cx)
                         .mt(dp(ORIGINAL_SIDE - 8.))
-                        .when(original, |card| card.mb(dp(ORIGINAL_SIDE - ORIGINAL_GAP))),
+                        .when(original, |card| {
+                            card.mb(dp(ORIGINAL_SIDE - self.look.density.space(ORIGINAL_GAP)))
+                        }),
                 )
             })
             // Encrypted to a certificate (or OpenPGP key) that is not here: why there is
@@ -7056,13 +7054,13 @@ impl Nimbra {
     /// A message's body in the conversation: its email in its own formatting (from the
     /// conversation's web views, in the original view) when it has HTML and its web view
     /// is up, else its text drawn natively. `index` is 0 for the latest, `k + 1` for
-    /// `earlier[k]`; `gaps` are the column's space over and under it (see `email_frame`).
+    /// `earlier[k]`. `gap_under` is the column's space under it (see `email_frame`).
     fn message_text(
         &self,
         t: &Theme,
         conv: &Conversation,
         index: usize,
-        gaps: (f32, f32),
+        gap_under: f32,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let m = conv.mail;
@@ -7109,7 +7107,7 @@ impl Nimbra {
             Some(widest) if conv.column >= widest => 0.,
             _ => crate::scrollbars::beside_email(),
         };
-        let frame = |slot: std::rc::Rc<crate::mail_views::Slot>, gaps, line| {
+        let frame = |slot: std::rc::Rc<crate::mail_views::Slot>, gap_under, line| {
             // Its Try again, when its page never drew: a stop for the keyboard.
             let retry = slot
                 .failed()
@@ -7118,7 +7116,7 @@ impl Nimbra {
             let frame = email_frame(
                 slot,
                 ORIGINAL_SIDE,
-                gaps,
+                gap_under,
                 conv.lead,
                 Some(conv.fold_lead.clone()),
                 darkened,
@@ -7145,8 +7143,7 @@ impl Nimbra {
                 .id(("email-picture", index))
                 .ml(dp(-ORIGINAL_SIDE))
                 .mr(dp(-ORIGINAL_SIDE))
-                .mt(dp(FOLD_LINE_PAD - gaps.0))
-                .mb(dp(-gaps.1))
+                .mb(dp(-gap_under))
                 .pr(dp(beside))
                 .border_t_1()
                 .border_color(t.border)
@@ -7229,7 +7226,7 @@ impl Nimbra {
                 let own_read = own_host.as_ref().is_some_and(|(_, read)| *read);
                 let own_links =
                     self.page_link_stops(&slot, ("email-link", index), !own_read, m, cx);
-                let own = frame(slot, (gaps.0, if has { 0. } else { gaps.1 }), true);
+                let own = frame(slot, if has { 0. } else { gap_under }, true);
                 let own = own.children(sent_now);
                 let own = match found {
                     Some(y) => own.relative().child(self.found_mark(y)),
@@ -7253,7 +7250,7 @@ impl Nimbra {
                             m,
                             cx,
                         );
-                        let old = frame(slot, (FOLD_LINE_PAD, gaps.1), false);
+                        let old = frame(slot, gap_under, false);
                         let old = match found {
                             Some(y) => old.relative().child(self.found_mark(y)),
                             None => old,
@@ -7757,6 +7754,7 @@ impl Nimbra {
         let (count, bright) = (hidden.len(), t.text);
         div()
             .id("hidden-messages")
+            .debug_selector(|| "hidden-messages".into())
             .reader_stop(self.key_stop("hidden-messages", cx), 8., t.violet)
             // Opens them: how many, and from whom.
             .role(gpui::Role::Button)
@@ -7767,7 +7765,7 @@ impl Nimbra {
             .flex()
             .items_center()
             .gap(dp(12.))
-            .py(dp(10.))
+            .py(dp(self.look.density.space(10.)))
             .text_size(dp(row_text.size))
             .line_height(dp(row_text.line))
             .border_t_1()
@@ -7910,6 +7908,11 @@ impl Nimbra {
             }))
     }
 
+    /// Expected screen height of a folded message line at `density` before one has painted.
+    pub(super) fn folded_line_height(density: crate::list_look::Density) -> f32 {
+        f32::from(to_screen(1. + 28. + 2. * density.space(FOLD_LINE_PAD)))
+    }
+
     /// A folded message: its line, which opens it on a click, and whose height is noted
     /// for opening from and folding to.
     fn folded_message(
@@ -7992,6 +7995,7 @@ impl Nimbra {
         } else {
             ((shown - line_h) / (open - line_h)).clamp(0., 1.)
         };
+        let line_height = self.fold_line.clone();
         // The pointer stays the hand it was over the line, all the way.
         div()
             .relative()
@@ -8007,7 +8011,17 @@ impl Nimbra {
                     .left_0()
                     .right_0()
                     .cursor_pointer()
-                    .opacity(1. - progress),
+                    .opacity(1. - progress)
+                    .child(
+                        gpui::canvas(
+                            move |bounds, _, _| line_height.set(f32::from(bounds.size.height)),
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full(),
+                    ),
             )
             .child(
                 gpui::canvas(
@@ -8863,9 +8877,9 @@ fn edits_on_click(
 /// `side` padding (its page has padding of its own). `lead` moves it a frame ahead while a
 /// panel slides (`pane_lead`); under it is the page's own background, while it loads.
 ///
-/// `gaps` are the space the column leaves over and under it: the email takes it, so the
-/// room around its text is its page's padding, as at its sides, and over it a line across
-/// the pane, as far under the header as the header is under the line over it.
+/// `gap_under` is the space the column leaves under it: the email takes it, so the room
+/// around its text is its page's padding, as at its sides. Over it is a line across the
+/// pane, as far under the header as the header is under the line over it.
 ///
 /// `below` is where a message over it is opening or folding (`FoldLead`): an email under
 /// it moves with it a frame ahead, as for `lead`, so it does not shake.
@@ -8875,7 +8889,7 @@ fn edits_on_click(
 pub(super) fn email_frame(
     slot: std::rc::Rc<crate::mail_views::Slot>,
     side: f32,
-    gaps: (f32, f32),
+    gap_under: f32,
     lead: f32,
     below: Option<FoldLead>,
     darkened: bool,
@@ -8912,8 +8926,7 @@ pub(super) fn email_frame(
     let frame = div()
         .ml(dp(-side))
         .mr(dp(-side))
-        .mt(dp(FOLD_LINE_PAD - gaps.0))
-        .mb(dp(-gaps.1))
+        .mb(dp(-gap_under))
         .when(line, |d| d.border_t_1().border_color(t.border));
     // Its page never drew, or its process kept going: said so, with a way to try again,
     // rather than a blank. Only then; while it loads, the reader's line says so.
@@ -8925,7 +8938,7 @@ pub(super) fn email_frame(
                 .items_center()
                 .gap(dp(12.))
                 .px(dp(side))
-                .py(dp(ORIGINAL_GAP + gaps.1.max(0.)))
+                .py(dp(ORIGINAL_GAP + gap_under.max(0.)))
                 .text_color(t.text3)
                 .child(t!("reading-show-failed"))
                 .child(
@@ -8943,8 +8956,7 @@ pub(super) fn email_frame(
         .mr(dp(-side))
         // Under its header, as much room as over it (a folded line's), then a line across
         // the pane; the email's page puts its own padding between the line and its text.
-        .mt(dp(FOLD_LINE_PAD - gaps.0))
-        .mb(dp(-gaps.1))
+        .mb(dp(-gap_under))
         .when(line, |d| d.border_t_1().border_color(t.border))
         .child(
             div()
@@ -10699,6 +10711,188 @@ mod window_tests {
 
     fn named(name: &str, bytes: &[u8]) -> (String, Vec<u8>) {
         (name.to_string(), bytes.to_vec())
+    }
+
+    #[test]
+    fn a_denser_list_has_a_denser_conversation() {
+        use crate::list_look::Density;
+
+        // Two-message thread in the native reader (folded earlier + latest, then expanded earlier).
+        let fake = Fake::new("me@example.com");
+        fake.add_message("t1", "m1", &["INBOX"], 1_000);
+        fake.add_message("t1", "m2", &["INBOX"], 2_000);
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, fake);
+        nimbra.update(cx, |n, cx| {
+            n.open(0);
+            n.open_selected(cx);
+        });
+        cx.run_until_parked();
+        let [default, comfortable, compact] = Density::ALL.map(|density| {
+            nimbra.update(cx, |n, cx| {
+                n.set_look(
+                    crate::list_look::ListLook {
+                        density,
+                        ..n.look
+                    },
+                    cx,
+                );
+            });
+            cx.run_until_parked();
+            let face = cx.debug_bounds("message-face-0").expect("its picture");
+            let body = cx.debug_bounds("message-body-0").expect("its text");
+            let line = nimbra.read_with(cx, |n, _| n.fold_line.get());
+            [
+                f32::from(face.top()),
+                f32::from(body.top() - face.top()),
+                line,
+            ]
+        });
+        for i in 0..3 {
+            assert!(comfortable[i] < default[i], "reader {i}");
+            assert!(compact[i] < comfortable[i], "reader {i}");
+        }
+
+        // Expanded earlier message also tightens with density.
+        nimbra.update(cx, |n, cx| {
+            n.mails[0].earlier[0].expanded = true;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let [exp_default, exp_comfortable, exp_compact] = Density::ALL.map(|density| {
+            nimbra.update(cx, |n, cx| {
+                n.set_look(
+                    crate::list_look::ListLook {
+                        density,
+                        ..n.look
+                    },
+                    cx,
+                );
+            });
+            cx.run_until_parked();
+            let face = cx.debug_bounds("message-face-1").expect("earlier picture");
+            let body = cx.debug_bounds("message-body-1").expect("earlier text");
+            f32::from(body.top() - face.top())
+        });
+        assert!(exp_comfortable < exp_default);
+        assert!(exp_compact < exp_comfortable);
+
+        // Original-view layout (conv.emails = Some(..)) genuinely takes the original branch
+        // and tightens with density (distinct from the native reader's top padding).
+        struct OriginalHarness {
+            nimbra: Entity<Nimbra>,
+        }
+        impl gpui::Render for OriginalHarness {
+            fn render(&mut self, _w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+                let drawn = self.nimbra.update(cx, |n, cx| {
+                    let t = n.theme();
+                    let m = &n.mails[0];
+                    let selectable = super::selection::Selectable {
+                        place: super::selection::Place::Main(n.thread_key(m)),
+                        layouts: n.reader_layouts.clone(),
+                    };
+                    let conv = Conversation {
+                        finding: None,
+                        stops: &n.reader_stops,
+                        mail: m,
+                        emails: Some((&n.mail_views, "t1")),
+                        selectable: &selectable,
+                        column: 640.,
+                        widest: None,
+                        lead: 0.,
+                        fold_lead: &n.fold_lead,
+                        scrolling: false,
+                        to_latest: (&n.reader_scroll, &n.reader_to_latest),
+                        written: None,
+                    };
+                    n.conversation(&t, &conv, Vec::new(), Vec::new(), None, cx)
+                });
+                div().w(px(640.)).h(px(900.)).child(drawn)
+            }
+        }
+        let harness = app.add_window(|_, _| OriginalHarness {
+            nimbra: nimbra.clone(),
+        });
+        let mut orig_cx = gpui::VisualTestContext::from_window(harness.into(), &mut app);
+        let [orig_default, orig_comfortable, orig_compact] = Density::ALL.map(|density| {
+            nimbra.update(&mut orig_cx, |n, cx| {
+                n.set_look(
+                    crate::list_look::ListLook {
+                        density,
+                        ..n.look
+                    },
+                    cx,
+                );
+            });
+            harness.update(&mut orig_cx, |_, _, cx| cx.notify()).unwrap();
+            orig_cx.run_until_parked();
+            let face = orig_cx
+                .debug_bounds("message-face-0")
+                .expect("original picture");
+            let body = orig_cx
+                .debug_bounds("message-body-0")
+                .expect("original text");
+            [f32::from(face.top()), f32::from(body.top() - face.top())]
+        });
+        assert!(orig_default[0] < default[0], "original view has tighter top than reader");
+        for i in 0..2 {
+            assert!(orig_comfortable[i] < orig_default[i], "original {i}");
+            assert!(orig_compact[i] < orig_comfortable[i], "original {i}");
+        }
+    }
+
+    #[test]
+    fn single_and_hidden_message_conversations_follow_density() {
+        use crate::list_look::Density;
+
+        // Single-message conversation (`m.earlier.is_empty()`).
+        {
+            let fake = Fake::new("me@example.com");
+            fake.add_message("t1", "m1", &["INBOX"], 1_000);
+            let mut app = gpui::TestAppContext::single();
+            let (_one, nimbra, cx) = signed_in(&mut app, fake);
+            nimbra.update(cx, |n, cx| {
+                n.open(0);
+                n.open_selected(cx);
+            });
+            cx.run_until_parked();
+            let [d1, c1, k1] = Density::ALL.map(|density| {
+                nimbra.update(cx, |n, cx| {
+                    n.set_look(crate::list_look::ListLook { density, ..n.look }, cx);
+                });
+                cx.run_until_parked();
+                let face = cx.debug_bounds("message-face-0").expect("single face");
+                let body = cx.debug_bounds("message-body-0").expect("single body");
+                f32::from(body.top() - face.top())
+            });
+            assert!(c1 < d1 && k1 < c1);
+        }
+
+        // 5-message conversation (`hidden_line` row height tightens with density).
+        {
+            let fake5 = Fake::new("me@example.com");
+            for i in 1..=5 {
+                fake5.add_message("t5", &format!("m{i}"), &["INBOX"], i * 1_000);
+            }
+            let mut app5 = gpui::TestAppContext::single();
+            let (_one5, nimbra5, cx5) = signed_in(&mut app5, fake5);
+            nimbra5.update(cx5, |n, cx| {
+                n.open(0);
+                n.open_selected(cx);
+            });
+            cx5.run_until_parked();
+            let [dh, ch, kh] = Density::ALL.map(|density| {
+                nimbra5.update(cx5, |n, cx| {
+                    n.set_look(crate::list_look::ListLook { density, ..n.look }, cx);
+                });
+                cx5.run_until_parked();
+                let hidden = cx5
+                    .debug_bounds("hidden-messages")
+                    .expect("hidden messages row");
+                f32::from(hidden.size.height)
+            });
+            assert!(ch < dh && kh < ch);
+        }
     }
 
     #[test]

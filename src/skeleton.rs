@@ -501,14 +501,15 @@ impl Nimbra {
     /// Subject and sender, as they are over an email in its original formatting.
     fn skeleton_original_head(&self, t: &Theme) -> Div {
         let (strong, soft) = inks(t);
+        let density = self.look.density;
         div()
             .flex()
             .flex_col()
             .flex_none()
-            .gap(dp(12.))
+            .gap(dp(density.space(12.)))
             .px(dp(super::reading::ORIGINAL_SIDE))
-            .pt(dp(16.))
-            .pb(dp(super::reading::ORIGINAL_SIDE))
+            .pt(dp(density.space(16.)))
+            .pb(dp(density.space(super::reading::ORIGINAL_SIDE)))
             .border_b_1()
             .border_color(t.border)
             .child(wave(100, 0.05, ink(relative(0.46), 20., 30., strong)))
@@ -544,14 +545,15 @@ impl Nimbra {
     /// Label, subject and people, as they are in the reader.
     fn skeleton_reader_head(&self, t: &Theme) -> Div {
         let (strong, soft) = inks(t);
+        let density = self.look.density;
         div()
             .flex()
             .flex_col()
             .flex_none()
-            .gap(dp(22.))
+            .gap(dp(density.space(22.)))
             .px(dp(64.))
-            .pt(dp(40.))
-            .pb(dp(24.))
+            .pt(dp(density.space(40.)))
+            .pb(dp(density.space(24.)))
             // Where a label would be.
             .child(div().h(dp(22.)))
             .child(wave(100, 0.1, ink(relative(0.62), 28., 43., strong)))

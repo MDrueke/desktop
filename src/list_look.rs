@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 
 /// How tall a list row is: Default has the sender above the subject. Comfortable and
 /// Compact bring them closer beside the reading pane, and put a row on one line with no
-/// split (`RowText::with_density`).
+/// split (`RowText::with_density`). The open conversation's head and its messages' lines
+/// follow it too (`Density::space`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Density {
@@ -20,6 +21,15 @@ pub enum Density {
 
 impl Density {
     pub const ALL: [Density; 3] = [Density::Default, Density::Comfortable, Density::Compact];
+
+    /// What a space between lines, `default` points at the default density, is at this one.
+    pub fn space(self, default: f32) -> f32 {
+        match self {
+            Density::Default => default,
+            Density::Comfortable => (default * 0.75).round(),
+            Density::Compact => (default * 0.5).round(),
+        }
+    }
 }
 
 /// What sets a message apart from the one above it: only the gap, a line in the gap, or a
@@ -270,5 +280,21 @@ mod tests {
         };
         let json = serde_json::to_string(&on).unwrap();
         assert_eq!(serde_json::from_str::<ListLook>(&json).unwrap(), on);
+    }
+
+    #[test]
+    fn density_space_scales_and_rounds_for_each_density() {
+        for (default, comfortable, compact) in [
+            (40., 30., 20.),
+            (22., 17., 11.),
+            (16., 12., 8.),
+            (14., 11., 7.),
+            (12., 9., 6.),
+            (10., 8., 5.),
+        ] {
+            assert_eq!(Density::Default.space(default), default);
+            assert_eq!(Density::Comfortable.space(default), comfortable);
+            assert_eq!(Density::Compact.space(default), compact);
+        }
     }
 }
