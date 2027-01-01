@@ -408,6 +408,7 @@ impl Nimbra {
             View::Spam if here != View::Spam => self.remove_selected(mail::Change::Spam, cx),
             View::Starred => {
                 let targets = self.targets();
+                self.move_icons(Act::Star, &targets, cx);
                 self.gather(cx, |this, cx| {
                     for i in targets {
                         this.set_row_starred(i, true, cx);

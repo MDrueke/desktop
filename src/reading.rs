@@ -3314,7 +3314,7 @@ impl Nimbra {
         let drafts = self.in_drafts();
         d.when(!drafts, |d| {
             d.child(
-                action_button(t, icon, &word, !narrow)
+                action_button_moving(t, icon, &word, !narrow, self.icon_moves.of(Act::Done))
                     .id("mark-done")
                     .accessibility_id("reader-mark-done")
                     .press(t)
@@ -3330,7 +3330,8 @@ impl Nimbra {
             } else {
                 "reading-move-to-trash"
             };
-            action_button(t, "trash", &trash_word(drafts), !narrow)
+            let motion = self.icon_moves.of(Act::Trash);
+            action_button_moving(t, "trash", &trash_word(drafts), !narrow, motion)
                 .id("trash")
                 .accessibility_id("reader-trash")
                 .press(t)
@@ -3346,7 +3347,11 @@ impl Nimbra {
             d.child({
                 // Where the Snooze menu drops from, also when opened with H.
                 let anchor = self.snooze_anchor.clone();
-                action_button(t, "clock", &t!("reading-snooze"), !narrow)
+                let motion = targets
+                    .iter()
+                    .filter_map(|&row| self.mails.get(row))
+                    .find_map(|mail| self.icon_moves.on(Act::Snooze, &self.thread_key(mail)));
+                action_button_moving(t, "clock", &t!("reading-snooze"), !narrow, motion)
                     .id("snooze")
                     .accessibility_id("reader-snooze")
                     .relative()
@@ -3445,13 +3450,16 @@ impl Nimbra {
                 t!("reading-word-unread"),
             )
         };
-        let button = |name: &str, word: SharedString| {
+        let button = |name: &str, word: SharedString, motion: Option<Motion>| {
             if worded {
-                action_button(t, name, &word, true)
+                action_button_moving(t, name, &word, true, motion)
             } else {
-                icon_button(t, name)
+                icon_button_moved(t, name, |glyph| with_motion(glyph, motion))
             }
         };
+        let star_moves = (self.targets().iter())
+            .filter_map(|&row| self.mails.get(row))
+            .find_map(|mail| self.icon_moves.on(Act::Star, &self.thread_key(mail)));
         let star = if starred {
             "reading-remove-star"
         } else {
@@ -3459,7 +3467,7 @@ impl Nimbra {
         };
         d.when(!self.in_scheduled() && !self.in_drafts(), |d| {
             d.child(
-                button(read_icon, read_word)
+                button(read_icon, read_word, None)
                     .id("toggle-read")
                     .accessibility_id("reader-toggle-read")
                     .press(t)
@@ -3476,6 +3484,7 @@ impl Nimbra {
             button(
                 crate::flags::icon(if starred { "star-fill" } else { "star" }),
                 t!("reading-star"),
+                star_moves,
             )
             .id("star")
             .accessibility_id("reader-star")
@@ -3491,27 +3500,31 @@ impl Nimbra {
         )
         .when(!self.targets_in_folders(), |d| {
             d.child(
-                button("tag", menus::label_menu_words(self.targets_keep_tags()))
-                    .id("label")
-                    .accessibility_id("reader-label")
-                    .aria_expanded(self.menu == Some(Menu::Labels))
-                    .relative()
-                    .child(menus::anchor_for(&self.menu_anchors, Menu::Labels))
-                    .press(t)
-                    .role(gpui::Role::Button)
-                    .labelled_tip(
-                        t.dark,
-                        menus::label_menu_words(self.targets_keep_tags()),
-                        crate::shortcuts::label("label"),
-                    )
-                    .when(self.menu == Some(Menu::Labels), |d| d.bg(t.selected))
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.toggle_menu(Menu::Labels, window, cx)
-                    })),
+                button(
+                    "tag",
+                    menus::label_menu_words(self.targets_keep_tags()),
+                    None,
+                )
+                .id("label")
+                .accessibility_id("reader-label")
+                .aria_expanded(self.menu == Some(Menu::Labels))
+                .relative()
+                .child(menus::anchor_for(&self.menu_anchors, Menu::Labels))
+                .press(t)
+                .role(gpui::Role::Button)
+                .labelled_tip(
+                    t.dark,
+                    menus::label_menu_words(self.targets_keep_tags()),
+                    crate::shortcuts::label("label"),
+                )
+                .when(self.menu == Some(Menu::Labels), |d| d.bg(t.selected))
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.toggle_menu(Menu::Labels, window, cx)),
+                ),
             )
         })
         .child(
-            button("folder-input", t!("reading-word-move"))
+            button("folder-input", t!("reading-word-move"), None)
                 .id("move-to")
                 .accessibility_id("reader-move-to")
                 .aria_expanded(self.menu == Some(Menu::MoveTo))
@@ -9294,6 +9307,17 @@ pub(super) fn key_width(key: &str, cx: &App) -> f32 {
 /// A toolbar action as an icon and a word (Done, Snooze, Reply, Forward); just the icon
 /// where the pane is narrow. Also drawn, dimmed, on the loading screen.
 pub(super) fn action_button(t: &Theme, name: &str, label: &str, worded: bool) -> Div {
+    action_button_moving(t, name, label, worded, None)
+}
+
+/// `action_button`, its icon making `motion`.
+pub(super) fn action_button_moving(
+    t: &Theme,
+    name: &str,
+    label: &str,
+    worded: bool,
+    motion: Option<Motion>,
+) -> Div {
     let hover = t.hover;
     div()
         .flex()
@@ -9307,7 +9331,7 @@ pub(super) fn action_button(t: &Theme, name: &str, label: &str, worded: bool) ->
         .own_press()
         .text_color(t.text2)
         .hover(move |s| s.bg(hover))
-        .child(icon(name, 16., t.text2))
+        .child(with_motion(icon(name, 16., t.text2), motion))
         .when(worded, |d| {
             d.child(
                 div()

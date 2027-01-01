@@ -2020,9 +2020,13 @@ impl Nimbra {
             return;
         }
         let Some(change) = self.done_change() else {
-            self.done_in_place(&self.targets(), cx);
+            let targets = self.targets();
+            if self.done_in_place(&targets, cx) {
+                self.move_icons(Act::Done, &targets, cx);
+            }
             return;
         };
+        self.move_icons(Act::Done, &self.targets(), cx);
         if matches!(self.mailbox.base(), View::Snoozed | View::Reminders) {
             self.forget_snoozes(&self.targets());
         }
@@ -2320,6 +2324,7 @@ impl Nimbra {
             }
             return;
         }
+        self.move_icons(Act::Trash, &self.targets(), cx);
         self.remove_selected(mail::Change::Trash, cx);
     }
 
@@ -3058,6 +3063,7 @@ impl Nimbra {
         if self.picked.len() >= 2 {
             let targets = self.targets();
             let starred = !targets.iter().all(|i| self.mails[*i].starred);
+            self.move_icons(Act::Star, &targets, cx);
             self.gather(cx, |this, cx| {
                 for index in targets {
                     this.set_row_starred(index, starred, cx);
@@ -3072,6 +3078,7 @@ impl Nimbra {
         }
         let starred = !self.mails[index].starred;
         self.set_row_starred(index, starred, cx);
+        self.move_icons(Act::Star, &[index], cx);
         // Starred first moves its row to the other section: kept in view.
         self.reveal_row.set(true);
         cx.notify();

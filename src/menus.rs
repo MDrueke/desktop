@@ -1854,6 +1854,23 @@ impl Render for UndoToast {
                             // once it is on its way.
                             .when(self.send_now, |d| {
                                 let can_undo = self.can_undo;
+                                if !can_undo {
+                                    // Gone with the message, its room kept.
+                                    let plane = icon("send", 16., t.text2)
+                                        .relative()
+                                        .left(dp(-1.))
+                                        .top(dp(1.));
+                                    return d.child(
+                                        div()
+                                            .flex()
+                                            .flex_none()
+                                            .items_center()
+                                            .justify_center()
+                                            .size(dp(30.))
+                                            .ml(dp(-11.))
+                                            .child(with_motion(plane, Some(Motion::SENT))),
+                                    );
+                                }
                                 let owner = self.owner.clone();
                                 d.child(
                                     // Centred by eye: the plane's tip pulls it up and right.
@@ -1863,22 +1880,17 @@ impl Render for UndoToast {
                                         // at a time (the row's gap is 12).
                                         .ml(dp(-11.))
                                         .press(&t)
-                                        .when(!can_undo, |b| b.invisible())
-                                        .when(can_undo, |b| {
-                                            b.tooltip(tip(t.dark, t!("actions-menu-send-now"), ""))
-                                        })
+                                        .tooltip(tip(t.dark, t!("actions-menu-send-now"), ""))
                                         .on_click(move |_, _, cx| {
                                             cx.stop_propagation();
                                             // After this click: sending changes this pill, whose
                                             // window can't be changed while it handles it.
-                                            if can_undo {
-                                                let owner = owner.clone();
-                                                cx.defer(move |cx| {
-                                                    owner
-                                                        .update(cx, |owner, cx| owner.send_now(cx))
-                                                        .ok();
-                                                });
-                                            }
+                                            let owner = owner.clone();
+                                            cx.defer(move |cx| {
+                                                owner
+                                                    .update(cx, |owner, cx| owner.send_now(cx))
+                                                    .ok();
+                                            });
                                         }),
                                 )
                             }),
@@ -5747,6 +5759,7 @@ impl Nimbra {
             RowAction::Star | RowAction::Unstar => {
                 let starred = action == RowAction::Star;
                 self.set_row_starred(row, starred, cx);
+                self.move_icons(Act::Star, &[row], cx);
             }
             RowAction::Done
             | RowAction::MoveToInbox
@@ -5759,11 +5772,16 @@ impl Nimbra {
                 let open = row == self.selected && self.picked.len() < 2;
                 match action {
                     RowAction::Trash | RowAction::DeleteForever | RowAction::DiscardDraft => {
-                        self.trash_thread(row, cx);
+                        if self.trash_thread(row, cx) && open && self.mailbox.base() != View::Trash
+                        {
+                            self.move_icons(Act::Trash, &[row], cx);
+                        }
                     }
                     RowAction::ReportSpam => self.remove_thread(row, mail::Change::Spam, cx),
                     _ => {
-                        self.done_thread(row, cx);
+                        if self.done_thread(row, cx) && open {
+                            self.move_icons(Act::Done, &[row], cx);
+                        }
                     }
                 }
                 if open && self.done[row] {

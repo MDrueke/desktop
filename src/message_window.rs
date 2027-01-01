@@ -437,6 +437,9 @@ impl MessageWindow {
             .update(cx, |n, cx| n.change_unlisted(&mail, &account, change, cx))
         {
             self.last.starred = !mail.starred;
+            self.owner.update(cx, |n, _| {
+                n.icon_moves.start(Act::Star, vec![(key, account)])
+            });
             cx.notify();
         }
     }
@@ -841,8 +844,14 @@ impl Render for MessageWindow {
         let worded = width >= toolbar_width(&done_word, true, cx) + if quick { 32. } else { 0. };
         // Where this window's menu buttons are, for their menus to open under them.
         let anchors = self.owner.read(cx).menu_anchors.clone();
+        let (star_moves, clock_moves) = {
+            let thread = (self.key.clone(), self.account.clone());
+            let moves = &self.owner.read(cx).icon_moves;
+            (moves.on(Act::Star, &thread), moves.on(Act::Snooze, &thread))
+        };
         let action = |name: &'static str, word: SharedString, label: SharedString, id: usize| {
-            super::reading::action_button(&t, name, &word, worded)
+            let motion = clock_moves.filter(|_| name == "clock");
+            super::reading::action_button_moving(&t, name, &word, worded, motion)
                 .id(("message-window-action", id))
                 .press(&t)
                 .role(gpui::Role::Button)
@@ -945,9 +954,10 @@ impl Render for MessageWindow {
                     }))
             })
             .child(
-                icon_button(
+                icon_button_moved(
                     &t,
                     crate::flags::icon(if m.starred { "star-fill" } else { "star" }),
+                    |glyph| with_motion(glyph, star_moves),
                 )
                 .id("message-window-star")
                 .accessibility_id("message-window-star")

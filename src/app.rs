@@ -27,7 +27,8 @@ use crate::theme::{Theme, Tone, c, fade, gradient};
 use crate::toast::{self, Toast};
 use crate::ui::{
     Attached, ButtonKind, OwnPress, Press, attachment_pill, avatar, button, dp, from_screen, icon,
-    icon_button, icon_button_nudged, kbd, meta, mono, overline, pill, shadow, tip, to_screen, zoom,
+    icon_button, icon_button_moved, icon_button_nudged, kbd, meta, mono, overline, pill, shadow,
+    tip, to_screen, zoom,
 };
 use crate::webview::HtmlView;
 use nimbra_core::accounts::Kind as AccountKind;
@@ -96,6 +97,9 @@ mod date_folds;
 mod file_pictures;
 #[path = "files_view.rs"]
 mod files_view;
+#[path = "icon_motion.rs"]
+mod icon_motion;
+use icon_motion::{Act, Motion, with_motion};
 #[path = "layout_presets.rs"]
 mod layout_presets;
 #[path = "new_senders.rs"]
@@ -1976,6 +1980,8 @@ pub struct Nimbra {
     /// Counts All/Unread switches, to slide the highlight (0: never switched, no slide).
     filter_gen: usize,
     filter_switched: Option<std::time::Instant>,
+    /// The icons moving for the last action.
+    icon_moves: icon_motion::Moves,
     /// Sidebar sections folding or unfolding right now: when it started, and a number per
     /// fold (for its animation).
     folding: HashMap<&'static str, (std::time::Instant, usize)>,
@@ -3142,6 +3148,7 @@ impl Nimbra {
             label_folding: HashMap::new(),
             filter_gen: 0,
             filter_switched: None,
+            icon_moves: Default::default(),
             fold_gen: 0,
             checking_line: Default::default(),
             line_timer: None,

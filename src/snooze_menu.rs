@@ -1551,7 +1551,10 @@ impl Nimbra {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.open_snooze_in(at, Mode::List, fresh_menu_alert(), window, cx)
+        self.open_snooze_in(at, Mode::List, fresh_menu_alert(), window, cx);
+        if self.snooze_window.is_some() {
+            self.move_icons(Act::Snooze, &self.targets(), cx);
+        }
     }
 
     /// Remind me if no reply in the ⋯ menu: the Snooze menu where the ⋯ menu was, in the

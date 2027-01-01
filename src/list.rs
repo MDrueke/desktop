@@ -1906,7 +1906,9 @@ impl Nimbra {
                             // Filled, like the reader's star. Centred as is: its middle sits
                             // level with the name's letters.
                             .when(m.starred, |d| {
-                                d.child(icon(crate::flags::icon("star-fill"), 13., t.amber))
+                                let star = icon(crate::flags::icon("star-fill"), 13., t.amber);
+                                let motion = self.icon_moves.on(Act::Star, &self.thread_key(m));
+                                d.child(with_motion(star, motion))
                             })
                             // Half a point up: measured, its box and letters sat a third of a
                             // point below the name's middle, and its lowercase looked lower.
