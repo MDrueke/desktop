@@ -1890,6 +1890,238 @@ fn a_deleted_tag_goes_at_once_and_is_back_when_the_server_refuses() {
     }
 }
 
+/// So does a rename, with the labels inside it, their folds and their order.
+#[test]
+fn a_renamed_label_says_so_at_once_and_is_back_when_the_server_refuses() {
+    let work = server_with("me@work.example", "w1");
+    let home = server_with("me@home.example", "h1");
+    for server in [&work, &home] {
+        for name in ["Old", "Old/In", "Older"] {
+            mail::Client::create_label(&**server, name).expect("a label");
+        }
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work.clone(), home.clone()]);
+    for id in [&ids[1], &ids[0]] {
+        nimbra.update(cx, |n, cx| n.switch_account(id.clone(), cx));
+        cx.run_until_parked();
+    }
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::ALL_INBOXES, cx));
+    cx.run_until_parked();
+    let names = |n: &Nimbra, account: &str| {
+        let mut names: Vec<String> = (n.labels_of(account).iter())
+            .map(|l| l.name.clone())
+            .collect();
+        names.sort();
+        names
+    };
+    let (before, after) = (["Old", "Old/In", "Older"], ["New", "New/In", "Older"]);
+    for (server, account) in [(&work, &ids[0]), (&home, &ids[1])] {
+        let offline = |on| {
+            server
+                .offline
+                .store(on, std::sync::atomic::Ordering::SeqCst)
+        };
+        let fold = |name: &str| format!("fold:labels:{account}:{name}");
+        let id = nimbra.update(cx, |n, _| {
+            n.settings.collapsed = vec![fold("Old")];
+            let old = n.labels_of(account).iter().find(|l| l.name == "Old");
+            let id = old.expect("a label").id.clone();
+            n.settings.set_label_color(account, &id, Some("#ff0000"));
+            id
+        });
+        let rename = |n: &mut Nimbra, cx: &mut gpui::Context<Nimbra>| {
+            let labels = vec![(account.clone(), id.clone())];
+            n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+            assert_eq!(names(n, account), after, "before the server says");
+            assert_eq!(n.settings.collapsed, [fold("New")]);
+        };
+        offline(true);
+        nimbra.update(cx, rename);
+        cx.run_until_parked();
+        nimbra.read_with(cx, |n, _| {
+            assert_eq!(names(n, account), before);
+            assert_eq!(n.settings.collapsed, [fold("Old")]);
+        });
+        offline(false);
+        nimbra.update(cx, rename);
+        cx.run_until_parked();
+        nimbra.read_with(cx, |n, _| {
+            // The test server leaves the label inside where it was.
+            assert_eq!(names(n, account)[0], "New");
+            assert_eq!(n.settings.collapsed, [fold("New")]);
+            let new = n.labels_of(account).iter().find(|l| l.name == "New");
+            let new = &new.expect("the label").id;
+            assert_eq!(n.settings.label_color(account, new), Some("#ff0000"));
+        });
+    }
+}
+
+/// A tag's id is its keyword, so a rename gives it another: its row stays as it is, and so do
+/// its count and the conversations that have it.
+#[test]
+fn a_renamed_tag_stays_on_its_mail_and_does_not_come_in_anew() {
+    let server = server_with("me@work.example", "w1");
+    (server.labels.lock().unwrap()).push(mail::Label::tag("k6f6c64", "Old"));
+    server.add(Fake::thread("tagged", &["INBOX", "k6f6c64"], 500));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server.clone()]);
+    nimbra.update(cx, |n, cx| {
+        n.counts.insert("k6f6c64".into(), (1, 1));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| {
+        let labels = vec![(ids[0].clone(), "k6f6c64".into())];
+        n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+    });
+    // As the server has it once it is done.
+    *server.labels.lock().unwrap() = vec![mail::Label::tag("k6e6577", "New")];
+    // Each time the window is told of a change, as it is then.
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let _watching = cx.update(|_, cx| {
+        let seen = seen.clone();
+        cx.observe(&nimbra, move |n, cx| {
+            let n = n.read(cx);
+            let label = &n.labels[0];
+            let on = n.mails.iter().any(|m| n.labels_on(m).next().is_some());
+            let count = n.counts.get(&label.id).copied();
+            (seen.borrow_mut()).push((label.id.clone(), label.name.clone(), on, count));
+        })
+    });
+    cx.run_until_parked();
+    let seen = seen.borrow();
+    assert!(seen.iter().any(|(id, ..)| id == "k6e6577"), "{seen:?}");
+    for (_, name, on, count) in seen.iter() {
+        assert_eq!((name.as_str(), on, count), ("New", &true, &Some((1, 1))));
+    }
+    nimbra.read_with(cx, |n, _| assert_eq!(n.label_arriving("k6e6577"), None));
+}
+
+#[test]
+fn renaming_a_tag_under_all_inboxes_keeps_same_named_folder_and_other_account_untouched() {
+    let work = server_with("me@work.example", "w1");
+    work.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::tag("k6f6c64", "Old"));
+    work.add(Fake::thread("work_tagged", &["INBOX", "k6f6c64"], 600));
+
+    let home = server_with("me@home.example", "h1");
+    home.labels.lock().unwrap().extend([
+        mail::Label::new("f_old", "Old"),
+        mail::Label::new("f_old_sub", "Old/Sub"),
+        mail::Label::tag("k6f6c64", "Old"),
+    ]);
+    home.add(Fake::thread("home_tagged", &["INBOX", "k6f6c64"], 500));
+
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work.clone(), home.clone()]);
+    for id in [&ids[1], &ids[0]] {
+        nimbra.update(cx, |n, cx| n.switch_account(id.clone(), cx));
+        cx.run_until_parked();
+    }
+    nimbra.update(cx, |n, cx| {
+        n.select_mailbox(View::ALL_INBOXES, cx);
+        let counts = n.account_counts.entry(ids[1].clone()).or_default();
+        counts.insert("f_old".into(), (3, 1));
+        counts.insert("k6f6c64".into(), (2, 2));
+    });
+    cx.run_until_parked();
+
+    // Seed a cached mailbox containing a home_tagged row to verify cache remapping too.
+    nimbra.update(cx, |n, _| {
+        if let Some(home_row) = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("home_tagged"))
+            .cloned()
+        {
+            n.cache.insert(View::every(View::Starred), vec![home_row]);
+        }
+    });
+
+    // Offline refusal rolls the tag back without touching the same-named folder.
+    home.offline
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    nimbra.update(cx, |n, cx| {
+        let labels = vec![(ids[1].clone(), "k6f6c64".into())];
+        n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+        // Optimistically only the tag renamed; the folder "Old" and "Old/Sub" stayed intact.
+        let home_labels = n.labels_of(&ids[1]);
+        assert!(
+            home_labels
+                .iter()
+                .any(|l| l.id == "f_old" && l.name == "Old")
+        );
+        assert!(
+            home_labels
+                .iter()
+                .any(|l| l.id == "f_old_sub" && l.name == "Old/Sub")
+        );
+        assert!(
+            home_labels
+                .iter()
+                .any(|l| l.id == "k6f6c64" && l.name == "New")
+        );
+    });
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(
+            n.labels_of(&ids[1])
+                .iter()
+                .any(|l| l.id == "k6f6c64" && l.name == "Old"),
+            "refused tag rename rolled back"
+        );
+    });
+
+    // Online rename succeeds: remaps home's tag count + listed/cached rows, leaves home's
+    // folder "Old" and work's tag "k6f6c64" untouched.
+    home.offline
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    nimbra.update(cx, |n, cx| {
+        let labels = vec![(ids[1].clone(), "k6f6c64".into())];
+        n.edit_label(labels, "Old".into(), "New".into(), None, false, cx);
+    });
+    *home.labels.lock().unwrap() = vec![
+        mail::Label::new("f_old", "Old"),
+        mail::Label::new("f_old_sub", "Old/Sub"),
+        mail::Label::tag("k6e6577", "New"),
+    ];
+    cx.run_until_parked();
+
+    nimbra.read_with(cx, |n, _| {
+        let counts = n.account_counts.get(&ids[1]).expect("home counts");
+        assert_eq!(counts.get("f_old"), Some(&(3, 1)), "folder count untouched");
+        assert_eq!(counts.get("k6e6577"), Some(&(2, 2)), "tag count moved");
+        assert_eq!(counts.get("k6f6c64"), None);
+
+        let home_row = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("home_tagged"))
+            .expect("home_tagged");
+        assert!(home_row.labels.contains(&"k6e6577".to_string()));
+        assert!(!home_row.labels.contains(&"k6f6c64".to_string()));
+
+        let cached_home = n
+            .cache
+            .get(&View::every(View::Starred))
+            .expect("cached starred");
+        assert!(cached_home[0].labels.contains(&"k6e6577".to_string()));
+
+        let work_row = n
+            .mails
+            .iter()
+            .find(|m| m.id.as_deref() == Some("work_tagged"))
+            .expect("work_tagged");
+        assert!(
+            work_row.labels.contains(&"k6f6c64".to_string()),
+            "other account's same-id tag untouched"
+        );
+    });
+}
+
 #[test]
 fn deleting_a_muted_label_unmutes_it() {
     let work = server_with("me@work.example", "w1");

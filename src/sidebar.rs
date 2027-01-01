@@ -3523,6 +3523,13 @@ pub(super) struct LabelsSeen {
     count: usize,
 }
 
+impl LabelsSeen {
+    /// Labels are renamed, and may have new ids: none of the rows drawn next has come in.
+    pub(super) fn renamed(&mut self) {
+        self.rows.clear();
+    }
+}
+
 /// The height of a sidebar row (folding animates rows to and from it).
 pub(super) const NAV_ROW: f32 = 30.;
 
