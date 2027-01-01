@@ -1194,10 +1194,7 @@ mod tests {
                 first(&["Mail", "Finder", "TextInput"]).as_deref(),
                 Some(moves)
             );
-            assert_eq!(
-                first(&["Modal SpaceMenu"]).as_deref(),
-                Some(moves)
-            );
+            assert_eq!(first(&["Modal SpaceMenu"]).as_deref(), Some(moves));
             assert_eq!(first(&["Mail", "TextInput"]).as_deref(), Some(else_runs));
         }
 

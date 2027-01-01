@@ -2,10 +2,27 @@
 
 ## [Unreleased]
 
+### New
+
+- **Inbox categories under All inboxes.** People, Notifications, Newsletters, Important and Other now show under All inboxes whenever at least one account in the Space has inbox categories on. Thanks, [pchalasani](https://github.com/pchalasani) and [corentinclichy](https://github.com/corentinclichy).
+- **Each account's folders, labels and tags sit apart under All inboxes.** Under All inboxes, every account has its own section in the sidebar with its own **+** button and drag-and-drop for its own conversations. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Templates can fill in To, Cc and Bcc.** Add recipients to a template in Settings › Composing › Templates, or keep them when saving a message as a template, and inserting the template adds anyone not already on the message. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Replies open with their address fields folded into one row.** Click the row or its arrow, or press Return or Space on either, to open To, Cc and Bcc, and press the arrow again to fold them back up. With two or more accounts or aliases, From stays visible above it, and adding recipients via Reply All, Always Bcc or a template opens the fields automatically. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Your signature stays at the bottom of the writing area.** In a new message or reply, the signature sits at the foot of the message while you write instead of crowding the first line. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Move through menus with `J` / `K` and `Ctrl+N` / `Ctrl+P`.** Menus without a search field answer to `J` and `K`, and menus and the command palette answer to `Ctrl+N` and `Ctrl+P`. Thanks, [janosmiko](https://github.com/janosmiko).
+
+### Changed
+
+- **The open conversation follows your list's density.** Tight, Regular and Relaxed in Settings › Appearance › Density now adjust the spacing inside the reading pane too. Thanks, [janosmiko](https://github.com/janosmiko).
+
 ### Fixed
 
 - **Menus open where you click on GNOME.** In a floating window on Wayland, menus opened slightly below and to the right of the pointer or their button, and a right-click menu near the bottom could be cut off past the window's edge. Thanks, [Snehit70](https://github.com/Snehit70).
 - **The hidden sidebar slides out at the window's left edge on GNOME.** In a floating window on Wayland, moving the pointer to the left edge didn't reveal it unless you went past the window, so it couldn't open when the window sat against the left side of the screen. Thanks, [Snehit70](https://github.com/Snehit70).
+- **A renamed label or tag shows in the sidebar at once.** Renaming a label, folder or tag updates the sidebar right away (rolling back if the server refuses) and keeps renamed tags on their conversations without re-animating. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **The menu that adds and removes labels is named Labels, or Tags.** Opening it with `L` or the tag button now names the menu **Labels** (or **Tags** on accounts that keep tags) instead of **Move to**. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **A mouse wheel no longer pulls the list to refresh.** Trackpad momentum and mouse-wheel scrolling at the top of the list stay put instead of triggering pull-to-refresh. Thanks, [janosmiko](https://github.com/janosmiko).
+- **Smart mailboxes refuse queries too long to open.** Saving a smart mailbox whose search query exceeds what mail servers accept now tells you before saving instead of failing every time you open it. Thanks, [sb4m](https://github.com/sb4m).
 
 ## [0.1.94] - 2026-12-31
 

@@ -465,9 +465,12 @@ impl SettingsWindow {
             return;
         };
         let typed = [0, 1, 2].map(|field| self.typed_recipients(field, cx));
-        let existing = self.owner.read(cx).settings.template(&id).map(|t| {
-            [t.to.clone(), t.cc.clone(), t.bcc.clone()]
-        });
+        let existing = self
+            .owner
+            .read(cx)
+            .settings
+            .template(&id)
+            .map(|t| [t.to.clone(), t.cc.clone(), t.bcc.clone()]);
         // Keep the last saved addresses for a slot while non-empty text has no valid
         // address yet (mid-edit of a single address), rather than wiping it before blur.
         let [to, cc, bcc] = [0, 1, 2].map(|field| {

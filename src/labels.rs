@@ -370,7 +370,8 @@ impl Nimbra {
             return;
         }
         let working = self.writes.begin();
-        let shown: HashMap<String, (bool, Vec<(String, String, String)>)> = asked
+        type ShownRename = (bool, Vec<(String, String, String)>);
+        let shown: HashMap<String, ShownRename> = asked
             .iter()
             .map(|(account, id, is_tag, _)| {
                 (

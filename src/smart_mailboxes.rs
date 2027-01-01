@@ -837,14 +837,25 @@ mod tests {
         let max_value = nimbra_core::query::MAX_LEN - UNREAD.len() - overhead;
         let at_limit = mailbox(
             false,
-            vec![condition(Field::Subject, How::Contains, &"a".repeat(max_value))],
+            vec![condition(
+                Field::Subject,
+                How::Contains,
+                &"a".repeat(max_value),
+            )],
         );
-        assert_eq!(at_limit.search().len() + UNREAD.len(), nimbra_core::query::MAX_LEN);
+        assert_eq!(
+            at_limit.search().len() + UNREAD.len(),
+            nimbra_core::query::MAX_LEN
+        );
         assert!(at_limit.fits());
 
         let past_unread = mailbox(
             false,
-            vec![condition(Field::Subject, How::Contains, &"a".repeat(max_value + 1))],
+            vec![condition(
+                Field::Subject,
+                How::Contains,
+                &"a".repeat(max_value + 1),
+            )],
         );
         assert!(Query::parse(&past_unread.search()).is_ok());
         assert!(!past_unread.fits());

@@ -10730,13 +10730,7 @@ mod window_tests {
         cx.run_until_parked();
         let [default, comfortable, compact] = Density::ALL.map(|density| {
             nimbra.update(cx, |n, cx| {
-                n.set_look(
-                    crate::list_look::ListLook {
-                        density,
-                        ..n.look
-                    },
-                    cx,
-                );
+                n.set_look(crate::list_look::ListLook { density, ..n.look }, cx);
             });
             cx.run_until_parked();
             let face = cx.debug_bounds("message-face-0").expect("its picture");
@@ -10761,13 +10755,7 @@ mod window_tests {
         cx.run_until_parked();
         let [exp_default, exp_comfortable, exp_compact] = Density::ALL.map(|density| {
             nimbra.update(cx, |n, cx| {
-                n.set_look(
-                    crate::list_look::ListLook {
-                        density,
-                        ..n.look
-                    },
-                    cx,
-                );
+                n.set_look(crate::list_look::ListLook { density, ..n.look }, cx);
             });
             cx.run_until_parked();
             let face = cx.debug_bounds("message-face-1").expect("earlier picture");
@@ -10816,15 +10804,11 @@ mod window_tests {
         let mut orig_cx = gpui::VisualTestContext::from_window(harness.into(), &mut app);
         let [orig_default, orig_comfortable, orig_compact] = Density::ALL.map(|density| {
             nimbra.update(&mut orig_cx, |n, cx| {
-                n.set_look(
-                    crate::list_look::ListLook {
-                        density,
-                        ..n.look
-                    },
-                    cx,
-                );
+                n.set_look(crate::list_look::ListLook { density, ..n.look }, cx);
             });
-            harness.update(&mut orig_cx, |_, _, cx| cx.notify()).unwrap();
+            harness
+                .update(&mut orig_cx, |_, _, cx| cx.notify())
+                .unwrap();
             orig_cx.run_until_parked();
             let face = orig_cx
                 .debug_bounds("message-face-0")
@@ -10834,7 +10818,10 @@ mod window_tests {
                 .expect("original text");
             [f32::from(face.top()), f32::from(body.top() - face.top())]
         });
-        assert!(orig_default[0] < default[0], "original view has tighter top than reader");
+        assert!(
+            orig_default[0] < default[0],
+            "original view has tighter top than reader"
+        );
         for i in 0..2 {
             assert!(orig_comfortable[i] < orig_default[i], "original {i}");
             assert!(orig_compact[i] < orig_comfortable[i], "original {i}");
