@@ -18,6 +18,9 @@ compose-body-placeholder = Írja meg az üzenetét…
 compose-cc-bcc = Másolatok
 compose-add-cc-bcc = Másolat és titkos másolat hozzáadása
 compose-hide-cc-bcc = Másolat és titkos másolat elrejtése
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Címmezők megjelenítése
+compose-hide-addresses = Címmezők elrejtése
 compose-moving-attachments = A mellékletek áthelyezése…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Helyettesítő szöveg szerkesztése
 compose-image-alt-placeholder = Írja le a képet azoknak, akik nem látják
 compose-image-remove = Eltávolítás
 compose-forgot-attachment = Azt írta: „{ $word }”, de nincs melléklet. Fájlokat szeretett volna csatolni?
+compose-forgot-subject = Ennek az üzenetnek nincs tárgya.
+compose-add-subject = Tárgy hozzáadása
 compose-send-anyway = Küldés mégis
 compose-attachment-words = csatolva, csatolom, csatolt, csatolmány, csatolmányban, mellékelem, mellékelve
 compose-answer-reply = Válasz
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Az előnézet nem érhető el. Az idézet el lesz 
 compose-templates = Sablonok
 compose-templates-search = Keresés a sablonok között
 compose-templates-none = Nincsenek mentett sablonok
+compose-templates-none-yet = Még nincsenek sablonok. Hozzon létre egyet az „Új sablon” gombbal a Beállítások › Írás részben, vagy a „Mentés sablonként” paranccsal üzenet írása közben.
 compose-templates-save = Mentés sablonként…
 compose-templates-manage = Sablonok kezelése…
 compose-templates-save-title = Mentés sablonként

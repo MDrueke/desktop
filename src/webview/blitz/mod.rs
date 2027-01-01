@@ -17,6 +17,7 @@
 mod copy;
 mod dark;
 mod doc;
+mod find;
 mod gifs;
 mod net;
 mod view;
@@ -260,6 +261,8 @@ enum Event {
     Menu(u64, Option<String>, Option<String>, bool),
     /// Text to copy, and the same as HTML.
     Copied(String, String),
+    /// The text selected as the main button was let go (`crate::primary`).
+    Selected(String),
     /// A sideways scroll none of the email's own boxes took (points): the whole email's.
     Sideways(u64, f32),
 }
@@ -360,6 +363,7 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
             Event::Copied(text, html) => {
                 cx.write_to_clipboard(gpui::ClipboardItem::new_html(text, html))
             }
+            Event::Selected(text) => crate::primary::offer(text, cx),
             Event::Sideways(id, dx) => {
                 if let Some(view) = shared(id)
                     && view.scroll_sideways(dx)

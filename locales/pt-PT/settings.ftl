@@ -25,6 +25,7 @@ settings-cancel = Cancelar
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Sem título
 settings-address-name-placeholder = João Silva
+settings-template-recipients-placeholder = nome@example.com
 settings-always-bcc-placeholder = arquivo@example.com
 settings-alias-name-placeholder = Nome
 settings-search = Pesquisar definições
@@ -305,6 +306,7 @@ settings-inbox-default = Predefinido
 settings-inbox-starred-first = Com estrela primeiro
 settings-reading-pane = Painel de leitura
 settings-pane-right = À direita da lista
+settings-pane-below = Abaixo da lista
 settings-pane-no-split = Sem divisão
 settings-density = Densidade
 settings-density-default = Predefinida
@@ -327,6 +329,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Sol e lua
 settings-inbox-zero-classic = Clássico
 settings-row-buttons = Botões numa conversa, até quatro
+settings-worded-buttons = Texto nos botões da barra de ferramentas
+settings-worded-buttons-detail = Onde houver espaço, com Responder, Responder a todos e Reencaminhar entre eles.
+settings-column-titles = Títulos das colunas
+settings-column-titles-detail = Remetente, Assunto e Recebido por cima da lista.
+settings-checkboxes = Mostrar sempre as caixas de seleção
+settings-checkboxes-detail = No lugar das imagens dos remetentes, e não só sob o ponteiro.
+settings-mailbox-names = Nomes das caixas
+settings-mailbox-names-detail = Como se chamam Enviados, Concluídos, Spam e Lixo. Nada muda no servidor.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Estrela ou bandeira
+settings-mark-detail = Como aparece um e-mail que marca para voltar a ele. Noutras apps de e-mail, as duas são a mesma marca.
+settings-mark-star = Estrela
+settings-mark-flag = Bandeira
 settings-row-button-done = Marcar como concluído
 settings-row-button-snooze = Adiar
 settings-row-button-remind = Lembrar se não houver resposta
@@ -338,6 +353,25 @@ settings-newest-first = Mensagem mais recente primeiro
 settings-newest-first-detail = As conversas abrem com a mensagem mais recente no topo.
 settings-conversations = Agrupar mensagens em conversas
 settings-conversations-detail = As respostas ficam juntas numa linha. Desativado, a lista mostra cada e-mail em separado.
+settings-group-by-sender = Agrupar correio por remetente
+settings-group-by-sender-detail = As conversas com uma só pessoa ou serviço partilham uma linha.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Predefinições
+settings-presets-detail = Uma disposição para começar. Define o painel de leitura, a lista, a barra de ferramentas e os nomes das caixas, e também as conversas, a ordem das mensagens e onde se abre uma nova mensagem. Depois pode alterar cada um.
+settings-presets-changed =
+    { $n ->
+        [one] Uma definição alterada face ao { $preset }
+       *[other] { $n } definições alteradas face ao { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Usar a predefinição { $preset }?
+settings-presets-confirm = Usar { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Substitui a definição de disposição que alterou.
+       *[other] Substitui as { $n } definições de disposição que alterou.
+    }
 settings-deduplicate-mail = Combinar e-mails duplicados
 settings-deduplicate-mail-detail = Quando o mesmo e-mail chega a várias das suas contas, Todas as caixas de entrada mostra-o numa única linha e recebe uma única notificação. O que fizer com ele aplica-se a todas as cópias.
 settings-pictures = Imagens de perfil
@@ -395,11 +429,22 @@ settings-mark-read-after =
        *[other] Após { $n } segundos
     }
 settings-mark-read-manually = Manualmente
+settings-keep-read = Manter correio lido em Não lidas
+settings-keep-read-detail = Uma conversa que abra em Não lidas continua na lista até sair dela e voltar.
 settings-space-next-unread = Espaço abre a próxima não lida
 settings-space-next-unread-detail = No fim de uma mensagem, a barra de espaço passa para a próxima conversa não lida.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Mostrar a próxima mensagem
+settings-landing-detail = Quando ↓ ou J vai para uma mensagem que não está totalmente visível.
+settings-landing-top = No topo
+settings-landing-middle = No meio
+settings-landing-bottom = No fundo
 settings-attachments = Mostrar anexos
 settings-attachments-below = Abaixo da mensagem
 settings-attachments-above = Acima da mensagem
+settings-file-pictures = Mostrar miniaturas dos anexos
+settings-file-pictures-detail = Imagens, transferidas ao abrir uma mensagem com até 5 MB de anexos. Nunca no Spam.
+settings-file-pictures-detail-pdf = Imagens e PDF, transferidos ao abrir uma mensagem com até 5 MB de anexos. Nunca no Spam.
 settings-original = Mostrar formatação original
 settings-original-detail = Prima ⇧V para alternar numa mensagem.
 settings-renderer = Motor de apresentação de e-mails
@@ -770,6 +815,9 @@ settings-account-edit = Editar conta
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Nome
 settings-account-nickname-detail = Mostrado na barra lateral em vez do endereço. Nunca é enviado.
+settings-account-picture = Imagem
+settings-account-site-icon = Usar ícone do site
+settings-account-site-icon-detail = Usa o ícone de { $site } como imagem desta conta. O site vê o seu endereço IP, nunca o seu endereço de e-mail.
 settings-account-color = Cor
 settings-account-color-detail = Dá cor ao que está selecionado na barra lateral enquanto esta conta é mostrada. Também marca os e-mails dela quando Cores das contas está ativado, em Aspeto.
 settings-account-avatar-color = Cor do avatar
@@ -899,6 +947,13 @@ settings-assistants-did-send = { $name } pediu para enviar um rascunho
 settings-assistants-did-filters = { $name } listou filtros
 settings-assistants-did-add-filter = { $name } pediu para adicionar um filtro
 settings-assistants-did-delete-filter = { $name } pediu para eliminar um filtro
+settings-assistants-did-smart = { $name } listou caixas de correio inteligentes
+settings-assistants-did-add-smart = { $name } pediu para adicionar uma caixa de correio inteligente
+settings-assistants-did-change-smart = { $name } pediu para alterar uma caixa de correio inteligente
+settings-assistants-did-delete-smart = { $name } pediu para eliminar uma caixa de correio inteligente
+settings-assistants-did-settings = { $name } consultou as suas definições
+settings-assistants-did-change-setting = { $name } pediu para alterar uma definição
+settings-assistants-did-change-settings = { $name } pediu para alterar as suas definições
 settings-assistants-no-activity = Ainda nada.
 settings-assistants-was-refused = Recusado
 settings-assistants-failed = Falhou
@@ -908,7 +963,7 @@ settings-assistants-fact-provider = O e-mail que um assistente lê é tratado se
 settings-assistants-fact-send-title = Aprova cada mensagem
 settings-assistants-fact-send = Nada é enviado sem o seu sim no Nimbra, e ainda pode desfazer durante alguns segundos depois.
 settings-assistants-fact-never-title = Algumas coisas ficam fora de alcance
-settings-assistants-fact-never = Os assistentes nunca podem eliminar e-mail permanentemente, alterar definições, nem ver os seus inícios de sessão. Só podem adicionar ou eliminar um filtro com o seu sim.
+settings-assistants-fact-asks = Os assistentes nunca podem eliminar e-mail permanentemente, ver os seus inícios de sessão, nem alterar o que podem fazer. Os filtros, as caixas de correio inteligentes e algumas definições só mudam com o seu sim.
 settings-assistants-fact-injection-title = O e-mail pode trazer instruções
 settings-assistants-fact-injection = Um e-mail pode tentar dar instruções a um assistente. Dê a cada conta apenas o nível de que precisa.
 settings-sidebar = Barra lateral
@@ -1085,11 +1140,19 @@ settings-compose-in-window = Abrir novas mensagens e respostas numa nova janela
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Ações rápidas
 settings-quick-actions-detail = Vários passos com uma tecla, como marcar como lida, adicionar uma etiqueta e mover.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Da paleta de comandos
+settings-palette-keys-detail =
+    { $os ->
+        [macos] As caixas de correio, etiquetas, contas e espaços também podem ter um atalho. Escolha um item aí e prima ⌘↵.
+       *[other] As caixas de correio, etiquetas, contas e espaços também podem ter um atalho. Escolha um item aí e prima Ctrl+↵.
+    }
+settings-palette-keys-open = Abrir paleta
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Para criar um modelo, escreva uma mensagem e escolha Guardar como modelo no menu Modelos. Para o atualizar, guarde a nova versão com o mesmo nome.
-settings-templates-rename = Mudar o nome
+settings-templates-new = Novo modelo
+settings-templates-edit = Editar modelo
 settings-templates-delete = Eliminar modelo
 settings-templates-deleted = “{ $name }” eliminado
 settings-templates-undo = Anular

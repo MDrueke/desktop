@@ -8,8 +8,13 @@ reading-delete = Видалити
 reading-mark-done = Позначити як готове
 reading-snooze = Відкласти
 reading-star = Позначити зірочкою
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Прочитано
+reading-word-unread = Непрочитано
+reading-word-move = Перемістити
 reading-remove-star = Зняти зірочку
-reading-add-label = Додати мітку
+reading-labels = Мітки
+reading-tags = Теги
 reading-move-to = Перемістити
 reading-move-to-trash = Перемістити в кошик
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Редагувати чернетку
 reading-edit-draft-tip = Відкрити цю чернетку в редакторі
 reading-previous-thread = Попередня розмова
 reading-next-thread = Наступна розмова
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Знайти в цій розмові
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } з { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } з { $total }+
+reading-find-none = Немає збігів
+reading-find-previous = Попередній збіг
+reading-find-next = Наступний збіг
+reading-find-close = Закрити
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Показати збіги у згорнутому тексті
 
 ## A message's header
 
@@ -80,6 +98,13 @@ reading-save-ask = Зберегти…
 reading-saved-to = Збережено в «{ $folder }»
 reading-save-to = Зберегти в «{ $folder }»
 reading-save-all = Зберегти всі
+reading-save-picked = Зберегти { $n }
+reading-files-dragged = { $n ->
+    [one] { $n } файл
+    [few] { $n } файли
+    [many] { $n } файлів
+   *[other] { $n } файлу
+}
 reading-save-all-to = Зберегти всі в «{ $folder }»
 reading-drag-not-ready = { $name } ще завантажується. Перетягніть його знову за мить.
 # An attachment's kind when its name has no extension.
@@ -97,6 +122,7 @@ reading-saved-to-downloads = Папки «{ $folder }» немає, тому ф�
 ## The thread
 
 reading-remove-label = Вилучити мітку
+reading-remove-tag = Вилучити тег
 reading-in-trash-own-server = У кошику. Ваш поштовий сервер може видалити його через деякий час.
 reading-in-trash-gmail = У кошику. Gmail остаточно видаляє його через 30 днів.
 reading-restore = Відновити
@@ -297,6 +323,37 @@ notes-save = Зберегти нотатку
 notes-delete = Видалити нотатку
 notes-deleted = Нотатку видалено
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Відповісти пізніше
+reply-later-remove = Прибрати з «Відповісти пізніше»
+reply-later-added = { $n ->
+    [one] Додано до «Відповісти пізніше»
+    [few] Додано { $n } до «Відповісти пізніше»
+    [many] Додано { $n } до «Відповісти пізніше»
+   *[other] Додано { $n } до «Відповісти пізніше»
+}
+reply-later-removed = { $n ->
+    [one] Прибрано з «Відповісти пізніше»
+    [few] Прибрано { $n } з «Відповісти пізніше»
+    [many] Прибрано { $n } з «Відповісти пізніше»
+   *[other] Прибрано { $n } з «Відповісти пізніше»
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] { $n } чекає відповіді
+    [few] { $n } чекають відповіді
+    [many] { $n } чекають відповіді
+   *[other] { $n } чекають відповіді
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Відповісти по черзі
+reply-later-skip = Пропустити
+reply-later-stop = Зупинити
+reply-later-all-answered = На все відповіли
+reply-later-empty-title = Немає на що відповідати
+reply-later-empty-line = Розмови, які ви додаєте до «Відповісти пізніше», чекають тут.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

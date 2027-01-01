@@ -8,8 +8,13 @@ reading-delete = Poista
 reading-mark-done = Merkitse valmiiksi
 reading-snooze = Torkuta
 reading-star = Lisää tähti
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Luettu
+reading-word-unread = Lukematon
+reading-word-move = Siirrä
 reading-remove-star = Poista tähti
-reading-add-label = Lisää tunniste
+reading-labels = Tunnisteet
+reading-tags = Avainsanat
 reading-move-to = Siirrä
 reading-move-to-trash = Siirrä roskakoriin
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Muokkaa luonnosta
 reading-edit-draft-tip = Avaa tämä luonnos editoriin
 reading-previous-thread = Edellinen keskustelu
 reading-next-thread = Seuraava keskustelu
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Etsi tästä keskustelusta
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at }/{ $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at }/{ $total }+
+reading-find-none = Ei osumia
+reading-find-previous = Edellinen osuma
+reading-find-next = Seuraava osuma
+reading-find-close = Sulje
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Näytä osumat tiivistetyssä tekstissä
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Tallenna…
 reading-saved-to = Tallennettu kansioon { $folder }
 reading-save-to = Tallenna kansioon { $folder }
 reading-save-all = Tallenna kaikki
+reading-save-picked = Tallenna { $n }
+reading-files-dragged = { $n ->
+    [one] 1 tiedosto
+   *[other] { $n } tiedostoa
+}
 reading-save-all-to = Tallenna kaikki kansioon { $folder }
 reading-drag-not-ready = { $name } latautuu vielä. Vedä se ulos uudelleen hetken päästä.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = Kansiota { $folder } ei löydy, joten liite tallenn
 ## The thread
 
 reading-remove-label = Poista tunniste
+reading-remove-tag = Poista avainsana
 reading-in-trash-own-server = Roskakorissa. Sähköpostipalvelimesi saattaa poistaa sen jonkin ajan kuluttua.
 reading-in-trash-gmail = Roskakorissa. Gmail poistaa sen lopullisesti 30 päivän kuluttua.
 reading-restore = Palauta
@@ -279,6 +303,31 @@ notes-save = Tallenna muistiinpano
 notes-delete = Poista muistiinpano
 notes-deleted = Muistiinpano poistettu
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Vastaa myöhemmin
+reply-later-remove = Poista Vastaa myöhemmin -listalta
+reply-later-added = { $n ->
+    [one] Lisätty Vastaa myöhemmin -listalle
+   *[other] { $n } lisätty Vastaa myöhemmin -listalle
+}
+reply-later-removed = { $n ->
+    [one] Poistettu Vastaa myöhemmin -listalta
+   *[other] { $n } poistettu Vastaa myöhemmin -listalta
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 odottaa vastausta
+   *[other] { $n } odottaa vastausta
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Vastaa peräkkäin
+reply-later-skip = Ohita
+reply-later-stop = Lopeta
+reply-later-all-answered = Kaikkiin vastattu
+reply-later-empty-title = Ei vastattavaa
+reply-later-empty-line = Vastaa myöhemmin -listalle laittamasi keskustelut odottavat täällä.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

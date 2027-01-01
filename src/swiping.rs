@@ -45,6 +45,11 @@ impl Swiping {
     pub(super) fn swiped_by_mouse(&self) -> bool {
         self.press.is_some_and(|(press, _)| press.swiped())
     }
+
+    /// The mouse's press was not for the row under it: moving on does not swipe that row.
+    pub(super) fn forget_press(&mut self) {
+        self.press = None;
+    }
 }
 
 struct Slid {
@@ -241,7 +246,7 @@ fn buttons_for(
             },
             SwipeAction::Star => Button {
                 action,
-                icon: if mail.starred { "star-minus" } else { "star" },
+                icon: crate::flags::icon(if mail.starred { "star-minus" } else { "star" }),
                 label: if mail.starred {
                     t!("actions-swipe-button-unstar")
                 } else {
@@ -368,6 +373,11 @@ impl Nimbra {
                 true
             }
             Step::Scroll(y) => {
+                // On macOS, Began after MayBegin (or a first event with dy >= LOCK_AFTER)
+                // resolves directly to Scroll; let pull-to-refresh hear the gesture start.
+                if phase == Phase::Started {
+                    self.pull_list(event, cx);
+                }
                 self.close_swipe(cx);
                 // What was held back (this event's too), as the list would have scrolled.
                 let at = self.list_scroll.offset();
@@ -720,13 +730,18 @@ impl Nimbra {
         if self.mails.get(index).is_none() || self.in_scheduled() {
             return;
         }
+        let open = index == self.selected && self.picked.len() < 2;
         match action {
             SwipeAction::None => {}
             SwipeAction::Done => {
-                self.done_thread(index, cx);
+                if self.done_thread(index, cx) && open {
+                    self.move_icons(Act::Done, &[index], cx);
+                }
             }
             SwipeAction::Trash => {
-                self.trash_thread(index, cx);
+                if self.trash_thread(index, cx) && open && self.mailbox.base() != View::Trash {
+                    self.move_icons(Act::Trash, &[index], cx);
+                }
             }
             // As the row's Snooze quick action: the menu is for the open thread.
             SwipeAction::Snooze => {
@@ -748,6 +763,7 @@ impl Nimbra {
     pub(super) fn star_row(&mut self, index: usize, cx: &mut Context<Self>) {
         let starred = !self.mails[index].starred;
         self.set_row_starred(index, starred, cx);
+        self.move_icons(Act::Star, &[index], cx);
         // Starred first moves its row to the other section: the open one is kept in view.
         if index == self.selected {
             self.reveal_row.set(true);

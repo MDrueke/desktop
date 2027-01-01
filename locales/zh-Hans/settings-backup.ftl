@@ -3,8 +3,17 @@
 settings-backup = 备份
 settings-backup-title = 备份设置
 # Shown under the buttons until one is used.
-settings-backup-detail = 偏好设置、账户、签名、模板、过滤器、地址、备注、标签颜色、颜色规则、快捷键、快速操作和轻扫操作，都在一个文件中。颜色规则包含你填写的地址和主题字词。不包含密码、登录信息和邮件。该文件未加密。
+settings-backup-detail = 偏好设置、账户、签名、模板、过滤器、地址、备注、标签颜色、颜色规则、智能邮箱、快捷键、快速操作和轻扫操作，都在一个文件中。颜色规则和智能邮箱包含你填写的地址和字词。不包含密码、登录信息和邮件。该文件未加密。
 settings-backup-export = 导出…
+
+# The settings as a file someone edits by hand.
+settings-file-title = 设置文件
+settings-file-detail = JSON 格式的偏好设置和快捷键，可供编辑，或与你的其他配置文件放在一起。在文件中所做的更改会在你返回 Nimbra 时生效。不包含账户。
+settings-file-open = 打开文件
+settings-file-not-an-object = 其中没有设置
+settings-file-not-read = 无法读取设置文件，未做任何更改：{ $error }
+settings-file-not-made = 无法创建设置文件：{ $error }
+settings-file-not-saved = 无法存储设置文件，因此其中没有你在设置中所做的更改：{ $error }
 settings-backup-import = 导入…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = 导入
@@ -41,9 +50,9 @@ settings-backup-list-separator = 、
 settings-backup-replace-title = 要替换你的设置吗？
 settings-backup-replace = 替换
 # { $name } is the file's name.
-settings-backup-replace-detail = 你的偏好设置、颜色规则、快捷键、快速操作和轻扫操作将替换为“{ $name }”中的内容。
+settings-backup-replace-detail = 你的偏好设置、颜色规则、智能邮箱、快捷键、快速操作和轻扫操作将替换为“{ $name }”中的内容。
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = 你的偏好设置、颜色规则、快捷键、快速操作和轻扫操作将替换为“{ $name }”中的内容，{ $accounts } 的签名、地址和标签颜色也是如此。
+settings-backup-replace-detail-accounts = 你的偏好设置、颜色规则、智能邮箱、快捷键、快速操作和轻扫操作将替换为“{ $name }”中的内容，{ $accounts } 的签名、地址和标签颜色也是如此。
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

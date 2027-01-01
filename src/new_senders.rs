@@ -97,9 +97,10 @@ fn choice_warning(verdict: &Verdict) -> ChoiceWarning {
 
 impl Nimbra {
     /// Whether the lines are over the list: an inbox (All inboxes and Split Inbox's tabs
-    /// too), all of it shown, while someone waits.
+    /// too), all of it shown and no group open, while someone waits.
     pub(super) fn shows_new_senders(&self) -> bool {
         inbox_like(self.mailbox)
+            && self.open_entry().is_none()
             && !self.unread_only
             && self.query.is_empty()
             && self.screened_count() > 0

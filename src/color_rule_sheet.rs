@@ -1573,7 +1573,11 @@ fn rule_note(id: impl Into<gpui::ElementId>, words: SharedString, t: &Theme) -> 
 
 /// The same for what keeps the rule from being saved, in the colour of an error. No alert: it
 /// comes and goes while typing.
-fn rule_error(id: impl Into<gpui::ElementId>, words: SharedString, t: &Theme) -> Stateful<Div> {
+pub(super) fn rule_error(
+    id: impl Into<gpui::ElementId>,
+    words: SharedString,
+    t: &Theme,
+) -> Stateful<Div> {
     rule_note(id, words, t).text_color(t.error)
 }
 

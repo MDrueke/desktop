@@ -39,6 +39,8 @@ accounts-signed-out-other = Vous êtes déconnecté de ce compte. Son courrier a
 accounts-signed-out = Vous êtes déconnecté. Le courrier conservé sur votre { -device } a été supprimé.
 accounts-picture-not-opened = Nimbra n’a pas pu ouvrir ce fichier. Choisissez une autre image.
 accounts-picture-not-read = Nimbra n’a pas pu lire ce fichier. Choisissez une autre image.
+accounts-site-not-reached = Nimbra n’a pas pu joindre { $site }. Réessayez dans un instant.
+accounts-site-no-icon = { $site } n’a pas d’icône que Nimbra puisse utiliser. Cliquez sur l’image du compte dans Réglages › Comptes pour en choisir une.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

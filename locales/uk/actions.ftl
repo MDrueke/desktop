@@ -51,6 +51,7 @@ actions-menu-no-matches = Немає збігів
 actions-menu-labels-need-account = Для міток потрібен підключений обліковий запис.
 actions-menu-one-account = Виберіть розмови з одного облікового запису.
 actions-menu-no-labels = У вас ще немає міток.
+actions-menu-no-tags = У вас ще немає тегів.
 actions-menu-create-new = Створити нову…
 
 # Move to: the system mailboxes, then labels.
@@ -118,6 +119,8 @@ actions-menu-save-all-attachments = Зберегти всі вкладення
 actions-menu-avatar-color = Колір аватара
 actions-menu-always-show-in = Завжди показувати в…
 actions-menu-category-automatic = Автоматично
+actions-menu-category-put = { $name }: завжди показувати в «{ $category }»
+actions-menu-category-put-automatic = { $name }: знову сортується автоматично
 actions-menu-filter-like-this = Фільтрувати схожі листи
 actions-menu-block-name = Заблокувати { $name }
 actions-menu-unblock-name = Розблокувати { $name }

@@ -243,16 +243,40 @@ impl Nimbra {
         error: &anyhow::Error,
         cx: &mut Context<Self>,
     ) {
+        if let Some(job) = self.keep_here(serial, None, cx) {
+            self.wait_for_server(job, error, cx);
+        }
+    }
+
+    /// The draft of composer `serial`, closed, was refused by its server (`why`), and
+    /// another message is open where it would come back to say so: kept in Drafts on this
+    /// computer, where it says why when it is opened.
+    pub(super) fn keep_refused(&mut self, serial: u64, why: SharedString, cx: &mut Context<Self>) {
+        if let Some(job) = self.keep_here(serial, Some(why), cx)
+            && let Some(at) = self.job_at(&job)
+        {
+            let row = self.local_drafts[at].row.clone();
+            self.pending.hold(View::Drafts, &job.account, &row);
+        }
+        cx.notify();
+    }
+
+    /// Lets the closed composer `serial` go, its draft kept on this computer and listed in
+    /// Drafts (`refused`: why its server said no). `None` when there is no connection to
+    /// save it through: it stays parked, and is saved once its account connects
+    /// (`save_waiting_drafts`).
+    fn keep_here(
+        &mut self,
+        serial: u64,
+        refused: Option<SharedString>,
+        cx: &mut Context<Self>,
+    ) -> Option<Arc<Job>> {
         let unlisted = |c: &mut Composer| c.listed_as.is_none();
         if self.composer_mut(serial).is_some_and(unlisted) {
             self.show_in_drafts(serial, cx);
         }
-        let Some(job) = self.write_local(serial, cx) else {
-            return; // saved once its account connects (`save_waiting_drafts`)
-        };
-        let Some(at) = self.parked.iter().position(|(_, c)| c.serial == serial) else {
-            return;
-        };
+        let job = self.write_local(serial, cx)?;
+        let at = self.parked.iter().position(|(_, c)| c.serial == serial)?;
         let (_, composer) = self.parked.remove(at);
         self.local_drafts.push(LocalDraft {
             job: job.clone(),
@@ -260,11 +284,11 @@ impl Nimbra {
             row: composer.listed_as.clone().unwrap_or_default(),
             made_up: composer.listed_new,
             thread: composer.draft_thread(),
-            refused: None,
+            refused,
             trashed: false,
         });
         self.keep_replaced(composer);
-        self.wait_for_server(job, error, cx);
+        Some(job)
     }
 
     /// Puts `job` with what waits for its account's server, which was not reached (`error`).

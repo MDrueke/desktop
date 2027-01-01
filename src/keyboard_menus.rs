@@ -40,6 +40,8 @@ pub(super) enum Keyed {
     Account(u64),
     /// A Space in the switcher, by its place.
     Space(usize),
+    /// A smart mailbox in the sidebar, by its place.
+    Smart(usize),
 }
 
 impl Keyed {
@@ -49,17 +51,18 @@ impl Keyed {
             Keyed::Sidebar(_) => 1,
             Keyed::Space(_) => 2,
             Keyed::Account(_) => 3,
+            Keyed::Smart(_) => 4,
         }
     }
 }
 
 /// Where the item the keys are on was drawn, by kind (`Keyed::slot`).
-type Places = [Option<(Keyed, Bounds<Pixels>)>; 4];
+type Places = [Option<(Keyed, Bounds<Pixels>)>; 5];
 
 thread_local! {
     /// Where each kind's keyed item was last drawn (window pixels): one of each, so it costs
     /// nothing per row.
-    static PLACES: Cell<Places> = const { Cell::new([None; 4]) };
+    static PLACES: Cell<Places> = const { Cell::new([None; 5]) };
 }
 
 /// Laid over the item the keys are on: notes where it is drawn, for its menu.
@@ -237,6 +240,19 @@ impl Nimbra {
         match self.pane {
             Pane::Sidebar => match self.keyed_sidebar_row() {
                 Some(SidebarRow::Account(id)) => self.open_account_menu_by_keys(id, window, cx),
+                Some(SidebarRow::Section(section)) => {
+                    if let Some(account) = crate::keyboard::section_account(section)
+                        && self.client_for(Some(account)).is_some()
+                    {
+                        self.open_new_label_for(account.to_string(), cx);
+                    }
+                }
+                Some(SidebarRow::Smart(id)) => {
+                    let mut all = crate::smart_mailboxes::all().into_iter();
+                    if let Some(at) = all.position(|mailbox| mailbox.id == id) {
+                        self.open_smart_menu_by_keys(at, window, cx);
+                    }
+                }
                 _ => {
                     if let Some(row) = self.keyed_listed() {
                         self.open_sidebar_menu_by_keys(row, window, cx);
@@ -246,7 +262,10 @@ impl Nimbra {
             // The list is under the Subscriptions page.
             Pane::List if self.subscriptions.is_open() => {}
             Pane::List => {
-                let index = self.selected;
+                let groups = self.sender_groups_in(&self.shown_rows());
+                let lit = (self.group_cursor.as_ref())
+                    .and_then(|lit| groups.iter().find(|g| g.entry == *lit));
+                let index = lit.map_or(self.selected, |group| group.rows[0]);
                 if self.visible().contains(&index) {
                     self.open_row_menu_by_keys(index, window, cx);
                 }
@@ -307,6 +326,18 @@ impl Nimbra {
         self.light_first_item(cx);
     }
 
+    /// The menu of the smart mailbox at place `at`, from a key or a screen reader, at its row.
+    pub(super) fn open_smart_menu_by_keys(
+        &mut self,
+        at: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let place = menu_place(Keyed::Smart(at), window);
+        self.open_smart_menu(at, place, window, cx);
+        self.light_first_item(cx);
+    }
+
     /// The menu of the Space at place `at` in the switcher, from a key or a screen reader:
     /// opening upward from its top left, as from the pointer.
     pub(super) fn open_space_menu_by_keys(
@@ -321,6 +352,8 @@ impl Nimbra {
         let place = placed(Keyed::Space(at))
             .map(|b| gpui::point(b.left(), b.top()))
             .unwrap_or_else(|| menu_place(Keyed::Space(at), window));
+        // Drawn from the content's corner (`space_menu_view`).
+        let place = place - crate::csd::margin(window.window_handle());
         self.open_space_menu(id, design(place), cx);
         self.space_menu_from_keys();
     }
@@ -359,17 +392,13 @@ impl Nimbra {
         }
     }
 
-    /// The list's Unread filter on, or off again; on only with something unread, as its tab.
+    /// The list's Unread filter on, or off again.
     pub(super) fn toggle_unread_only(&mut self, cx: &mut Context<Self>) {
         // Drafts has no such tab.
         if self.subscriptions.is_open() || self.in_drafts() {
             return;
         }
-        if self.unread_only {
-            self.set_unread_only(false, cx);
-        } else if self.unread_shown() > 0 {
-            self.set_unread_only(true, cx);
-        }
+        self.set_unread_only(!self.unread_only, cx);
     }
 
     /// The section of a mailbox's row in the sidebar ("split" or "mailbox").
@@ -557,8 +586,12 @@ impl Nimbra {
                 actions.push(self.mute_action(menu));
                 actions.push(SideAction::Delete);
             }
-            Menu::EveryLabel(_) => {
+            Menu::EveryLabel(index) => {
                 actions.push(SideAction::Edit);
+                // Tags do not nest.
+                if !self.every_label(index).is_some_and(|(_, l)| l.is_tag()) {
+                    actions.push(SideAction::NewInside);
+                }
                 actions.extend(moves);
                 actions.push(SideAction::ResetOrder);
                 actions.push(self.mute_action(menu));
@@ -635,7 +668,7 @@ impl Nimbra {
 
     /// The section a mailbox's Reset order puts back.
     fn reset_section(&self, view: View) -> &'static str {
-        if super::mailbox::in_split(view) && self.shows_split() {
+        if super::mailbox::in_split(view.base()) && self.shows_split() {
             "split"
         } else {
             "mailbox"
@@ -650,12 +683,15 @@ impl Nimbra {
         t: &Theme,
     ) -> (&'static str, SharedString, Hsla) {
         let folders = match menu {
-            Menu::Label(index) => self.shows_folders() && !self.is_tag_view(View::Label(index)),
-            Menu::EveryLabel(_) => self.shows_folders(),
+            Menu::Label(index) => self.is_folder_view(View::Label(index)),
+            Menu::EveryLabel(index) => self.is_folder_view(View::every(View::Label(index))),
             _ => false,
         };
-        let tag = matches!(menu, Menu::Label(index)
-            if self.labels.get(index).is_some_and(mail::Label::is_tag));
+        let tag = match menu {
+            Menu::Label(index) => self.labels.get(index).is_some_and(mail::Label::is_tag),
+            Menu::EveryLabel(index) => self.every_label(index).is_some_and(|(_, l)| l.is_tag()),
+            _ => false,
+        };
         let glyph = if folders { "folder" } else { "tag" };
         match action {
             SideAction::Edit => (glyph, t!("actions-menu-edit"), t.text2),
@@ -729,30 +765,44 @@ impl Nimbra {
                     }
                     SideAction::Delete => {
                         let shown = self.label_shown(&self.account_id, &label.name).to_string();
-                        self.confirm = Some(Ask::DeleteLabel(label.id, shown));
+                        self.confirm = Some(Ask::DeleteLabel(label, shown));
                         cx.notify();
                     }
                     _ => {}
                 }
             }
-            Menu::EveryLabel(index) => match action {
-                SideAction::Edit => self.open_edit_every_label(index, cx),
-                SideAction::MoveUp | SideAction::MoveDown => {
-                    let by = if action == SideAction::MoveUp { -1 } else { 1 };
-                    self.move_sidebar_row(View::every(View::Label(index)), by, cx);
-                }
-                SideAction::ResetOrder => self.reset_sidebar_section("labels", cx),
-                SideAction::Mute | SideAction::Unmute => {
-                    let ids = self.menu_label_ids(menu);
-                    self.mute_label(&ids, action == SideAction::Mute, cx);
-                }
-                SideAction::Delete => {
-                    if let Some(label) = self.every_labels.get(index).cloned() {
+            Menu::EveryLabel(_) => {
+                // By account+id: background label refreshes may shift `every_labels` while
+                // the menu is open.
+                let Some(label) = self.menu_every_label.clone() else {
+                    return;
+                };
+                let Some(now) = self.every_labels.iter().position(|l| l.ids == label.ids) else {
+                    self.list_changed(cx);
+                    return;
+                };
+                let is_tag = self.every_label(now).is_some_and(|(_, l)| l.is_tag());
+                match action {
+                    SideAction::Edit => self.open_edit_every_label(now, cx),
+                    SideAction::NewInside if !is_tag => self.open_new_every_label_inside(now, cx),
+                    SideAction::MoveUp | SideAction::MoveDown => {
+                        let by = if action == SideAction::MoveUp { -1 } else { 1 };
+                        self.move_sidebar_row(View::every(View::Label(now)), by, cx);
+                    }
+                    SideAction::ResetOrder => {
+                        let view = View::every(View::Label(now));
+                        let section = self.sidebar_now().label_list_of(view);
+                        self.reset_sidebar_section(section, cx)
+                    }
+                    SideAction::Mute | SideAction::Unmute => {
+                        self.mute_label(&label.ids, action == SideAction::Mute, cx);
+                    }
+                    SideAction::Delete => {
                         self.ask_delete_every_label(label, cx);
                     }
+                    _ => {}
                 }
-                _ => {}
-            },
+            }
             Menu::Mailbox(_) | Menu::Subscriptions => {
                 let Some(row) = Self::side_row(menu) else {
                     return;
@@ -789,9 +839,15 @@ impl Nimbra {
         let Some(menu) = self.open_label_menu() else {
             return;
         };
-        if let Menu::Label(index) = menu {
-            // As the menu holds it when it opens (`toggle_menu`).
-            self.menu_labels = self.labels.get(index).cloned().into_iter().collect();
+        match menu {
+            Menu::Label(index) => {
+                // As the menu holds it when it opens (`toggle_menu`).
+                self.menu_labels = self.labels.get(index).cloned().into_iter().collect();
+            }
+            Menu::EveryLabel(index) => {
+                self.menu_every_label = self.every_labels.get(index).cloned();
+            }
+            _ => {}
         }
         self.run_side_action(menu, action, cx);
     }

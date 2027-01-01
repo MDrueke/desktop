@@ -92,7 +92,6 @@ palette-move-placeholder =
        *[other] Папка або мітка для { $n } розмови
     }
 palette-move-to = Перемістити…
-palette-label = Мітка…
 palette-hide-images = Приховати зображення в режимі читача
 palette-show-images = Показати зображення в режимі читача
 palette-snooze = Відкласти…
@@ -125,6 +124,9 @@ palette-enter-run = Виконати
 palette-hint-navigate = Навігація
 palette-hint-commands = Команди
 palette-hint-close = Закрити
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Змінити скорочення
+palette-hint-remove = Прибрати скорочення
 
 menu-message-view-source = Показати вихідний код
 palette-view-source = Показати вихідний код
@@ -140,4 +142,50 @@ palette-count-a11y =
         [few] { $n } збіги
         [many] { $n } збігів
        *[other] { $n } збігу
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Переміщення до «{ $folder }» в { $account }…
+palette-across-moved = Переміщено до «{ $folder }» в { $account }. Скасування поверне лише оригінал.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Скопійовано до «{ $folder }» в { $account }. Тим часом щось змінилося, тому оригінал не переміщено ({ $n }).
+        [few] Скопійовано до «{ $folder }» в { $account }. Тим часом змінилися { $n }, тому їхні оригінали не переміщено.
+        [many] Скопійовано до «{ $folder }» в { $account }. Тим часом змінилося { $n }, тому їхні оригінали не переміщено.
+       *[other] Скопійовано до «{ $folder }» в { $account }. Тим часом змінилося { $n }, тому їхні оригінали не переміщено.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Переміщено до «{ $folder }» в { $account }. Оригінал у кошику.
+palette-across-failed = Не переміщено до { $account }, оригінал не змінено: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Частина листів розмови вже в { $account }.
+palette-across-not-connected = Обліковий запис { $account } не підключено.
+palette-across-copy-badge = Копіювати
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Папка в іншому обліковому записі для копії
+        [1] Папка в іншому обліковому записі для копії
+        [one] Папка в іншому обліковому записі для копій { $n } розмови
+        [few] Папка в іншому обліковому записі для копій { $n } розмов
+        [many] Папка в іншому обліковому записі для копій { $n } розмов
+       *[other] Папка в іншому обліковому записі для копій { $n } розмови
+    }
+palette-across-enter-copy = Копіювати
+palette-across-copying = Копіювання до «{ $folder }» в { $account }…
+palette-across-copy-done = Скопійовано до «{ $folder }» в { $account }. Оригінал залишається на місці.
+palette-across-copy-failed = Не скопійовано до { $account }: { $why }
+palette-across-into-placeholder = Папка в { $account }
+palette-across-menu-account = До { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = У цій розмові є ненадіслана чернетка. Спершу надішліть або відхиліть її чи скопіюйте розмову.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = У цій розмові немає листів, які можна перемістити або скопіювати.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] В { $account } вже є { $n }, решта залишилася як була: { $why }
+        [few] В { $account } вже є { $n }, решта залишилася як була: { $why }
+        [many] В { $account } вже є { $n }, решта залишилася як була: { $why }
+       *[other] В { $account } вже є { $n }, решта залишилася як була: { $why }
     }

@@ -89,7 +89,6 @@ palette-move-placeholder =
        *[other] Dosje ose etiketë për { $n } biseda
     }
 palette-move-to = Zhvendos te…
-palette-label = Etiketë…
 palette-hide-images = Fshih imazhet në pamjen e leximit
 palette-show-images = Shfaq imazhet në pamjen e leximit
 palette-snooze = Shtyj…
@@ -122,6 +121,9 @@ palette-enter-run = Ekzekuto
 palette-hint-navigate = Lëviz
 palette-hint-commands = Komandat
 palette-hint-close = Mbyll
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Ndrysho shkurtoren
+palette-hint-remove = Hiq shkurtoren
 
 menu-message-view-source = Shfaq burimin
 palette-view-source = Shfaq burimin
@@ -135,4 +137,43 @@ palette-count-a11y =
     { $n ->
         [one] { $n } përputhje
        *[other] { $n } përputhje
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Po zhvendoset te { $folder } në { $account }…
+palette-across-moved = U zhvendos te { $folder } në { $account }. Zhbërja kthen vetëm origjinalin.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] U kopjua te { $folder } në { $account }. Ndërkohë diçka ndryshoi, prandaj origjinali nuk u zhvendos.
+       *[other] U kopjuan te { $folder } në { $account }. { $n } prej tyre ndryshuan ndërkohë, prandaj origjinalet e tyre nuk u zhvendosën.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = U zhvendos te { $folder } në { $account }. Origjinali është në kosh.
+palette-across-failed = Nuk u zhvendos në { $account }, origjinali është i pandryshuar: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Disa nga mesazhet e saj janë tashmë në { $account }.
+palette-across-not-connected = { $account } nuk është e lidhur.
+palette-across-copy-badge = Kopjo te
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Dosje në një llogari tjetër për një kopje
+        [one] Dosje në një llogari tjetër për një kopje
+       *[other] Dosje në një llogari tjetër për kopjet e { $n } bisedave
+    }
+palette-across-enter-copy = Kopjo
+palette-across-copying = Po kopjohet te { $folder } në { $account }…
+palette-across-copy-done = U kopjua te { $folder } në { $account }. Origjinali mbetet aty ku është.
+palette-across-copy-failed = Nuk u kopjua në { $account }: { $why }
+palette-across-into-placeholder = Dosje në { $account }
+palette-across-menu-account = Te { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Kjo bisedë ka një skicë të padërguar. Dërgoje ose hidhe poshtë më parë, ose kopjo bisedën.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Kjo bisedë nuk ka asnjë mesazh për të zhvendosur ose kopjuar.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Një është në { $account }, të tjerat mbeten siç ishin: { $why }
+       *[other] { $n } janë në { $account }, të tjerat mbeten siç ishin: { $why }
     }

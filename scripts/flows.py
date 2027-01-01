@@ -104,7 +104,8 @@ def plan(known, twins):
 def text_file(out):
     """What the system's text is made of: its letters and lines, kept by the runs."""
     made = hashlib.sha256(renderer().encode())
-    for font in sorted(Path("assets/fonts").iterdir()):
+    # Not its folder `view`: those are for the cards in assistants (`mcp/views.rs`).
+    for font in sorted(f for f in Path("assets/fonts").iterdir() if f.is_file()):
         made.update(font.read_bytes())
     return out / "text" / made.hexdigest()[:16]
 

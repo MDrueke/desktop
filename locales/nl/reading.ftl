@@ -8,8 +8,13 @@ reading-delete = Verwijder
 reading-mark-done = Markeer als klaar
 reading-snooze = Stel uit
 reading-star = Markeer met ster
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Gelezen
+reading-word-unread = Ongelezen
+reading-word-move = Verplaats
 reading-remove-star = Verwijder ster
-reading-add-label = Voeg een label toe
+reading-labels = Labels
+reading-tags = Tags
 reading-move-to = Verplaats naar
 reading-move-to-trash = Verplaats naar prullenmand
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Wijzig concept
 reading-edit-draft-tip = Open dit concept in de editor
 reading-previous-thread = Vorig gesprek
 reading-next-thread = Volgend gesprek
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Zoek in dit gesprek
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } van { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } van { $total }+
+reading-find-none = Geen overeenkomsten
+reading-find-previous = Vorige overeenkomst
+reading-find-next = Volgende overeenkomst
+reading-find-close = Sluit
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Toon overeenkomsten in ingeklapte tekst
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Bewaar…
 reading-saved-to = Bewaard in { $folder }
 reading-save-to = Bewaar in { $folder }
 reading-save-all = Alles bewaren
+reading-save-picked = { $n } bewaren
+reading-files-dragged = { $n ->
+    [one] 1 bestand
+   *[other] { $n } bestanden
+}
 reading-save-all-to = Alles bewaren in { $folder }
 reading-drag-not-ready = { $name } wordt nog gedownload. Sleep het zo meteen opnieuw.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = { $folder } bestaat niet, dus het is bewaard in Dow
 ## The thread
 
 reading-remove-label = Verwijder label
+reading-remove-tag = Verwijder tag
 reading-in-trash-own-server = In de prullenmand. Je mailserver kan het na een tijd verwijderen.
 reading-in-trash-gmail = In de prullenmand. Gmail verwijdert het na 30 dagen definitief.
 reading-restore = Zet terug
@@ -279,6 +303,31 @@ notes-save = Notitie bewaren
 notes-delete = Notitie verwijderen
 notes-deleted = Notitie verwijderd
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Later beantwoorden
+reply-later-remove = Verwijder uit Later beantwoorden
+reply-later-added = { $n ->
+    [one] Toegevoegd aan Later beantwoorden
+   *[other] { $n } toegevoegd aan Later beantwoorden
+}
+reply-later-removed = { $n ->
+    [one] Verwijderd uit Later beantwoorden
+   *[other] { $n } verwijderd uit Later beantwoorden
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 om te beantwoorden
+   *[other] { $n } om te beantwoorden
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Achter elkaar beantwoorden
+reply-later-skip = Sla over
+reply-later-stop = Stop
+reply-later-all-answered = Alles beantwoord
+reply-later-empty-title = Niets om te beantwoorden
+reply-later-empty-line = Gesprekken die je in Later beantwoorden zet, wachten hier.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

@@ -18,6 +18,9 @@ compose-body-placeholder = Schrijf je bericht…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Voeg Cc en Bcc toe
 compose-hide-cc-bcc = Verberg Cc en Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Toon adresvelden
+compose-hide-addresses = Verberg adresvelden
 compose-moving-attachments = Bijlagen worden verplaatst…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Alternatieve tekst bewerken
 compose-image-alt-placeholder = Beschrijf de afbeelding voor wie hem niet kan zien
 compose-image-remove = Verwijderen
 compose-forgot-attachment = Je schreef ‘{ $word }’, maar er is niets bijgevoegd. Wilde je bestanden bijvoegen?
+compose-forgot-subject = Dit bericht heeft geen onderwerp.
+compose-add-subject = Onderwerp toevoegen
 compose-send-anyway = Toch verzenden
 compose-attachment-words = bijgevoegd, bijlage, bijlagen, in de bijlage, bijgaand, voeg ik bij
 compose-answer-reply = Beantwoord
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Voorvertoning niet beschikbaar. Het citaat wordt v
 compose-templates = Sjablonen
 compose-templates-search = Sjablonen zoeken
 compose-templates-none = Geen bewaarde sjablonen
+compose-templates-none-yet = Nog geen sjablonen. Maak er een met ‘Nieuw sjabloon’ in Instellingen › Opstellen, of met ‘Bewaren als sjabloon’ terwijl je een bericht schrijft.
 compose-templates-save = Bewaren als sjabloon…
 compose-templates-manage = Sjablonen beheren…
 compose-templates-save-title = Bewaren als sjabloon

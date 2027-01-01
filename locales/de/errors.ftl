@@ -6,6 +6,9 @@ errors-signed-out = Deine Anmeldung ist abgelaufen
 errors-rate-limited = Gmail ist gerade ausgelastet (zu viele Anfragen). Versuch es in einer Minute erneut.
 errors-busy = Der Mailserver ist gerade ausgelastet. Versuch es gleich noch einmal.
 errors-other-mailbox = E-Mails können noch nicht zwischen einem freigegebenen Postfach und einem anderen Postfach verschoben werden.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Diese Nachricht hat keine Message-ID und kann deshalb nicht in ein anderes Konto gelegt werden.
+errors-not-kept = Der Server hat diese Nachricht angenommen, aber sie ist nicht in diesem Ordner.
 errors-all-mail-hidden = Gmail kann E-Mails nicht aus einem Postfach nehmen, solange Alle Nachrichten in IMAP ausgeblendet ist. Aktiviere in den Gmail-Einstellungen unter Labels „In IMAP anzeigen“ für Alle Nachrichten.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

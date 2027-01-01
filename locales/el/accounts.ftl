@@ -39,6 +39,8 @@ accounts-signed-out-other = Αποσυνδεθήκατε από αυτόν το�
 accounts-signed-out = Αποσυνδεθήκατε. Τα μηνύματα που φυλάσσονταν σε αυτόν τον { -device } αφαιρέθηκαν.
 accounts-picture-not-opened = Το Nimbra δεν μπόρεσε να ανοίξει αυτό το αρχείο. Επιλέξτε άλλη εικόνα.
 accounts-picture-not-read = Το Nimbra δεν μπόρεσε να διαβάσει αυτό το αρχείο. Επιλέξτε άλλη εικόνα.
+accounts-site-not-reached = Το Nimbra δεν μπόρεσε να συνδεθεί με το { $site }. Δοκιμάστε ξανά σε λίγο.
+accounts-site-no-icon = Το { $site } δεν έχει εικονίδιο που να μπορεί να χρησιμοποιήσει το Nimbra. Κάντε κλικ στην εικόνα του λογαριασμού στις Ρυθμίσεις › Λογαριασμοί για να επιλέξετε μία.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

@@ -78,6 +78,12 @@ thread_local! {
     static MARGINS: RefCell<HashMap<AnyWindowHandle, [Pixels; 4]>> = RefCell::new(HashMap::new());
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Tests of GNOME's way: windows in a frame of the app's, with its margin (`window`).
+    pub static FRAMED: Cell<bool> = const { Cell::new(false) };
+}
+
 /// The frame to ask the desktop for: its own (GPUI's default), or in a debug build with
 /// `NIMBRA_CSD=1` the app's, to try GNOME's frame on a desktop that would draw one.
 pub fn requested() -> Option<gpui::WindowDecorations> {
@@ -211,6 +217,13 @@ pub fn content_size(window: &Window) -> gpui::Size<Pixels> {
     )
 }
 
+/// Where `window` draws its content in its surface: in from the frame's margin. The pointer
+/// and a drawn button's bounds are in the surface's points; what is drawn is placed from
+/// this origin.
+pub fn content_area(window: &Window) -> gpui::Bounds<Pixels> {
+    gpui::Bounds::new(margin(window.window_handle()), content_size(window))
+}
+
 /// `window`'s bounds (`Window::bounds`) as big as what it draws its content in
 /// (`content_size`).
 pub fn content_bounds(window: &Window) -> gpui::Bounds<Pixels> {
@@ -230,6 +243,8 @@ pub fn window(window: &mut Window, t: &Theme, content: impl IntoElement) -> AnyE
     crate::a11y::note_listening(window);
     let handle = window.window_handle();
     let tiling = match window.window_decorations() {
+        #[cfg(test)]
+        _ if FRAMED.get() => gpui::Tiling::default(),
         Decorations::Client { tiling } if crate::session::wayland() => tiling,
         _ => {
             MARGINS.with_borrow_mut(|margins| margins.remove(&handle));

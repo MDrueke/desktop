@@ -117,7 +117,7 @@ ai-review-go = Go
 ai-compose-tip = Writing help
 ai-menu-write = Write…
 ai-menu-tone = Change tone…
-ai-menu-ask = Ask…
+ai-menu-ask = Change…
 ai-menu-back = Back
 ai-action-write = Write
 ai-action-reply = Reply
@@ -125,7 +125,7 @@ ai-action-improve = Improve
 ai-action-fix-grammar = Fix grammar
 ai-action-shorten = Shorten
 ai-action-expand = Expand
-ai-action-ask = Ask
+ai-action-ask = Change
 ai-tone-friendlier = Friendlier
 ai-tone-more-formal = More formal
 ai-tone-more-direct = More direct
@@ -161,6 +161,17 @@ ai-fix-correct = Correct
 ai-fix-count = { $count ->
     [one] { $count } correction
     *[other] { $count } corrections
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = A change
+ai-edit-previous = Previous change
+ai-edit-next = Next change
+ai-edit-accepted = Changes accepted
+ai-edit-none = Nothing to change
+ai-edit-count = { $count ->
+    [one] { $count } change
+    *[other] { $count } changes
 }
 
 ## What went wrong (`AiError`)

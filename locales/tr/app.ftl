@@ -46,6 +46,12 @@ app-view-archive = Arşiv
 app-view-important = Önemli
 app-view-spam = Spam
 app-view-trash = Çöp Kutusu
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = İstenmeyen
+app-view-junk-email = Gereksiz E-posta
+app-view-sent-items = Gönderilmiş Öğeler
+app-view-deleted-items = Silinmiş Öğeler
 app-view-search = Arama
 # A label whose name is not known yet.
 app-view-label = Etiket
@@ -112,6 +118,45 @@ app-assistant-filter-title = { $name } bir filtre ekleyebilsin mi?
 app-assistant-filter-body = { $name }, { $account } hesabına bu filtreyi eklemek istiyor. Bundan sonra oradaki yeni postaları düzenler. Ayarlar › Filtreler bölümünden değiştirebilirsiniz.
 app-assistant-filter-delete-title = { $name } bir filtreyi silebilsin mi?
 app-assistant-filter-delete-body = { $name }, { $account } hesabından bu filtreyi silmek istiyor. Zaten düzenlediği postalar oldukları yerde kalır.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = { $name } bir akıllı posta kutusu ekleyebilsin mi?
+app-assistant-smart-body = { $name }, kenar çubuğuna bu akıllı posta kutusunu eklemek istiyor. Bu kutu postaları yalnızca listeler, hiçbir şeyi taşımaz.
+app-assistant-smart-add = Akıllı posta kutusu ekle
+app-assistant-smart-change-title = { $name } bir akıllı posta kutusunu değiştirebilsin mi?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name }, “{ $mailbox }” kutusunu aşağıdaki gibi değiştirmek istiyor.
+app-assistant-smart-delete-title = { $name } bir akıllı posta kutusunu silebilsin mi?
+app-assistant-smart-delete-body = { $name } bu akıllı posta kutusunu silmek istiyor. Listelediği postalar oldukları yerde kalır.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Ayrıca
+app-assistant-change = Değiştir
+app-assistant-setting-title = { $name } bir ayarı değiştirebilsin mi?
+app-assistant-setting-body = { $name } bu ayarı değiştirmek istiyor. Ayarlar bölümünden eski haline getirebilirsiniz.
+app-assistant-setting = Ayar
+app-assistant-setting-now = Şimdi
+# Before the value the setting would have.
+app-assistant-setting-then = Yeni değer
+app-assistant-setting-on = Açık
+app-assistant-setting-off = Kapalı
+app-assistant-suggest-title = { $name } bu taslakta değişiklik önerebilsin mi?
+app-assistant-suggest-body = { $name }, { $account } hesabındaki “{ $subject }” için değişiklik önermek istiyor. Değişiklikleri iletide kabul eder veya reddedersiniz. Nimbra’dan çıkana kadar bu taslağa yazdıklarınızı okuyabilir ve yeniden öneride bulunabilir.
+app-assistant-settings-title = { $n ->
+        [1] { $name } bir ayarı değiştirebilsin mi?
+       *[other] { $name } { $n } ayarı değiştirebilsin mi?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } bu ayarı değiştirmek istiyor. Ayarlar bölümünden eski haline getirebilirsiniz.
+       *[other] { $name } bu ayarların tümünü birlikte değiştirmek istiyor. Ayarlar bölümünden eski haline getirebilirsiniz.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Hiçbiri
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Kısayol: { $action }
+app-assistant-settings-hide-sidebar = Kenar çubuğunu gizle
+app-assistant-settings-hidden-mailboxes = Gizli posta kutuları
 app-full-access-title = Bir izin daha
 app-full-access-body = Kalıcı olarak silmek için Google’ın tam posta erişimi gerekir; Nimbra bunu gerekene kadar istemez. İzin vermeniz için Google tarayıcınızda açılır; siz izin verene kadar hiçbir şey silinmez.
 app-full-access-continue = Tarayıcıda devam et

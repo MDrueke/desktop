@@ -25,6 +25,7 @@ settings-cancel = Annuller
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Uden navn
 settings-address-name-placeholder = Jens Hansen
+settings-template-recipients-placeholder = navn@example.com
 settings-always-bcc-placeholder = arkiv@example.com
 settings-alias-name-placeholder = Navn
 settings-search = Søg i indstillinger
@@ -305,6 +306,7 @@ settings-inbox-default = Standard
 settings-inbox-starred-first = Stjernemarkerede først
 settings-reading-pane = Læserude
 settings-pane-right = Til højre for listen
+settings-pane-below = Under listen
 settings-pane-no-split = Ingen opdeling
 settings-density = Tæthed
 settings-density-default = Standard
@@ -327,6 +329,19 @@ settings-inbox-zero = Tom indbakke
 settings-inbox-zero-daylight = Sol og måne
 settings-inbox-zero-classic = Klassisk
 settings-row-buttons = Knapper på en samtale, op til fire
+settings-worded-buttons = Tekst på værktøjslinjens knapper
+settings-worded-buttons-detail = Hvor der er plads, også med Svar, Svar alle og Videresend.
+settings-column-titles = Kolonnetitler
+settings-column-titles-detail = Fra, Emne og Modtaget over listen.
+settings-checkboxes = Vis altid afkrydsningsfelter
+settings-checkboxes-detail = I stedet for afsendernes billeder, ikke kun under markøren.
+settings-mailbox-names = Navne på postkasser
+settings-mailbox-names-detail = Hvad Sendt, Færdig, Spam og Papirkurv hedder. Intet ændres på serveren.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Stjerne eller flag
+settings-mark-detail = Hvordan en mail, du markerer for at vende tilbage til, vises. I andre mailapps er de det samme mærke.
+settings-mark-star = Stjerne
+settings-mark-flag = Flag
 settings-row-button-done = Marker som færdig
 settings-row-button-snooze = Udsæt
 settings-row-button-remind = Påmind mig, hvis der ikke kommer svar
@@ -338,6 +353,25 @@ settings-newest-first = Nyeste besked først
 settings-newest-first-detail = Samtaler åbner med den seneste besked øverst.
 settings-conversations = Saml beskeder i samtaler
 settings-conversations-detail = Svar står samlet i én række. Slået fra viser listen hver mail for sig.
+settings-group-by-sender = Gruppér mail efter afsender
+settings-group-by-sender-detail = Samtaler med én person eller tjeneste deler én række.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Forudindstillinger
+settings-presets-detail = Et layout at begynde med. Det bestemmer læseruden, listen, værktøjslinjen og postkassernes navne og også samtaler, beskedernes rækkefølge og hvor en ny besked åbnes. Du kan ændre hver enkelt bagefter.
+settings-presets-changed =
+    { $n ->
+        [one] Én indstilling ændret i forhold til { $preset }
+       *[other] { $n } indstillinger ændret i forhold til { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Brug forudindstillingen { $preset }?
+settings-presets-confirm = Brug { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Den erstatter den ene layoutindstilling, du har ændret.
+       *[other] Den erstatter de { $n } layoutindstillinger, du har ændret.
+    }
 settings-deduplicate-mail = Saml duplikerede e-mails
 settings-deduplicate-mail-detail = Når den samme e-mail når flere af dine konti, vises den som én række i Alle indbakker, og du får kun besked én gang. Det, du gør med den, gælder for alle kopier.
 settings-pictures = Profilbilleder
@@ -395,11 +429,22 @@ settings-mark-read-after =
        *[other] Efter { $n } sekunder
     }
 settings-mark-read-manually = Manuelt
+settings-keep-read = Behold læste mails under Ulæste
+settings-keep-read-detail = En samtale, du åbner under Ulæste, bliver på listen, indtil du forlader listen og vender tilbage.
 settings-space-next-unread = Mellemrum åbner den næste ulæste
 settings-space-next-unread-detail = I slutningen af en besked går mellemrum videre til den næste ulæste samtale.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Rul den næste besked til
+settings-landing-detail = Når ↓ eller J går til en, der ikke er helt synlig.
+settings-landing-top = Øverst
+settings-landing-middle = Midten
+settings-landing-bottom = Nederst
 settings-attachments = Vis vedhæftede filer
 settings-attachments-below = Under beskeden
 settings-attachments-above = Over beskeden
+settings-file-pictures = Vis miniaturer af vedhæftede filer
+settings-file-pictures-detail = Billeder, der hentes, når du åbner en besked med op til 5 MB vedhæftede filer. Aldrig i Spam.
+settings-file-pictures-detail-pdf = Billeder og PDF-filer, der hentes, når du åbner en besked med op til 5 MB vedhæftede filer. Aldrig i Spam.
 settings-original = Vis original formatering
 settings-original-detail = Tryk på ⇧V for at skifte for én besked.
 settings-renderer = E-mailvisning
@@ -770,6 +815,9 @@ settings-account-edit = Rediger konto
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Navn
 settings-account-nickname-detail = Vises i sidebjælken i stedet for adressen. Sendes aldrig.
+settings-account-picture = Billede
+settings-account-site-icon = Brug webstedets ikon
+settings-account-site-icon-detail = Bruger ikonet fra { $site } som billede for denne konto. Webstedet ser din IP-adresse, aldrig din e-mailadresse.
 settings-account-color = Farve
 settings-account-color-detail = Farver det valgte i sidebjælken, mens denne konto vises. Markerer også dens mails, når Kontofarver er slået til under Udseende.
 settings-account-avatar-color = Avatarfarve
@@ -899,6 +947,13 @@ settings-assistants-did-send = { $name } bad om at sende en kladde
 settings-assistants-did-filters = { $name } viste filtre
 settings-assistants-did-add-filter = { $name } bad om at tilføje et filter
 settings-assistants-did-delete-filter = { $name } bad om at slette et filter
+settings-assistants-did-smart = { $name } viste smarte postkasser
+settings-assistants-did-add-smart = { $name } bad om at tilføje en smart postkasse
+settings-assistants-did-change-smart = { $name } bad om at ændre en smart postkasse
+settings-assistants-did-delete-smart = { $name } bad om at slette en smart postkasse
+settings-assistants-did-settings = { $name } kiggede på dine indstillinger
+settings-assistants-did-change-setting = { $name } bad om at ændre en indstilling
+settings-assistants-did-change-settings = { $name } bad om at ændre dine indstillinger
 settings-assistants-no-activity = Intet endnu.
 settings-assistants-was-refused = Afvist
 settings-assistants-failed = Mislykkedes
@@ -908,7 +963,7 @@ settings-assistants-fact-provider = Mail, som en assistent læser, behandles eft
 settings-assistants-fact-send-title = Du godkender hver besked
 settings-assistants-fact-send = Intet sendes uden dit ja i Nimbra, og du kan stadig fortryde det i nogle sekunder bagefter.
 settings-assistants-fact-never-title = Nogle ting er altid forbudte
-settings-assistants-fact-never = Assistenter kan aldrig slette mail permanent, ændre indstillinger eller se dine logins. De kan kun tilføje eller slette et filter med dit ja.
+settings-assistants-fact-asks = Assistenter kan aldrig slette mail permanent, se dine logins eller ændre, hvad de må. Filtre, smarte postkasser og nogle få indstillinger ændres kun med dit ja.
 settings-assistants-fact-injection-title = Mail kan indeholde instruktioner
 settings-assistants-fact-injection = En e-mail kan forsøge at give en assistent instruktioner. Giv hver konto kun det niveau, den har brug for.
 settings-sidebar = Indholdsoversigt
@@ -1085,11 +1140,19 @@ settings-compose-in-window = Åbn nye beskeder og svar i et nyt vindue
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Hurtighandlinger
 settings-quick-actions-detail = Flere trin med én tast, f.eks. marker som læst, tilføj en etiket og flyt.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Fra kommandopaletten
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Postkasser, etiketter, konti og områder kan også få en genvej. Vælg en der, og tryk på ⌘↵.
+       *[other] Postkasser, etiketter, konti og områder kan også få en genvej. Vælg en der, og tryk på Ctrl+↵.
+    }
+settings-palette-keys-open = Åbn paletten
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Opret en skabelon ved at skrive en besked og vælge Gem som skabelon i menuen Skabeloner. Gem den nye version under samme navn for at opdatere en.
-settings-templates-rename = Omdøb
+settings-templates-new = Ny skabelon
+settings-templates-edit = Rediger skabelon
 settings-templates-delete = Slet skabelon
 settings-templates-deleted = “{ $name }” slettet
 settings-templates-undo = Fortryd

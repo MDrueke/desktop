@@ -39,6 +39,8 @@ accounts-signed-out-other = Выход из аккаунта выполнен. �
 accounts-signed-out = Выход выполнен. Почта, хранившаяся на этом { -device }, удалена.
 accounts-picture-not-opened = Nimbra не удалось открыть этот файл. Выберите другое изображение.
 accounts-picture-not-read = Nimbra не удалось прочитать этот файл. Выберите другое изображение.
+accounts-site-not-reached = Nimbra не удалось связаться с сайтом { $site }. Повторите чуть позже.
+accounts-site-no-icon = У сайта { $site } нет значка, который Nimbra может использовать. Чтобы выбрать изображение, нажмите на изображение аккаунта в разделе «Настройки › Аккаунты».
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

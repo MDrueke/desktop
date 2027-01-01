@@ -2,6 +2,7 @@
 //! attachments and in Files), or one dragged out of the window into a folder or onto the
 //! desktop (`DraggedFile`).
 
+use super::attachment_picks::MessageFiles;
 use super::reader_keys::AsStop as _;
 use super::reading::{self, Fetch, attachment_key};
 use super::*;
@@ -172,8 +173,22 @@ impl Nimbra {
         shown_in: Option<gpui::AnyWindowHandle>,
         cx: &mut Context<Self>,
     ) {
-        let mut jobs = Vec::new();
-        for att in attachments {
+        let files = attachments.iter().enumerate();
+        self.save_files(files, account, shown_in, |_, _| {}, cx);
+    }
+
+    /// Saves some of a message's files, each with its place in it, which `saved` hears once
+    /// it is saved.
+    fn save_files<'a>(
+        &mut self,
+        files: impl Iterator<Item = (usize, &'a mail::Attachment)>,
+        account: Option<&str>,
+        shown_in: Option<gpui::AnyWindowHandle>,
+        saved: impl Fn(&mut Self, usize) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let (mut jobs, mut places) = (Vec::new(), Vec::new());
+        for (place, att) in files {
             let client = if crate::eml_files::is_file(&att.message_id) {
                 None
             } else {
@@ -189,45 +204,47 @@ impl Nimbra {
                     client,
                     att: att.clone(),
                 });
+                places.push(place);
             }
         }
-        self.save_together(jobs, shown_in, |_, _| {}, cx);
+        self.save_together(jobs, shown_in, move |this, i| saved(this, places[i]), cx);
     }
 
     /// Save all, after a message's attachments: it saves every one of them, those behind
-    /// "+N more" too. Turning while any of them is saved.
+    /// "+N more" too, or while any is picked only those ("Save 3"); one saved is picked no
+    /// longer, so one that fails stays picked. Turning while any of them is saved.
     pub(super) fn save_all_card(
         &self,
         t: &Theme,
-        attachments: &[mail::Attachment],
-        account: Option<&str>,
-        base: usize,
+        of: &MessageFiles,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let id = ("save-all-files", base);
-        let busy = attachments
+        let id = ("save-all-files", of.base);
+        let picked = self.picked_attachments(of).len();
+        let label = if picked > 0 {
+            t!("reading-save-picked", n = picked)
+        } else {
+            t!("reading-save-all")
+        };
+        let busy = of
+            .files
             .iter()
             .any(|att| self.attachment_busy.get(&attachment_key(att)) == Some(&Fetch::Save));
         let tip = if self.save_to.ask {
-            t!("reading-save-all")
+            label.clone()
+        } else if picked > 0 {
+            t!("reading-save-to", folder = self.save_to.name())
         } else {
             t!("reading-save-all-to", folder = self.save_to.name())
         };
-        let (files, from) = (attachments.to_vec(), account.map(str::to_string));
+        let of = of.clone();
         let glyph = icon("download", reading::SAVE_ALL_ICON, t.text2);
-        card(t)
+        reading::files_button(t)
             .id(id)
+            .debug_selector(move || format!("save-all-files-{}", id.1))
             .reader_stop(self.key_stop(id, cx), 8., t.violet)
             .role(gpui::Role::Button)
             .labelled_tip(t.dark, tip, "")
-            .flex()
-            .items_center()
-            .gap(dp(6.))
-            .px(dp(reading::MORE_PAD))
-            // As tall as the cards, also on a line of its own: their tile, padding and border.
-            .min_h(dp(30. + 12. + 2.))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(t.text2)
             .cursor_pointer()
             .press(t)
             .child(if busy {
@@ -235,20 +252,30 @@ impl Nimbra {
             } else {
                 glyph.into_any_element()
             })
-            .child(t!("reading-save-all"))
+            .child(label)
             .on_click(cx.listener(move |this, _, window, cx| {
                 let shown_in = reading::message_window_of(window);
-                this.save_message_files(&files, from.as_deref(), shown_in, cx)
+                let picked = this.picked_attachments(&of);
+                let files = of.files.iter().enumerate();
+                let files = files.filter(|(i, _)| picked.is_empty() || picked.contains(i));
+                let from = of.clone();
+                this.save_files(
+                    files,
+                    of.account.as_deref(),
+                    shown_in,
+                    move |this, i| this.unpick_attachment(&from, i),
+                    cx,
+                )
             }))
     }
 
     /// Lets an attachment (`d`, its card's file part, or a row of Files) be dragged out of
     /// the window: dropped in a folder or on the desktop, it is saved there; dropped on a
     /// draft, it is attached (`attach_dragged`). `files` says, as the drag starts, which
-    /// files go with their accounts: Files' picked ones go together. They are downloaded,
+    /// files go with their accounts: picked ones go together. They are downloaded,
     /// each to a private folder as Quick Look's copies are, from the moment the drag starts;
     /// the pointer leaving the window waits for them a little (`DRAG_WAIT`). Where GPUI
-    /// hands no drag to the system (Windows and X11 so far), they still go to a draft. In
+    /// hands no drag to the system (X11 so far), they still go to a draft. In
     /// the sample mail, which has no account to fetch from, nothing is dragged.
     pub(super) fn drags_out(
         &self,
@@ -280,11 +307,7 @@ impl Nimbra {
                         Some((att, download))
                     })
                     .collect();
-                // One after the other: many picked files would take every background thread.
-                if !jobs.is_empty() {
-                    cx.background_spawn(async move { jobs.into_iter().for_each(|job| job()) })
-                        .detach();
-                }
+                run_in_turn(jobs, cx);
                 dragged.taken.replace(taken);
                 this.dragging_files = Some(dragged.clone());
             })
@@ -409,6 +432,25 @@ impl Nimbra {
         .detach();
     }
 
+    /// Downloads files likely to be dragged next, so the drag has them at once. One with no
+    /// account to fetch it through is left for the drag to say.
+    pub(super) fn download_ahead(
+        &mut self,
+        files: Vec<(mail::Attachment, Option<String>)>,
+        cx: &mut Context<Self>,
+    ) {
+        let mut jobs = Vec::new();
+        for (att, account) in files {
+            let account = account.as_deref();
+            if crate::eml_files::is_file(&att.message_id)
+                || (!self.is_demo() && self.client_for(account).is_some())
+            {
+                self.download_for_drag(&att, account, &mut jobs, cx);
+            }
+        }
+        run_in_turn(jobs, cx);
+    }
+
     /// The download of `att` for a drag, into a private folder of its own: the one there is
     /// (on its way, or done and its file still there), else a new one, whose work is added
     /// to `jobs`; `None` when there is no account to fetch it through, which is said.
@@ -461,6 +503,14 @@ const ATTACH_WAIT: Duration = Duration::from_secs(120);
 
 /// The work of a download for a drag (`download_for_drag`). Blocking (network, disk).
 type Fetching = Box<dyn FnOnce() + Send>;
+
+/// Runs downloads one after the other: many picked files would take every background thread.
+fn run_in_turn(jobs: Vec<Fetching>, cx: &App) {
+    if !jobs.is_empty() {
+        cx.background_spawn(async move { jobs.into_iter().for_each(|job| job()) })
+            .detach();
+    }
+}
 
 /// Dragged files, each with its download.
 type Taken = Vec<(mail::Attachment, Arc<Download>)>;
@@ -540,12 +590,17 @@ impl crate::glide::Card for DraggedFile {
     ) -> AnyElement {
         let t = Theme::of(self.dark);
         let taken = self.taken.borrow();
-        let (name, mime) = taken
-            .first()
-            .map(|(att, _)| (att.name.clone(), att.mime.clone()))
-            .unwrap_or_default();
-        let (glyph, tint) = reading::file_look(&name, &mime);
-        let more = taken.len().saturating_sub(1);
+        // One by its name; several by how many, on their kind's tile when they share one.
+        let look_of = |att: &mail::Attachment| reading::file_look(&att.name, &att.mime);
+        let first = taken.first().map(|(att, _)| att);
+        let shared = first
+            .map(look_of)
+            .filter(|look| taken.iter().all(|(att, _)| look_of(att) == *look));
+        let (glyph, tint) = shared.unwrap_or_else(|| reading::file_look("", ""));
+        let says = match (first, taken.len()) {
+            (Some(att), 1) => SharedString::from(att.name.clone()),
+            (_, n) => t!("reading-files-dragged", n = n),
+        };
         let look = div()
             .flex()
             .items_center()
@@ -558,15 +613,7 @@ impl crate::glide::Card for DraggedFile {
             .font_weight(FontWeight::MEDIUM)
             .text_color(t.text)
             .child(reading::file_tile(tint, 24.).child(icon(glyph, 13., gpui::white())))
-            .child(div().min_w(dp(0.)).truncate().child(name))
-            .when(more > 0, |d| {
-                d.child(
-                    div()
-                        .flex_none()
-                        .text_color(t.text3)
-                        .child(t!("reading-more-files", n = more)),
-                )
-            });
+            .child(div().min_w(dp(0.)).truncate().child(says));
         let card = crate::glide::lifted(look.into_any_element(), None, 9., pose.lift, &t);
         let Some(out) = self.out.get() else {
             return card;

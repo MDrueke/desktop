@@ -18,6 +18,9 @@ compose-body-placeholder = Escribe tu mensaje…
 compose-cc-bcc = Cc Cco
 compose-add-cc-bcc = Añadir Cc y Cco
 compose-hide-cc-bcc = Ocultar Cc y Cco
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Mostrar los campos de direcciones
+compose-hide-addresses = Ocultar los campos de direcciones
 compose-moving-attachments = Moviendo los adjuntos…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Editar texto alternativo
 compose-image-alt-placeholder = Describe la imagen para quien no pueda verla
 compose-image-remove = Quitar
 compose-forgot-attachment = Escribiste «{ $word }», pero no hay nada adjunto. ¿Querías adjuntar archivos?
+compose-forgot-subject = Este mensaje no tiene asunto.
+compose-add-subject = Añadir un asunto
 compose-send-anyway = Enviar de todos modos
 compose-attachment-words = adjunto, adjunta, adjuntos, adjuntas, archivo adjunto, te adjunto
 compose-answer-reply = Responder
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Vista previa no disponible. La cita se enviará.
 compose-templates = Plantillas
 compose-templates-search = Buscar plantillas
 compose-templates-none = No hay plantillas guardadas
+compose-templates-none-yet = Aún no hay plantillas. Crea una con «Nueva plantilla» en Ajustes › Redacción, o con «Guardar como plantilla» al escribir un mensaje.
 compose-templates-save = Guardar como plantilla…
 compose-templates-manage = Gestionar plantillas…
 compose-templates-save-title = Guardar como plantilla

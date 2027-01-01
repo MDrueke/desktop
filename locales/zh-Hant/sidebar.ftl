@@ -47,6 +47,10 @@ sidebar-hide-again = 再次隱藏
 sidebar-new-label = 新增標籤
 sidebar-new-folder = 新增資料夾
 sidebar-new-tag = 新增標記
+sidebar-account-folders-a11y = { $account }，資料夾
+sidebar-account-labels-a11y = { $account }，標籤
+sidebar-new-folder-in = 在 { $account } 中新增資料夾
+sidebar-new-label-in = 在 { $account } 中新增標籤
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = 顯示其中的標籤
 sidebar-show-folders-inside = 顯示其中的資料夾

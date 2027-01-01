@@ -18,6 +18,9 @@ compose-body-placeholder = Shkruani mesazhin…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Shto Cc dhe Bcc
 compose-hide-cc-bcc = Fshih Cc dhe Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Shfaq fushat e adresave
+compose-hide-addresses = Fshih fushat e adresave
 compose-moving-attachments = Po zhvendosen bashkëngjitjet…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Ndrysho tekstin alternativ
 compose-image-alt-placeholder = Përshkruaje figurën për ata që nuk e shohin dot
 compose-image-remove = Hiq
 compose-forgot-attachment = Shkruat “{ $word }”, por nuk ka asgjë bashkëngjitur. Donit të bashkëngjitni skedarë?
+compose-forgot-subject = Ky mesazh nuk ka subjekt.
+compose-add-subject = Shto një subjekt
 compose-send-anyway = Dërgo gjithsesi
 compose-attachment-words = bashkëngjitur, bashkëngjitje, bashkëngjitjen, bashkëngjis
 compose-answer-reply = Përgjigju
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Pamja paraprake nuk është e disponueshme. Citimi
 compose-templates = Shabllonet
 compose-templates-search = Kërko te shabllonet
 compose-templates-none = Nuk ka shabllone të ruajtura
+compose-templates-none-yet = Ende nuk ka shabllone. Krijoni një me “Shabllon i ri” te Preferencat › Shkrimi, ose me “Ruaje si shabllon” kur shkruani një mesazh.
 compose-templates-save = Ruaje si shabllon…
 compose-templates-manage = Menaxho shabllonet…
 compose-templates-save-title = Ruaje si shabllon

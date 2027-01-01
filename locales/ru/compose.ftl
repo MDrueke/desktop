@@ -18,6 +18,9 @@ compose-body-placeholder = Напишите письмо…
 compose-cc-bcc = Копия и скрытая
 compose-add-cc-bcc = Добавить копию и скрытую копию
 compose-hide-cc-bcc = Скрыть копию и скрытую копию
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Показать поля адресов
+compose-hide-addresses = Скрыть поля адресов
 compose-moving-attachments = Перенос вложений…
 
 # The formatting toolbar (tooltips).
@@ -193,6 +196,8 @@ compose-image-alt-edit = Изменить альтернативный текс�
 compose-image-alt-placeholder = Опишите изображение для тех, кто не может его увидеть
 compose-image-remove = Удалить
 compose-forgot-attachment = Вы написали «{ $word }», но ничего не вложено. Хотели прикрепить файлы?
+compose-forgot-subject = У этого письма нет темы.
+compose-add-subject = Добавить тему
 compose-send-anyway = Всё равно отправить
 compose-attachment-words = во вложении, вложение, вложения, прикрепил, прикрепила, прикрепляю, прилагаю
 compose-answer-reply = Ответить
@@ -223,6 +228,7 @@ compose-editor-quote-failed = Предпросмотр недоступен. Ц�
 compose-templates = Шаблоны
 compose-templates-search = Поиск шаблонов
 compose-templates-none = Нет сохранённых шаблонов
+compose-templates-none-yet = Шаблонов пока нет. Создайте шаблон кнопкой «Новый шаблон» в разделе «Настройки › Написание» или командой «Сохранить как шаблон», когда пишете письмо.
 compose-templates-save = Сохранить как шаблон…
 compose-templates-manage = Управление шаблонами…
 compose-templates-save-title = Сохранить как шаблон

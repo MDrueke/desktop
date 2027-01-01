@@ -25,7 +25,8 @@ list-mark-done = 완료로 표시
 list-move-to-inbox = 받은 편지함으로 이동
 list-read-or-unread = 읽음 또는 읽지 않음
 list-star = 별표
-list-label = 라벨
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = 받은 날짜
 list-move-to = 이동
 list-snooze = 다시 알림
 list-spam = 스팸
@@ -59,6 +60,8 @@ list-new-message = 새로운 메시지
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = { $mailbox }에 읽지 않은 메일 없음
+list-empty-unread-line = 읽은 메일은 그대로 여기에 있습니다.
 list-empty-search-title = 결과 없음
 # { $query } is what was searched for.
 list-empty-search-line = “{ $query }”와(과) 일치하는 항목이 없습니다.
@@ -125,7 +128,7 @@ list-section-rest = 그 외 모두
 
 ## Dragging threads
 
-list-drag-other-account = 해당 대화는 다른 계정에 속합니다.
+list-drag-other-account = 해당 대화는 다른 계정에 속하며, 이 계정은 받을 수 없습니다.
 list-drag-already-in-inbox = 이미 받은 편지함에 있습니다.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = 나
@@ -147,6 +150,14 @@ list-row-messages-a11y =
     { $n ->
        *[other] 메시지 { $n }개
     }
+list-row-group-a11y = 그룹
+list-group-count-more-a11y = { $n }개 이상
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = 받은 편지함으로 돌아가기
+list-group-done-title = 대화 { $n }개를 완료로 표시하겠습니까?
+list-group-trash-title = 대화 { $n }개를 휴지통으로 이동하겠습니까?
+list-group-ask-starred = 그중 { $n }개에 별표가 있습니다.
+list-group-ask-older = 이 보낸 사람과의 더 오래된 대화는 그대로 남습니다.
 list-row-invite-a11y = 초대
 list-row-attachments-a11y = 첨부 파일
 list-row-note-a11y = 메모: { $note }

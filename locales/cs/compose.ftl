@@ -18,6 +18,9 @@ compose-body-placeholder = Napiš zprávu…
 compose-cc-bcc = Kopie a skrytá
 compose-add-cc-bcc = Přidat kopii a skrytou kopii
 compose-hide-cc-bcc = Skrýt kopii a skrytou kopii
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Zobrazit pole adres
+compose-hide-addresses = Skrýt pole adres
 compose-moving-attachments = Přesouvání příloh…
 
 # The formatting toolbar (tooltips).
@@ -205,6 +208,8 @@ compose-image-alt-edit = Upravit alternativní text
 compose-image-alt-placeholder = Popiš obrázek pro ty, kdo ho nevidí
 compose-image-remove = Odstranit
 compose-forgot-attachment = Píšeš „{ $word }“, ale nic není přiloženo. Chceš přiložit soubory?
+compose-forgot-subject = Tato zpráva nemá předmět.
+compose-add-subject = Přidat předmět
 compose-send-anyway = Přesto odeslat
 compose-attachment-words = v příloze, přiložen*, přikládám, příloha, přílohu, přílohy, attached, attachment
 compose-answer-reply = Odpovědět
@@ -235,6 +240,7 @@ compose-editor-quote-failed = Náhled není k dispozici. Citace se odešle.
 compose-templates = Šablony
 compose-templates-search = Hledat šablony
 compose-templates-none = Žádné uložené šablony
+compose-templates-none-yet = Zatím žádné šablony. Vytvoř ji pomocí „Nová šablona“ v Nastavení › Psaní, nebo pomocí „Uložit jako šablonu“ při psaní zprávy.
 compose-templates-save = Uložit jako šablonu…
 compose-templates-manage = Spravovat šablony…
 compose-templates-save-title = Uložit jako šablonu

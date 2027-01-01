@@ -25,6 +25,7 @@ settings-cancel = Скасувати
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Без назви
 settings-address-name-placeholder = Тарас Шевченко
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = Ім’я
 settings-search = Пошук параметрів
@@ -321,6 +322,7 @@ settings-inbox-default = Стандартний
 settings-inbox-starred-first = Спершу із зірочкою
 settings-reading-pane = Панель читання
 settings-pane-right = Праворуч від списку
+settings-pane-below = Під списком
 settings-pane-no-split = Без поділу
 settings-density = Щільність
 settings-density-default = Стандартна
@@ -343,6 +345,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Сонце й місяць
 settings-inbox-zero-classic = Класичний
 settings-row-buttons = Кнопки біля розмови, не більше чотирьох
+settings-worded-buttons = Підписи на кнопках панелі інструментів
+settings-worded-buttons-detail = Де є місце, разом із кнопками «Відповісти», «Відповісти всім» і «Переслати».
+settings-column-titles = Заголовки стовпців
+settings-column-titles-detail = «Відправник», «Тема» і «Отримано» над списком.
+settings-checkboxes = Завжди показувати поля вибору
+settings-checkboxes-detail = На місці зображень відправників, а не лише під вказівником.
+settings-mailbox-names = Назви скриньок
+settings-mailbox-names-detail = Як називаються «Надіслані», «Готові», «Спам» і «Кошик». На сервері нічого не змінюється.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Зірочка чи прапорець
+settings-mark-detail = Як виглядає лист, який ви позначили, щоб повернутися до нього. В інших поштових програмах це одна й та сама позначка.
+settings-mark-star = Зірочка
+settings-mark-flag = Прапорець
 settings-row-button-done = Позначити як готове
 settings-row-button-snooze = Відкласти
 settings-row-button-remind = Нагадати, якщо немає відповіді
@@ -354,6 +369,31 @@ settings-newest-first = Спершу найновіший лист
 settings-newest-first-detail = Розмови відкриваються з останнім листом угорі.
 settings-conversations = Групувати листи в розмови
 settings-conversations-detail = Відповіді стоять разом в одному рядку. Якщо вимкнено, список показує кожен лист окремо.
+settings-group-by-sender = Групувати листи за відправником
+settings-group-by-sender-detail = Розмови з однією людиною чи сервісом стоять одним рядком.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Готові макети
+settings-presets-detail = Макет, з якого можна почати. Задає панель читання, список, панель інструментів і назви скриньок, а також розмови, порядок листів і місце, де відкривається новий лист. Потім кожен параметр можна змінити.
+settings-presets-changed =
+    { $n ->
+        [1] Один параметр змінено порівняно з { $preset }
+        [one] { $n } параметр змінено порівняно з { $preset }
+        [few] { $n } параметри змінено порівняно з { $preset }
+        [many] { $n } параметрів змінено порівняно з { $preset }
+       *[other] { $n } параметра змінено порівняно з { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Використати макет { $preset }?
+settings-presets-confirm = Використати { $preset }
+settings-presets-asks =
+    { $n ->
+        [1] Він замінить єдиний змінений вами параметр макета.
+        [one] Він замінить { $n } змінений вами параметр макета.
+        [few] Він замінить { $n } змінені вами параметри макета.
+        [many] Він замінить { $n } змінених вами параметрів макета.
+       *[other] Він замінить { $n } зміненого вами параметра макета.
+    }
 settings-deduplicate-mail = Об'єднувати дублікати листів
 settings-deduplicate-mail-detail = Коли той самий лист надходить на кілька ваших облікових записів, в «Усіх вхідних» він показаний одним рядком, а сповіщення надходить лише один раз. Дії з ним застосовуються до всіх копій.
 settings-pictures = Зображення профілів
@@ -413,11 +453,22 @@ settings-mark-read-after =
        *[other] Через { $n } секунди
     }
 settings-mark-read-manually = Вручну
+settings-keep-read = Залишати прочитане в «Непрочитаних»
+settings-keep-read-detail = Розмова, відкрита в «Непрочитаних», залишається у списку, доки ви не вийдете з нього й не повернетеся.
 settings-space-next-unread = Пробіл відкриває наступне непрочитане
 settings-space-next-unread-detail = У кінці листа пробіл переходить до наступної непрочитаної розмови.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Наступний лист з’являється
+settings-landing-detail = Коли ↓ або J переходить до листа, який видно не повністю.
+settings-landing-top = Вгорі
+settings-landing-middle = Посередині
+settings-landing-bottom = Внизу
 settings-attachments = Показувати вкладення
 settings-attachments-below = Під листом
 settings-attachments-above = Над листом
+settings-file-pictures = Показувати мініатюри вкладень
+settings-file-pictures-detail = Зображення; завантажуються, коли ви відкриваєте лист із вкладеннями до 5 МБ загалом. Ніколи в Спамі.
+settings-file-pictures-detail-pdf = Зображення та PDF; завантажуються, коли ви відкриваєте лист із вкладеннями до 5 МБ загалом. Ніколи в Спамі.
 settings-original = Показувати оригінальне форматування
 settings-original-detail = Натисніть ⇧V, щоб перемкнути один лист.
 settings-renderer = Показ листів
@@ -810,6 +861,9 @@ settings-account-edit = Змінити обліковий запис
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Назва
 settings-account-nickname-detail = Показується на бічній панелі замість адреси. Ніколи не надсилається.
+settings-account-picture = Зображення
+settings-account-site-icon = Використати іконку вебсайту
+settings-account-site-icon-detail = Бере іконку вебсайту { $site } як зображення цього облікового запису. Вебсайт бачить вашу IP-адресу, але не адресу електронної пошти.
 settings-account-color = Колір
 settings-account-color-detail = Забарвлює виділення на бічній панелі, поки показано цей обліковий запис. Також позначає його листи, коли в налаштуваннях оформлення ввімкнено «Кольори облікових записів».
 settings-account-avatar-color = Колір аватара
@@ -939,6 +993,13 @@ settings-assistants-did-send = { $name }: запит на надсилання �
 settings-assistants-did-filters = { $name }: список фільтрів
 settings-assistants-did-add-filter = { $name }: запит на додавання фільтра
 settings-assistants-did-delete-filter = { $name }: запит на видалення фільтра
+settings-assistants-did-smart = { $name }: список динамічних скриньок
+settings-assistants-did-add-smart = { $name }: запит на додавання динамічної скриньки
+settings-assistants-did-change-smart = { $name }: запит на змінення динамічної скриньки
+settings-assistants-did-delete-smart = { $name }: запит на видалення динамічної скриньки
+settings-assistants-did-settings = { $name }: перегляд ваших параметрів
+settings-assistants-did-change-setting = { $name }: запит на змінення параметра
+settings-assistants-did-change-settings = { $name }: запит на змінення ваших параметрів
 settings-assistants-no-activity = Поки нічого.
 settings-assistants-was-refused = Відмовлено
 settings-assistants-failed = Помилка
@@ -948,7 +1009,7 @@ settings-assistants-fact-provider = Пошта, яку читає асистен
 settings-assistants-fact-send-title = Кожен лист схвалюєте ви
 settings-assistants-fact-send = Без вашого «так» у Nimbra нічого не надсилається, і ще кілька секунд після надсилання це можна скасувати.
 settings-assistants-fact-never-title = Дещо залишається під забороною
-settings-assistants-fact-never = Асистенти ніколи не можуть остаточно видаляти пошту, змінювати параметри або бачити ваші дані для входу. Додати чи видалити фільтр вони можуть лише з вашої згоди.
+settings-assistants-fact-asks = Асистенти ніколи не можуть остаточно видаляти пошту, бачити ваші дані для входу або змінювати свої дозволи. Фільтри, динамічні скриньки й деякі параметри вони можуть змінювати лише з вашої згоди.
 settings-assistants-fact-injection-title = Пошта може містити інструкції
 settings-assistants-fact-injection = Лист може спробувати дати асистенту інструкції. Надавайте кожному обліковому запису лише той рівень, який йому потрібен.
 settings-sidebar = Бічна панель
@@ -1149,11 +1210,19 @@ settings-compose-in-window = Відкривати нові листи й від�
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Швидкі дії
 settings-quick-actions-detail = Кілька кроків однією клавішею, як-от позначити прочитаним, додати мітку і перемістити.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = З палітри команд
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Скорочення можуть мати й скриньки, мітки, облікові записи та простори. Виберіть там потрібний пункт і натисніть ⌘↵.
+       *[other] Скорочення можуть мати й скриньки, мітки, облікові записи та простори. Виберіть там потрібний пункт і натисніть Ctrl+↵.
+    }
+settings-palette-keys-open = Відкрити палітру
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Щоб створити шаблон, напишіть лист і виберіть «Зберегти як шаблон» у меню «Шаблони». Щоб оновити шаблон, збережіть нову версію під тією самою назвою.
-settings-templates-rename = Перейменувати
+settings-templates-new = Новий шаблон
+settings-templates-edit = Редагувати шаблон
 settings-templates-delete = Видалити шаблон
 settings-templates-deleted = «{ $name }» видалено
 settings-templates-undo = Скасувати

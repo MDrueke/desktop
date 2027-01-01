@@ -8,8 +8,13 @@ reading-delete = 삭제
 reading-mark-done = 완료로 표시
 reading-snooze = 다시 알림
 reading-star = 별표 표시
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = 읽음
+reading-word-unread = 읽지 않음
+reading-word-move = 이동
 reading-remove-star = 별표 제거
-reading-add-label = 라벨 추가
+reading-labels = 라벨
+reading-tags = 태그
 reading-move-to = 이동
 reading-move-to-trash = 휴지통으로 이동
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = 임시 저장 메일 편집
 reading-edit-draft-tip = 이 임시 저장 메일을 편집기에서 열기
 reading-previous-thread = 이전 대화
 reading-next-thread = 다음 대화
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = 이 대화에서 찾기
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = 일치 항목 없음
+reading-find-previous = 이전 일치 항목
+reading-find-next = 다음 일치 항목
+reading-find-close = 닫기
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = 접힌 텍스트의 일치 항목 보기
 
 ## A message's header
 
@@ -80,6 +98,10 @@ reading-save-ask = 저장…
 reading-saved-to = { $folder }에 저장됨
 reading-save-to = { $folder }에 저장
 reading-save-all = 모두 저장
+reading-save-picked = { $n }개 저장
+reading-files-dragged = { $n ->
+   *[other] 파일 { $n }개
+}
 reading-save-all-to = { $folder }에 모두 저장
 reading-drag-not-ready = { $name }을(를) 아직 다운로드하는 중입니다. 잠시 후 다시 끌어 놓으세요.
 # An attachment's kind when its name has no extension.
@@ -97,6 +119,7 @@ reading-saved-to-downloads = { $folder } 폴더가 없어 다운로드 폴더에
 ## The thread
 
 reading-remove-label = 라벨 제거
+reading-remove-tag = 태그 제거
 reading-in-trash-own-server = 휴지통에 있습니다. 메일 서버에서 일정 시간이 지나면 삭제할 수 있습니다.
 reading-in-trash-gmail = 휴지통에 있습니다. Gmail은 30일이 지나면 영구적으로 삭제합니다.
 reading-restore = 복원
@@ -270,6 +293,30 @@ notes-save = 메모 저장
 notes-delete = 메모 삭제
 notes-deleted = 메모를 삭제했습니다
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = 나중에 답장
+reply-later-remove = 나중에 답장에서 제거
+reply-later-added = { $n ->
+    [1] 나중에 답장에 추가했습니다
+   *[other] { $n }개를 나중에 답장에 추가했습니다
+}
+reply-later-removed = { $n ->
+    [1] 나중에 답장에서 제거했습니다
+   *[other] { $n }개를 나중에 답장에서 제거했습니다
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+   *[other] 답장할 대화 { $n }개
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = 차례로 답장
+reply-later-skip = 건너뛰기
+reply-later-stop = 중지
+reply-later-all-answered = 모두 답장했습니다
+reply-later-empty-title = 답장할 대화가 없습니다
+reply-later-empty-line = 나중에 답장에 넣어 둔 대화가 여기에서 기다립니다.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

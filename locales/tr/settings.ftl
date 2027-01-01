@@ -25,6 +25,7 @@ settings-cancel = Vazgeç
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Adsız
 settings-address-name-placeholder = Ayşe Yılmaz
+settings-template-recipients-placeholder = ad@example.com
 settings-always-bcc-placeholder = arsiv@example.com
 settings-alias-name-placeholder = Ad
 settings-search = Ayarlarda ara
@@ -293,6 +294,7 @@ settings-inbox-default = Varsayılan
 settings-inbox-starred-first = Önce yıldızlılar
 settings-reading-pane = Okuma Bölmesi
 settings-pane-right = Listenin sağında
+settings-pane-below = Listenin altında
 settings-pane-no-split = Bölme yok
 settings-density = Yoğunluk
 settings-density-default = Varsayılan
@@ -315,6 +317,19 @@ settings-inbox-zero = Gelen kutusu sıfır
 settings-inbox-zero-daylight = Güneş ve ay
 settings-inbox-zero-classic = Klasik
 settings-row-buttons = Bir görüşmedeki düğmeler, en fazla dört
+settings-worded-buttons = Araç çubuğu düğmelerinde yazı
+settings-worded-buttons-detail = Yer olduğunda; Yanıtla, Tümünü yanıtla ve İlet de aralarında olur.
+settings-column-titles = Sütun başlıkları
+settings-column-titles-detail = Listenin üstünde Gönderen, Konu ve Alındı.
+settings-checkboxes = Onay kutularını her zaman göster
+settings-checkboxes-detail = Yalnızca imlecin altında değil, gönderenlerin resimlerinin yerinde.
+settings-mailbox-names = Posta kutusu adları
+settings-mailbox-names-detail = Gönderilenler, Bitenler, Spam ve Çöp Kutusu kutularının adları. Sunucuda hiçbir şey değişmez.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Yıldız ya da bayrak
+settings-mark-detail = Geri dönmek için işaretlediğiniz bir e-postanın nasıl gösterileceği. Diğer posta uygulamalarında ikisi aynı işarettir.
+settings-mark-star = Yıldız
+settings-mark-flag = Bayrak
 settings-row-button-done = Bitti olarak işaretle
 settings-row-button-snooze = Ertele
 settings-row-button-remind = Yanıt gelmezse anımsat
@@ -326,6 +341,25 @@ settings-newest-first = Önce en yeni ileti
 settings-newest-first-detail = Görüşmeler en son ileti en üstte olacak şekilde açılır.
 settings-conversations = İletileri görüşmeler halinde grupla
 settings-conversations-detail = Yanıtlar tek bir satırda bir arada durur. Kapalıyken liste her e-postayı ayrı gösterir.
+settings-group-by-sender = Postaları gönderene göre grupla
+settings-group-by-sender-detail = Tek bir kişi veya hizmetle yapılan görüşmeler tek satırda görünür.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Hazır düzenler
+settings-presets-detail = Başlangıç için bir düzen. Okuma bölmesini, listeyi, araç çubuğunu ve posta kutusu adlarını; ayrıca görüşmeleri, iletilerin sırasını ve yeni iletinin nerede açılacağını ayarlar. Sonra her birini değiştirebilirsiniz.
+settings-presets-changed =
+    { $n ->
+        [one] { $preset } düzeninden bir ayar değişti
+       *[other] { $preset } düzeninden { $n } ayar değişti
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = { $preset } düzeni kullanılsın mı?
+settings-presets-confirm = { $preset } düzenini kullan
+settings-presets-asks =
+    { $n ->
+        [one] Değiştirdiğiniz tek düzen ayarının yerini alır.
+       *[other] Değiştirdiğiniz { $n } düzen ayarının yerini alır.
+    }
 settings-deduplicate-mail = Yinelenen e-postaları birleştir
 settings-deduplicate-mail-detail = Aynı e-posta birden fazla hesabınıza geldiğinde Tüm gelen kutularında tek satır olarak gösterilir ve yalnızca bir kez bildirim alırsınız. Onunla yaptıklarınız tüm kopyalara uygulanır.
 settings-pictures = Profil Resimleri
@@ -383,11 +417,22 @@ settings-mark-read-after =
        *[other] { $n } saniye sonra
     }
 settings-mark-read-manually = Elle
+settings-keep-read = Okunan postaları Okunmamış’ta tut
+settings-keep-read-detail = Okunmamış’ta açtığınız bir görüşme, listeden ayrılıp geri dönene kadar listede kalır.
 settings-space-next-unread = Boşluk tuşu sonraki okunmamışı açar
 settings-space-next-unread-detail = Bir iletinin sonunda boşluk tuşu sonraki okunmamış görüşmeye geçer.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Sonraki iletiyi göster
+settings-landing-detail = ↓ veya J tamamı görünmeyen bir iletiye geçtiğinde.
+settings-landing-top = Üstte
+settings-landing-middle = Ortada
+settings-landing-bottom = Altta
 settings-attachments = Ekleri göster
 settings-attachments-below = Mesajın altında
 settings-attachments-above = Mesajın üstünde
+settings-file-pictures = Eklerin küçük resimlerini göster
+settings-file-pictures-detail = Resimler, toplam 5 MB’a kadar eki olan bir mesajı açtığınızda indirilir. Spam’de asla.
+settings-file-pictures-detail-pdf = Resimler ve PDF’ler, toplam 5 MB’a kadar eki olan bir mesajı açtığınızda indirilir. Spam’de asla.
 settings-original = Özgün biçimi göster
 settings-original-detail = Tek bir iletide geçiş yapmak için ⇧V tuşuna basın.
 settings-renderer = E-posta görüntüleyici
@@ -758,6 +803,9 @@ settings-account-edit = Hesabı düzenle
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Ad
 settings-account-nickname-detail = Kenar çubuğunda adres yerine görünür. Asla gönderilmez.
+settings-account-picture = Resim
+settings-account-site-icon = Site simgesini kullan
+settings-account-site-icon-detail = { $site } sitesinin simgesini bu hesabın resmi yapar. Site IP adresinizi görür, e-posta adresinizi asla görmez.
 settings-account-color = Renk
 settings-account-color-detail = Bu hesap gösterilirken kenar çubuğundaki seçimi renklendirir. Görünüm ayarlarında Hesap renkleri açıkken e-postalarını da işaretler.
 settings-account-avatar-color = Avatar rengi
@@ -887,6 +935,13 @@ settings-assistants-did-send = { $name } bir taslağın gönderilmesini istedi
 settings-assistants-did-filters = { $name } filtreleri listeledi
 settings-assistants-did-add-filter = { $name } bir filtrenin eklenmesini istedi
 settings-assistants-did-delete-filter = { $name } bir filtrenin silinmesini istedi
+settings-assistants-did-smart = { $name } akıllı posta kutularını listeledi
+settings-assistants-did-add-smart = { $name } bir akıllı posta kutusunun eklenmesini istedi
+settings-assistants-did-change-smart = { $name } bir akıllı posta kutusunun değiştirilmesini istedi
+settings-assistants-did-delete-smart = { $name } bir akıllı posta kutusunun silinmesini istedi
+settings-assistants-did-settings = { $name } ayarlarınıza baktı
+settings-assistants-did-change-setting = { $name } bir ayarın değiştirilmesini istedi
+settings-assistants-did-change-settings = { $name } ayarlarınızın değiştirilmesini istedi
 settings-assistants-no-activity = Henüz bir şey yok.
 settings-assistants-was-refused = Reddedildi
 settings-assistants-failed = Başarısız
@@ -896,7 +951,7 @@ settings-assistants-fact-provider = Bir asistanın okuduğu postalar o sağlayı
 settings-assistants-fact-send-title = Her iletiyi siz onaylarsınız
 settings-assistants-fact-send = Nimbra’da siz “evet” demeden hiçbir şey gönderilmez ve sonrasında birkaç saniye boyunca yine de geri alabilirsiniz.
 settings-assistants-fact-never-title = Bazı şeyler her zaman yasak
-settings-assistants-fact-never = Asistanlar postaları asla kalıcı olarak silemez, ayarları değiştiremez ve oturum açma bilgilerinizi göremez. Yalnızca siz onaylarsanız filtre ekleyebilir veya silebilir.
+settings-assistants-fact-asks = Asistanlar postaları asla kalıcı olarak silemez, oturum açma bilgilerinizi göremez ve kendi izinlerini değiştiremez. Filtreler, akıllı posta kutuları ve birkaç ayar yalnızca siz onaylarsanız değişir.
 settings-assistants-fact-injection-title = Postalar talimat taşıyabilir
 settings-assistants-fact-injection = Bir e-posta, asistana talimat vermeye çalışabilir. Her hesaba yalnızca ihtiyaç duyduğu düzeyi verin.
 settings-sidebar = Kenar çubuğu
@@ -1073,11 +1128,19 @@ settings-compose-in-window = Yeni iletileri ve yanıtları yeni bir pencerede a�
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Hızlı eylemler
 settings-quick-actions-detail = Tek tuşla birkaç adım: örneğin okundu olarak işaretleme, etiket ekleme ve taşıma.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Komut paletinden
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Posta kutularının, etiketlerin, hesapların ve alanların da kısayolu olabilir. Orada birini seçip ⌘↵ tuşlarına basın.
+       *[other] Posta kutularının, etiketlerin, hesapların ve alanların da kısayolu olabilir. Orada birini seçip Ctrl+↵ tuşlarına basın.
+    }
+settings-palette-keys-open = Paleti aç
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Şablon oluşturmak için bir ileti yazın ve Şablonlar menüsünden Şablon olarak kaydet’i seçin. Güncellemek için yeni sürümü aynı adla kaydedin.
-settings-templates-rename = Yeniden adlandır
+settings-templates-new = Yeni şablon
+settings-templates-edit = Şablonu düzenle
 settings-templates-delete = Şablonu sil
 settings-templates-deleted = “{ $name }” silindi
 settings-templates-undo = Geri al

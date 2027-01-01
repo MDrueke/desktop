@@ -39,6 +39,8 @@ accounts-signed-out-other = そのアカウントからサインアウトしま�
 accounts-signed-out = サインアウトしました。この{ -device }に保存されたメールは削除されました。
 accounts-picture-not-opened = そのファイルを開けませんでした。別の画像を選択してください。
 accounts-picture-not-read = そのファイルを読み込めませんでした。別の画像を選択してください。
+accounts-site-not-reached = { $site }に接続できませんでした。しばらくしてからもう一度お試しください。
+accounts-site-no-icon = { $site }にはNimbraで使えるアイコンがありません。「設定 › アカウント」でアカウントの画像をクリックして選択してください。
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

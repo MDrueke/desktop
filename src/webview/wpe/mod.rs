@@ -147,6 +147,8 @@ enum Event {
     /// Text the page copied, and before it its HTML, when it has one.
     Copied(String),
     CopiedHtml(String),
+    /// The text selected in a page as the mouse was let go (`offer_selection`).
+    Selected(String),
     /// A message from the editor's page.
     Ipc(u64, String),
     /// Where the editor's caret is (view points: x, y, width, height).
@@ -265,6 +267,7 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
                 Some(html) => gpui::ClipboardItem::new_html(text, html),
                 None => gpui::ClipboardItem::new_string(text),
             }),
+            Event::Selected(text) => crate::primary::offer(text, cx),
             Event::Plugged(id) => {
                 if let Some(view) = shared(id)
                     && !redraw.contains(&view.window)
@@ -282,6 +285,28 @@ fn handle(batch: Vec<Event>, cx: &mut gpui::App) {
     for window in redraw {
         let _ = cx.update_window(window, |_, window, _| window.refresh());
     }
+}
+
+/// How long after the button is let go a page is asked what is selected: the pointer's last
+/// moves reach it on their own way, which a script can overtake.
+const SELECTED_AFTER: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Offers what is selected in a page to the desktop (`crate::primary`), the left button just
+/// let go over it. `evaluate` runs the script it is given in that page.
+fn offer_selection(
+    cx: &gpui::App,
+    evaluate: impl FnOnce(&'static std::ffi::CStr, loader::Answer) + 'static,
+) {
+    extern "C" fn selected(_: *mut std::ffi::c_void, result: *const std::ffi::c_char) {
+        if let Some(text) = text(result).filter(|text| !text.is_empty()) {
+            tell(Event::Selected(text));
+        }
+    }
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(SELECTED_AFTER).await;
+        evaluate(c"String(window.getSelection()||'')", selected);
+    })
+    .detach();
 }
 
 // ---- What the glue calls, on WebKit's thread -------------------------------------------

@@ -25,7 +25,8 @@ list-mark-done = 标记为完成
 list-move-to-inbox = 移到收件箱
 list-read-or-unread = 已读或未读
 list-star = 加星标
-list-label = 标签
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = 接收时间
 list-move-to = 移到
 list-snooze = 延后
 list-spam = 垃圾邮件
@@ -59,6 +60,8 @@ list-new-message = 新邮件
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = { $mailbox }中没有未读邮件
+list-empty-unread-line = 已读的邮件仍在这里。
 list-empty-search-title = 无结果
 # { $query } is what was searched for.
 list-empty-search-line = 没有与“{ $query }”匹配的内容。
@@ -125,7 +128,7 @@ list-section-rest = 其他所有
 
 ## Dragging threads
 
-list-drag-other-account = 这些对话属于另一个账户。
+list-drag-other-account = 这些对话属于另一个账户，而此账户无法接收它们。
 list-drag-already-in-inbox = 已在收件箱中。
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = 我
@@ -147,6 +150,14 @@ list-row-messages-a11y =
     { $n ->
        *[other] { $n } 封邮件
     }
+list-row-group-a11y = 分组
+list-group-count-more-a11y = { $n } 个或更多
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = 返回收件箱
+list-group-done-title = 要将 { $n } 个对话标记为完成吗？
+list-group-trash-title = 要将 { $n } 个对话移到废纸篓吗？
+list-group-ask-starred = 其中 { $n } 个已加星标。
+list-group-ask-older = 与此发件人的更早对话会保留。
 list-row-invite-a11y = 邀请
 list-row-attachments-a11y = 附件
 list-row-note-a11y = 备注：{ $note }

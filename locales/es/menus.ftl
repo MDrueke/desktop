@@ -89,7 +89,6 @@ palette-move-placeholder =
        *[other] Carpeta o etiqueta para { $n } conversaciones
     }
 palette-move-to = Mover a…
-palette-label = Etiquetar…
 palette-hide-images = Ocultar imágenes en la vista de lectura
 palette-show-images = Mostrar imágenes en la vista de lectura
 palette-snooze = Posponer…
@@ -122,6 +121,9 @@ palette-enter-run = Ejecutar
 palette-hint-navigate = Navegar
 palette-hint-commands = Comandos
 palette-hint-close = Cerrar
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Cambiar atajo
+palette-hint-remove = Quitar atajo
 
 menu-message-view-source = Ver código fuente
 palette-view-source = Ver código fuente
@@ -135,4 +137,43 @@ palette-count-a11y =
     { $n ->
         [one] { $n } resultado
        *[other] { $n } resultados
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Moviendo a { $folder } en { $account }…
+palette-across-moved = Movida a { $folder } en { $account }. Deshacer solo recupera el original.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Copiada a { $folder } en { $account }. Algo cambió mientras tanto, así que el original no se movió.
+       *[other] Copiadas a { $folder } en { $account }. { $n } cambiaron mientras tanto, así que sus originales no se movieron.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Movida a { $folder } en { $account }. El original está en la papelera.
+palette-across-failed = No se movió a { $account }, el original sigue igual: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Algunos de sus mensajes ya están en { $account }.
+palette-across-not-connected = { $account } no está conectada.
+palette-across-copy-badge = Copiar a
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Carpeta de otra cuenta para una copia
+        [one] Carpeta de otra cuenta para una copia
+       *[other] Carpeta de otra cuenta para copiar { $n } conversaciones
+    }
+palette-across-enter-copy = Copiar
+palette-across-copying = Copiando a { $folder } en { $account }…
+palette-across-copy-done = Copiada a { $folder } en { $account }. El original se queda donde está.
+palette-across-copy-failed = No se copió a { $account }: { $why }
+palette-across-into-placeholder = Carpeta en { $account }
+palette-across-menu-account = A { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Esta conversación tiene un borrador sin enviar. Envíalo o descártalo primero, o copia la conversación.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Esta conversación no tiene ningún mensaje que mover o copiar.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Una está en { $account }, el resto sigue como estaba: { $why }
+       *[other] { $n } están en { $account }, el resto sigue como estaba: { $why }
     }

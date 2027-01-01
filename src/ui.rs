@@ -1,8 +1,11 @@
 //! Small stateless building blocks shared by every pane.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use gpui::{
     AnimationExt, BoxShadow, Div, FontWeight, Hsla, Pixels, Rems, SharedString, Stateful, Svg,
-    Window, div, point, prelude::*, px, rems, svg,
+    Window, WindowId, div, point, prelude::*, px, rems, svg,
 };
 
 // ------------------------------------------------------------------ interface zoom
@@ -197,8 +200,8 @@ pub fn dp(n: f32) -> Rems {
 }
 
 /// A regular window's options: titled, its content under a transparent title bar, with
-/// the traffic lights `traffic_lights` points in from its top left. Each window adds what
-/// is its own (a minimum size, a background) with `..app_window(…)`.
+/// the traffic lights `traffic_lights` points in from its top left, moved by `title_band`.
+/// Each window adds what is its own (a minimum size, a background) with `..app_window(…)`.
 pub fn app_window(
     title: impl Into<SharedString>,
     bounds: gpui::WindowBounds,
@@ -218,6 +221,9 @@ pub fn app_window(
         // Linux: the window's class, which the dock matches to Nimbra's desktop file.
         app_id: cfg!(target_os = "linux").then(|| "com.riangle.nimbra".to_string()),
         window_decorations: crate::csd::requested(),
+        // Moves itself (`title_band` in its root, and its bars), not from AppKit's title
+        // bar, which dragged the window from a press on a button in it too.
+        app_owns_titlebar_drag: cfg!(target_os = "macos"),
         ..Default::default()
     }
 }
@@ -307,17 +313,35 @@ pub fn from_screen(p: Pixels) -> f32 {
 /// Draws this window at the interface zoom: called first in each window's `render`.
 pub fn apply_zoom(window: &mut Window) {
     window.set_rem_size(px(16. * zoom()));
+    FRAMES.with_borrow_mut(|frames| {
+        if let Some(drawn) = frames.get_mut(&window.window_handle().window_id()) {
+            *drawn += 1;
+        }
+    });
+}
+
+thread_local! {
+    /// How far each window asked about (`frames`) has been drawn.
+    static FRAMES: RefCell<HashMap<WindowId, u64>> = RefCell::default();
+}
+
+/// A number that goes up each time this window draws (by one or more), from the first time
+/// it is asked for: the same as before means nothing was drawn since.
+pub fn frames(window: WindowId) -> u64 {
+    FRAMES.with_borrow_mut(|frames| *frames.entry(window).or_default())
 }
 
 use crate::theme::{MONO, Theme, Tone, c, gradient};
 
-/// Nimbra's name as its logo: Instrument Serif's letters, outlined (so the font is not
+/// Nimbra's name as its logo: Proxima Nova Bold's capitals, outlined (so the font is not
 /// shipped for it), as the About page shows it.
 pub fn wordmark(color: Hsla) -> Svg {
+    const WIDTH: f32 = 114.;
     svg()
         .path("icons/wordmark.svg")
-        .w(dp(114.))
-        .h(dp(33.))
+        .w(dp(WIDTH))
+        // As the drawing's own shape.
+        .h(dp(WIDTH * 85.38 / 510.21))
         .flex_none()
         .text_color(color)
 }
@@ -720,12 +744,22 @@ pub fn icon_button_nudged(t: &Theme, name: &str, dx: f32, dy: f32) -> Div {
     icon_button_of(
         t,
         icon(name, 16., t.text2).relative().left(dp(dx)).top(dp(dy)),
+        Svg::into_any_element,
     )
+}
+
+/// `icon_button` whose glyph `moved` animates.
+pub fn icon_button_moved(
+    t: &Theme,
+    name: &str,
+    moved: impl FnOnce(Svg) -> gpui::AnyElement,
+) -> Div {
+    icon_button_of(t, icon(name, 16., t.text2), moved)
 }
 
 /// `icon_button` for the end of a line of small text.
 pub fn icon_button_small(t: &Theme, name: &str) -> Div {
-    icon_button_of(t, icon(name, 14., t.text3)).size(dp(26.))
+    icon_button_of(t, icon(name, 14., t.text3), Svg::into_any_element).size(dp(26.))
 }
 
 /// `icon_button` with its glyph turning (`spinning`): while what it started is under way.
@@ -736,11 +770,12 @@ pub fn icon_button_spinning(t: &Theme, name: &str) -> Div {
             icon(name, 16., t.text2),
             std::time::Duration::from_millis(900),
         ),
+        Svg::into_any_element,
     )
 }
 
-/// The button around `glyph`, which brightens with the button's hover.
-fn icon_button_of(t: &Theme, glyph: Svg) -> Div {
+/// The button around `glyph`, which brightens with the button's hover, as `moved` has it.
+fn icon_button_of(t: &Theme, glyph: Svg, moved: impl FnOnce(Svg) -> gpui::AnyElement) -> Div {
     let (hover, bright) = (t.hover, t.text);
     div()
         .group("icon-button")
@@ -753,7 +788,9 @@ fn icon_button_of(t: &Theme, glyph: Svg) -> Div {
         .cursor_pointer()
         .own_press()
         .hover(move |s| s.bg(hover))
-        .child(glyph.group_hover("icon-button", move |s| s.text_color(bright)))
+        .child(moved(
+            glyph.group_hover("icon-button", move |s| s.text_color(bright)),
+        ))
 }
 
 /// Whether the keyboard moved the focus last (Tab, the arrows), rather than a click: the
@@ -788,6 +825,57 @@ pub fn clicks_end_keyboard_focus() -> impl IntoElement {
     )
     .absolute()
     .size_0()
+}
+
+thread_local! {
+    /// A bar's `app::drag_or_zoom` took this press, so `title_band` leaves it alone (a
+    /// second zoom would undo the first). Cleared as each press in the band begins.
+    pub static TITLE_PRESS_TAKEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// A press in `title_band` that nothing took: the window moves once the pointer does.
+    static BAND_HELD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// On a Mac, in the root of a window that moves itself (`app_owns_titlebar_drag`), under
+/// everything else: the strip along its top, as tall as a top bar, where a press that
+/// nothing took moves the window once the pointer moves, and a double click zooms it.
+/// AppKit no longer drags the window from there, which it did even from a press on a
+/// button (the window moved, then the button clicked); a button keeps its press
+/// (`OwnPress`), so it never reaches this. This keeps the window movable from the parts
+/// of the strip with no bar of their own (a pane waiting for a conversation, an empty
+/// mailbox). Waiting for the pointer to move leaves a click on something under the strip
+/// (a sidebar row scrolled up under it) a click.
+pub fn title_band() -> Option<Div> {
+    cfg!(target_os = "macos").then(|| {
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .h(dp(top_bar()))
+            .capture_any_mouse_down(|_, _, _| {
+                TITLE_PRESS_TAKEN.set(false);
+                BAND_HELD.set(false);
+            })
+            .on_mouse_down(gpui::MouseButton::Left, |event, window, cx| {
+                if TITLE_PRESS_TAKEN.get() {
+                    return;
+                }
+                if event.click_count == 2 {
+                    crate::app::drag_or_zoom(event, window, cx);
+                } else {
+                    BAND_HELD.set(true);
+                }
+            })
+            // Only a click: a later press elsewhere, dragged up into the strip (to select
+            // text, say), moves nothing.
+            .capture_any_mouse_up(|_, _, _| BAND_HELD.set(false))
+            .on_mouse_move(|event, window, _| {
+                if BAND_HELD.replace(false) && event.pressed_button == Some(gpui::MouseButton::Left)
+                {
+                    window.start_window_move();
+                }
+            })
+    })
 }
 
 /// Where the keyboard is, on a row or a control with `radius` corners: two points of the

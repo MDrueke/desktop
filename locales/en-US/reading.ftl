@@ -8,8 +8,13 @@ reading-delete = Delete
 reading-mark-done = Mark done
 reading-snooze = Snooze
 reading-star = Star
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Read
+reading-word-unread = Unread
+reading-word-move = Move
 reading-remove-star = Remove star
-reading-add-label = Add a label
+reading-labels = Labels
+reading-tags = Tags
 reading-move-to = Move to
 reading-move-to-trash = Move to trash
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Edit draft
 reading-edit-draft-tip = Open this draft in the editor
 reading-previous-thread = Previous conversation
 reading-next-thread = Next conversation
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Find in this conversation
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } of { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } of { $total }+
+reading-find-none = No matches
+reading-find-previous = Previous match
+reading-find-next = Next match
+reading-find-close = Close
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Show matches in folded text
 
 ## A message's header
 
@@ -85,6 +103,13 @@ reading-save-ask = Save…
 reading-saved-to = Saved to { $folder }
 reading-save-to = Save to { $folder }
 reading-save-all = Save all
+# In Save all's place while some of a message's attachments are picked; { $n } is how many.
+reading-save-picked = Save { $n }
+# On the card under the pointer while several attachments are dragged.
+reading-files-dragged = { $n ->
+    [one] 1 file
+   *[other] { $n } files
+}
 reading-save-all-to = Save all to { $folder }
 reading-drag-not-ready = { $name } is still downloading. Drag it out again in a moment.
 # An attachment's kind when its name has no extension.
@@ -102,6 +127,7 @@ reading-saved-to-downloads = { $folder } isn't there, so it was saved to Downloa
 ## The conversation
 
 reading-remove-label = Remove label
+reading-remove-tag = Remove tag
 reading-in-trash-own-server = In Trash. Your mail server may delete it after a while.
 reading-in-trash-gmail = In Trash. Gmail deletes it for good after 30 days.
 reading-restore = Restore
@@ -299,6 +325,31 @@ notes-placeholder = Write a note to yourself…
 notes-save = Save note
 notes-delete = Delete note
 notes-deleted = Note deleted
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Reply later
+reply-later-remove = Remove from Reply later
+reply-later-added = { $n ->
+    [one] Added to Reply later
+   *[other] { $n } added to Reply later
+}
+reply-later-removed = { $n ->
+    [one] Removed from Reply later
+   *[other] { $n } removed from Reply later
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 to answer
+   *[other] { $n } to answer
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Answer in a row
+reply-later-skip = Skip
+reply-later-stop = Stop
+reply-later-all-answered = All answered
+reply-later-empty-title = Nothing to answer
+reply-later-empty-line = Conversations you put in Reply later wait here.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

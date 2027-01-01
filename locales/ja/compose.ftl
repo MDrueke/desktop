@@ -18,6 +18,9 @@ compose-body-placeholder = メッセージを入力…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = CcとBccを追加
 compose-hide-cc-bcc = CcとBccを隠す
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = アドレス欄を表示
+compose-hide-addresses = アドレス欄を隠す
 compose-moving-attachments = 添付ファイルを移動しています…
 
 # The formatting toolbar (tooltips).
@@ -178,6 +181,8 @@ compose-image-alt-edit = 代替テキストを編集
 compose-image-alt-placeholder = 画像が見えない人のために内容を説明してください
 compose-image-remove = 削除
 compose-forgot-attachment = 「{ $word }」と書かれていますが、何も添付されていません。ファイルを添付しますか？
+compose-forgot-subject = このメッセージには件名がありません。
+compose-add-subject = 件名を追加
 compose-send-anyway = このまま送信
 compose-attachment-words = 添付, 添付ファイル, 添付しました, 添付します
 compose-answer-reply = 返信
@@ -208,6 +213,7 @@ compose-editor-quote-failed = プレビューを表示できません。引用�
 compose-templates = テンプレート
 compose-templates-search = テンプレートを検索
 compose-templates-none = 保存済みのテンプレートはありません
+compose-templates-none-yet = テンプレートはまだありません。「設定 › 作成」の「新規テンプレート」、またはメッセージの作成中に「テンプレートとして保存」で作成できます。
 compose-templates-save = テンプレートとして保存…
 compose-templates-manage = テンプレートを管理…
 compose-templates-save-title = テンプレートとして保存

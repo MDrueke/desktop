@@ -25,6 +25,7 @@ settings-cancel = Annuleer
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Naamloos
 settings-address-name-placeholder = Jan Jansen
+settings-template-recipients-placeholder = naam@example.com
 settings-always-bcc-placeholder = archief@example.com
 settings-alias-name-placeholder = Naam
 settings-search = Zoek instellingen
@@ -305,6 +306,7 @@ settings-inbox-default = Standaard
 settings-inbox-starred-first = Met ster eerst
 settings-reading-pane = Leesvenster
 settings-pane-right = Rechts van lijst
+settings-pane-below = Onder lijst
 settings-pane-no-split = Niet gesplitst
 settings-density = Dichtheid
 settings-density-default = Standaard
@@ -327,6 +329,19 @@ settings-inbox-zero = Inbox zero
 settings-inbox-zero-daylight = Zon en maan
 settings-inbox-zero-classic = Klassiek
 settings-row-buttons = Knoppen bij een gesprek, maximaal vier
+settings-worded-buttons = Tekst op de knoppen van de knoppenbalk
+settings-worded-buttons-detail = Waar ruimte is, met ook Beantwoord, Beantwoord allen en Stuur door.
+settings-column-titles = Kolomtitels
+settings-column-titles-detail = Afzender, Onderwerp en Ontvangen boven de lijst.
+settings-checkboxes = Selectievakjes altijd tonen
+settings-checkboxes-detail = In plaats van de foto’s van afzenders, niet alleen onder de aanwijzer.
+settings-mailbox-names = Namen van mailboxen
+settings-mailbox-names-detail = Hoe Verstuurd, Klaar, Spam en Prullenmand heten. Op de server verandert niets.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Ster of vlag
+settings-mark-detail = Hoe een e-mail die je markeert om op terug te komen eruitziet. In andere mailapps zijn het dezelfde markering.
+settings-mark-star = Ster
+settings-mark-flag = Vlag
 settings-row-button-done = Markeren als klaar
 settings-row-button-snooze = Uitstellen
 settings-row-button-remind = Herinner me als er geen antwoord komt
@@ -338,6 +353,25 @@ settings-newest-first = Nieuwste bericht eerst
 settings-newest-first-detail = Gesprekken openen met het nieuwste bericht bovenaan.
 settings-conversations = Berichten groeperen in gesprekken
 settings-conversations-detail = Antwoorden staan samen op één rij. Uit, toont de lijst elke e-mail apart.
+settings-group-by-sender = E-mail groeperen op afzender
+settings-group-by-sender-detail = Gesprekken met één persoon of dienst delen één rij.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Voorinstellingen
+settings-presets-detail = Een indeling om mee te beginnen. Bepaalt het leesvenster, de lijst, de knoppenbalk en de namen van mailboxen, en ook gesprekken, de volgorde van berichten en waar een nieuw bericht opent. Daarna kun je alles apart wijzigen.
+settings-presets-changed =
+    { $n ->
+        [one] Eén instelling gewijzigd ten opzichte van { $preset }
+       *[other] { $n } instellingen gewijzigd ten opzichte van { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Voorinstelling { $preset } gebruiken?
+settings-presets-confirm = Gebruik { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Dit vervangt de ene indelingsinstelling die je hebt gewijzigd.
+       *[other] Dit vervangt de { $n } indelingsinstellingen die je hebt gewijzigd.
+    }
 settings-deduplicate-mail = Dubbele e-mails samenvoegen
 settings-deduplicate-mail-detail = Als dezelfde e-mail in meerdere van je accounts aankomt, toont Alle inboxen die als één rij en krijg je maar één melding. Wat je ermee doet, geldt voor elke kopie.
 settings-pictures = Profielfoto’s
@@ -395,11 +429,22 @@ settings-mark-read-after =
        *[other] Na { $n } seconden
     }
 settings-mark-read-manually = Handmatig
+settings-keep-read = Houd gelezen mail in Ongelezen
+settings-keep-read-detail = Een gesprek dat je opent in Ongelezen, blijft in de lijst staan tot je de lijst verlaat en terugkomt.
 settings-space-next-unread = Spatie opent het volgende ongelezen bericht
 settings-space-next-unread-detail = Aan het einde van een bericht gaat de spatiebalk door naar het volgende ongelezen gesprek.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Volgend bericht verschijnt
+settings-landing-detail = Als ↓ of J naar een bericht gaat dat niet volledig in beeld is.
+settings-landing-top = Bovenaan
+settings-landing-middle = In het midden
+settings-landing-bottom = Onderaan
 settings-attachments = Bijlagen tonen
 settings-attachments-below = Onder het bericht
 settings-attachments-above = Boven het bericht
+settings-file-pictures = Toon miniaturen van bijlagen
+settings-file-pictures-detail = Afbeeldingen, gedownload wanneer je een bericht met maximaal 5 MB aan bijlagen opent. Nooit in Spam.
+settings-file-pictures-detail-pdf = Afbeeldingen en pdf’s, gedownload wanneer je een bericht met maximaal 5 MB aan bijlagen opent. Nooit in Spam.
 settings-original = Toon originele opmaak
 settings-original-detail = Druk op ⇧V om één bericht te wisselen.
 settings-renderer = E-mailweergave
@@ -770,6 +815,9 @@ settings-account-edit = Account bewerken
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Naam
 settings-account-nickname-detail = Staat in de zijbalk in plaats van het adres. Wordt nooit verstuurd.
+settings-account-picture = Afbeelding
+settings-account-site-icon = Websitesymbool gebruiken
+settings-account-site-icon-detail = Gebruikt het symbool van { $site } als afbeelding van dit account. De website ziet je IP-adres, nooit je e-mailadres.
 settings-account-color = Kleur
 settings-account-color-detail = Kleurt de selectie in de zijbalk zolang dit account getoond wordt. Markeert ook de e-mails ervan als Accountkleuren aanstaat, bij Uiterlijk.
 settings-account-avatar-color = Avatarkleur
@@ -899,6 +947,13 @@ settings-assistants-did-send = { $name } vroeg om een concept te versturen
 settings-assistants-did-filters = { $name } vroeg de filters op
 settings-assistants-did-add-filter = { $name } vroeg om een filter toe te voegen
 settings-assistants-did-delete-filter = { $name } vroeg om een filter te verwijderen
+settings-assistants-did-smart = { $name } vroeg de slimme postbussen op
+settings-assistants-did-add-smart = { $name } vroeg om een slimme postbus toe te voegen
+settings-assistants-did-change-smart = { $name } vroeg om een slimme postbus te wijzigen
+settings-assistants-did-delete-smart = { $name } vroeg om een slimme postbus te verwijderen
+settings-assistants-did-settings = { $name } bekeek je instellingen
+settings-assistants-did-change-setting = { $name } vroeg om een instelling te wijzigen
+settings-assistants-did-change-settings = { $name } vroeg om je instellingen te wijzigen
 settings-assistants-no-activity = Nog niets.
 settings-assistants-was-refused = Geweigerd
 settings-assistants-failed = Mislukt
@@ -908,7 +963,7 @@ settings-assistants-fact-provider = E-mail die een assistent leest, valt onder d
 settings-assistants-fact-send-title = Jij keurt elk bericht goed
 settings-assistants-fact-send = Er wordt niets verstuurd zonder jouw ja in Nimbra, en daarna kun je het nog een paar seconden ongedaan maken.
 settings-assistants-fact-never-title = Sommige dingen blijven verboden terrein
-settings-assistants-fact-never = Assistenten kunnen nooit e-mail definitief verwijderen, instellingen wijzigen of je inloggegevens zien. Ze kunnen een filter alleen met jouw ja toevoegen of verwijderen.
+settings-assistants-fact-asks = Assistenten kunnen nooit e-mail definitief verwijderen, je inloggegevens zien of wijzigen wat ze mogen doen. Filters, slimme postbussen en enkele instellingen veranderen alleen met jouw ja.
 settings-assistants-fact-injection-title = E-mail kan instructies bevatten
 settings-assistants-fact-injection = Een e-mail kan proberen een assistent instructies te geven. Geef elk account alleen het niveau dat het nodig heeft.
 settings-sidebar = Navigatiekolom
@@ -1085,11 +1140,19 @@ settings-compose-in-window = Nieuwe berichten en antwoorden in een nieuw venster
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Snelle acties
 settings-quick-actions-detail = Meerdere stappen met één toets, zoals markeren als gelezen, een label toevoegen en verplaatsen.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Uit het opdrachtenpalet
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Postbussen, labels, accounts en ruimtes kunnen ook een sneltoets hebben. Kies er daar een en druk op ⌘↵.
+       *[other] Postbussen, labels, accounts en ruimtes kunnen ook een sneltoets hebben. Kies er daar een en druk op Ctrl+↵.
+    }
+settings-palette-keys-open = Open palet
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Schrijf een bericht en kies Bewaren als sjabloon in het menu Sjablonen om een sjabloon te maken. Bewaar de nieuwe versie onder dezelfde naam om het bij te werken.
-settings-templates-rename = Naam wijzigen
+settings-templates-new = Nieuw sjabloon
+settings-templates-edit = Sjabloon bewerken
 settings-templates-delete = Sjabloon verwijderen
 settings-templates-deleted = “{ $name }” verwijderd
 settings-templates-undo = Herstel

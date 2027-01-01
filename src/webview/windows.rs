@@ -54,14 +54,10 @@ pub const SNAPSHOT_FORMAT: image::ImageFormat = image::ImageFormat::Png;
 /// moved at once (`apply`) and the app's frame is presented later.
 pub const MOVES_AHEAD_WHILE_SCROLLING: bool = true;
 
-/// The tallest email (points) a picture is taken of (`MailViews::take_snapshots`): as
-/// tall as the view (`TALLEST`), so a picture is always of the whole email and long ones
-/// stand in while the conversation scrolls too. Kept at one pixel per point, the tallest
-/// is about 12 MB at a usual column's width.
+/// A picture covers the view, starting at `HtmlView::anchor` for a long email.
 pub const TALLEST_PICTURE: f32 = TALLEST;
 
-/// The tallest the view is made (points): taller emails are shown through it, scrolled,
-/// and have no picture (`TALLEST_PICTURE`).
+/// The tallest the view is made (points): taller emails are shown through it, scrolled.
 const TALLEST: f32 = 4000.;
 
 const WHITE: wry::RGBA = (255, 255, 255, 255);
@@ -126,16 +122,21 @@ fn too_large() -> String {
 /// Nimbra's script in every page, before the mail: up and down scrolling goes to the app
 /// (the email is as tall as its page, so it has nothing to scroll), sideways scrolling stays
 /// with the email. Only says how far; the app checks what it is told (`wheel`). And a press
-/// of the main button (`PRESS`), which the view tells of only when it takes the keyboard.
+/// of the main button (`PRESS`), which the view tells of only when it takes the keyboard,
+/// and of the mouse's back and forward buttons (`BACK`, `FORWARD`), which are the app's.
 const PAGE_SCRIPT: &str = "(()=>{'use strict';const v=window.chrome&&window.chrome.webview;\
 if(!v)return;const post=v.postMessage.bind(v);\
 window.addEventListener('wheel',(e)=>{if(Math.abs(e.deltaY)<Math.abs(e.deltaX))return;\
 e.preventDefault();post('wheel '+e.deltaY+' '+e.deltaMode);},{capture:true,passive:false});\
-window.addEventListener('mousedown',(e)=>{if(e.button===0)post('press');},\
+window.addEventListener('mousedown',(e)=>{if(e.button===0)post('press');\
+else if(e.button===3)post('back');else if(e.button===4)post('forward');},\
 {capture:true,passive:true});})();";
 
 /// What `PAGE_SCRIPT` says of a press.
 const PRESS: &str = "press";
+/// What `PAGE_SCRIPT` says of the mouse's back and forward buttons.
+const BACK: &str = "back";
+const FORWARD: &str = "forward";
 
 /// A scroll the page hands over (`PAGE_SCRIPT`) as wheel units, Windows' 120 a notch, as
 /// the system sent it: WebView2 makes a notch `lines` × 100/3 CSS pixels at zoom 1. Up is
@@ -236,6 +237,27 @@ fn moves(last: Option<At>, at: At, shown: Shown) -> bool {
     last != Some(at) && (shown != Shown::Nothing || !sized)
 }
 
+/// Change the clip before moving, so the move redraws both. A window clipped out
+/// while scrolling is still at its old position: move it before revealing it.
+fn place_window(
+    previous: Option<Shown>,
+    shown: Shown,
+    moves: bool,
+    set_region: impl Fn(bool),
+    set_bounds: impl FnOnce(),
+) {
+    let reveal = previous == Some(Shown::Nothing) && shown != Shown::Nothing;
+    if !reveal && previous != Some(shown) {
+        set_region(!moves);
+    }
+    if moves {
+        set_bounds();
+    }
+    if reveal {
+        set_region(true);
+    }
+}
+
 pub struct HtmlView {
     view: WebView,
     /// Documents handed over that have not started loading (see `navigation`).
@@ -263,7 +285,7 @@ pub struct HtmlView {
     /// either changes.
     hole: Cell<Option<Bounds>>,
     left: Cell<f32>,
-    last: Cell<Option<(Bounds, Bounds)>>,
+    last: Cell<Option<(Bounds, Bounds, bool)>>,
     /// How far down the email its page is scrolled (points; `anchor_for`).
     anchor: Cell<f32>,
     /// Where the view window was last put, and its region as last set (`apply`).
@@ -324,6 +346,8 @@ impl HtmlView {
                 move |request| {
                     if request.body() == PRESS {
                         pressed();
+                    } else if request.body() == BACK || request.body() == FORWARD {
+                        navigate(request.body() == BACK, host.get());
                     } else {
                         wheel(request.body(), zoom.get(), host.get());
                     }
@@ -406,8 +430,8 @@ impl HtmlView {
     }
 
     fn place_again(&self) {
-        if let Some((full, clip)) = self.last.get() {
-            self.place(full, clip);
+        if let Some((full, clip, aside)) = self.last.get() {
+            self.place(full, clip, aside);
         }
     }
 
@@ -491,11 +515,21 @@ impl HtmlView {
         self.apply((x, y, width, height), None, None);
     }
 
-    /// Places the whole email at `full` (window points) and shows only the part of it
-    /// inside `clip`, such as the scrolling column it is in: nothing outside `clip` is
-    /// drawn or takes a click.
-    pub fn place(&self, full: Bounds, clip: Bounds) {
-        self.last.set(Some((full, clip)));
+    /// Where a picture of this view starts in the email, in points.
+    pub fn anchor(&self) -> f32 {
+        self.anchor.get()
+    }
+
+    /// When a scroll goes beyond the picture, uncover the view before the new
+    /// frame is submitted. Only an already visible view can wait for that frame.
+    pub fn showing(&self) -> bool {
+        matches!(self.region.get(), Some(Shown::All | Shown::Part(..)))
+    }
+
+    /// Even while the picture stands in, keep the page scrolled to the real clip.
+    /// Otherwise the view can come back showing an earlier part of a long email.
+    pub fn place(&self, full: Bounds, clip: Bounds, aside: bool) {
+        self.last.set(Some((full, clip, aside)));
         let seen = visible_part(full, clip, self.left.get());
         let height = full.3.clamp(1., TALLEST);
         let anchor = anchor_for(self.anchor.get(), seen, full, height);
@@ -504,7 +538,8 @@ impl HtmlView {
             self.scroll_to(anchor);
         }
         let frame = (full.0, full.1 + anchor, full.2, height);
-        self.apply(frame, Some(seen), self.hole.get());
+        let shown = if aside { (0., 0., 0., 0.) } else { seen };
+        self.apply(frame, Some(shown), self.hole.get());
         // The first time it is in place: shown now if it was asked to be meanwhile.
         if !self.placed.replace(true) && self.shown.get() {
             let _ = self.view.set_visible(true);
@@ -530,25 +565,25 @@ impl HtmlView {
         let scale = if scale > 0. { scale } else { 1. };
         let (at, shown) = placement(frame, seen, hole, scale);
         let moves = moves(self.at.get(), at, shown);
-        if self.region.replace(Some(shown)) != Some(shown) {
-            // Not redrawn for itself when the window moves too: the move redraws it all.
+        let previous = self.region.replace(Some(shown));
+        let set_region = |redraw| {
             // SAFETY: the live window wry made.
             unsafe {
                 region::set(
                     hwnd,
                     shown,
                     (HOLE_RADIUS * 2. * scale).round() as i32,
-                    !moves,
+                    redraw,
                 )
             };
-        }
-        if moves {
+        };
+        place_window(previous, shown, moves, set_region, || {
             self.at.set(Some(at));
             let _ = self.view.set_bounds(Rect {
                 position: PhysicalPosition::new(at.0, at.1).into(),
                 size: PhysicalSize::new(at.2, at.3).into(),
             });
-        }
+        });
     }
 
     /// Clear or as it is: only the Mac's web view can be drawn clear while it paints, to
@@ -562,10 +597,10 @@ impl HtmlView {
         answer(None);
     }
 
-    /// A picture of the whole email as it is drawn now (PNG), for `answer`; `None` when
+    /// A picture of the view as it is drawn now (PNG), for `answer`; `None` when
     /// WebView2 made none. The app draws it in the email's place while things move
     /// (`reading::email_frame`), as the app's drawing and the web view's reach the screen
-    /// at different times. Only asked of emails no taller than the view (`TALLEST_PICTURE`).
+    /// at different times. On long emails this is one section (`TALLEST_PICTURE`).
     /// Always at the screen's pixels, whatever `_per_point`: the app shrinks it.
     pub fn snapshot(&self, _per_point: f32, answer: impl Fn(Option<Vec<u8>>) + 'static) {
         let answer = Rc::new(answer);
@@ -841,6 +876,34 @@ fn wheel(message: &str, zoom: f32, host: HWND) {
         let lparam =
             LPARAM(((u32::from(point.y as u16) << 16) | u32::from(point.x as u16)) as isize);
         let _ = PostMessageW(Some(host), WM_MOUSEWHEEL, wparam, lparam);
+    }
+}
+
+/// The mouse's back (or forward) button pressed over the page (`PAGE_SCRIPT`), handed to
+/// the app's window `host` as pressed there, so it goes back as anywhere else in the app.
+fn navigate(back: bool, host: HWND) {
+    use windows::Win32::Foundation::{LPARAM, POINT, WPARAM};
+    use windows::Win32::Graphics::Gdi::ScreenToClient;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetCursorPos, PostMessageW, WM_XBUTTONDOWN, WM_XBUTTONUP, XBUTTON1, XBUTTON2,
+    };
+    if host.is_invalid() {
+        return;
+    }
+    let mut point = POINT::default();
+    // SAFETY: plain system calls into locals; `host` is the app's window.
+    unsafe {
+        if GetCursorPos(&mut point).is_err() || !ScreenToClient(host, &mut point).as_bool() {
+            return;
+        }
+        let button = if back { XBUTTON1 } else { XBUTTON2 };
+        let wparam = WPARAM(usize::from(button) << 16);
+        // Client coordinates, each in 16 bits.
+        let lparam =
+            LPARAM(((u32::from(point.y as u16) << 16) | u32::from(point.x as u16)) as isize);
+        for message in [WM_XBUTTONDOWN, WM_XBUTTONUP] {
+            let _ = PostMessageW(Some(host), message, wparam, lparam);
+        }
     }
 }
 
@@ -1290,6 +1353,23 @@ mod tests {
         assert!(!moves(Some((0, 700, 800, 600)), at, Shown::Nothing));
         assert!(moves(Some((0, 700, 800, 600)), at, Shown::All));
         assert!(!moves(Some(at), at, Shown::All));
+    }
+
+    #[test]
+    fn a_view_returns_from_a_scroll_at_its_new_position() {
+        let top = Cell::new(100);
+        let revealed_at = Cell::new(None);
+        place_window(
+            Some(Shown::Nothing),
+            Shown::All,
+            true,
+            |redraw| {
+                assert!(redraw);
+                revealed_at.set(Some(top.get()));
+            },
+            || top.set(154),
+        );
+        assert_eq!(revealed_at.get(), Some(154));
     }
 
     #[test]

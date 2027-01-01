@@ -18,6 +18,9 @@ compose-body-placeholder = Write your message…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Add Cc and Bcc
 compose-hide-cc-bcc = Hide Cc and Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Show address fields
+compose-hide-addresses = Hide address fields
 compose-moving-attachments = Moving the attachments…
 
 # The formatting toolbar (tooltips).
@@ -196,6 +199,8 @@ compose-image-remove = Remove
 # The reminder when Send finds an attachment mentioned and nothing attached.
 # { $word } is the word it found, as written in the list below.
 compose-forgot-attachment = You wrote “{ $word }”, but nothing is attached. Did you mean to attach files?
+compose-forgot-subject = This message has no subject.
+compose-add-subject = Add a subject
 compose-send-anyway = Send anyway
 # Words and phrases that say a file comes with the message, separated by commas, matched
 # as whole words in any case. Keep it short and sure: a word that often means something
@@ -232,6 +237,8 @@ compose-editor-quote-failed = Preview unavailable. Quote will be sent.
 compose-templates = Templates
 compose-templates-search = Search templates
 compose-templates-none = No saved templates
+# Said when T (Reply with a template) is pressed with none saved.
+compose-templates-none-yet = No templates yet. Make one with “New template” in Settings › Composing, or with “Save as template” while you write a message.
 compose-templates-save = Save as template…
 compose-templates-manage = Manage templates…
 compose-templates-save-title = Save as template

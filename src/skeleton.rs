@@ -7,7 +7,8 @@
 //!
 //! It is all in the two greys of `inks`, in soft rounded lines: no accent colours, no pictures,
 //! labels or buttons, and nothing marked as open or unread, so that it reads as a place
-//! quietly being filled and not as mail.
+//! quietly being filled and not as mail. Only a search says what it is doing
+//! (`searching_pill`).
 
 use super::*;
 use crate::list_look::Separation;
@@ -57,6 +58,36 @@ pub(super) fn inks(t: &Theme) -> (Hsla, Hsla) {
     (t.border.opacity(0.8), t.border.opacity(0.45))
 }
 
+/// Over the list while a search looks for it, which can take seconds in years of mail: the
+/// one thing here in words, so the wait is not taken for an empty answer.
+fn searching_pill(t: &Theme) -> Div {
+    div()
+        .absolute()
+        .top(dp(crate::ui::top_bar() + 14.))
+        .left_0()
+        .right_0()
+        .flex()
+        .justify_center()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(dp(8.))
+                .px(dp(14.))
+                .py(dp(7.))
+                .rounded_full()
+                .border_1()
+                .border_color(t.border)
+                .bg(t.surface)
+                .shadow_sm()
+                .child(crate::ui::spinning(
+                    icon("reload", 13., t.violet),
+                    Duration::from_millis(900),
+                ))
+                .child(crate::ui::meta(t!("search-searching"), t.text2)),
+        )
+}
+
 /// A line of text's ink, centred in that line's height.
 pub(super) fn ink(
     width: impl Into<gpui::Length> + Clone,
@@ -103,18 +134,31 @@ fn shield() -> Div {
 
 impl Nimbra {
     pub(super) fn skeleton(&self, t: &Theme, cx: &App) -> impl IntoElement {
-        // Its shapes are decoration: a screen reader hears only that mail is loading.
+        // Its shapes are decoration: a screen reader hears only that mail is loading, or
+        // being searched.
+        let searching = self.mailbox.base() == View::Search;
         div()
             .id("loading")
             .role(gpui::Role::Status)
-            .aria_label(t!("list-loading-a11y"))
+            .aria_label(if searching {
+                t!("search-searching")
+            } else {
+                t!("list-loading-a11y")
+            })
             .aria_live(gpui::Live::Polite)
             .flex()
+            .when(self.below(), |d| d.flex_col())
             .flex_1()
             .min_w(dp(0.))
             .h_full()
             .bg(t.surface)
-            .when(self.list_open, |d| d.child(self.skeleton_list(t, cx)))
+            .when(self.list_open, |d| {
+                d.child(
+                    self.skeleton_list(t, cx)
+                        .relative()
+                        .when(searching, |d| d.child(searching_pill(t))),
+                )
+            })
             .when(!self.list_fills(), |d| {
                 d.child(self.skeleton_reading(t, cx))
             })
@@ -193,7 +237,7 @@ impl Nimbra {
         let rows = (0..fitting).flat_map(|i| {
             let mail = &MAIL[i % MAIL.len()];
             // Across the window a name is as long as beside the pane, not stretched.
-            let name: gpui::Length = if self.list_fills() {
+            let name: gpui::Length = if self.list_fills() || self.below() {
                 dp(360. * mail.sender).into()
             } else {
                 relative(mail.sender).into()
@@ -294,9 +338,14 @@ impl Nimbra {
             .flex_col()
             .flex_none()
             .w(dp(width))
-            .h_full()
             .overflow_hidden()
-            .border_r_1()
+            .map(|d| {
+                if self.below() {
+                    d.h(dp(self.list_h())).border_b_1()
+                } else {
+                    d.h_full().border_r_1()
+                }
+            })
             .border_color(t.border)
             .child(
                 div()
@@ -351,17 +400,17 @@ impl Nimbra {
     }
 
     fn skeleton_reading(&self, t: &Theme, cx: &App) -> Div {
-        use super::reading::{action_button, toolbar_rule, trash_word, worded_toolbar};
+        use super::reading::{ANSWERS, action_button, answer_word, toolbar_rule, trash_word};
         // As the real toolbar (`reading.rs`), so nothing in it moves as the mail comes.
         let drafts = self.in_drafts();
         let quick = self.quick_button();
-        let needs = worded_toolbar(drafts, &t!("reading-done"), cx)
-            + if quick { 32. } else { 0. }
-            + if self.asks() { 32. } else { 0. };
-        let worded = self.frame.is_none_or(|f| {
-            from_screen(f.size.width) - self.pane_left() - self.ask_room() >= needs
+        let pane_w = self.frame.map_or(f32::MAX, |f| {
+            from_screen(f.size.width) - self.pane_left() - self.ask_room()
         });
+        let words = self.toolbar_words(pane_w, cx);
+        let worded = words.first;
         let labels = !self.only_folders(&self.account_id);
+        let tags = self.keeps_tags(&self.account_id);
         let tools = div()
             .flex()
             .items_center()
@@ -369,30 +418,50 @@ impl Nimbra {
             .size_full()
             .overflow_hidden()
             .pl(dp(LIST_RIGHT - 7.))
-            .pr(dp(LIST_RIGHT - 7. + crate::csd::reserve()))
+            .pr(dp(LIST_RIGHT - 7.
+                + if self.below() && self.list_open {
+                    0.
+                } else {
+                    crate::csd::reserve()
+                }))
             .opacity(WAITING)
             .child(icon_button(t, "list"))
             .child(toolbar_rule(t, 7., if worded { 9. } else { 7. }))
             .when(!drafts, |d| {
-                d.child(action_button(t, "done", &t!("reading-done"), worded))
+                d.child(action_button(t, "done", &self.done_said(), worded))
             })
             .child(action_button(t, "trash", &trash_word(drafts), worded))
             .when(!drafts, |d| {
                 d.child(action_button(t, "clock", &t!("reading-snooze"), worded))
             })
+            .when(words.answers, |d| {
+                d.child(toolbar_rule(t, 9., 9.)).children(
+                    ANSWERS.map(|(name, _, kind)| action_button(t, name, &answer_word(kind), true)),
+                )
+            })
             .child(div().flex_1())
             .children(
                 [
-                    (!drafts).then_some("mail-dot"),
-                    Some("star"),
-                    labels.then_some("tag"),
-                    Some("folder-input"),
-                    quick.then_some("zap"),
-                    Some("more"),
+                    (!drafts).then(|| ("mail-dot", t!("reading-word-unread"))),
+                    Some((crate::flags::icon("star"), t!("reading-star"))),
+                    labels.then(|| ("tag", super::menus::label_menu_words(tags))),
+                    Some(("folder-input", t!("reading-word-move"))),
                 ]
                 .into_iter()
                 .flatten()
-                .map(|name| icon_button(t, name)),
+                .map(|(name, word)| {
+                    if words.last {
+                        action_button(t, name, &word, true)
+                    } else {
+                        icon_button(t, name)
+                    }
+                }),
+            )
+            .children(
+                [quick.then_some("zap"), Some("more")]
+                    .into_iter()
+                    .flatten()
+                    .map(|name| icon_button(t, name)),
             )
             .when(worded, |d| {
                 d.child(toolbar_rule(t, 7., 7.))
@@ -404,7 +473,8 @@ impl Nimbra {
             .flex_col()
             .flex_1()
             .min_w(dp(0.))
-            .h_full()
+            .min_h(dp(0.))
+            .when(!self.below(), |d| d.h_full())
             .overflow_hidden()
             .child(
                 div()
@@ -431,14 +501,15 @@ impl Nimbra {
     /// Subject and sender, as they are over an email in its original formatting.
     fn skeleton_original_head(&self, t: &Theme) -> Div {
         let (strong, soft) = inks(t);
+        let density = self.look.density;
         div()
             .flex()
             .flex_col()
             .flex_none()
-            .gap(dp(12.))
+            .gap(dp(density.space(12.)))
             .px(dp(super::reading::ORIGINAL_SIDE))
-            .pt(dp(16.))
-            .pb(dp(super::reading::ORIGINAL_SIDE))
+            .pt(dp(density.space(16.)))
+            .pb(dp(density.space(super::reading::ORIGINAL_SIDE)))
             .border_b_1()
             .border_color(t.border)
             .child(wave(100, 0.05, ink(relative(0.46), 20., 30., strong)))
@@ -474,14 +545,15 @@ impl Nimbra {
     /// Label, subject and people, as they are in the reader.
     fn skeleton_reader_head(&self, t: &Theme) -> Div {
         let (strong, soft) = inks(t);
+        let density = self.look.density;
         div()
             .flex()
             .flex_col()
             .flex_none()
-            .gap(dp(22.))
+            .gap(dp(density.space(22.)))
             .px(dp(64.))
-            .pt(dp(40.))
-            .pb(dp(24.))
+            .pt(dp(density.space(40.)))
+            .pb(dp(density.space(24.)))
             // Where a label would be.
             .child(div().h(dp(22.)))
             .child(wave(100, 0.1, ink(relative(0.62), 28., 43., strong)))

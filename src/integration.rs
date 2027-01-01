@@ -96,6 +96,18 @@ pub enum Event {
     /// An assistant asks to make or delete a filter: Nimbra shows it and asks the user.
     #[cfg_attr(test, allow(dead_code))]
     McpFilter(Box<crate::mcp::FilterAsked>),
+    /// An assistant asks to set up a smart mailbox or change a setting: Nimbra asks the user.
+    #[cfg_attr(test, allow(dead_code))]
+    McpSetup(Box<crate::mcp::SetupAsked>),
+    /// An assistant suggests changes to a draft the user wrote: Nimbra asks, then marks them.
+    #[cfg_attr(test, allow(dead_code))]
+    McpSuggest(Box<crate::mcp::suggest::SuggestAsked>),
+    /// The assistants' server asks what the user typed in a draft since it was saved.
+    #[cfg_attr(test, allow(dead_code))]
+    McpTyped(Box<crate::mcp::suggest::TypedAsked>),
+    /// An assistant reads the settings, or asks what a change of them comes to.
+    #[cfg_attr(test, allow(dead_code))]
+    McpSettings(Box<crate::mcp::settings_json::SettingsAsked>),
     /// An assistant snoozes threads, or cancels their snooze: the snoozed list is the app's.
     #[cfg_attr(test, allow(dead_code))]
     McpSnooze(Box<crate::mcp::show::SnoozeAsked>),
@@ -110,8 +122,12 @@ pub enum Event {
     },
     /// The conversations' notes were read, or one changed (`notes`).
     Notes,
+    /// The Reply later pile was read, or changed (`reply_later`).
+    ReplyLater,
     /// The colour rules were read, or changed (`color_rules_kept`).
     ColorRules,
+    /// The smart mailboxes were read, or changed (`smart_mailboxes`).
+    SmartMailboxes,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

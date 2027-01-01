@@ -26,7 +26,10 @@ mod notes;
 pub(crate) mod peer;
 pub mod place;
 pub mod relay;
+pub mod settings_json;
+pub mod setup;
 pub mod show;
+pub mod suggest;
 #[cfg(test)]
 mod tests;
 mod views;
@@ -35,6 +38,7 @@ pub(crate) mod text;
 mod tools;
 mod write;
 
+pub use drafts::same_text;
 pub use write::{Said, says};
 
 use std::collections::HashMap;
@@ -48,6 +52,7 @@ use nimbra_core::settings::{AccountRef, Settings};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::integration::{self, Event};
+use crate::smart_mailboxes::SmartMailbox;
 
 /// A signed-in account, as the tools need it.
 pub struct Linked {
@@ -178,6 +183,64 @@ pub async fn ask_filter(
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         user.1.push((asked.filter.query.clone(), asked.delete));
+        match user.0 {
+            Some(yes) => drop(asked.answer.send(yes)),
+            None => drop(asked.answer),
+        }
+    }
+    filter_answer(tokio::time::timeout(SEND_WAIT, answered).await)
+}
+
+/// What an assistant wants set up (`setup`), for the user to look at in Nimbra. The server
+/// keeps a smart mailbox on a `true`; the app has changed the setting by then. Dropped
+/// unanswered: the user said no.
+pub struct SetupAsked {
+    pub client: String,
+    pub what: Setup,
+    /// When the assistant stops waiting (`SEND_WAIT` after it asked): a yes after it does
+    /// nothing.
+    pub until: std::time::Instant,
+    pub answer: oneshot::Sender<bool>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Setup {
+    AddMailbox(SmartMailbox),
+    ChangeMailbox {
+        /// The name it has until then.
+        was: String,
+        to: SmartMailbox,
+    },
+    DeleteMailbox(SmartMailbox),
+    /// `from` and `to` are places in the setting's `values`.
+    Setting {
+        knob: setup::Knob,
+        from: usize,
+        to: usize,
+    },
+    /// Those of the settings JSON, changed together.
+    Settings(Vec<settings_json::SettingChange>),
+}
+
+/// Asks the user about it in Nimbra, and waits for the answer.
+#[cfg(not(test))]
+async fn ask_setup(asked: SetupAsked, answered: oneshot::Receiver<bool>) -> Result<(), String> {
+    integration::post(Event::McpSetup(Box::new(asked)));
+    filter_answer(tokio::time::timeout(SEND_WAIT, answered).await)
+}
+
+/// Tests' user: what they answer (None: nothing, closing the sheet), and what they were
+/// asked about.
+#[cfg(test)]
+pub static TEST_SETUP_USER: Mutex<(Option<bool>, Vec<Setup>)> = Mutex::new((None, Vec::new()));
+
+#[cfg(test)]
+async fn ask_setup(asked: SetupAsked, answered: oneshot::Receiver<bool>) -> Result<(), String> {
+    {
+        let mut user = TEST_SETUP_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.1.push(asked.what);
         match user.0 {
             Some(yes) => drop(asked.answer.send(yes)),
             None => drop(asked.answer),

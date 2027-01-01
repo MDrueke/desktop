@@ -50,6 +50,12 @@ app-view-archive = Archivio
 app-view-important = Importanti
 app-view-spam = Spam
 app-view-trash = Cestino
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Indesiderata
+app-view-junk-email = Posta indesiderata
+app-view-sent-items = Posta inviata
+app-view-deleted-items = Posta eliminata
 app-view-search = Ricerca
 # A label whose name is not known yet.
 app-view-label = Etichetta
@@ -112,6 +118,45 @@ app-assistant-filter-title = Consentire a { $name } di aggiungere un filtro?
 app-assistant-filter-body = { $name } vuole aggiungere questo filtro a { $account }. Da ora in poi ordinerà lì la nuova posta. Puoi modificarlo in Impostazioni › Filtri.
 app-assistant-filter-delete-title = Consentire a { $name } di eliminare un filtro?
 app-assistant-filter-delete-body = { $name } vuole eliminare questo filtro da { $account }. La posta già ordinata resta dov’è.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Consentire a { $name } di aggiungere una casella smart?
+app-assistant-smart-body = { $name } vuole aggiungere questa casella smart alla barra laterale. Elenca solo la posta e non sposta nulla.
+app-assistant-smart-add = Aggiungi casella smart
+app-assistant-smart-change-title = Consentire a { $name } di modificare una casella smart?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } vuole modificare «{ $mailbox }» così.
+app-assistant-smart-delete-title = Consentire a { $name } di eliminare una casella smart?
+app-assistant-smart-delete-body = { $name } vuole eliminare questa casella smart. La posta che elenca resta dov’è.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Anche
+app-assistant-change = Modifica
+app-assistant-setting-title = Consentire a { $name } di modificare un’impostazione?
+app-assistant-setting-body = { $name } vuole modificare questa impostazione. Puoi ripristinarla in Impostazioni.
+app-assistant-setting = Impostazione
+app-assistant-setting-now = Ora
+# Before the value the setting would have.
+app-assistant-setting-then = Diventa
+app-assistant-setting-on = Attivato
+app-assistant-setting-off = Disattivato
+app-assistant-suggest-title = Consentire a { $name } di suggerire modifiche a questa bozza?
+app-assistant-suggest-body = { $name } vuole suggerire modifiche a “{ $subject }” in { $account }. Le accetti o le rifiuti nel messaggio. Finché non esci da Nimbra, può leggere ciò che scrivi in questa bozza e suggerire ancora.
+app-assistant-settings-title = { $n ->
+        [1] Consentire a { $name } di modificare un’impostazione?
+       *[other] Consentire a { $name } di modificare { $n } impostazioni?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } vuole modificare questa impostazione. Puoi ripristinarla in Impostazioni.
+       *[other] { $name } vuole modificare queste impostazioni, tutte insieme. Puoi ripristinarle in Impostazioni.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Niente
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Scorciatoia: { $action }
+app-assistant-settings-hide-sidebar = Nascondi barra laterale
+app-assistant-settings-hidden-mailboxes = Caselle nascoste
 app-full-access-title = Un’altra autorizzazione
 app-full-access-body = Per eliminare definitivamente serve l’accesso completo alla posta di Google, che Nimbra chiede solo quando serve. Google si apre nel browser per consentirlo; non viene eliminato nulla finché non lo fai.
 app-full-access-continue = Continua nel browser

@@ -25,6 +25,7 @@ settings-cancel = 取消
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 未命名
 settings-address-name-placeholder = 王小明
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 名稱
 settings-search = 搜尋設定
@@ -291,6 +292,7 @@ settings-inbox-default = 預設
 settings-inbox-starred-first = 已加星號優先
 settings-reading-pane = 閱讀窗格
 settings-pane-right = 列表右側
+settings-pane-below = 列表下方
 settings-pane-no-split = 不分割
 settings-density = 密度
 settings-density-default = 預設
@@ -313,6 +315,19 @@ settings-inbox-zero = 收件匣清空
 settings-inbox-zero-daylight = 太陽和月亮
 settings-inbox-zero-classic = 經典
 settings-row-buttons = 對話上的按鈕，最多四個
+settings-worded-buttons = 工具列按鈕顯示文字
+settings-worded-buttons-detail = 空間足夠時顯示，並包括回覆、全部回覆和轉寄。
+settings-column-titles = 欄標題
+settings-column-titles-detail = 在列表上方顯示寄件人、主旨和收到時間。
+settings-checkboxes = 一律顯示核取方塊
+settings-checkboxes-detail = 一律顯示在寄件人圖片的位置，而不只是在指標下。
+settings-mailbox-names = 信箱名稱
+settings-mailbox-names-detail = 寄件備份、完成、垃圾郵件和垃圾桶的稱呼。伺服器上不會有任何變更。
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = 星號或旗標
+settings-mark-detail = 你標記以便稍後查看的郵件如何顯示。在其他郵件 App 中，兩者是同一種標記。
+settings-mark-star = 星號
+settings-mark-flag = 旗標
 settings-row-button-done = 標示為已完成
 settings-row-button-snooze = 稍後提醒
 settings-row-button-remind = 無回覆時提醒我
@@ -324,6 +339,24 @@ settings-newest-first = 最新郵件優先
 settings-newest-first-detail = 打開對話時，最新的郵件會顯示在最上方。
 settings-conversations = 將郵件分組為對話
 settings-conversations-detail = 回覆會合併在同一列。關閉後，列表會個別顯示每封郵件。
+settings-group-by-sender = 依寄件者將郵件分組
+settings-group-by-sender-detail = 與同一個人或服務的對話合併為一列。
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = 預設組合
+settings-presets-detail = 可作為起點的版面配置。它會設定閱讀窗格、列表、工具列和信箱名稱，以及對話、郵件順序和新郵件的開啟位置。之後你可以逐項更改。
+settings-presets-changed =
+    { $n ->
+       *[other] 有 { $n } 項設定與 { $preset } 不同
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = 要使用 { $preset } 預設組合嗎？
+settings-presets-confirm = 使用 { $preset }
+settings-presets-asks =
+    { $n ->
+        [1] 它會取代你更改過的那項版面設定。
+       *[other] 它會取代你更改過的 { $n } 項版面設定。
+    }
 settings-deduplicate-mail = 合併重複郵件
 settings-deduplicate-mail-detail = 同一封郵件送達您的多個帳號時，「所有收件匣」會將其顯示為一行，並僅通知一次。您對它的操作會套用到所有副本。
 settings-pictures = 個人資料圖片
@@ -380,11 +413,22 @@ settings-mark-read-after =
        *[other] { $n } 秒後
     }
 settings-mark-read-manually = 手動
+settings-keep-read = 在「未讀」中保留已讀郵件
+settings-keep-read-detail = 在「未讀」中打開的對話會留在列表中，直到你離開列表後再回來。
 settings-space-next-unread = 空白鍵開啟下一封未讀
 settings-space-next-unread-detail = 到達郵件結尾時，按空白鍵會前往下一個未讀對話。
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 將下一封郵件捲動到
+settings-landing-detail = 按 ↓ 或 J 前往未完整顯示的郵件時。
+settings-landing-top = 最上方
+settings-landing-middle = 中間
+settings-landing-bottom = 最下方
 settings-attachments = 附件顯示位置
 settings-attachments-below = 郵件下方
 settings-attachments-above = 郵件上方
+settings-file-pictures = 顯示附件縮圖
+settings-file-pictures-detail = 適用於圖片，在你打開附件總計不超過 5 MB 的郵件時下載。垃圾郵件中一律不顯示。
+settings-file-pictures-detail-pdf = 適用於圖片和 PDF，在你打開附件總計不超過 5 MB 的郵件時下載。垃圾郵件中一律不顯示。
 settings-original = 顯示原始格式
 settings-original-detail = 按 ⇧V 可切換單封郵件。
 settings-renderer = 郵件繪製引擎
@@ -749,6 +793,9 @@ settings-account-edit = 編輯帳號
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = 名稱
 settings-account-nickname-detail = 在側邊欄中取代地址顯示。不會被寄出。
+settings-account-picture = 圖片
+settings-account-site-icon = 使用網站圖像
+settings-account-site-icon-detail = 將 { $site } 的圖像用作此帳號的圖片。該網站會看到你的 IP 位址，但不會看到你的電子郵件地址。
 settings-account-color = 顏色
 settings-account-color-detail = 顯示此帳號時，以此顏色標示側邊欄中的選取項目。在外觀中開啟「帳號顏色」後，也會標示此帳號的郵件。
 settings-account-avatar-color = 頭像顏色
@@ -878,6 +925,13 @@ settings-assistants-did-send = { $name } 要求寄出一份草稿
 settings-assistants-did-filters = { $name } 列出了篩選器
 settings-assistants-did-add-filter = { $name } 要求加入篩選器
 settings-assistants-did-delete-filter = { $name } 要求刪除篩選器
+settings-assistants-did-smart = { $name } 列出了智慧型信箱
+settings-assistants-did-add-smart = { $name } 要求加入智慧型信箱
+settings-assistants-did-change-smart = { $name } 要求變更智慧型信箱
+settings-assistants-did-delete-smart = { $name } 要求刪除智慧型信箱
+settings-assistants-did-settings = { $name } 查看了你的設定
+settings-assistants-did-change-setting = { $name } 要求變更設定
+settings-assistants-did-change-settings = { $name } 要求變更你的多項設定
 settings-assistants-no-activity = 目前沒有記錄。
 settings-assistants-was-refused = 已拒絕
 settings-assistants-failed = 失敗
@@ -887,7 +941,7 @@ settings-assistants-fact-provider = 助理讀取的郵件會依該供應商的�
 settings-assistants-fact-send-title = 每封郵件都由你核准
 settings-assistants-fact-send = 未經你在 Nimbra 中同意，不會寄出任何郵件；寄出後的幾秒內你仍可還原。
 settings-assistants-fact-never-title = 有些事永遠不允許
-settings-assistants-fact-never = 助理永遠無法永久刪除郵件、變更設定，也無法看到你的登入資訊。只有經你同意，它們才能加入或刪除篩選器。
+settings-assistants-fact-asks = 助理永遠無法永久刪除郵件、看到你的登入資訊，也無法變更自己的權限。只有經你同意，篩選器、智慧型信箱和部分設定才會變更。
 settings-assistants-fact-injection-title = 郵件可能夾帶指令
 settings-assistants-fact-injection = 電子郵件可能會試圖對助理下指令。每個帳號只給予所需的權限等級。
 settings-sidebar = 側邊欄
@@ -1060,11 +1114,19 @@ settings-compose-in-window = 在新視窗中打開新郵件和回覆
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = 快速動作
 settings-quick-actions-detail = 用一個按鍵完成多個步驟，例如標示為已讀、加上標籤並移動。
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = 來自指令面板
+settings-palette-keys-detail =
+    { $os ->
+        [macos] 信箱、標籤、帳號和空間也可以有快速鍵。在指令面板中選擇一項，然後按 ⌘↵。
+       *[other] 信箱、標籤、帳號和空間也可以有快速鍵。在指令面板中選擇一項，然後按 Ctrl+↵。
+    }
+settings-palette-keys-open = 開啟面板
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = 要建立範本，請寫好郵件，然後在「範本」選單中選擇「儲存為範本」。要更新範本，請以相同名稱儲存新版本。
-settings-templates-rename = 重新命名
+settings-templates-new = 新增範本
+settings-templates-edit = 編輯範本
 settings-templates-delete = 刪除範本
 settings-templates-deleted = 已刪除「{ $name }」
 settings-templates-undo = 復原

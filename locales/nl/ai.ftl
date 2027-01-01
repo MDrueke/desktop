@@ -116,7 +116,7 @@ ai-review-go = Start
 ai-compose-tip = Schrijfhulp
 ai-menu-write = Schrijf…
 ai-menu-tone = Verander toon…
-ai-menu-ask = Vraag…
+ai-menu-ask = Wijzig…
 ai-menu-back = Terug
 ai-action-write = Schrijf
 ai-action-reply = Beantwoord
@@ -124,7 +124,7 @@ ai-action-improve = Verbeter
 ai-action-fix-grammar = Verbeter grammatica
 ai-action-shorten = Maak korter
 ai-action-expand = Breid uit
-ai-action-ask = Vraag
+ai-action-ask = Wijzig
 ai-tone-friendlier = Vriendelijker
 ai-tone-more-formal = Formeler
 ai-tone-more-direct = Directer
@@ -160,6 +160,17 @@ ai-fix-correct = Corrigeren
 ai-fix-count = { $count ->
     [one] { $count } correctie
     *[other] { $count } correcties
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Een wijziging
+ai-edit-previous = Vorige wijziging
+ai-edit-next = Volgende wijziging
+ai-edit-accepted = Wijzigingen geaccepteerd
+ai-edit-none = Niets te wijzigen
+ai-edit-count = { $count ->
+    [one] { $count } wijziging
+    *[other] { $count } wijzigingen
 }
 
 ## What went wrong (`AiError`)

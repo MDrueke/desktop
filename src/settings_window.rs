@@ -4,15 +4,17 @@
 use std::time::Instant;
 
 use super::PhotoAnswer;
+use super::layout_presets::Layout;
 use super::settings_keys::{
     FocusNext, FocusPrev, FocusSearch, IntoPage, Keyed, ListChoose, ListDown, ListUp, MoveDown,
     MoveUp, OptionNext, OptionPrev, PageNext, PagePrev, ShowPage, Stops,
 };
 use super::*;
-use crate::list_look::{Density, ListLook, Separation, ZeroLook};
+use crate::list_look::{Density, Landing, ListLook, MailboxNames, Mark, Separation, ZeroLook};
 use crate::settings::{
     BadgeCount, CategoryStyle, MarkRead, NotificationAction, NotifyAbout, TextSize, ThemeChoice,
 };
+use crate::shortcuts::Preset;
 use crate::theme::Colors;
 use gpui::Role;
 use settings_metadata::{SettingMeta, setting};
@@ -67,6 +69,13 @@ pub(super) mod settings_ai;
 mod settings_signature_ai;
 #[path = "settings_signature_picture.rs"]
 mod settings_signature_picture;
+#[path = "settings_smart.rs"]
+mod settings_smart;
+// Settings › Shortcuts › From the command palette.
+#[path = "settings_palette_keys.rs"]
+mod settings_palette_keys;
+pub(super) use quick_page::names_line;
+use settings_palette_keys::{Change, Given};
 #[path = "settings_templates.rs"]
 mod settings_templates;
 
@@ -109,6 +118,7 @@ const SCREENS: &[(&str, Tab)] = &[
     ("settings-accounts-picture", Tab::Accounts),
     ("settings-remove", Tab::Accounts),
     ("settings-smime", Tab::Accounts),
+    ("settings-grouped", Tab::Appearance),
     ("settings-openpgp", Tab::Accounts),
     ("settings-appearance", Tab::Appearance),
     ("settings-reading", Tab::Reading),
@@ -121,6 +131,7 @@ const SCREENS: &[(&str, Tab)] = &[
     ("settings-privacy", Tab::Privacy),
     ("settings-filters", Tab::Filters),
     ("settings-filter-edit", Tab::Filters),
+    ("settings-smart", Tab::SmartMailboxes),
     ("settings-assistants", Tab::Assistants),
     ("settings-assistants-files", Tab::Assistants),
     ("settings-ai", Tab::Ai),
@@ -165,9 +176,18 @@ enum SigPick {
     Nothing,
 }
 
+/// What the formatted editor holds: the picked signature, or the template whose page is open.
+#[derive(Clone, PartialEq)]
+enum Edited {
+    Signature(String, SigMode),
+    Template(String),
+}
+
 /// The signature editor's height: room for a long signature without the page scrolling.
 const SIG_EDITOR_HEIGHT: f32 = 240.;
-/// Its toolbar's: the 28pt buttons, 5 above and below, and its line.
+/// A template's: a whole message is written there.
+const TEMPLATE_EDITOR_HEIGHT: f32 = 320.;
+/// The signature toolbar's: the 28pt buttons, 5 above and below, and its line.
 const SIG_TOOLBAR_HEIGHT: f32 = 39.;
 /// How far in the signature editor's native view sits from its frame's edge (points): past
 /// the frame's rounded corners, which the square view would otherwise cover.
@@ -190,10 +210,11 @@ pub(super) enum Tab {
     About,
     Diagnostics,
     Filters,
+    SmartMailboxes,
 }
 
 impl Tab {
-    const ALL: [Tab; 14] = [
+    const ALL: [Tab; 15] = [
         Tab::General,
         Tab::Accounts,
         Tab::Appearance,
@@ -208,11 +229,12 @@ impl Tab {
         Tab::About,
         Tab::Diagnostics,
         Tab::Filters,
+        Tab::SmartMailboxes,
     ];
 
     /// The order the sections are drawn (and ↑ ↓ and the page keys go) in: Spaces after
     /// Accounts. ⌘1 to ⌘9 go by `ALL`, so they keep the sections they had.
-    const DRAWN: [Tab; 14] = [
+    const DRAWN: [Tab; 15] = [
         Tab::General,
         Tab::Accounts,
         Tab::Spaces,
@@ -220,6 +242,7 @@ impl Tab {
         Tab::Reading,
         Tab::Composing,
         Tab::Filters,
+        Tab::SmartMailboxes,
         Tab::Notifications,
         Tab::Privacy,
         Tab::Assistants,
@@ -250,6 +273,7 @@ impl Tab {
             Tab::About => "settings-tab-about",
             Tab::Diagnostics => "settings-tab-diagnostics",
             Tab::Filters => "settings-tab-filters",
+            Tab::SmartMailboxes => "settings-tab-smart",
         }
     }
 
@@ -269,6 +293,7 @@ impl Tab {
             Tab::About => "sparkles",
             Tab::Diagnostics => "pulse",
             Tab::Filters => "funnel",
+            Tab::SmartMailboxes => "inbox",
         }
     }
 }
@@ -358,10 +383,13 @@ pub(super) struct SettingsWindow {
     sig_source: Option<(String, String)>,
     /// The signature asking to be deleted (id, name), in a dialog.
     confirm_delete: Option<(String, String)>,
-    /// Composing › Templates: the one being renamed, its name field, and the one just
-    /// deleted with its place, for Undo (`settings_templates.rs`).
-    template_renaming: Option<settings_templates::Renaming>,
+    /// Composing › Templates: the one whose page is open, its name and subject fields, and
+    /// the one just deleted with its place, for Undo (`settings_templates.rs`).
+    template_editing: Option<settings_templates::Editing>,
     template_name: Entity<TextInput>,
+    template_subject: Entity<TextInput>,
+    /// Its To, Cc and Bcc.
+    template_recipients: [Entity<TextInput>; 3],
     template_deleted: Option<(usize, nimbra_core::settings::Template)>,
     /// Why Undo could not put it back.
     template_undo_error: Option<SharedString>,
@@ -381,8 +409,8 @@ pub(super) struct SettingsWindow {
     /// blank first frames never flash).
     sig_painted: bool,
     sig_editor_dark: Option<bool>,
-    /// What the editor shows (signature id, mode), and the session it was loaded as.
-    sig_loaded: Option<(String, SigMode)>,
+    /// What the editor shows, and the session it was loaded as.
+    sig_loaded: Option<Edited>,
     sig_session: u64,
     /// Bold, italic, underline (then bullets, numbers) at the editor's cursor: its toolbar's
     /// buttons show which are on.
@@ -498,6 +526,8 @@ pub(super) struct SettingsWindow {
     /// Filters: each account's filters, the filter being made or edited (its page, with
     /// Back), and the editor's fields (`settings_filters`).
     filters: settings_filters::FiltersPane,
+    /// Settings › Smart mailboxes (`settings_smart.rs`).
+    smart: settings_smart::SmartPane,
     /// Assistants MCP shows every assistant's activity (with Back) instead of itself.
     activity_page: bool,
     /// Diagnostics: what the page shows and the report made from it, made when the section
@@ -590,16 +620,18 @@ pub(super) struct SettingsWindow {
     sc_search: Entity<TextInput>,
     record_focus: FocusHandle,
     /// The shortcut whose key was typed last, whose field has the keyboard after.
-    last_record: Option<&'static str>,
+    last_record: Option<SharedString>,
     /// Whether the recorder had the keyboard at the last frame.
     record_held: bool,
     record_epoch: usize,
     ask: Option<Ask>,
-    refused: Option<(&'static str, SharedString)>,
+    refused: Option<(SharedString, SharedString)>,
     /// Reset all shortcuts, or choosing a preset over keys changed by hand, asks first, in
     /// a dialog: `reset_to` is the preset the keys go back to.
     confirm_reset_shortcuts: bool,
     reset_to: crate::shortcuts::Preset,
+    /// The layout preset chosen over settings changed by hand: a dialog asks first.
+    confirm_layout: Option<crate::shortcuts::Preset>,
     _activation: Option<gpui::Subscription>,
     _subscriptions: Vec<gpui::Subscription>,
 }
@@ -630,16 +662,20 @@ fn is_gmail(account: &crate::settings::AccountRef) -> bool {
     account.kind() == AccountKind::Gmail || account.servers.as_ref().is_some_and(|s| s.is_gmail())
 }
 
-/// The first enabled account that isn't Gmail, the current one first: the account whose
-/// page has Trash, Spam, Sent and Drafts.
-fn folder_account_index(n: &Nimbra) -> Option<usize> {
+/// The first enabled account that `fits`, the current one first.
+fn first_account(n: &Nimbra, fits: impl Fn(&crate::settings::AccountRef) -> bool) -> Option<usize> {
     n.settings
         .accounts
         .iter()
         .enumerate()
-        .filter(|(_, a)| !n.settings.off_accounts.contains(&a.id) && !is_gmail(a))
+        .filter(|(_, a)| !n.settings.off_accounts.contains(&a.id) && fits(a))
         .min_by_key(|(_, a)| a.id != n.account_id)
         .map(|(index, _)| index)
+}
+
+/// The account whose page has Trash, Spam, Sent and Drafts: one that isn't Gmail.
+fn folder_account_index(n: &Nimbra) -> Option<usize> {
+    first_account(n, |a| !is_gmail(a))
 }
 
 /// Search's way to the account whose page has a folder-only mailbox behavior.
@@ -649,6 +685,20 @@ fn folder_account_target(n: &Nimbra) -> gpui::ElementId {
 
 fn has_folder_account(n: &Nimbra) -> bool {
     folder_account_index(n).is_some()
+}
+
+/// The account whose page offers its site's icon: one at a company's own domain.
+fn site_account_index(n: &Nimbra) -> Option<usize> {
+    first_account(n, |a| super::accounts::site_of(&a.email).is_some())
+}
+
+/// Search's way to the account whose page offers its site's icon.
+fn site_account_target(n: &Nimbra) -> gpui::ElementId {
+    ("edit-account", site_account_index(n).unwrap_or(0)).into()
+}
+
+fn has_site_account(n: &Nimbra) -> bool {
+    site_account_index(n).is_some()
 }
 
 /// With Spaces on and at least one Space: the Spaces groups under Notifications.
@@ -730,6 +780,9 @@ impl SettingsWindow {
         let sig_name = field(cx, || t!("settings-signature-name-placeholder"));
         let own_name = field(cx, || t!("settings-address-name-placeholder"));
         let template_name = field(cx, || t!("compose-templates-name"));
+        let template_subject = field(cx, || t!("compose-subject"));
+        let template_recipients =
+            std::array::from_fn(|_| field(cx, || t!("settings-template-recipients-placeholder")));
         let always_bcc = field(cx, || t!("settings-always-bcc-placeholder"));
         let nickname = field(cx, SharedString::default);
         let smime_password = field(cx, || t!("settings-smime-password-placeholder"));
@@ -780,6 +833,9 @@ impl SettingsWindow {
             this.owner.update(cx, |owner, cx| {
                 if owner.rule_sheet_in_settings() {
                     owner.close_rule_sheet(cx);
+                }
+                if owner.smart_sheet_in_settings() {
+                    owner.close_smart_sheet(cx);
                 }
             });
             if this.record.is_some() {
@@ -852,20 +908,28 @@ impl SettingsWindow {
             }
         }));
         subscriptions.push(
-            cx.subscribe(
-                &template_name,
-                |this, _, event: &InputEvent, cx| match event {
-                    InputEvent::Enter | InputEvent::Blur => this.finish_renaming(true, cx),
-                    InputEvent::Changed => {
-                        if let Some(renaming) = this.template_renaming.as_mut() {
-                            renaming.error = None;
-                        }
-                        cx.notify();
-                    }
-                    _ => {}
-                },
-            ),
+            cx.subscribe(&template_name, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Changed) {
+                    this.template_name_changed(cx);
+                }
+            }),
         );
+        subscriptions.push(
+            cx.subscribe(&template_subject, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Changed) {
+                    this.template_subject_changed(cx);
+                }
+            }),
+        );
+        for (i, input) in template_recipients.iter().enumerate() {
+            subscriptions.push(cx.subscribe(input, move |this, _, event: &InputEvent, cx| {
+                match event {
+                    InputEvent::Changed => this.template_recipients_changed(i, cx),
+                    InputEvent::Blur => this.check_template_recipients(i, cx),
+                    _ => {}
+                }
+            }));
+        }
         subscriptions.push(cx.subscribe(&own_name, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Changed) {
                 this.own_name_changed(cx);
@@ -918,8 +982,10 @@ impl SettingsWindow {
             nickname_for: None,
             sig_source: None,
             confirm_delete: None,
-            template_renaming: None,
+            template_editing: None,
             template_name,
+            template_subject,
+            template_recipients,
             template_deleted: None,
             template_undo_error: None,
             sig_editor: None,
@@ -994,7 +1060,7 @@ impl SettingsWindow {
             mail_app: None,
             making_default: false,
             record: (screen == "settings-shortcuts-record").then_some(Record {
-                id: "next",
+                id: "next".into(),
                 first: None,
             }),
             sc_search,
@@ -1010,16 +1076,18 @@ impl SettingsWindow {
                     "prev",
                 ));
                 Ask {
-                    id: "next",
+                    id: "next".into(),
                     keys: vec!["g".into()],
-                    losers: vec![
+                    losers: [
                         "go-inbox",
                         "go-starred",
                         "go-snoozed",
                         "go-sent",
                         "go-drafts",
                         "go-all-mail",
-                    ],
+                    ]
+                    .map(String::from)
+                    .to_vec(),
                     reset: false,
                 }
             }),
@@ -1031,6 +1099,7 @@ impl SettingsWindow {
                 true
             },
             reset_to: crate::shortcuts::Preset::Nimbra,
+            confirm_layout: None,
             blocked: None,
             blocked_reading: false,
             usage: None,
@@ -1066,6 +1135,7 @@ impl SettingsWindow {
             quick: None,
             quick_delete: None,
             filters,
+            smart: Default::default(),
             activity_page: false,
             _activation: None,
             titled_in: crate::i18n::language(),
@@ -1109,6 +1179,7 @@ impl SettingsWindow {
         self.quick_delete = None;
         self.filters.leave();
         self.activity_page = false;
+        self.template_editing = None;
         if let Some(account) = account {
             if self.alias_account.as_ref() != Some(&account) {
                 self.alias_account = Some(account.clone());
@@ -1779,14 +1850,19 @@ impl Render for SettingsWindow {
                     crate::notify::refresh_settings();
                     this.read_mail_app(cx);
                     this.came_forward(cx);
+                    this.owner.update(cx, |n, cx| n.read_settings_file(cx));
                 } else {
                     // Gone to the back while a key was being typed: the app's keys were let
                     // go for it (`start_record`), and the window in front needs them.
                     this.end_record(cx);
+                    this.owner
+                        .update(cx, |n, cx| n.write_settings_file(false, cx));
                 }
             }));
         }
         self.follow_color_rules(cx);
+        self.follow_smart_sheet(cx);
+        self.follow_template(cx);
         if let Some(focus) = self.pending_focus.take() {
             window.focus(&focus, cx);
         }
@@ -1843,7 +1919,10 @@ impl Render for SettingsWindow {
             Tab::Appearance if self.on_color_rules() => self.color_rules_page(&t, cx),
             Tab::Appearance => self.appearance(&t, cx),
             Tab::Reading => self.reading(&t, cx),
-            Tab::Composing => self.composing(&t, cx),
+            Tab::Composing => match self.edited_template(cx) {
+                Some(template) => self.template_page(&t, &template, cx),
+                None => self.composing(&t, cx),
+            },
             Tab::Notifications => self.notifications(&t, cx),
             Tab::Privacy => self.privacy(&t, cx),
             Tab::Assistants => self.assistants(&t, cx),
@@ -1853,6 +1932,7 @@ impl Render for SettingsWindow {
             Tab::About => self.about(&t, cx),
             Tab::Diagnostics => self.diagnostics(&t, cx),
             Tab::Filters => self.filters(&t, cx),
+            Tab::SmartMailboxes => self.smart_mailboxes(&t, cx),
         };
         let hover = t.hover;
         // A page under the section: the back link's label and the page's title.
@@ -1865,6 +1945,14 @@ impl Render for SettingsWindow {
                 self.quick_title().map(|title| (tab.label(), title))
             }
             Tab::Filters => self.filters.title().map(|title| (tab.label(), title)),
+            Tab::Composing => self.edited_template(cx).map(|template| {
+                let title = if template.id.is_empty() {
+                    t!("settings-templates-new")
+                } else {
+                    template.name.into()
+                };
+                (tab.label(), title)
+            }),
             Tab::Assistants if self.activity_page => {
                 Some((tab.label(), t!("settings-assistants-activity-all")))
             }
@@ -1888,12 +1976,15 @@ impl Render for SettingsWindow {
             .or_else(|| self.space_delete_dialog(&t, cx))
             .or_else(|| self.quick_delete_dialog(&t, cx))
             .or_else(|| self.filter_delete_dialog(&t, cx))
+            .or_else(|| self.smart_delete_dialog(&t, cx))
+            .or_else(|| self.smart_sheet_view(&t, cx))
             .or_else(|| self.mailbox_dialog(&t, cx))
             .or_else(|| self.space_sheet_view(&t, cx))
             .or_else(|| self.color_rule_delete_dialog(&t, cx))
             .or_else(|| self.rule_sheet_view(&t, cx))
             .or_else(|| self.color_rule_menu(&t, cx))
             .or_else(|| self.reset_shortcuts_dialog(&t, cx))
+            .or_else(|| self.layout_dialog(&t, cx))
             .or_else(|| self.clear_log_dialog(&t, cx))
             .or_else(|| self.import_dialog(&t, cx));
         let sidebar_focus = self.sidebar_focus.clone();
@@ -1901,6 +1992,7 @@ impl Render for SettingsWindow {
         let root = div()
             // Its last pixels at a fractional scale (`ui::backdrop`).
             .children(crate::ui::backdrop(t.surface))
+            .children(crate::ui::title_band())
             .key_context("Settings")
             .child(crate::ui::clicks_end_keyboard_focus())
             .on_action(
@@ -1955,12 +2047,7 @@ impl Render for SettingsWindow {
             // Escape goes back from a page, as its back link does, and closes the window
             // from a section, as ⌘W does.
             .on_action(cx.listener(|this, _: &Dismiss, window, cx| {
-                if this.close_over_color_rules(cx) {
-                    return;
-                }
-                // Naming a template: Escape keeps its old name.
-                if this.template_renaming.is_some() {
-                    this.finish_renaming(false, cx);
+                if this.close_over_color_rules(cx) || this.close_smart_sheet(cx) {
                     return;
                 }
                 // From the search field, or with a query still behind the page (after a
@@ -2203,6 +2290,32 @@ impl Render for SettingsWindow {
 }
 
 // ---------------------------------------------------------------- building blocks
+
+/// Settings › Reading › Show thumbnails of attachments, which says what it shows here: a
+/// PDF's first page is drawn by the Mac.
+fn file_pictures_setting() -> &'static SettingMeta {
+    let with_pdfs = setting!(
+        Reading,
+        "file-pictures",
+        "settings-file-pictures",
+        "settings-file-pictures-detail-pdf",
+        keywords = ["thumbnails", "attachments", "preview", "pdf"],
+        available = |_| cfg!(target_os = "macos"),
+    );
+    let images = setting!(
+        Reading,
+        "file-pictures-images",
+        "settings-file-pictures",
+        "settings-file-pictures-detail",
+        keywords = ["thumbnails", "attachments", "preview"],
+        available = |_| !cfg!(target_os = "macos"),
+    );
+    if cfg!(target_os = "macos") {
+        with_pdfs
+    } else {
+        images
+    }
+}
 
 /// Settings › General › Update automatically. `own_downloads` is Linux's tarball and
 /// AppImage, which fetch their updates from GitHub: the same switch, in other words.
@@ -3746,6 +3859,8 @@ impl SettingsWindow {
             // Its own keys go through it: these had left it.
             self.owner
                 .update(cx, |n, cx| n.rule_sheet_keys_back(window, cx));
+        } else if self.owner.read(cx).smart_sheet_in_settings() {
+            self.owner.update(cx, |n, cx| n.smart_keys_back(window, cx));
         } else if self.dialog_open() {
             let [cancel, confirm] = &self.dialog_buttons;
             let next = if cancel.is_focused(window) {
@@ -3774,8 +3889,10 @@ impl SettingsWindow {
             || self.color_rules.asks()
             || self.quick_delete.is_some()
             || self.filters.deleting.is_some()
+            || self.smart.asks()
             || self.confirm_mailbox.is_some()
             || self.confirm_reset_shortcuts
+            || self.confirm_layout.is_some()
             || self.confirm_import.is_some()
             || self.confirm_clear_log
     }
@@ -3850,12 +3967,14 @@ impl SettingsWindow {
         let editing = !adding && self.editing_account.take().is_some();
         let quick = self.close_quick(cx);
         let color_rules = self.close_color_rules(cx);
+        let template = self.close_template(cx);
         let on_page = self.blocked_page
             || color_rules
             || self.activity_page
             || adding
             || editing
             || quick
+            || template
             || self.filters.leave();
         self.blocked_page = false;
         self.activity_page = false;
@@ -4967,16 +5086,17 @@ impl SettingsWindow {
         };
         // Each picture shows the other settings as they are: the pane's at the density
         // chosen, the density's in the pane chosen, and so on.
-        let pane = |no_split: bool, density: Density| {
+        let pane = |(below, no_split): (bool, bool)| {
             window_picture(
                 t,
                 ListLook {
+                    below,
                     no_split,
-                    density,
                     ..look
                 },
             )
         };
+        let dense = |density: Density| window_picture(t, ListLook { density, ..look });
         let inbox = |starred_first: bool| {
             window_picture(
                 t,
@@ -5001,29 +5121,28 @@ impl SettingsWindow {
             t,
             "reading-pane",
             vec![
-                (t!("settings-pane-right"), pane(false, look.density)),
-                (t!("settings-pane-no-split"), pane(true, look.density)),
+                (t!("settings-pane-right"), pane(PANES[0])),
+                (t!("settings-pane-below"), pane(PANES[1])),
+                (t!("settings-pane-no-split"), pane(PANES[2])),
             ],
-            usize::from(look.no_split),
+            match look {
+                ListLook { no_split: true, .. } => 2,
+                ListLook { below: true, .. } => 1,
+                _ => 0,
+            },
             cx,
-            pick_look(|look, i| look.no_split = i == 1),
+            pick_look(|look, i| (look.below, look.no_split) = PANES[i]),
         );
         let density_tiles = self.picture_tiles(
             t,
             "density",
             vec![
-                (
-                    t!("settings-density-default"),
-                    pane(look.no_split, Density::Default),
-                ),
+                (t!("settings-density-default"), dense(Density::Default)),
                 (
                     t!("settings-density-comfortable"),
-                    pane(look.no_split, Density::Comfortable),
+                    dense(Density::Comfortable),
                 ),
-                (
-                    t!("settings-density-compact"),
-                    pane(look.no_split, Density::Compact),
-                ),
+                (t!("settings-density-compact"), dense(Density::Compact)),
             ],
             Density::ALL
                 .iter()
@@ -5075,7 +5194,7 @@ impl SettingsWindow {
             pick_look(|look, i| look.zero = ZeroLook::ALL[i]),
         );
         // On one line, the subject has no line of its own to take.
-        let lines_row = (look.density == Density::Default || !look.no_split).then(|| {
+        let lines_row = (look.density == Density::Default || !look.across()).then(|| {
             self.toggle(
                 t,
                 setting!(
@@ -5106,6 +5225,74 @@ impl SettingsWindow {
                 look.two_line_preview,
                 cx,
                 |look| look.two_line_preview = !look.two_line_preview,
+            )
+        });
+        // Only rows of one line have columns.
+        let columns = setting!(
+            Appearance,
+            "column-titles",
+            "settings-column-titles",
+            "settings-column-titles-detail",
+            keywords = ["columns", "from", "subject", "received", "outlook"],
+            available = |n| n.look.across() && n.look.density != Density::Default,
+        );
+        let columns_row = columns.is_available(self.owner.read(cx)).then(|| {
+            self.look_toggle(t, columns, look.column_titles, cx, |look| {
+                look.column_titles = !look.column_titles
+            })
+        });
+        let checkboxes_row = self.look_toggle(
+            t,
+            setting!(
+                Appearance,
+                "checkboxes",
+                "settings-checkboxes",
+                "settings-checkboxes-detail",
+                keywords = ["select", "pick", "gmail"]
+            ),
+            look.checkboxes,
+            cx,
+            |look| look.checkboxes = !look.checkboxes,
+        );
+        let worded_row = self.look_toggle(
+            t,
+            setting!(
+                Appearance,
+                "worded-buttons",
+                "settings-worded-buttons",
+                "settings-worded-buttons-detail",
+                keywords = ["toolbar", "labels", "text", "ribbon", "outlook"]
+            ),
+            look.worded_buttons,
+            cx,
+            |look| look.worded_buttons = !look.worded_buttons,
+        );
+        let mark_setting = setting!(
+            Appearance,
+            "star-or-flag",
+            "settings-mark",
+            "settings-mark-detail",
+            keywords = [
+                "star",
+                "flag",
+                "starred",
+                "flagged",
+                "outlook",
+                "apple mail"
+            ]
+        );
+        let mark_row = self.setting_row(t, mark_setting, |id| {
+            self.choice_with(
+                t,
+                id,
+                &mark_setting.label(),
+                &[
+                    t!("settings-mark-star").as_ref(),
+                    t!("settings-mark-flag").as_ref(),
+                ],
+                Mark::ALL.iter().position(|m| *m == look.mark).unwrap_or(0),
+                cx,
+                pick_look(|look, i| look.mark = Mark::ALL[i]),
             )
         });
         let unread_row = self.look_toggle(
@@ -5196,6 +5383,28 @@ impl SettingsWindow {
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.owner
                             .update(cx, |n, cx| n.set_conversations(!conversations, cx));
+                    }))
+            },
+        );
+        let grouping = look.group_by_sender;
+        let group_by_sender_row = self.setting_row(
+            t,
+            setting!(
+                Appearance,
+                "group-by-sender",
+                "settings-group-by-sender",
+                "settings-group-by-sender-detail",
+                keywords = ["group", "sender", "bundle"]
+            ),
+            |id| {
+                switch(t, id, grouping)
+                    .stop(self.stops.get(id, cx).round(10.5), t)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.owner.update(cx, |n, cx| {
+                            let mut next = n.look;
+                            next.group_by_sender = !grouping;
+                            n.set_look(next, cx);
+                        });
                     }))
             },
         );
@@ -5305,6 +5514,7 @@ impl SettingsWindow {
         let row_buttons = self.row_buttons(t, cx);
         let pictures = self.profile_pictures(t, cx);
         let color_rules = self.color_rules_row(t, cx);
+        let presets = self.layout_presets(t, cx);
         // Only the Mac's Dock takes another icon from a running app: Windows' shortcuts and a
         // Linux desktop's dock read the installed program's own.
         let icons = cfg!(target_os = "macos").then(|| {
@@ -5407,6 +5617,7 @@ impl SettingsWindow {
                 ),
                 vec![inbox_tiles],
             ),
+            presets,
             group(
                 t,
                 Some(
@@ -5414,7 +5625,7 @@ impl SettingsWindow {
                         Appearance,
                         "reading-pane",
                         "settings-reading-pane",
-                        keywords = ["split", "layout", "right"],
+                        keywords = ["split", "layout", "right", "below", "bottom"],
                         target_id = |_| ("reading-pane", 0usize).into()
                     )
                     .label(),
@@ -5455,9 +5666,10 @@ impl SettingsWindow {
                 lines_row
                     .into_iter()
                     .chain(preview_row)
-                    .chain([unread_row])
+                    .chain(columns_row)
+                    .chain([checkboxes_row, worded_row, mark_row, unread_row])
                     .chain(account_colors_row)
-                    .chain([order_row, conversations_row])
+                    .chain([order_row, conversations_row, group_by_sender_row])
                     .collect(),
             ),
             group(
@@ -5615,6 +5827,34 @@ impl SettingsWindow {
                 crate::sidebar_prefs::save(prefs);
             },
         );
+        let names = self.owner.read(cx).look.names;
+        let names_setting = setting!(
+            Appearance,
+            "mailbox-names",
+            "settings-mailbox-names",
+            "settings-mailbox-names-detail",
+            keywords = ["deleted items", "junk", "sent items", "outlook"]
+        );
+        let apps = [Preset::Nimbra, Preset::AppleMail, Preset::Outlook];
+        let names_row = self.setting_row(t, names_setting, |id| {
+            self.choice_with(
+                t,
+                id,
+                &names_setting.label(),
+                &apps.map(Preset::name),
+                MailboxNames::ALL
+                    .iter()
+                    .position(|n| *n == names)
+                    .unwrap_or(0),
+                cx,
+                |this, i, cx| {
+                    this.owner.update(cx, |n, cx| {
+                        let names = MailboxNames::ALL[i];
+                        n.set_look(ListLook { names, ..n.look }, cx);
+                    });
+                },
+            )
+        });
         let titles_switch = self.toggle(
             t,
             setting!(
@@ -5645,7 +5885,7 @@ impl SettingsWindow {
                 group(t, None, rows),
                 cx,
             ),
-            group(t, None, vec![titles_switch, row_switch]),
+            group(t, None, vec![names_row, titles_switch, row_switch]),
         ]
     }
 
@@ -5836,8 +6076,11 @@ impl SettingsWindow {
                             .bg(crate::theme::c(hexes[i], 1.)),
                     )
                     .child(
+                        // A long name ends in "…"; picked, it is whole over the field below.
                         div()
-                            .whitespace_nowrap()
+                            .flex_1()
+                            .min_w(dp(0.))
+                            .truncate()
                             .text_color(if on { t.text } else { t.text2 })
                             .child(name.clone()),
                     )
@@ -6474,7 +6717,10 @@ impl SettingsWindow {
             available = |n| n.settings.on_accounts().count() > 1,
         );
         let combined = n.look.deduplicate_mail;
+        let landing = n.look.landing;
+        let file_pictures = !n.look.no_file_pictures;
         let duplicates_shown = duplicates.is_available(n);
+        let keep_read = n.look.keep_read;
         let mark_label = setting!(
             Reading,
             "mark",
@@ -6505,6 +6751,19 @@ impl SettingsWindow {
                 |n, i| n.settings.mark_read = [MarkRead::Open, MarkRead::Delay, MarkRead::Never][i],
             ),
         );
+        let keep_read_row = self.look_toggle(
+            t,
+            setting!(
+                Reading,
+                "keep-read",
+                "settings-keep-read",
+                "settings-keep-read-detail",
+                keywords = ["unread", "filter", "disappear"]
+            ),
+            keep_read,
+            cx,
+            |look| look.keep_read = !look.keep_read,
+        );
         // Where a message's attachments show: under its text, or between its sender and
         // its text.
         let files_label = setting!(
@@ -6532,6 +6791,38 @@ impl SettingsWindow {
                 |n, i| n.settings.attachments_above = i == 1,
             ),
         );
+        let landing_label = setting!(
+            Reading,
+            "landing",
+            "settings-landing",
+            "settings-landing-detail",
+            keywords = ["arrow", "scroll", "next", "center"]
+        );
+        let landing_options = [
+            t!("settings-landing-top"),
+            t!("settings-landing-middle"),
+            t!("settings-landing-bottom"),
+        ];
+        let landing_options: Vec<&str> = landing_options.iter().map(|o| o.as_ref()).collect();
+        let landing_row = row(
+            t,
+            &landing_label.label(),
+            &landing_label.detail(),
+            self.choice_with(
+                t,
+                landing_label.id,
+                &landing_label.label(),
+                &landing_options,
+                Landing::ALL.iter().position(|l| *l == landing).unwrap_or(0),
+                cx,
+                |this, i, cx| {
+                    this.owner.update(cx, |n, cx| {
+                        let landing = Landing::ALL[i];
+                        n.set_look(ListLook { landing, ..n.look }, cx);
+                    });
+                },
+            ),
+        );
         let duplicates_row = duplicates_shown.then(|| {
             self.setting_row(t, duplicates, |id| {
                 switch(t, id, combined)
@@ -6544,6 +6835,7 @@ impl SettingsWindow {
         });
         let mut rows = vec![
             mark_row,
+            keep_read_row,
             self.toggle(
                 t,
                 setting!(
@@ -6556,6 +6848,7 @@ impl SettingsWindow {
                 cx,
                 |n| n.settings.space_next_unread = !n.settings.space_next_unread,
             ),
+            landing_row,
             self.toggle(
                 t,
                 setting!(
@@ -6607,6 +6900,9 @@ impl SettingsWindow {
                 },
             ),
             files_row,
+            self.look_toggle(t, file_pictures_setting(), file_pictures, cx, |look| {
+                look.no_file_pictures = !look.no_file_pictures
+            }),
         ];
         rows.extend(duplicates_row);
         #[cfg(target_os = "linux")]
@@ -6986,19 +7282,6 @@ impl SettingsWindow {
             group(t, None, templates),
             cx,
         ));
-        let has_templates = !self.owner.read(cx).settings.templates.is_empty();
-        if has_templates {
-            groups.push(
-                div()
-                    .id("templates-caption")
-                    .role(Role::Label)
-                    .aria_label(t!("settings-templates-how"))
-                    .px(dp(4.))
-                    .mt(dp(-4.))
-                    .child(meta(t!("settings-templates-how"), t.text3))
-                    .into_any_element(),
-            );
-        }
         groups
     }
 
@@ -7440,8 +7723,7 @@ impl SettingsWindow {
                 let style = STYLES[i];
                 let id = id.clone();
                 this.owner.update(cx, |n, cx| {
-                    n.settings.inbox_categories.insert(id.clone(), style);
-                    n.save_settings(cx);
+                    n.set_categories(&id, style, cx);
                     n.sorting_changed(&id);
                     let open = n.mailbox;
                     if super::mailbox::in_split(open.base())
@@ -7484,6 +7766,87 @@ impl SettingsWindow {
                 });
                 cx.notify();
             }))
+    }
+
+    /// An account's picture on its page, with the button that takes its company site's icon:
+    /// none for an address at a mail provider everyone uses, whose icon says nothing.
+    fn site_icon_row(
+        &mut self,
+        t: &Theme,
+        account: &crate::settings::AccountRef,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let site = super::accounts::site_of(&account.email)?;
+        let title = setting!(
+            Accounts,
+            "account-site-icon",
+            "settings-account-picture",
+            keywords = [
+                "logo",
+                "favicon",
+                "website icon",
+                "company",
+                "domain",
+                "avatar"
+            ],
+            target_id = site_account_target,
+            available = has_site_account
+        )
+        .label();
+        let owner = self.owner.read(cx);
+        let asking = owner.asks_site_icon(&account.id);
+        let error = owner
+            .picture_error
+            .as_ref()
+            .filter(|(id, _)| *id == account.id)
+            .map(|(_, error)| error.clone());
+        let face = super::menus::account_face(
+            &crate::data::account_initials(account),
+            &account.email,
+            owner.photos.get(&account.id),
+            28.,
+        );
+        let detail = t!("settings-account-site-icon-detail", site = site.as_str());
+        let label = t!("settings-account-site-icon");
+        let id = account.id.clone();
+        let use_icon = button(t, ButtonKind::Secondary, &label, None)
+            .id("account-site-icon")
+            .a11y_button(label.clone())
+            .in_row(&title, &detail)
+            .stop(self.stops.get("account-site-icon", cx), t)
+            .press_soft()
+            .when(asking, |d| d.aria_disabled(true).opacity(0.6))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let id = id.clone();
+                this.owner.update(cx, |n, cx| n.use_site_icon(id, cx));
+                cx.notify();
+            }));
+        let controls = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(dp(12.))
+            .child(face)
+            .child(use_icon);
+        let row = row(t, &title, &detail, controls);
+        Some(match error {
+            // Why there is no icon, said as it shows.
+            Some(why) => div()
+                .flex()
+                .flex_col()
+                .child(row)
+                .child(
+                    div().px(dp(16.)).pb(dp(12.)).child(
+                        meta(why.clone(), t.error)
+                            .id("account-site-icon-error")
+                            .role(Role::Alert)
+                            .aria_live(gpui::Live::Assertive)
+                            .aria_label(why),
+                    ),
+                )
+                .into_any_element(),
+            None => row,
+        })
     }
 
     /// Accounts › an account (its pencil): what it is called in the sidebar, its colour,
@@ -7599,6 +7962,7 @@ impl SettingsWindow {
                 },
             ),
         );
+        let picture_row = self.site_icon_row(t, &account, cx);
         // Signing in again: the provider's sign-in, its servers and password, or a token.
         let (provider, provider_name) = provider_of(&account);
         let microsoft = provider == Provider::Microsoft && account.oauth.is_some();
@@ -7660,8 +8024,9 @@ impl SettingsWindow {
         // A password IMAP account: Check for JMAP, and Switch to JMAP once found.
         let mut sign_in = vec![sign_in_row];
         sign_in.extend(self.jmap_row(t, &account, cx));
-        let mut first = vec![
-            name_row,
+        let mut first = vec![name_row];
+        first.extend(picture_row);
+        first.extend([
             color_row,
             face_row,
             row(
@@ -7671,7 +8036,7 @@ impl SettingsWindow {
                 self.mute_switch(t, account.id.clone(), 0, cx)
                     .spoken(t!("settings-mute-new-mail"), ""),
             ),
-        ];
+        ]);
         first.push(row(
             t,
             &setting!(
@@ -9851,58 +10216,13 @@ impl SettingsWindow {
                     || (mode == SigMode::Text && fits)
                     || (mode == SigMode::Preview && in_view) =>
             {
-                let editor = self.sig_editor.clone();
-                let drawn = self.sig_editor.clone();
-                let editor_focus = self.sig_editor_focus.clone();
-                let left = self.sig_editor_left.clone();
-                let field = div()
-                    .id("sig-editor")
-                    // The editor's own web view says what is in it; this holds its focus,
-                    // named as the signature.
-                    .role(Role::Group)
-                    .aria_label(signature_name(&signature.name))
-                    .described(hint.clone())
-                    .key_context("Editor")
-                    .track_focus(&self.sig_editor_focus)
-                    .relative()
-                    .child(self.stops.reveal_for(&self.sig_editor_focus, 10., t))
-                    .h(dp(SIG_EDITOR_HEIGHT))
-                    .child(
-                        gpui::canvas(
-                            move |bounds, window, cx| {
-                                if let Some(editor) = &editor {
-                                    editor.set_scale(window.scale_factor());
-                                    // Inset past the frame's rounded corners (radius 10:
-                                    // its arc is 3 in at the diagonal), so the square
-                                    // native view never covers them; the frame's own
-                                    // background, the page's colour, fills the band.
-                                    let inset = SIG_EDITOR_INSET;
-                                    left.set(f32::from(bounds.origin.x) + inset);
-                                    editor.set_bounds(
-                                        f32::from(bounds.origin.x) + inset,
-                                        f32::from(bounds.origin.y) + inset,
-                                        f32::from(bounds.size.width) - 2. * inset,
-                                        f32::from(bounds.size.height) - 2. * inset,
-                                    );
-                                    editor.prepaint(window, cx)
-                                } else {
-                                    None
-                                }
-                            },
-                            // A native view draws itself; on Linux the app draws it.
-                            move |_, hitbox, window, cx| {
-                                if let Some(editor) = &drawn {
-                                    editor.paint(hitbox, &editor_focus, window, cx);
-                                }
-                            },
-                        )
-                        .size_full(),
-                    );
+                let name = signature_name(&signature.name);
+                let field = self.editor_area(t, name, hint.clone(), SIG_EDITOR_HEIGHT);
                 if mode == SigMode::Text {
                     div()
                         .flex()
                         .flex_col()
-                        .child(self.signature_toolbar(t, cx))
+                        .child(self.editor_toolbar(t, false, cx))
                         .child(field)
                         .into_any_element()
                 } else {
@@ -9938,7 +10258,9 @@ impl SettingsWindow {
                     })),
                 )
                 .into_any_element(),
-            SigMode::Html | SigMode::Preview => self.signature_preview(t, &full),
+            SigMode::Html | SigMode::Preview => {
+                self.signature_preview(t, t!("settings-signature-preview"), &full)
+            }
         };
         div()
             .flex()
@@ -9988,9 +10310,71 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// The formatting buttons over the signature's text editor, as the composer has them:
-    /// what a signature uses (bold, italic, underline, links, clearing), not lists or quotes.
-    fn signature_toolbar(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
+    /// Where the editor's web view goes: it is told its place each frame.
+    fn editor_area(
+        &self,
+        t: &Theme,
+        name: SharedString,
+        hint: SharedString,
+        height: f32,
+    ) -> Stateful<Div> {
+        let editor = self.sig_editor.clone();
+        let drawn = self.sig_editor.clone();
+        let editor_focus = self.sig_editor_focus.clone();
+        let left = self.sig_editor_left.clone();
+        div()
+            .id("sig-editor")
+            // The editor's own web view says what is in it; this holds its focus,
+            // named as what it holds.
+            .role(Role::Group)
+            .aria_label(name)
+            .described(hint)
+            .key_context("Editor")
+            .track_focus(&self.sig_editor_focus)
+            .relative()
+            .child(self.stops.reveal_for(&self.sig_editor_focus, 10., t))
+            .h(dp(height))
+            .child(
+                gpui::canvas(
+                    move |bounds, window, cx| {
+                        if let Some(editor) = &editor {
+                            editor.set_scale(window.scale_factor());
+                            // Inset past the frame's rounded corners (radius 10:
+                            // its arc is 3 in at the diagonal), so the square
+                            // native view never covers them; the frame's own
+                            // background, the page's colour, fills the band.
+                            let inset = SIG_EDITOR_INSET;
+                            left.set(f32::from(bounds.origin.x) + inset);
+                            editor.set_bounds(
+                                f32::from(bounds.origin.x) + inset,
+                                f32::from(bounds.origin.y) + inset,
+                                f32::from(bounds.size.width) - 2. * inset,
+                                f32::from(bounds.size.height) - 2. * inset,
+                            );
+                            editor.prepaint(window, cx)
+                        } else {
+                            None
+                        }
+                    },
+                    // A native view draws itself; on Linux the app draws it.
+                    move |_, hitbox, window, cx| {
+                        if let Some(editor) = &drawn {
+                            editor.paint(hitbox, &editor_focus, window, cx);
+                        }
+                    },
+                )
+                .size_full(),
+            )
+    }
+
+    /// The formatting buttons over the text editor, as the composer has them. A signature
+    /// has no use for lists, quotes and indents: only a `template`'s editor has them.
+    fn editor_toolbar(
+        &self,
+        t: &Theme,
+        template: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let f = self.sig_format;
         let tool = |id: usize,
                     name: &'static str,
@@ -10003,7 +10387,10 @@ impl SettingsWindow {
                 .id(("sig-format", id))
                 .role(Role::Button)
                 // Bold, italic, underline and strikethrough say whether they are on.
-                .when((2..=5).contains(&id), |d| d.aria_toggled(active.into()))
+                // So do the lists.
+                .when(matches!(id, 2..=5 | 12 | 13), |d| {
+                    d.aria_toggled(active.into())
+                })
                 .press(t)
                 .flex()
                 .flex_none()
@@ -10061,12 +10448,15 @@ impl SettingsWindow {
         let gap = || div().w(dp(1.)).h(dp(16.)).mx(dp(4.)).bg(t.border);
         // Nothing to undo (or redo) yet: shown, but faded.
         let dim = |d: Stateful<Div>| d.aria_disabled(true).opacity(0.35).cursor_default();
-        // The message's toolbar, but for what a signature has no use for (lists, quotes,
-        // indents).
+        let label = if template {
+            t!("compose-toolbar-a11y")
+        } else {
+            t!("settings-signature-text")
+        };
         div()
             .id("sig-toolbar")
             .role(Role::Toolbar)
-            .aria_label(t!("settings-signature-text"))
+            .aria_label(label)
             .flex()
             .flex_wrap()
             .items_center()
@@ -10108,6 +10498,48 @@ impl SettingsWindow {
             .child(tool(7, "link", "compose-format-link", "⌘K", "link", false))
             .child(gap())
             .child(menu_tool(8, "align-left", "compose-format-align", "align"))
+            .when(template, |d| {
+                d.child(tool(
+                    12,
+                    "bullets",
+                    "compose-format-bullets",
+                    "⇧⌘8",
+                    "insertUnorderedList",
+                    f[3],
+                ))
+                .child(tool(
+                    13,
+                    "numbers",
+                    "compose-format-numbers",
+                    "⇧⌘7",
+                    "insertOrderedList",
+                    f[4],
+                ))
+                .child(tool(
+                    14,
+                    "outdent",
+                    "compose-format-outdent",
+                    "",
+                    "outdent",
+                    false,
+                ))
+                .child(tool(
+                    15,
+                    "indent",
+                    "compose-format-indent",
+                    "",
+                    "indent",
+                    false,
+                ))
+                .child(tool(
+                    16,
+                    "quote",
+                    "compose-format-quote",
+                    "",
+                    "blockquote",
+                    false,
+                ))
+            })
             .child(gap())
             .child(tool(
                 9,
@@ -10121,7 +10553,7 @@ impl SettingsWindow {
             .child(tool(10, "undo", "compose-format-undo", "⌘Z", "undo", false).when(!f[6], dim))
             .child(tool(11, "redo", "compose-format-redo", "⇧⌘Z", "redo", false).when(!f[7], dim))
             // Writing help, when it's on: the body becomes its chat.
-            .when(Self::sig_ai_available(), |d| {
+            .when(!template && Self::sig_ai_available(), |d| {
                 d.child(div().flex_1()).child(self.sig_ai_button(t, cx))
             })
     }
@@ -10135,13 +10567,13 @@ impl SettingsWindow {
 
     /// The signature drawn natively, as the reader draws mail (when the web view can't
     /// show it). Nothing is fetched: images are placeholders with their description.
-    fn signature_preview(&self, t: &Theme, html: &str) -> AnyElement {
+    fn signature_preview(&self, t: &Theme, label: SharedString, html: &str) -> AnyElement {
         let blocks = crate::rich::from_html(html);
         div()
             .id("sig-preview")
             // The signature as a document, each block read in turn.
             .role(Role::Document)
-            .aria_label(t!("settings-signature-preview"))
+            .aria_label(label)
             .h(dp(SIG_EDITOR_HEIGHT))
             .overflow_y_scroll()
             .px(dp(20.))
@@ -10164,14 +10596,17 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// The editor is wanted for the picked signature in Text (when it fits) or HTML, while
-    /// Composing is shown and no dialog covers it: (signature id, mode).
-    fn sig_editor_wanted(&self, cx: &App) -> Option<(String, SigMode)> {
+    /// The editor is wanted, while Composing is shown and no dialog covers it, for the
+    /// template whose page is open, or for the picked signature in Text (when it fits) or HTML.
+    fn sig_editor_wanted(&self, cx: &App) -> Option<Edited> {
         if self.tab != Tab::Composing
             || self.confirm_delete.is_some()
             || self.confirm_remove.is_some()
         {
             return None;
+        }
+        if let Some(template) = self.edited_template(cx) {
+            return Some(Edited::Template(template.id));
         }
         let signature = self.sig_editing(cx)?;
         // Writing help's chat stands in its place.
@@ -10183,7 +10618,7 @@ impl SettingsWindow {
             SigMode::Text => crate::signature::fits_text_editor(&signature.html),
             SigMode::Preview => self.preview_in_view(&signature.full_html()),
         };
-        shown.then_some((signature.id, self.sig_mode))
+        shown.then_some(Edited::Signature(signature.id, self.sig_mode))
     }
 
     /// Creates, fills, shows or hides the signature editor to match what is picked.
@@ -10199,18 +10634,25 @@ impl SettingsWindow {
         };
         let native = self.owner.read(cx).settings.composer_editor
             == nimbra_core::settings::ComposerEditor::Native;
-        // What the app's own editor can't show whole (a signature's table, exact sizes) is
-        // shown in the editor page. Decided when something else is to be shown, never while
-        // it is written.
+        // What the app's own editor can't show whole (a table, exact sizes) is shown in the
+        // editor page. Decided when something else is to be shown, never while it is written.
         #[cfg(target_os = "linux")]
         let native = match &self.sig_editor {
             Some(editor) if self.sig_loaded.as_ref() == Some(&wanted) => editor.is_native(),
             _ => crate::editor::EditorView::wants_native(native, || {
                 let settings = &self.owner.read(cx).settings;
-                let Some(signature) = settings.signature(&wanted.0) else {
+                let (id, mode) = match &wanted {
+                    Edited::Template(id) => {
+                        return settings
+                            .template(id)
+                            .is_none_or(|t| crate::rich_editor::html::fits(&t.html, false));
+                    }
+                    Edited::Signature(id, mode) => (id, mode),
+                };
+                let Some(signature) = settings.signature(id) else {
                     return true;
                 };
-                let html = match wanted.1 {
+                let html = match mode {
                     SigMode::Html => return true,
                     SigMode::Text => signature.html.clone(),
                     SigMode::Preview => signature.full_html(),
@@ -10314,29 +10756,48 @@ impl SettingsWindow {
                 // 12 from the frame's edge, less the view's inset.
                 "--pad": format!("{}px", 12. - SIG_EDITOR_INSET),
             }));
-            editor.placeholder(&t!("settings-signature-placeholder"));
-            editor.label(&t!("compose-signature-a11y"));
             self.sig_editor_dark = Some(dark);
         }
         if self.sig_loaded.as_ref() != Some(&wanted) {
-            let (html, full) = self
-                .owner
-                .read(cx)
-                .settings
-                .signature(&wanted.0)
-                .map(|s| (s.html.clone(), s.full_html()))
-                .unwrap_or_default();
             self.sig_session += 1;
-            match wanted.1 {
-                SigMode::Html => {
-                    let text = match &self.sig_source {
-                        Some((id, text)) if *id == wanted.0 => text.clone(),
-                        _ => crate::signature::source_lines(&html),
-                    };
-                    editor.source(self.sig_session, &text);
+            let template = matches!(wanted, Edited::Template(_));
+            // Before the load: a message keeps tables, a signature does not.
+            editor.signature_pictures(!template);
+            if template {
+                editor.placeholder(&t!("compose-body-placeholder"));
+                editor.label(&t!("compose-body-a11y"));
+            } else {
+                editor.placeholder(&t!("settings-signature-placeholder"));
+                editor.label(&t!("compose-signature-a11y"));
+            }
+            match &wanted {
+                Edited::Template(id) => {
+                    let template = self.owner.read(cx).settings.template(id);
+                    let html = template.map(|t| t.html.clone()).unwrap_or_default();
+                    self.load_editor_text(self.sig_session, &html);
                 }
-                SigMode::Preview => editor.preview(&crate::signature::for_display(&full)),
-                SigMode::Text => self.load_signature_text(self.sig_session, &html),
+                Edited::Signature(id, mode) => {
+                    let (html, full) = self
+                        .owner
+                        .read(cx)
+                        .settings
+                        .signature(id)
+                        .map(|s| (s.html.clone(), s.full_html()))
+                        .unwrap_or_default();
+                    match mode {
+                        SigMode::Html => {
+                            let text = match &self.sig_source {
+                                Some((source_id, text)) if source_id == id => text.clone(),
+                                _ => crate::signature::source_lines(&html),
+                            };
+                            editor.source(self.sig_session, &text);
+                        }
+                        SigMode::Preview => {
+                            editor.preview(&crate::signature::for_display(&full));
+                        }
+                        SigMode::Text => self.load_signature_text(self.sig_session, &html),
+                    }
+                }
             }
             if std::mem::take(&mut self.sig_reveal) {
                 editor.reveal();
@@ -10364,7 +10825,6 @@ impl SettingsWindow {
             EditorEvent::Ready => {
                 if let Some(editor) = &self.sig_editor {
                     editor.tab_leaves();
-                    editor.signature_pictures(true);
                 }
                 self.sig_editor_ready = true;
                 self.sig_loaded = None;
@@ -10384,15 +10844,17 @@ impl SettingsWindow {
                 html,
                 edited: true,
                 ..
-            } if session == self.sig_session => {
-                if let Some((id, SigMode::Text)) = loaded {
+            } if session == self.sig_session => match loaded {
+                Some(Edited::Signature(id, SigMode::Text)) => {
                     let html = self.signature_from_text(&html);
                     self.sig_ai_edited(&id);
                     self.change_signature(&id, cx, |s| s.html = html);
                 }
-            }
+                Some(Edited::Template(_)) => self.template_text_changed(&html, cx),
+                _ => {}
+            },
             EditorEvent::Source { session, text } if session == self.sig_session => {
-                if let Some((id, SigMode::Html)) = loaded {
+                if let Some(Edited::Signature(id, SigMode::Html)) = loaded {
                     let html = crate::signature::clean(&text);
                     self.sig_source = Some((id.clone(), text));
                     self.sig_ai_edited(&id);
@@ -10406,7 +10868,13 @@ impl SettingsWindow {
                     editor.insert_plain(&text);
                 }
             }
+            EditorEvent::Paste { .. } if matches!(loaded, Some(Edited::Template(_))) => {
+                self.paste_into_template(cx)
+            }
             EditorEvent::Paste { .. } => self.paste_into_signature(cx),
+            EditorEvent::Dropped { paths, at } if matches!(loaded, Some(Edited::Template(_))) => {
+                self.drop_on_template(paths, Some(at), cx)
+            }
             EditorEvent::Dropped { paths, at } => self.drop_on_signature(paths, at, cx),
             EditorEvent::Focused => {
                 self.sig_parked = false;
@@ -10652,7 +11120,6 @@ impl SettingsWindow {
         if !self.confirm_reset_shortcuts {
             return None;
         }
-        use crate::shortcuts::Preset;
         let to = self.reset_to;
         let (base, changed) = Preset::nearest(&crate::shortcuts::current());
         // Back to the keys started from, or over to another preset's.
@@ -10714,7 +11181,6 @@ impl SettingsWindow {
     /// The preset row at the top of Shortcuts: the keys to start from. Chosen over keys
     /// changed by hand, it asks first (`reset_shortcuts_dialog`).
     fn preset_row(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        use crate::shortcuts::Preset;
         let (base, changed) = Preset::nearest(&crate::shortcuts::current());
         let offered = Preset::offered();
         let names: Vec<&str> = offered.iter().map(|p| p.name()).collect();
@@ -10771,6 +11237,122 @@ impl SettingsWindow {
                 },
             ),
         )
+    }
+
+    /// Settings › Appearance › Presets, over the settings they set: layouts to start from
+    /// (`layout_presets.rs`), as pictures. Chosen over settings changed by hand, it asks first.
+    fn layout_presets(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        let setting = setting!(
+            Appearance,
+            "layout-preset",
+            "settings-presets",
+            "settings-presets-detail",
+            keywords = ["layout", "looks like", "outlook", "gmail", "apple mail"],
+            target_id = |_| ("layout-preset", 0usize).into()
+        );
+        let owner = self.owner.read(cx);
+        let look = owner.look;
+        let (base, changed) = Layout::now(owner).nearest();
+        let offered = Layout::PRESETS;
+        let pictures = offered
+            .iter()
+            .map(|app| {
+                let picture = window_picture(t, Layout::of(*app).look(look));
+                (SharedString::from(app.name()), picture)
+            })
+            .collect();
+        let tiles = self.picture_tiles(
+            t,
+            setting.id,
+            pictures,
+            offered.iter().position(|app| *app == base).unwrap_or(0),
+            cx,
+            move |this, i, cx| {
+                let Some(&app) = Layout::PRESETS.get(i) else {
+                    return;
+                };
+                let (base, changed) = Layout::now(this.owner.read(cx)).nearest();
+                if changed == 0 && app != base {
+                    this.owner.update(cx, |n, cx| n.use_layout(app, cx));
+                    cx.notify();
+                } else if changed > 0 {
+                    this.confirm_layout = Some(app);
+                    this.dialog_return = Some(this.stops.handle(("layout-preset", i), cx));
+                    this.pending_focus = Some(this.dialog_focus.clone());
+                    cx.notify();
+                }
+            },
+        );
+        let words = div().px(dp(16.)).pb(dp(14.)).mt(dp(-6.));
+        let words = if changed == 0 {
+            // The tiles' group already says it to a screen reader.
+            words
+                .child(meta(setting.detail(), t.text3))
+                .into_any_element()
+        } else {
+            let said = t!(
+                "settings-presets-changed",
+                n = changed,
+                preset = base.name()
+            );
+            // Said as a setting below changes it, while its own control has the focus.
+            words
+                .id("layout-preset-changed")
+                .role(Role::Status)
+                .aria_live(gpui::Live::Polite)
+                .aria_label(said.clone())
+                .child(meta(said, t.text3))
+                .into_any_element()
+        };
+        group(
+            t,
+            Some(&setting.label()),
+            vec![
+                div()
+                    .flex()
+                    .flex_col()
+                    .child(tiles)
+                    .child(words)
+                    .into_any_element(),
+            ],
+        )
+    }
+
+    fn layout_dialog(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let app = self.confirm_layout?;
+        let (_, changed) = Layout::now(self.owner.read(cx)).nearest();
+        Some(self.question_dialog(
+            t,
+            Question {
+                id: "layout-preset-asks",
+                title: t!("settings-presets-title", preset = app.name()),
+                detail: Some(t!(
+                    "settings-presets-asks",
+                    n = changed,
+                    preset = app.name()
+                )),
+                warnings: Vec::new(),
+                confirm: t!("settings-presets-confirm", preset = app.name()),
+                on_cancel: Self::cancel_layout,
+                on_confirm: Self::take_layout,
+            },
+            cx,
+        ))
+    }
+
+    fn cancel_layout(&mut self, cx: &mut Context<Self>) {
+        self.confirm_layout = None;
+        self.dialog_closed();
+        cx.notify();
+    }
+
+    fn take_layout(&mut self, cx: &mut Context<Self>) {
+        let app = self.confirm_layout.take();
+        self.dialog_closed();
+        if let Some(app) = app {
+            self.owner.update(cx, |n, cx| n.use_layout(app, cx));
+        }
+        cx.notify();
     }
 
     fn notifications(&mut self, t: &Theme, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -11504,7 +12086,15 @@ impl SettingsWindow {
                 let rows = rows
                     .into_iter()
                     .enumerate()
-                    .map(|(n, (i, s))| self.shortcut_row(t, i, s, &now, n + 1 == count, cx))
+                    .map(|(n, (i, s))| {
+                        let given = Given {
+                            id: s.id.into(),
+                            name: s.name(),
+                            keys: shortcuts::keys_in(&now, s),
+                            change: shortcuts::changed(&now, s.id).then_some(Change::Reset),
+                        };
+                        self.shortcut_row(t, i, given, n + 1 == count, cx)
+                    })
                     .collect();
                 Some(group(t, Some(&section.title()), rows))
             })
@@ -11513,6 +12103,9 @@ impl SettingsWindow {
             let name = name.to_lowercase();
             words.iter().all(|w| name.contains(w))
         };
+        if let Some(rows) = self.palette_group(t, !words.is_empty(), named, cx) {
+            out.insert(0, rows);
+        }
         if let Some(quick) = self.quick_group(t, !words.is_empty(), named, cx) {
             out.insert(0, quick);
         }
@@ -11665,21 +12258,25 @@ impl SettingsWindow {
         out
     }
 
-    /// One action's row: its name, its keys (click to type new ones), a reset when they
-    /// are not its own, and under it the question or refusal about a key typed for it.
+    /// One action's row, or one the command palette gave a key to: its name, its keys (click
+    /// to type new ones), a reset when they are not its own (or a way to take them away), and
+    /// under it the question or refusal about a key typed for it.
     fn shortcut_row(
         &self,
         t: &Theme,
         i: usize,
-        s: &'static crate::shortcuts::Shortcut,
-        now: &crate::shortcuts::Overrides,
+        given: Given,
         last: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         use crate::shortcuts;
-        let id = s.id;
+        let Given {
+            id,
+            name,
+            keys,
+            change,
+        } = given;
         let recording = self.record.as_ref().filter(|r| r.id == id);
-        let keys = shortcuts::keys_in(now, s);
         let caps = shortcuts::compact(&keys);
         // The keys sit in a field of their own, one shape whatever it holds: the keys, "No
         // key", or the key being typed (violet). Same border in every state, so nothing jumps.
@@ -11726,13 +12323,13 @@ impl SettingsWindow {
                     // (pressed, it waits for new ones).
                     .role(Role::Button)
                     .when_speaking(|d| {
-                        d.aria_label(s.name()).aria_value(if caps.is_empty() {
+                        d.aria_label(name.clone()).aria_value(if caps.is_empty() {
                             t!("settings-shortcuts-no-key").to_string()
                         } else {
                             caps.join(" / ")
                         })
                     })
-                    .stop(self.stops.get(keys_stop(id), cx), t)
+                    .stop(self.stops.get(keys_stop(&id), cx), t)
                     .cursor_pointer()
                     .hover(move |d| d.border_color(strong))
                     .press(t)
@@ -11747,13 +12344,14 @@ impl SettingsWindow {
                             .into_iter()
                             .chain(std::iter::once(kbd(t, cap).into_any_element()))
                     }))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.start_record(id, window, cx);
+                    .on_click(cx.listener({
+                        let id = id.clone();
+                        move |this, _, window, cx| this.start_record(id.clone(), window, cx)
                     }))
                     .into_any_element()
             }
         };
-        let changed = shortcuts::changed(now, id) && recording.is_none();
+        let change = change.filter(|_| recording.is_none());
         let line = div()
             .flex()
             .items_center()
@@ -11761,20 +12359,42 @@ impl SettingsWindow {
             .min_h(dp(48.))
             .px(dp(16.))
             .py(dp(8.))
-            .child(div().flex_1().text_color(t.text2).child(s.name()))
-            .when(changed, |d| {
-                let back = shortcuts::compact(&shortcuts::defaults(id)).join(" / ");
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(dp(0.))
+                    .text_color(t.text2)
+                    .child(name.clone()),
+            )
+            .when_some(change, |d, change| {
+                let (glyph, does, back) = match change {
+                    Change::Reset => (
+                        "reload",
+                        t!("settings-shortcuts-reset-one"),
+                        shortcuts::compact(&shortcuts::defaults(&id)).join(" / "),
+                    ),
+                    Change::Remove => ("x", t!("palette-hint-remove"), String::new()),
+                };
+                let id = id.clone();
                 d.child(
-                    icon_button(t, "reload")
+                    icon_button(t, glyph)
                         .size(dp(28.))
                         .id(("sc-reset", i))
                         .role(Role::Button)
-                        .aria_label(t!("settings-shortcuts-reset-one"))
-                        .when_speaking(|d| d.aria_description(format!("{}\n{back}", s.name())))
+                        .aria_label(does.clone())
+                        .when_speaking(|d| {
+                            d.aria_description(crate::a11y::spoken_join([
+                                name.as_ref(),
+                                back.as_str(),
+                            ]))
+                        })
                         .stop(self.stops.get(("sc-reset", i), cx), t)
                         .press(t)
-                        .tooltip(tip(t.dark, t!("settings-shortcuts-reset-one"), back))
-                        .on_click(cx.listener(move |this, _, _, cx| this.reset_one(id, cx))),
+                        .tooltip(tip(t.dark, does, back))
+                        .on_click(cx.listener(move |this, _, _, cx| match change {
+                            Change::Reset => this.reset_one(id.clone(), cx),
+                            Change::Remove => this.remove_row_key(&id, cx),
+                        })),
                 )
             })
             .child(keys_area);
@@ -11788,10 +12408,13 @@ impl SettingsWindow {
             let mut all: Vec<SharedString> = ask
                 .losers
                 .iter()
-                .filter_map(|l| shortcuts::find(l))
-                .map(|l| l.name())
+                .map(|l| self.owner.read(cx).shortcut_name(l))
                 .collect();
-            all.extend(quick_with(id, &ask.keys).into_iter().map(|a| a.name.into()));
+            all.extend(
+                quick_with(&id, &ask.keys)
+                    .into_iter()
+                    .map(|a| a.name.into()),
+            );
             // Two names at most, then how many more: G alone is the start of every Go to.
             let names = quick_page::names_line(&all);
             let question = if ask.reset {
@@ -11901,10 +12524,19 @@ impl SettingsWindow {
 
     /// Starts typing a key for `id`: the app's keys are let go meanwhile, so ⌘R or E is
     /// taken as the new key rather than done.
-    fn start_record(&mut self, id: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+    fn start_record(
+        &mut self,
+        id: impl Into<SharedString>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let id = id.into();
         self.ask = None;
         self.refused = None;
-        self.record = Some(Record { id, first: None });
+        self.record = Some(Record {
+            id: id.clone(),
+            first: None,
+        });
         self.last_record = Some(id);
         self.record_epoch += 1;
         cx.clear_key_bindings();
@@ -11914,7 +12546,7 @@ impl SettingsWindow {
 
     /// After a key was typed for a shortcut (or Escape): its keys field has the keyboard again.
     fn keys_back(&mut self, cx: &mut Context<Self>) {
-        if let Some(id) = self.last_record {
+        if let Some(id) = &self.last_record {
             self.pending_focus = Some(self.stops.handle(keys_stop(id), cx));
         }
     }
@@ -11944,7 +12576,7 @@ impl SettingsWindow {
         let Some(step) = shortcuts::normalize(&keystroke.unparse(crate::shortcuts::OS)) else {
             return;
         };
-        let needs_chord = shortcuts::find(record.id).is_some_and(shortcuts::needs_chord);
+        let needs_chord = shortcuts::given(&record.id).is_some_and(shortcuts::needs_chord);
         match record.first {
             // G, then I: the second step of a two-step key.
             Some(first) if plain => self.commit_key(record.id, format!("{first} {step}"), cx),
@@ -11981,7 +12613,7 @@ impl SettingsWindow {
 
     /// The key typed for `id`: given at once, asked about when another action has it, or
     /// refused when it cannot be one.
-    fn commit_key(&mut self, id: &'static str, key: String, cx: &mut Context<Self>) {
+    fn commit_key(&mut self, id: SharedString, key: String, cx: &mut Context<Self>) {
         use crate::shortcuts::{self, Taken};
         self.end_record(cx);
         self.keys_back(cx);
@@ -11989,7 +12621,7 @@ impl SettingsWindow {
             self.quick_key_typed(key, cx);
             return;
         }
-        let Some(shortcut) = shortcuts::find(id) else {
+        let Some(shortcut) = shortcuts::given(&id) else {
             return;
         };
         if !shortcuts::fits(shortcut, &key) {
@@ -11998,7 +12630,7 @@ impl SettingsWindow {
             return;
         }
         let now = shortcuts::current();
-        match shortcuts::taken(&now, id, &key, &crate::fixed_keys()) {
+        match shortcuts::taken(&now, &id, &key, &crate::fixed_for(&id)) {
             Taken::Fixed(name) => {
                 self.refused = Some((
                     id,
@@ -12020,7 +12652,7 @@ impl SettingsWindow {
                 cx.notify();
             }
             // A quick action's key: asked about too.
-            Taken::Free | Taken::Own if !quick_with(id, std::slice::from_ref(&key)).is_empty() => {
+            Taken::Free | Taken::Own if !quick_with(&id, std::slice::from_ref(&key)).is_empty() => {
                 self.ask = Some(Ask {
                     id,
                     keys: vec![key],
@@ -12030,22 +12662,22 @@ impl SettingsWindow {
                 cx.notify();
             }
             Taken::Free | Taken::Own => {
-                let next = shortcuts::replace(&now, id, &key);
+                let next = shortcuts::replace(&now, &id, &key);
                 self.apply_shortcuts(next, cx);
             }
         }
     }
 
     /// Reset on a row: its own keys again, asking first when another action has one now.
-    fn reset_one(&mut self, id: &'static str, cx: &mut Context<Self>) {
+    fn reset_one(&mut self, id: SharedString, cx: &mut Context<Self>) {
         use crate::shortcuts;
         self.refused = None;
         let now = shortcuts::current();
-        let keys = shortcuts::defaults(id);
-        let losers = shortcuts::losers(&now, id, &keys);
-        if losers.is_empty() && quick_with(id, &keys).is_empty() {
+        let keys = shortcuts::defaults(&id);
+        let losers = shortcuts::losers(&now, &id, &keys);
+        if losers.is_empty() && quick_with(&id, &keys).is_empty() {
             self.ask = None;
-            self.apply_shortcuts(shortcuts::reset_taking(&now, id), cx);
+            self.apply_shortcuts(shortcuts::reset_taking(&now, &id), cx);
         } else {
             self.ask = Some(Ask {
                 id,
@@ -12063,7 +12695,7 @@ impl SettingsWindow {
         let Some(ask) = self.ask.take() else {
             return;
         };
-        if !quick_with(ask.id, &ask.keys).is_empty() {
+        if !quick_with(&ask.id, &ask.keys).is_empty() {
             let mut actions = crate::quick_actions::current();
             for key in &ask.keys {
                 actions = crate::quick_actions::without_key(actions, key, "");
@@ -12072,9 +12704,9 @@ impl SettingsWindow {
         }
         let now = shortcuts::current();
         let next = if ask.reset {
-            shortcuts::reset_taking(&now, ask.id)
+            shortcuts::reset_taking(&now, &ask.id)
         } else {
-            shortcuts::replace(&now, ask.id, &ask.keys[0])
+            shortcuts::replace(&now, &ask.id, &ask.keys[0])
         };
         self.apply_shortcuts(next, cx);
     }
@@ -12496,7 +13128,7 @@ fn custom_preview(th: &Theme, (from, to): (u32, u32)) -> Div {
                         .child(list_row(
                             true,
                             0.7,
-                            icon("star", 11., th.amber).into_any_element(),
+                            icon(crate::flags::icon("star"), 11., th.amber).into_any_element(),
                         ))
                         .child(list_row(
                             false,
@@ -12671,25 +13303,30 @@ fn zero_picture(zero: ZeroLook) -> Div {
         )
 }
 
+/// The reading pane's places as they are offered: whether it is below the list, and whether
+/// there is no split.
+const PANES: [(bool, bool); 3] = [(false, false), (true, false), (false, true)];
+
 /// A picture of the window in the current theme: the sidebar, and the list's rows as
-/// `look` lays them out, across the window with no split, else beside a conversation.
+/// `look` lays them out, across the window with no split, else beside a conversation or
+/// over it.
 fn window_picture(t: &Theme, look: ListLook) -> Div {
+    let across = look.across();
     let ListLook {
         no_split,
+        below,
         density,
-        separation,
-        starred_first,
         ..
     } = look;
     // Beside the reading pane rows stay stacked, only closer together (`RowText`).
     let (lines, pad) = match density {
         Density::Default => (2, 6.),
-        Density::Comfortable if no_split => (1, 6.),
-        Density::Compact if no_split => (1, 3.),
+        Density::Comfortable if across => (1, 6.),
+        Density::Compact if across => (1, 3.),
         Density::Comfortable => (2, 4.),
         Density::Compact => (2, 2.),
     };
-    let list = list_picture(t, lines, pad, separation, starred_first);
+    let list = list_picture(t, lines, pad, look);
     let content = if no_split {
         list
     } else {
@@ -12698,21 +13335,26 @@ fn window_picture(t: &Theme, look: ListLook) -> Div {
             .flex_col()
             .flex_1()
             .min_w(dp(0.))
-            .gap(dp(5.))
-            .p(dp(8.))
+            .gap(dp(density.space(5.)))
+            .px(dp(8.))
+            .py(dp(density.space(8.)))
             .child(bar(t.text2).w(dp(30.)).h(dp(5.)))
             .child(bar(t.border_strong).w_full())
             .child(bar(t.border_strong).w(gpui::relative(0.8)))
             .child(bar(t.border_strong).w(gpui::relative(0.9)));
-        div()
-            .flex()
-            .child(
-                list.flex_none()
-                    .w(gpui::relative(0.45))
-                    .border_r_1()
-                    .border_color(t.border),
-            )
-            .child(reader)
+        let list = list.flex_none().border_color(t.border);
+        if below {
+            div()
+                .flex()
+                .flex_col()
+                .child(list.h(gpui::relative(0.5)).border_b_1())
+                .child(reader)
+        } else {
+            div()
+                .flex()
+                .child(list.w(gpui::relative(0.45)).border_r_1())
+                .child(reader)
+        }
     };
     div()
         .flex()
@@ -12735,15 +13377,15 @@ fn window_picture(t: &Theme, look: ListLook) -> Div {
 }
 
 /// Rows of the message list in a picture: `lines` of text each (one: the subject beside
-/// the sender), `pad` above and below, set apart as `separation` says. Starred first, two
+/// the sender), `pad` above and below, set apart and marked as `look` says. Starred first, two
 /// starred rows go above the rest, each part under its section's title.
-fn list_picture(
-    t: &Theme,
-    lines: usize,
-    pad: f32,
-    separation: Separation,
-    starred_first: bool,
-) -> Div {
+fn list_picture(t: &Theme, lines: usize, pad: f32, look: ListLook) -> Div {
+    let ListLook {
+        separation,
+        starred_first,
+        checkboxes,
+        ..
+    } = look;
     // `n`: how many rows are above it.
     let row = |n: usize, starred: bool| {
         let text = if lines == 1 {
@@ -12788,15 +13430,17 @@ fn list_picture(
                     )
                 },
             )
-            .child(
-                div()
-                    .flex_none()
-                    .size(dp(6.))
-                    .rounded_full()
-                    .bg(t.border_strong),
-            )
+            .child(div().flex_none().size(dp(6.)).map(|d| {
+                if checkboxes {
+                    d.rounded(dp(1.5)).border_1().border_color(t.text3)
+                } else {
+                    d.rounded_full().bg(t.border_strong)
+                }
+            }))
             .child(text)
-            .when(starred, |d| d.child(icon("star", 7., t.amber)))
+            .when(starred, |d| {
+                d.child(icon(crate::flags::icon("star"), 7., t.amber))
+            })
     };
     let title = || {
         div()
@@ -12811,7 +13455,21 @@ fn list_picture(
                 d.child(div().flex_1().h(dp(1.5)).bg(t.border_strong))
             })
     };
-    let list = div().flex().flex_col().overflow_hidden();
+    // The titles of its columns, where rows of one line make them.
+    let titles = (look.column_titles && lines == 1).then(|| {
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(dp(5.))
+            .pl(dp(18.))
+            .pr(dp(7.))
+            .h(dp(9.))
+            .border_b_1()
+            .border_color(t.border_strong)
+            .children([16., 22.].map(|w| bar(t.text3).w(dp(w)).h(dp(2.))))
+    });
+    let list = div().flex().flex_col().overflow_hidden().children(titles);
     if starred_first {
         list.child(title())
             .children((0..2).map(|n| row(n, true)))
@@ -13897,8 +14555,9 @@ mod provider_tests {
     }
 }
 
-/// The quick actions that lose their key when the shortcut `id` gets `keys`.
-fn quick_with(id: &str, keys: &[String]) -> Vec<crate::quick_actions::QuickAction> {
+/// The quick actions that lose their key when the shortcut, or the palette's row, `id` gets
+/// `keys`.
+pub(super) fn quick_with(id: &str, keys: &[String]) -> Vec<crate::quick_actions::QuickAction> {
     if !crate::shortcuts::in_mail(id) {
         return Vec::new();
     }
@@ -13911,7 +14570,7 @@ fn quick_with(id: &str, keys: &[String]) -> Vec<crate::quick_actions::QuickActio
 }
 
 /// A shortcut's keys field's stop id.
-fn keys_stop(id: &'static str) -> SharedString {
+fn keys_stop(id: &str) -> SharedString {
     SharedString::from(format!("sc-keys-{id}"))
 }
 
@@ -13919,16 +14578,16 @@ fn keys_stop(id: &'static str) -> SharedString {
 /// of a two-step key (G, then I).
 #[derive(Clone)]
 struct Record {
-    id: &'static str,
+    id: SharedString,
     first: Option<String>,
 }
 
 /// A question before keys move to `id` from `losers`: a new key, or its own keys back
 /// (`reset`).
 struct Ask {
-    id: &'static str,
+    id: SharedString,
     keys: Vec<String>,
-    losers: Vec<&'static str>,
+    losers: Vec<String>,
     reset: bool,
 }
 

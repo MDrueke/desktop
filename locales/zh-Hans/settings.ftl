@@ -25,6 +25,7 @@ settings-cancel = 取消
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 未命名
 settings-address-name-placeholder = 张三
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 名称
 settings-search = 搜索设置
@@ -288,6 +289,7 @@ settings-inbox-default = 默认
 settings-inbox-starred-first = 星标优先
 settings-reading-pane = 阅读窗格
 settings-pane-right = 列表右侧
+settings-pane-below = 列表下方
 settings-pane-no-split = 不分栏
 settings-density = 密度
 settings-density-default = 默认
@@ -310,6 +312,19 @@ settings-inbox-zero = 收件箱清空
 settings-inbox-zero-daylight = 太阳和月亮
 settings-inbox-zero-classic = 经典
 settings-row-buttons = 对话上的按钮，最多四个
+settings-worded-buttons = 工具栏按钮显示文字
+settings-worded-buttons-detail = 空间足够时显示，并包括回复、全部回复和转发。
+settings-column-titles = 列标题
+settings-column-titles-detail = 在列表上方显示发件人、主题和接收时间。
+settings-checkboxes = 始终显示复选框
+settings-checkboxes-detail = 始终显示在发件人头像的位置，而不只是在指针下。
+settings-mailbox-names = 邮箱名称
+settings-mailbox-names-detail = 已发送、已完成、垃圾邮件和废纸篓的叫法。服务器上不会有任何变化。
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = 星标或旗标
+settings-mark-detail = 你标记以便稍后查看的邮件如何显示。在其他邮件应用中，两者是同一种标记。
+settings-mark-star = 星标
+settings-mark-flag = 旗标
 settings-row-button-done = 标记为已完成
 settings-row-button-snooze = 稍后提醒
 settings-row-button-remind = 无回复时提醒我
@@ -321,6 +336,25 @@ settings-newest-first = 最新邮件在前
 settings-newest-first-detail = 打开对话时，最新的邮件显示在顶部。
 settings-conversations = 将邮件分组为对话
 settings-conversations-detail = 回复合并在同一行。关闭后，列表会单独显示每封邮件。
+settings-group-by-sender = 按发件人分组邮件
+settings-group-by-sender-detail = 与同一个人或服务的对话合并为一行。
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = 预设
+settings-presets-detail = 可作为起点的布局。它会设置阅读窗格、列表、工具栏和邮箱名称，以及对话、邮件顺序和新邮件的打开位置。之后你可以逐项更改。
+settings-presets-changed =
+    { $n ->
+        [1] 有一项设置与 { $preset } 的不同
+       *[other] 有 { $n } 项设置与 { $preset } 的不同
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = 要使用 { $preset } 预设吗？
+settings-presets-confirm = 使用 { $preset }
+settings-presets-asks =
+    { $n ->
+        [1] 它会替换你更改的那项布局设置。
+       *[other] 它会替换你更改的 { $n } 项布局设置。
+    }
 settings-deduplicate-mail = 合并重复邮件
 settings-deduplicate-mail-detail = 同一封邮件到达您的多个账户时，“所有收件箱”会将其显示为一行，并仅通知一次。您对它的操作会应用于所有副本。
 settings-pictures = 头像
@@ -377,11 +411,22 @@ settings-mark-read-after =
        *[other] { $n } 秒后
     }
 settings-mark-read-manually = 手动
+settings-keep-read = 在“未读”中保留已读邮件
+settings-keep-read-detail = 在“未读”中打开的对话会留在列表中，直到你离开列表后再回来。
 settings-space-next-unread = 空格键打开下一封未读
 settings-space-next-unread-detail = 到达邮件末尾时，按空格键会转到下一个未读对话。
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 将下一封邮件滚动到
+settings-landing-detail = 按 ↓ 或 J 转到未完整显示的邮件时。
+settings-landing-top = 顶部
+settings-landing-middle = 中间
+settings-landing-bottom = 底部
 settings-attachments = 附件显示位置
 settings-attachments-below = 邮件下方
 settings-attachments-above = 邮件上方
+settings-file-pictures = 显示附件缩略图
+settings-file-pictures-detail = 适用于图片，在你打开附件总计不超过 5 MB 的邮件时下载。垃圾邮件中从不显示。
+settings-file-pictures-detail-pdf = 适用于图片和 PDF，在你打开附件总计不超过 5 MB 的邮件时下载。垃圾邮件中从不显示。
 settings-original = 显示原始格式
 settings-original-detail = 按 ⇧V 可切换单封邮件。
 settings-renderer = 邮件渲染引擎
@@ -747,6 +792,9 @@ settings-account-edit = 编辑账户
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = 名称
 settings-account-nickname-detail = 在侧边栏中代替地址显示。不会被发送。
+settings-account-picture = 图片
+settings-account-site-icon = 使用网站图标
+settings-account-site-icon-detail = 将 { $site } 的图标用作此账户的图片。该网站会看到你的 IP 地址，但不会看到你的电子邮件地址。
 settings-account-color = 颜色
 settings-account-color-detail = 显示此账户时，用此颜色标示侧边栏中的选中项。在外观中打开“账户颜色”后，也会标示此账户的邮件。
 settings-account-avatar-color = 头像颜色
@@ -876,6 +924,13 @@ settings-assistants-did-send = { $name } 请求发送一份草稿
 settings-assistants-did-filters = { $name } 列出了过滤器
 settings-assistants-did-add-filter = { $name } 请求添加过滤器
 settings-assistants-did-delete-filter = { $name } 请求删除过滤器
+settings-assistants-did-smart = { $name } 列出了智能邮箱
+settings-assistants-did-add-smart = { $name } 请求添加智能邮箱
+settings-assistants-did-change-smart = { $name } 请求更改智能邮箱
+settings-assistants-did-delete-smart = { $name } 请求删除智能邮箱
+settings-assistants-did-settings = { $name } 查看了你的设置
+settings-assistants-did-change-setting = { $name } 请求更改设置
+settings-assistants-did-change-settings = { $name } 请求更改你的多项设置
 settings-assistants-no-activity = 暂无记录。
 settings-assistants-was-refused = 已拒绝
 settings-assistants-failed = 失败
@@ -885,7 +940,7 @@ settings-assistants-fact-provider = 助手读取的邮件将按照该提供商�
 settings-assistants-fact-send-title = 每封邮件都由你批准
 settings-assistants-fact-send = 未经你在 Nimbra 中同意，不会发送任何内容；发送后几秒内你仍可撤销。
 settings-assistants-fact-never-title = 有些操作始终禁止
-settings-assistants-fact-never = 助手永远无法永久删除邮件、更改设置，也无法看到你的登录信息。只有经你同意，它们才能添加或删除过滤器。
+settings-assistants-fact-asks = 助手永远无法永久删除邮件、看到你的登录信息，也无法更改自己的权限。只有经你同意，过滤器、智能邮箱和部分设置才会更改。
 settings-assistants-fact-injection-title = 邮件可能包含指令
 settings-assistants-fact-injection = 电子邮件可能会试图向助手下达指令。只为每个账户授予所需的权限级别。
 settings-sidebar = 边栏
@@ -1058,11 +1113,19 @@ settings-compose-in-window = 在新窗口中打开新邮件和回复
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = 快速操作
 settings-quick-actions-detail = 用一个按键完成多个步骤，例如标记为已读、添加标签并移动。
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = 来自命令面板
+settings-palette-keys-detail =
+    { $os ->
+        [macos] 邮箱、标签、账户和空间也可以有快捷键。在命令面板中选择一项，然后按 ⌘↵。
+       *[other] 邮箱、标签、账户和空间也可以有快捷键。在命令面板中选择一项，然后按 Ctrl+↵。
+    }
+settings-palette-keys-open = 打开面板
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = 要创建模板，请写好邮件，然后在“模板”菜单中选择“存为模板”。要更新模板，请以相同名称保存新版本。
-settings-templates-rename = 重命名
+settings-templates-new = 新建模板
+settings-templates-edit = 编辑模板
 settings-templates-delete = 删除模板
 settings-templates-deleted = 已删除“{ $name }”
 settings-templates-undo = 撤销

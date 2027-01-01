@@ -25,6 +25,7 @@ settings-cancel = キャンセル
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 名称未設定
 settings-address-name-placeholder = 山田 太郎
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 名前
 settings-search = 設定を検索
@@ -288,6 +289,7 @@ settings-inbox-default = デフォルト
 settings-inbox-starred-first = スター付きを先頭に
 settings-reading-pane = 閲覧ウインドウ
 settings-pane-right = リストの右
+settings-pane-below = リストの下
 settings-pane-no-split = 分割しない
 settings-density = 表示密度
 settings-density-default = デフォルト
@@ -310,6 +312,19 @@ settings-inbox-zero = インボックスゼロ
 settings-inbox-zero-daylight = 太陽と月
 settings-inbox-zero-classic = クラシック
 settings-row-buttons = 会話のボタン（最大4つ）
+settings-worded-buttons = ツールバーのボタンに文字を表示
+settings-worded-buttons-detail = 余裕があるときに表示します。返信、全員に返信、転送も並びます。
+settings-column-titles = 列の見出し
+settings-column-titles-detail = リストの上に差出人、件名、受信日時を表示します。
+settings-checkboxes = チェックボックスを常に表示
+settings-checkboxes-detail = ポインタを合わせたときだけでなく、常に差出人の画像の代わりに表示します。
+settings-mailbox-names = メールボックスの名前
+settings-mailbox-names-detail = 送信済み、完了、迷惑メール、ゴミ箱の呼び方です。サーバー上では何も変わりません。
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = スターまたはフラグ
+settings-mark-detail = 後で見返すために印を付けたメールの表示方法です。ほかのメールアプリではどちらも同じ印です。
+settings-mark-star = スター
+settings-mark-flag = フラグ
 settings-row-button-done = 完了にする
 settings-row-button-snooze = スヌーズ
 settings-row-button-remind = 返信がなければリマインド
@@ -321,6 +336,23 @@ settings-newest-first = 新しいメッセージを先頭に
 settings-newest-first-detail = 会話を開くと、最新のメッセージがいちばん上に表示されます。
 settings-conversations = メッセージを会話にまとめる
 settings-conversations-detail = 返信を1行にまとめて表示します。オフにすると、メールを1通ずつ表示します。
+settings-group-by-sender = 送信者ごとにメールをまとめる
+settings-group-by-sender-detail = 同じ相手や同じサービスとの会話を1行にまとめます。
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = プリセット
+settings-presets-detail = 出発点になるレイアウトです。閲覧ウインドウ、リスト、ツールバー、メールボックスの名前に加え、会話、メッセージの順序、新規メッセージを開く場所を設定します。あとから個別に変更できます。
+settings-presets-changed =
+    { $n ->
+       *[other] { $preset }から{ $n }個の設定を変更済み
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = { $preset }のプリセットを使用しますか？
+settings-presets-confirm = { $preset }を使用
+settings-presets-asks =
+    { $n ->
+       *[other] 変更した{ $n }個のレイアウト設定が置き換えられます。
+    }
 settings-deduplicate-mail = 重複したメールをまとめる
 settings-deduplicate-mail-detail = 同じメールが複数のアカウントに届いたとき、「すべての受信ボックス」では1行で表示し、通知は1回だけ届きます。そのメールへの操作は、すべてのコピーに適用されます。
 settings-pictures = プロフィール画像
@@ -377,11 +409,22 @@ settings-mark-read-after =
        *[other] { $n }秒後
     }
 settings-mark-read-manually = 手動
+settings-keep-read = 読んだメールを「未読」に残す
+settings-keep-read-detail = 「未読」で開いた会話は、リストを離れて戻るまで表示されたままになります。
 settings-space-next-unread = スペースキーで次の未読を開く
 settings-space-next-unread-detail = メッセージの最後でスペースキーを押すと、次の未読の会話に移動します。
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 次のメッセージのスクロール位置
+settings-landing-detail = ↓またはJで、全体が表示されていないメッセージに移動したときの位置です。
+settings-landing-top = 上
+settings-landing-middle = 中央
+settings-landing-bottom = 下
 settings-attachments = 添付ファイルの表示位置
 settings-attachments-below = メッセージの下
 settings-attachments-above = メッセージの上
+settings-file-pictures = 添付ファイルのサムネールを表示
+settings-file-pictures-detail = 画像が対象です。添付ファイルが合計5 MBまでのメッセージを開くとダウンロードされます。迷惑メールでは表示されません。
+settings-file-pictures-detail-pdf = 画像とPDFが対象です。添付ファイルが合計5 MBまでのメッセージを開くとダウンロードされます。迷惑メールでは表示されません。
 settings-original = オリジナルのフォーマットで表示
 settings-original-detail = ⇧Vを押すと、1件のメッセージだけ切り替えられます。
 settings-renderer = メールの描画エンジン
@@ -743,6 +786,9 @@ settings-account-edit = アカウントを編集
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = 名前
 settings-account-nickname-detail = サイドバーでアドレスの代わりに表示されます。送信されることはありません。
+settings-account-picture = 画像
+settings-account-site-icon = サイトのアイコンを使用
+settings-account-site-icon-detail = { $site }のアイコンをこのアカウントの画像にします。サイトにはお使いのIPアドレスが伝わりますが、メールアドレスが伝わることはありません。
 settings-account-color = カラー
 settings-account-color-detail = このアカウントの表示中、サイドバーの選択をこの色で示します。外観の「アカウントの色」がオンのときは、このアカウントのメールにもこの色が付きます。
 settings-account-avatar-color = アバターの色
@@ -872,6 +918,13 @@ settings-assistants-did-send = { $name }が下書きの送信を依頼しまし�
 settings-assistants-did-filters = { $name }がフィルタを一覧表示しました
 settings-assistants-did-add-filter = { $name }がフィルタの追加を依頼しました
 settings-assistants-did-delete-filter = { $name }がフィルタの削除を依頼しました
+settings-assistants-did-smart = { $name }がスマートメールボックスを一覧表示しました
+settings-assistants-did-add-smart = { $name }がスマートメールボックスの追加を依頼しました
+settings-assistants-did-change-smart = { $name }がスマートメールボックスの変更を依頼しました
+settings-assistants-did-delete-smart = { $name }がスマートメールボックスの削除を依頼しました
+settings-assistants-did-settings = { $name }が設定を確認しました
+settings-assistants-did-change-setting = { $name }が設定の変更を依頼しました
+settings-assistants-did-change-settings = { $name }があなたの設定の変更を依頼しました
 settings-assistants-no-activity = まだありません。
 settings-assistants-was-refused = 拒否
 settings-assistants-failed = 失敗
@@ -881,7 +934,7 @@ settings-assistants-fact-provider = アシスタントが読んだメールは�
 settings-assistants-fact-send-title = すべてのメッセージをあなたが承認します
 settings-assistants-fact-send = Nimbraであなたが承認しない限り、何も送信されません。送信後も数秒間は取り消せます。
 settings-assistants-fact-never-title = 一部の操作はできません
-settings-assistants-fact-never = アシスタントは、メールを完全に削除したり、設定を変更したり、サインイン情報を見たりすることはできません。フィルタの追加や削除も、あなたが承認したときだけです。
+settings-assistants-fact-asks = アシスタントは、メールを完全に削除したり、サインイン情報を見たり、自身に許可された操作の範囲を変更したりすることはできません。フィルタ、スマートメールボックス、一部の設定が変更されるのは、あなたが承認したときだけです。
 settings-assistants-fact-injection-title = メールに指示が含まれていることがあります
 settings-assistants-fact-injection = メールがアシスタントに指示を与えようとすることがあります。各アカウントには必要なレベルだけを与えてください。
 settings-sidebar = サイドバー
@@ -1054,11 +1107,19 @@ settings-compose-in-window = 新規メッセージと返信を新しいウイン
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = クイックアクション
 settings-quick-actions-detail = 既読にする、ラベルを付ける、移動するなど、複数のステップを1つのキーで行います。
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = コマンドパレットから
+settings-palette-keys-detail =
+    { $os ->
+        [macos] メールボックス、ラベル、アカウント、スペースにもショートカットを割り当てられます。パレットで選んで⌘↵を押します。
+       *[other] メールボックス、ラベル、アカウント、スペースにもショートカットを割り当てられます。パレットで選んでCtrl+↵を押します。
+    }
+settings-palette-keys-open = パレットを開く
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = テンプレートを作るには、メッセージを書いて「テンプレート」メニューから「テンプレートとして保存」を選びます。更新するには、新しい内容を同じ名前で保存します。
-settings-templates-rename = 名前を変更
+settings-templates-new = 新規テンプレート
+settings-templates-edit = テンプレートを編集
 settings-templates-delete = テンプレートを削除
 settings-templates-deleted = 「{ $name }」を削除しました
 settings-templates-undo = 取り消す

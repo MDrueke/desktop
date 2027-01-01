@@ -8,6 +8,7 @@ without your yes in Nimbra.
 - [Turning it on](#turning-it-on)
 - [What each account allows](#what-each-account-allows)
 - [Connecting an assistant](#connecting-an-assistant)
+- [Your own drafts](#your-own-drafts)
 - [Sending](#sending)
 - [The tools](#the-tools)
 - [How it works](#how-it-works)
@@ -29,14 +30,14 @@ Each level includes the ones before it.
 | ------ | ----------------------------------------------------------------------------- |
 | Off    | Nothing. It doesn't see the account at all.                                   |
 | Read   | List mailboxes and threads, search, read threads and their attachments, and see which email you have open. |
-| Triage | Also archive, trash, star and mark threads or single messages read or unread, and add or remove the account's labels. |
-| Drafts | Also write drafts, and change or delete the drafts it wrote, until you schedule them. |
+| Triage | Also archive, trash, star and mark threads or single messages read or unread, report threads as spam or not spam, and add or remove the account's labels. |
+| Drafts | Also write drafts, and change or delete the drafts it wrote, until you schedule them, and [suggest changes](#your-own-drafts) to one you wrote. |
 | Send   | Also ask you to send a draft it wrote (see [Sending](#sending)).              |
 
 A tool that no account's level allows isn't offered to assistants at all. Assistants can
-never delete mail for good, make, rename or delete labels, change settings, or see your
-sign-ins. Making or deleting a filter asks you first: Nimbra shows you the filter, and only
-your yes does it.
+never delete mail for good, make, rename or delete labels, see your sign-ins, or change
+what they may do. Filters, smart mailboxes and [some settings](#setting-nimbra-up) change
+only after Nimbra shows you the change and you say yes.
 
 ## Connecting an assistant
 
@@ -59,6 +60,25 @@ on a Mac, beside `nimbra` on Linux (`<AppImage> --mcp` for an AppImage), beside
 
 Nimbra must be running; the helper starts it in the background when it isn't.
 
+## Your own drafts
+
+Ask an assistant to tighten a draft you wrote, or to finish it. It reads the draft
+(`read_user_draft`) and sends back the text as it would be (`suggest_draft_changes`). The
+first time for each draft, Nimbra asks whether that assistant may; a yes lasts until you quit
+Nimbra. The draft then opens in the composer with what differs marked, as writing help marks
+its changes: go through them, **Accept** or **Reject**.
+
+- Until you accept, none of it is in your draft: what is saved, also as you close the
+  message, is your own text. **Send** waits until you have answered.
+- If the draft says something else than what the assistant read, nothing is shown and it is
+  told to read it again. After your yes it reads what you have typed until then, saved or not.
+- Rejected, or accepted and then undone, your text is back as it was.
+- It only changes the text: not the people, the subject, the files or your signature. Links it
+  makes up are left out.
+
+The changes need Nimbra's formatted editor. Without it, the assistant is told to say them in
+words.
+
 ## Sending
 
 `send_draft` never sends by itself. Nimbra shows you the whole message: its subject, who
@@ -73,6 +93,48 @@ window doesn't come forward. It takes the keyboard only when you have just press
 Return you were typing elsewhere never sends. After a yes it counts down your undo delay
 (**Settings › Composing**), and **Undo send** there, or `Z` in Nimbra, keeps the message in
 Drafts. On Windows and Linux Nimbra comes forward and asks in its main window.
+
+## Setting Nimbra up
+
+Ask for it in words: "make a smart mailbox with everything sent to news@example.com", or "use
+the dark theme and mark mail read by hand". Nimbra shows you each change, and only your yes
+makes it. If you don't answer within five minutes, nothing changes.
+
+An assistant can also read your settings as JSON and ask to change several at once
+(`change_settings_json`). You see every change, what it is now and what it would be, and one yes
+makes them all; a no, closing the question or five minutes without an answer changes nothing. What
+the assistant may do is checked again when you say yes. A value Nimbra can't use is refused before
+you are asked. If you keep [your settings in a file](guide.md#the-settings-file), the change is
+written there too.
+
+What an assistant can read there and ask to change:
+
+- The theme, its colors and your own custom ones, darkened emails, contrast, the interface size,
+  the text size, scrollbars, the language, and on a Mac the app icon.
+- The list: density, separation, reading pane, starred first, account colors, unread mail standing
+  out, two-line preview, column titles, checkboxes, words on the toolbar, mailbox names, star or
+  flag, notes under rows and their color, conversations or single emails, the same email shown
+  once, grouping by sender, and Inbox Zero.
+- The layout presets (Nimbra, Gmail, Apple Mail and Outlook), each with all it sets: "lay Nimbra
+  out like Outlook" is one question, with every change in it.
+- The sidebar: whether it is hidden, which of the standard mailboxes it hides, its section titles
+  and the Space switcher.
+- Reading and writing: when mail is marked read, message order, the subject on its own line,
+  formatted or plain emails, where attachments show and whether with thumbnails, what Space does, quoting in replies, marking
+  done after an answer, and writing in a window of its own.
+- How often mail is checked, and the count on the app icon.
+- Swipes and keyboard shortcuts. A key another action has moves, and you are shown both; a key one
+  of your quick actions has is refused.
+
+What it can't read there or change, as it guards you or could name people, accounts, servers or
+folders: accounts, Spaces, signatures, templates, filters, notes, color rules, quick actions,
+remote pictures and the senders you load them from, senders' pictures, the undo delay, the
+attachment reminder, notifications, updates, the tray, where files are saved, how much mail is
+kept, AI, and what assistants may do. Smart mailboxes have [tools](#the-tools) of their own.
+
+Smart mailboxes and settings belong to no account: reading them needs an account at Read, and
+changing them one at Triage. A smart mailbox that names an account assistants can't see is
+left out of what they are told.
 
 ## The tools
 
@@ -93,18 +155,26 @@ Accounts are named by their email address.
 | `search_notes`     | Read   | Your private notes on conversations, by words or all of them.   |
 | `list_filters`     | Read   | The account's filters (Settings › Filters): each a search and what it does to new mail. |
 | `show_mail`        | Read   | Shows emails in the conversation, grouped as your request needs ([Emails in the conversation](#emails-in-the-conversation)). |
-| `change_threads`   | Triage | Archive, unarchive, trash, untrash, star, unstar, read, unread. |
+| `change_threads`   | Triage | Archive, unarchive, trash, untrash, spam, not spam, star, unstar, read, unread. |
 | `change_messages`  | Triage | Trash, untrash, star, unstar, read or unread single messages of a thread. |
 | `label_threads`    | Triage | Adds one of the account's labels to threads, or removes it ([Labels](#labels)). |
 | `snooze_threads`   | Triage | Snoozes threads until a time, or one of Nimbra's own (`tomorrow_morning`…), or cancels their snooze and puts them back in the inbox. |
 | `set_note`         | Triage | Writes your private note on a conversation, or removes it.      |
 | `create_filter`    | Triage | Makes a filter for new mail from now on: archive, mark read, star, add a label, move to a folder, or trash. Asks you first. |
 | `delete_filter`    | Triage | Deletes one of the account's filters. Asks you first.           |
+| `list_smart_mailboxes` | Read | Your smart mailboxes and their conditions.                     |
+| `create_smart_mailbox`, `update_smart_mailbox`, `delete_smart_mailbox` | Triage | Makes, changes or deletes a smart mailbox. Asks you first. |
+| `list_settings`    | Read   | The settings `change_setting` can change, and their values ([Setting Nimbra up](#setting-nimbra-up)). |
+| `change_setting`   | Triage | Changes one of them. Asks you first.                            |
+| `read_settings_json` | Read | The settings an assistant may change, as JSON.                   |
+| `change_settings_json` | Triage | Changes several of them at once. Asks you first, about all of them together. |
 | `set_sender_category` | Triage | Puts a sender's mail in an inbox category from now on, or back to automatic. On a Gmail account, only with **Sort on Gmail too** turned on. |
 | `create_draft`     | Drafts | A new message, reply, reply-all or forward, as the composer makes it, with files ([Files](#files)). |
 | `read_draft`       | Drafts | A draft it wrote, as it is now: you may have changed it since. Says when it is scheduled or gone. |
 | `update_draft`     | Drafts | Changes a draft it wrote, and adds or takes off its files.      |
 | `delete_draft`     | Drafts | Deletes a draft it wrote.                                       |
+| `read_user_draft`  | Drafts | The draft in a thread, also one you wrote ([Your own drafts](#your-own-drafts)). |
+| `suggest_draft_changes` | Drafts | Marks changes to a draft you wrote, for you to accept or reject. Asks you first, once for each draft. |
 | `send_draft`       | Send   | Asks you to send a draft it wrote.                              |
 
 The two views below have tools of their own, for their buttons. Nimbra lists them only to
@@ -180,7 +250,7 @@ another standard mailbox (`change_threads` archives and trashes). On Gmail a con
 carries any number of labels. On other accounts (Microsoft, iCloud and other IMAP servers)
 a label is a folder: adding it copies the conversation into that folder, and removing it
 takes it out of there (to Archive if it was in no other folder). On IMAP accounts that
-keep tags, a tag (kind tag in list_mailboxes) is added or removed without moving the
+keep tags (iCloud and Zoho Mail among them), a tag (kind tag in list_mailboxes) is added or removed without moving the
 conversation. Where the server keeps each message in one folder (Zoho, Proton Mail
 Bridge's folders), adding it moves the conversation out of the inbox, and removing it
 moves it back.
@@ -273,7 +343,8 @@ Every email is written by its sender and can try to give an assistant instructio
 - Mail reaches assistants as plain text inside an `untrusted` marker. Links name only their
   site, never the address; pictures are their description; hidden characters are removed.
 - An assistant reaches only the accounts and levels you chose, and changes only its own
-  drafts. One you schedule leaves as you left it: the assistant can't change, delete or send
+  drafts. In yours it can only suggest, once you said it may, and you accept each change.
+  One you schedule leaves as you left it: the assistant can't change, delete or send
   it until you cancel that.
 - Sending always waits for you, in Nimbra's window, which an assistant can't answer for you.
 - Calls are limited per account and minute, so your own mail keeps up (Gmail's quota is

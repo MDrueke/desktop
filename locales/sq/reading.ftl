@@ -8,8 +8,13 @@ reading-delete = Fshi
 reading-mark-done = Shëno si të kryer
 reading-snooze = Shtyj
 reading-star = Shëno me yll
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = E lexuar
+reading-word-unread = E palexuar
+reading-word-move = Zhvendos
 reading-remove-star = Hiq yllin
-reading-add-label = Shto një etiketë
+reading-labels = Etiketat
+reading-tags = Shenjat
 reading-move-to = Zhvendos te
 reading-move-to-trash = Zhvendos në kosh
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Redakto skicën
 reading-edit-draft-tip = Hape këtë skicë në redaktues
 reading-previous-thread = Biseda e mëparshme
 reading-next-thread = Biseda e radhës
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Gjej në këtë bisedë
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } nga { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } nga { $total }+
+reading-find-none = Asnjë përputhje
+reading-find-previous = Përputhja e mëparshme
+reading-find-next = Përputhja e radhës
+reading-find-close = Mbyll
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Shfaq përputhjet në tekstin e palosur
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Ruaj…
 reading-saved-to = U ruajt te { $folder }
 reading-save-to = Ruaj te { $folder }
 reading-save-all = Ruaji të gjitha
+reading-save-picked = Ruaj { $n }
+reading-files-dragged = { $n ->
+    [one] 1 skedar
+   *[other] { $n } skedarë
+}
 reading-save-all-to = Ruaji të gjitha te { $folder }
 reading-drag-not-ready = { $name } po shkarkohet ende. Tërhiqeni sërish pas pak.
 # An attachment's kind when its name has no extension.
@@ -100,6 +123,7 @@ reading-saved-to-downloads = { $folder } nuk ekziston, ndaj u ruajt te { $os ->
 ## The thread
 
 reading-remove-label = Hiq etiketën
+reading-remove-tag = Hiq shenjën
 reading-in-trash-own-server = Në kosh. Serveri juaj i postës mund ta fshijë pas një kohe.
 reading-in-trash-gmail = Në kosh. Gmail e fshin përgjithmonë pas 30 ditësh.
 reading-restore = Rikthe
@@ -282,6 +306,31 @@ notes-save = Ruaj shënimin
 notes-delete = Fshi shënimin
 notes-deleted = Shënimi u fshi
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Përgjigju më vonë
+reply-later-remove = Hiq nga Përgjigju më vonë
+reply-later-added = { $n ->
+    [one] U shtua te Përgjigju më vonë
+   *[other] { $n } u shtuan te Përgjigju më vonë
+}
+reply-later-removed = { $n ->
+    [one] U hoq nga Përgjigju më vonë
+   *[other] { $n } u hoqën nga Përgjigju më vonë
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 për t’u përgjigjur
+   *[other] { $n } për t’u përgjigjur
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Përgjigju me radhë
+reply-later-skip = Anashkalo
+reply-later-stop = Ndalo
+reply-later-all-answered = Të gjitha u përgjigjën
+reply-later-empty-title = Asgjë për t’u përgjigjur
+reply-later-empty-line = Bisedat që i vendos te Përgjigju më vonë presin këtu.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

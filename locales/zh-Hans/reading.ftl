@@ -8,8 +8,13 @@ reading-delete = 删除
 reading-mark-done = 标记为完成
 reading-snooze = 延后
 reading-star = 加星标
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = 已读
+reading-word-unread = 未读
+reading-word-move = 移动
 reading-remove-star = 移除星标
-reading-add-label = 添加标签
+reading-labels = 标签
+reading-tags = 标记
 reading-move-to = 移到
 reading-move-to-trash = 移到废纸篓
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = 编辑草稿
 reading-edit-draft-tip = 在编辑器中打开此草稿
 reading-previous-thread = 上一个对话
 reading-next-thread = 下一个对话
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = 在此对话中查找
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = 无匹配项
+reading-find-previous = 上一个匹配项
+reading-find-next = 下一个匹配项
+reading-find-close = 关闭
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = 显示折叠文本中的匹配项
 
 ## A message's header
 
@@ -80,6 +98,10 @@ reading-save-ask = 存储…
 reading-saved-to = 已存储到“{ $folder }”
 reading-save-to = 存储到“{ $folder }”
 reading-save-all = 全部保存
+reading-save-picked = 保存 { $n } 个
+reading-files-dragged = { $n ->
+   *[other] { $n } 个文件
+}
 reading-save-all-to = 全部保存到“{ $folder }”
 reading-drag-not-ready = { $name } 仍在下载。请稍后再拖出来。
 # An attachment's kind when its name has no extension.
@@ -97,6 +119,7 @@ reading-saved-to-downloads = “{ $folder }”不存在，因此已存储到“�
 ## The thread
 
 reading-remove-label = 移除标签
+reading-remove-tag = 移除标记
 reading-in-trash-own-server = 在废纸篓中。你的邮件服务器可能会在一段时间后将其删除。
 reading-in-trash-gmail = 在废纸篓中。Gmail 会在 30 天后将其永久删除。
 reading-restore = 恢复
@@ -270,6 +293,30 @@ notes-save = 保存备注
 notes-delete = 删除备注
 notes-deleted = 已删除备注
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = 稍后回复
+reply-later-remove = 从“稍后回复”中移除
+reply-later-added = { $n ->
+    [1] 已添加到“稍后回复”
+   *[other] 已将 { $n } 个添加到“稍后回复”
+}
+reply-later-removed = { $n ->
+    [1] 已从“稍后回复”中移除
+   *[other] 已将 { $n } 个从“稍后回复”中移除
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+   *[other] { $n } 个待回复
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = 依次回复
+reply-later-skip = 跳过
+reply-later-stop = 停止
+reply-later-all-answered = 已全部回复
+reply-later-empty-title = 没有待回复的对话
+reply-later-empty-line = 你放入“稍后回复”的对话会在这里等候。
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

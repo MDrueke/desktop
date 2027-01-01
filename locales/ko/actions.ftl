@@ -48,6 +48,7 @@ actions-menu-no-matches = 일치 항목 없음
 actions-menu-labels-need-account = 라벨을 사용하려면 연결된 계정이 필요합니다.
 actions-menu-one-account = 한 계정의 대화만 선택하십시오.
 actions-menu-no-labels = 아직 라벨이 없습니다.
+actions-menu-no-tags = 아직 태그가 없습니다.
 actions-menu-create-new = 새로 만들기…
 
 # Move to: the system mailboxes, then labels.
@@ -115,6 +116,8 @@ actions-menu-save-all-attachments = 첨부 파일 모두 저장
 actions-menu-avatar-color = 아바타 색상
 actions-menu-always-show-in = 항상 표시할 위치…
 actions-menu-category-automatic = 자동
+actions-menu-category-put = { $name }: 항상 { $category }에 표시됩니다
+actions-menu-category-put-automatic = { $name }: 다시 자동으로 분류됩니다
 actions-menu-filter-like-this = 이와 같은 메시지 필터링
 actions-menu-block-name = { $name } 차단
 actions-menu-unblock-name = { $name } 차단 해제

@@ -27,7 +27,6 @@ labels-new-label = 새로운 라벨
 labels-edit-tag = 태그 편집
 labels-new-tag = 새로운 태그
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = 이 라벨이 있는 모든 계정과 해당 메일 서버에서 이름이 변경됩니다. 안에 있는 라벨도 함께 이동합니다.
 labels-sheet-new-every = 아직 이 라벨이 없는 모든 계정의 메일 서버와 Gmail에 만들어집니다.
 labels-sheet-rename-folder = 메일 서버에서도 이름이 변경되고 이동됩니다. 안에 있는 폴더도 함께 이동합니다.
 labels-sheet-rename-server = 메일 서버에서도 이름이 변경되고 이동됩니다. 안에 있는 라벨도 함께 이동합니다.
@@ -58,6 +57,7 @@ labels-proton-labels = 라벨
 labels-created = “{ $name }” 라벨을 만들었습니다.
 labels-moved = “{ $name }”(으)로 이동했습니다
 labels-labelled = “{ $name }” 라벨을 붙였습니다.
+labels-tagged = “{ $name }” 태그를 붙였습니다.
 labels-every-account-has = 모든 계정에 이미 “{ $name }” 라벨이 있습니다.
 labels-created-everywhere = 모든 계정에 “{ $name }” 라벨을 만들었습니다.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

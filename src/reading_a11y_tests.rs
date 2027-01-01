@@ -120,7 +120,10 @@ fn the_reading_toolbar_is_a_toolbar_of_named_buttons_with_their_keys() {
     named(&t!("reading-move-to-trash"));
     named(&t!("reading-snooze"));
     named(&t!("reading-star"));
-    named(&t!("reading-move-to"));
+    assert_eq!(
+        named(&t!("reading-move-to")).keyboard_shortcut(),
+        Some(crate::shortcuts::shown(&crate::shortcuts::label("move-to")).as_str())
+    );
     // One conversation: nothing before it or after it.
     assert!(named(&t!("reading-previous-thread")).disabled());
     assert!(named(&t!("reading-next-thread")).disabled());
@@ -132,6 +135,62 @@ fn the_reading_toolbar_is_a_toolbar_of_named_buttons_with_their_keys() {
         Some("more"),
         "the More button keeps its id"
     );
+}
+
+/// Reply, Reply all and Forward say their keys, the ones the user chose, and only on the
+/// latest message, the one those keys answer.
+#[test]
+fn the_answers_of_the_latest_message_say_their_keys() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = reading(&mut app);
+    let person = |name: &str| nimbra_core::mail::Person {
+        name: name.into(),
+        address: format!("{}@example.com", name.to_lowercase()),
+    };
+    nimbra.update(cx, |n, cx| {
+        let i = n.selected;
+        let mail = &mut n.mails[i];
+        mail.header.cc = vec![person("Ana"), person("Ben")];
+        mail.earlier = vec![nimbra_core::listing::Earlier {
+            header: mail.header.clone(),
+            expanded: true,
+            ..Default::default()
+        }]
+        .into();
+        cx.notify();
+    });
+    let keys = |cx: &mut gpui::VisualTestContext, label: &str| {
+        redraw(cx);
+        let tree = A11yTree::of(cx);
+        let main = tree.expect("Main", &t!("settings-reading-pane"));
+        let mut keys: Vec<Option<String>> = tree
+            .descendants(&main)
+            .iter()
+            .filter(|n| n.role() == "Button" && n.label() == Some(label))
+            .map(|n| n.keyboard_shortcut().map(str::to_string))
+            .collect();
+        keys.sort();
+        keys
+    };
+    for (label, id) in [
+        (t!("reading-reply-to-message"), "reply"),
+        (t!("reading-reply-all-to-message"), "reply-all"),
+        (t!("reading-forward-message"), "forward-message"),
+    ] {
+        let key = crate::shortcuts::shown(&crate::shortcuts::label(id));
+        assert!(!key.is_empty());
+        assert_eq!(keys(cx, &label), [None, Some(key)], "{id}");
+    }
+
+    let chosen = |keys: &[&str]| {
+        let keys = keys.iter().map(|k| k.to_string()).collect();
+        crate::shortcuts::set_current([("reply-all".to_string(), keys)].into());
+    };
+    chosen(&["y"]);
+    let label = t!("reading-reply-all-to-message");
+    assert_eq!(keys(cx, &label), [None, Some("Y".to_string())]);
+    chosen(&[]);
+    assert_eq!(keys(cx, &label), [None, None], "no key left to show");
 }
 
 #[test]

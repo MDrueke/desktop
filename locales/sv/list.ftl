@@ -27,7 +27,8 @@ list-mark-done = Markera som klar
 list-move-to-inbox = Flytta till inkorgen
 list-read-or-unread = Läst eller oläst
 list-star = Stjärnmärk
-list-label = Etikett
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Mottaget
 list-move-to = Flytta till
 list-snooze = Snooza
 list-spam = Skräppost
@@ -61,6 +62,8 @@ list-new-message = Nytt meddelande
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Inget oläst i { $mailbox }
+list-empty-unread-line = Det du har läst finns kvar här.
 list-empty-search-title = Inga resultat
 # { $query } is what was searched for.
 list-empty-search-line = Inget matchar ”{ $query }”.
@@ -130,7 +133,7 @@ list-section-rest = ALLT ANNAT
 
 ## Dragging threads
 
-list-drag-other-account = De konversationerna hör till ett annat konto.
+list-drag-other-account = De konversationerna hör till ett annat konto, och det här kan inte ta emot dem.
 list-drag-already-in-inbox = Redan i inkorgen.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Jag
@@ -154,6 +157,26 @@ list-row-messages-a11y =
         [one] { $n } meddelande
        *[other] { $n } meddelanden
     }
+list-row-group-a11y = Grupp
+list-group-count-more-a11y = { $n } eller fler
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Tillbaka till Inkorg
+list-group-done-title =
+    { $n ->
+        [one] Markera { $n } konversation som klar?
+       *[other] Markera { $n } konversationer som klara?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Flytta { $n } konversation till papperskorgen?
+       *[other] Flytta { $n } konversationer till papperskorgen?
+    }
+list-group-ask-starred =
+    { $n ->
+        [one] { $n } av dem är stjärnmärkt.
+       *[other] { $n } av dem är stjärnmärkta.
+    }
+list-group-ask-older = Äldre konversationer med den här avsändaren blir kvar.
 list-row-invite-a11y = Inbjudan
 list-row-attachments-a11y = Bilagor
 list-row-note-a11y = Anteckning: { $note }

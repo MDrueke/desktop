@@ -48,8 +48,8 @@ pub(crate) const PLAIN: [View; 19] = [
 ];
 
 impl Place {
-    /// Where `view` is, with `label` the id of an account label, or the name of every
-    /// account's label, it shows. `None` for a search, which is never reopened.
+    /// Where `view` is, with `label` the id of an account label, or the key of one
+    /// under All inboxes (`every_label_key`), it shows. `None` for a search, which is never reopened.
     pub fn of(account: &str, view: View, label: Option<String>) -> Option<Place> {
         let mut place = Place {
             account: account.to_string(),

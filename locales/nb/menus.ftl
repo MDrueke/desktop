@@ -89,7 +89,6 @@ palette-move-placeholder =
        *[other] Mappe eller etikett for { $n } samtaler
     }
 palette-move-to = Flytt til…
-palette-label = Etikett…
 palette-hide-images = Skjul bilder i lesevisning
 palette-show-images = Vis bilder i lesevisning
 palette-snooze = Slumre…
@@ -122,6 +121,9 @@ palette-enter-run = Kjør
 palette-hint-navigate = Naviger
 palette-hint-commands = Kommandoer
 palette-hint-close = Lukk
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Endre snarvei
+palette-hint-remove = Fjern snarvei
 
 menu-message-view-source = Vis kildekode
 palette-view-source = Vis kildekode
@@ -135,4 +137,43 @@ palette-count-a11y =
     { $n ->
         [one] { $n } treff
        *[other] { $n } treff
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Flytter til { $folder } i { $account }…
+palette-across-moved = Flyttet til { $folder } i { $account }. Angre henter bare originalen tilbake.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Kopiert til { $folder } i { $account }. Noe endret seg i mellomtiden, så originalen ble ikke flyttet.
+       *[other] Kopiert til { $folder } i { $account }. { $n } av dem endret seg i mellomtiden, så originalene deres ble ikke flyttet.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Flyttet til { $folder } i { $account }. Originalen ligger i papirkurven.
+palette-across-failed = Ikke flyttet til { $account }, originalen er uendret: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Noen av meldingene er allerede i { $account }.
+palette-across-not-connected = { $account } er ikke tilkoblet.
+palette-across-copy-badge = Kopier til
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Mappe i en annen konto for en kopi
+        [one] Mappe i en annen konto for en kopi
+       *[other] Mappe i en annen konto for kopier av { $n } samtaler
+    }
+palette-across-enter-copy = Kopier
+palette-across-copying = Kopierer til { $folder } i { $account }…
+palette-across-copy-done = Kopiert til { $folder } i { $account }. Originalen blir der den er.
+palette-across-copy-failed = Ikke kopiert til { $account }: { $why }
+palette-across-into-placeholder = Mappe i { $account }
+palette-across-menu-account = Til { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Denne samtalen har et utkast som ikke er sendt. Send eller forkast det først, eller kopier samtalen.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Denne samtalen har ingen melding å flytte eller kopiere.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Én er i { $account }, resten er som de var: { $why }
+       *[other] { $n } er i { $account }, resten er som de var: { $why }
     }

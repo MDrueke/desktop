@@ -27,7 +27,6 @@ labels-new-label = Новый ярлык
 labels-edit-tag = Изменить тег
 labels-new-tag = Новый тег
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Переименовывается во всех аккаунтах, где он есть, в том числе на их почтовых серверах. Вложенные ярлыки перемещаются вместе с ним.
 labels-sheet-new-every = Создаётся во всех аккаунтах, где его ещё нет: на их почтовых серверах и в Gmail.
 labels-sheet-rename-folder = Переименовывается и перемещается также на вашем почтовом сервере. Вложенные папки перемещаются вместе с ней.
 labels-sheet-rename-server = Переименовывается и перемещается также на вашем почтовом сервере. Вложенные ярлыки перемещаются вместе с ним.
@@ -58,6 +57,7 @@ labels-proton-labels = Ярлыки
 labels-created = Создан ярлык «{ $name }».
 labels-moved = Перемещено в «{ $name }»
 labels-labelled = Добавлен ярлык «{ $name }».
+labels-tagged = Добавлен тег «{ $name }».
 labels-every-account-has = Ярлык «{ $name }» уже есть во всех аккаунтах.
 labels-created-everywhere = Ярлык «{ $name }» создан во всех аккаунтах.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

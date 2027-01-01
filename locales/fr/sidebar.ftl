@@ -59,6 +59,10 @@ sidebar-hide-again = Les masquer à nouveau
 sidebar-new-label = Nouveau libellé
 sidebar-new-folder = Nouveau dossier
 sidebar-new-tag = Nouvelle étiquette
+sidebar-account-folders-a11y = { $account }, dossiers
+sidebar-account-labels-a11y = { $account }, libellés
+sidebar-new-folder-in = Nouveau dossier dans { $account }
+sidebar-new-label-in = Nouveau libellé dans { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Afficher les libellés imbriqués
 sidebar-show-folders-inside = Afficher les sous-dossiers

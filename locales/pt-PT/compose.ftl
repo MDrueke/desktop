@@ -18,6 +18,9 @@ compose-body-placeholder = Escreva a mensagem…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Adicionar Cc e Bcc
 compose-hide-cc-bcc = Ocultar Cc e Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Mostrar campos de endereço
+compose-hide-addresses = Ocultar campos de endereço
 compose-moving-attachments = A mover os anexos…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Editar texto alternativo
 compose-image-alt-placeholder = Descreva a imagem para quem não a consegue ver
 compose-image-remove = Remover
 compose-forgot-attachment = Escreveu “{ $word }”, mas nada está anexado. Queria anexar ficheiros?
+compose-forgot-subject = Esta mensagem não tem assunto.
+compose-add-subject = Adicionar um assunto
 compose-send-anyway = Enviar mesmo assim
 compose-attachment-words = anexo, anexos, anexado, anexada, em anexo, segue em anexo
 compose-answer-reply = Responder
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Pré-visualização indisponível. A citação ser
 compose-templates = Modelos
 compose-templates-search = Pesquisar modelos
 compose-templates-none = Nenhum modelo guardado
+compose-templates-none-yet = Ainda não há modelos. Crie um com “Novo modelo” em Definições › Escrita ou com “Guardar como modelo” ao escrever uma mensagem.
 compose-templates-save = Guardar como modelo…
 compose-templates-manage = Gerir modelos…
 compose-templates-save-title = Guardar como modelo

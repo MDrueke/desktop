@@ -464,6 +464,12 @@ impl Shared {
         s.leave_original();
     }
 
+    /// Ends it, the corrections as they are; one still being read stops.
+    pub(super) fn keep_fix(&self, s: &mut State) {
+        self.settle_fix(s);
+        s.close_fix();
+    }
+
     fn stop_fix(&self, s: &mut State) {
         s.close_fix();
         self.ask(s, ProofreadAsks::Stop);

@@ -27,7 +27,8 @@ list-mark-done = Marcar como hecho
 list-move-to-inbox = Mover a Recibidos
 list-read-or-unread = Leído o no leído
 list-star = Destacar
-list-label = Etiquetar
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Recibido
 list-move-to = Mover a
 list-snooze = Posponer
 list-spam = Spam
@@ -61,6 +62,8 @@ list-new-message = Nuevo mensaje
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Nada sin leer en { $mailbox }
+list-empty-unread-line = Lo que ya leíste sigue aquí.
 list-empty-search-title = Sin resultados
 # { $query } is what was searched for.
 list-empty-search-line = Nada coincide con «{ $query }».
@@ -130,7 +133,7 @@ list-section-rest = TODO LO DEMÁS
 
 ## Dragging threads
 
-list-drag-other-account = Esas conversaciones pertenecen a otra cuenta.
+list-drag-other-account = Esas conversaciones pertenecen a otra cuenta, y esta no puede recibirlas.
 list-drag-already-in-inbox = Ya está en Recibidos.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Yo
@@ -154,6 +157,26 @@ list-row-messages-a11y =
         [one] { $n } mensaje
        *[other] { $n } mensajes
     }
+list-row-group-a11y = Grupo
+list-group-count-more-a11y = { $n } o más
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Volver a Recibidos
+list-group-done-title =
+    { $n ->
+        [one] ¿Marcar { $n } conversación como hecha?
+       *[other] ¿Marcar { $n } conversaciones como hechas?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] ¿Mover { $n } conversación a la papelera?
+       *[other] ¿Mover { $n } conversaciones a la papelera?
+    }
+list-group-ask-starred =
+    { $n ->
+        [one] { $n } de ellas está destacada.
+       *[other] { $n } de ellas están destacadas.
+    }
+list-group-ask-older = Las conversaciones más antiguas con este remitente se quedan.
 list-row-invite-a11y = Invitación
 list-row-attachments-a11y = Adjuntos
 list-row-note-a11y = Nota: { $note }

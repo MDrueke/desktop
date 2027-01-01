@@ -49,6 +49,7 @@ actions-menu-no-matches = Nincs találat
 actions-menu-labels-need-account = A címkékhez csatlakoztatott fiók kell.
 actions-menu-one-account = Egy fiók beszélgetéseit válassza ki.
 actions-menu-no-labels = Még nincsenek címkéi.
+actions-menu-no-tags = Még nincsenek kulcsszavai.
 actions-menu-create-new = Új létrehozása…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Összes melléklet mentése
 actions-menu-avatar-color = Avatar színe
 actions-menu-always-show-in = Mindig itt jelenjen meg…
 actions-menu-category-automatic = Automatikus
+actions-menu-category-put = { $name } mindig itt jelenik meg: { $category }
+actions-menu-category-put-automatic = { $name } újra automatikusan lesz rendezve
 actions-menu-filter-like-this = Hasonló üzenetek szűrése
 actions-menu-block-name = { $name } letiltása
 actions-menu-unblock-name = { $name } tiltásának feloldása

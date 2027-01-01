@@ -268,7 +268,13 @@ impl Tools {
     }
 
     /// Logs a call the user is asked about: their no is a refusal.
-    fn log_asked<T>(&self, tool: &str, account: &str, detail: String, result: &Result<T, String>) {
+    pub(super) fn log_asked<T>(
+        &self,
+        tool: &str,
+        account: &str,
+        detail: String,
+        result: &Result<T, String>,
+    ) {
         let outcome = match result {
             Ok(_) => Outcome::Done,
             Err(why) if why.contains("the user didn't") || why.contains("doesn't allow") => {

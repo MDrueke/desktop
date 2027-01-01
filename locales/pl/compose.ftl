@@ -18,6 +18,9 @@ compose-body-placeholder = Napisz wiadomość…
 compose-cc-bcc = DW UDW
 compose-add-cc-bcc = Dodaj DW i UDW
 compose-hide-cc-bcc = Ukryj DW i UDW
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Pokaż pola adresów
+compose-hide-addresses = Ukryj pola adresów
 compose-moving-attachments = Przenoszenie załączników…
 
 # The formatting toolbar (tooltips).
@@ -196,6 +199,8 @@ compose-image-alt-edit = Edytuj tekst alternatywny
 compose-image-alt-placeholder = Opisz obraz dla osób, które go nie widzą
 compose-image-remove = Usuń
 compose-forgot-attachment = Napisano „{ $word }”, ale nic nie jest załączone. Czy chcesz załączyć pliki?
+compose-forgot-subject = Ta wiadomość nie ma tematu.
+compose-add-subject = Dodaj temat
 compose-send-anyway = Wyślij mimo to
 compose-attachment-words = w załączniku, załącznik, załączniki, załączam, załączony, załączona
 compose-answer-reply = Odpowiedz
@@ -226,6 +231,7 @@ compose-editor-quote-failed = Podgląd niedostępny. Cytat zostanie wysłany.
 compose-templates = Szablony
 compose-templates-search = Szukaj szablonów
 compose-templates-none = Brak zapisanych szablonów
+compose-templates-none-yet = Nie ma jeszcze szablonów. Utwórz szablon przyciskiem „Nowy szablon” w Ustawieniach › Pisanie albo poleceniem „Zapisz jako szablon” podczas pisania wiadomości.
 compose-templates-save = Zapisz jako szablon…
 compose-templates-manage = Zarządzaj szablonami…
 compose-templates-save-title = Zapisz jako szablon

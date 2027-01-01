@@ -323,6 +323,7 @@ impl Render for ShortcutsSheet {
             .aria_description(hint)
             // Its last pixels at a fractional scale (`ui::backdrop`).
             .children(crate::ui::backdrop(t.raised))
+            .children(crate::ui::title_band())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 this.key(event, window, cx)

@@ -8,8 +8,13 @@ reading-delete = Eliminar
 reading-mark-done = Marcar como hecho
 reading-snooze = Posponer
 reading-star = Destacar
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Leído
+reading-word-unread = No leído
+reading-word-move = Mover
 reading-remove-star = Quitar estrella
-reading-add-label = Añadir una etiqueta
+reading-labels = Etiquetas
+reading-tags = Marcas
 reading-move-to = Mover a
 reading-move-to-trash = Mover a la papelera
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Editar borrador
 reading-edit-draft-tip = Abrir este borrador en el editor
 reading-previous-thread = Conversación anterior
 reading-next-thread = Conversación siguiente
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Buscar en esta conversación
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } de { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } de { $total }+
+reading-find-none = Sin resultados
+reading-find-previous = Resultado anterior
+reading-find-next = Resultado siguiente
+reading-find-close = Cerrar
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Mostrar resultados en el texto plegado
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Guardar…
 reading-saved-to = Guardado en { $folder }
 reading-save-to = Guardar en { $folder }
 reading-save-all = Guardar todo
+reading-save-picked = Guardar { $n }
+reading-files-dragged = { $n ->
+    [one] 1 archivo
+   *[other] { $n } archivos
+}
 reading-save-all-to = Guardar todo en { $folder }
 reading-drag-not-ready = { $name } todavía se está descargando. Vuelve a arrastrarlo en un momento.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = { $folder } no existe, así que se guardó en Desca
 ## The thread
 
 reading-remove-label = Quitar etiqueta
+reading-remove-tag = Quitar marca
 reading-in-trash-own-server = En la papelera. Tu servidor de correo puede eliminarlo pasado un tiempo.
 reading-in-trash-gmail = En la papelera. Gmail lo elimina definitivamente pasados 30 días.
 reading-restore = Restaurar
@@ -279,6 +303,31 @@ notes-save = Guardar nota
 notes-delete = Eliminar nota
 notes-deleted = Nota eliminada
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Responder más tarde
+reply-later-remove = Quitar de Responder más tarde
+reply-later-added = { $n ->
+    [one] Añadida a Responder más tarde
+   *[other] { $n } añadidas a Responder más tarde
+}
+reply-later-removed = { $n ->
+    [one] Quitada de Responder más tarde
+   *[other] { $n } quitadas de Responder más tarde
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 por responder
+   *[other] { $n } por responder
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Responder seguidas
+reply-later-skip = Saltar
+reply-later-stop = Detener
+reply-later-all-answered = Todo respondido
+reply-later-empty-title = Nada por responder
+reply-later-empty-line = Las conversaciones que pongas en Responder más tarde esperan aquí.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

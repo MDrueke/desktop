@@ -26,14 +26,15 @@ use crate::app::keyboard_menus::{
 use crate::app::{
     AddLabel, AddNote, AiAsk, AiCompose, AiSummarize, AiTranslateMessage, AiTranslateTo,
     AttachFiles, Back, ColorMail, Compose, Confirm, CopySenderAddress, FindFromSender,
-    FindSameSubject, FindWithSender, First, FocusSearch, FocusSidebar, Forward, ForwardMessage,
-    GoAllMail, GoDrafts, GoInbox, GoScheduled, GoSent, GoSnoozed, GoStarred, HideApp, HideWindow,
-    Last, MarkDone, MarkUnread, Minimize, MoveTo, Next, NextSpace, OpenInWindow, OpenSettings,
-    OpenSnooze, PageDown, PageUp, PickDown, PickThread, PickUp, Prev, PrevSpace, Print,
-    PrintMessage, Reload, Reply, ReplyAll, ReportSpam, SaveDraft, SearchAnywhere, SelectAllThreads,
-    SendLaterMenu, SendMail, SendScheduledNow, ShowPerson, ShowSubscriptions, ToggleCcBcc,
-    ToggleFullCompose, ToggleList, ToggleOriginal, TogglePalette, ToggleReaderImages,
-    ToggleShortcuts, ToggleSidebar, ToggleStar, ToggleTheme, Trash, Undo,
+    FindInMessage, FindNext, FindPrev, FindSameSubject, FindWithSender, First, FocusSearch,
+    FocusSidebar, Forward, ForwardMessage, GoAllMail, GoDrafts, GoInbox, GoScheduled, GoSent,
+    GoSnoozed, GoStarred, HideApp, HideWindow, Last, MarkDone, MarkUnread, Minimize, MoveTo, Next,
+    NextSpace, OpenInWindow, OpenSettings, OpenSnooze, PageDown, PageUp, PickDown, PickThread,
+    PickUp, Prev, PrevSpace, Print, PrintMessage, Reload, Reply, ReplyAll, ReplyLater, ReplyWith,
+    ReportSpam, SaveDraft, SearchAnywhere, SelectAllThreads, SendLaterMenu, SendMail,
+    SendScheduledNow, ShowPerson, ShowSubscriptions, ToggleCcBcc, ToggleFullCompose, ToggleList,
+    ToggleOriginal, TogglePalette, ToggleReaderImages, ToggleShortcuts, ToggleSidebar, ToggleStar,
+    ToggleTheme, Trash, Undo,
 };
 
 /// The operating system key bindings are read and written for: GPUI spells the platform
@@ -166,6 +167,28 @@ pub static TABLE: &[Shortcut] = {
             M,
             boxed::<ToggleOriginal>,
         ),
+        // Not ⌘F, which looks in all the mail, but in Apple Mail's keys.
+        s(
+            "find-in-message",
+            Reading,
+            &["alt-cmd-f", "ctrl-alt-f"],
+            Some("Mail"),
+            boxed::<FindInMessage>,
+        ),
+        s(
+            "find-next",
+            Reading,
+            &["cmd-g", "ctrl-g"],
+            Some("Mail"),
+            boxed::<FindNext>,
+        ),
+        s(
+            "find-prev",
+            Reading,
+            &["cmd-shift-g", "ctrl-shift-g"],
+            Some("Mail"),
+            boxed::<FindPrev>,
+        ),
         s(
             "ai-summarize",
             Reading,
@@ -236,6 +259,13 @@ pub static TABLE: &[Shortcut] = {
         s("move-to", Organising, &["v"], M, boxed::<MoveTo>),
         s("label", Organising, &["l"], M, boxed::<AddLabel>),
         s("note", Organising, &["n"], M, boxed::<AddNote>),
+        s(
+            "reply-later",
+            Organising,
+            &["shift-r"],
+            M,
+            boxed::<ReplyLater>,
+        ),
         s(
             "trash",
             Organising,
@@ -331,6 +361,7 @@ pub static TABLE: &[Shortcut] = {
         s("compose", Writing, &["c", "cmd-n"], None, boxed::<Compose>),
         s("reply", Writing, &["r"], M, boxed::<Reply>),
         s("reply-all", Writing, &["a"], M, boxed::<ReplyAll>),
+        s("reply-with", Writing, &["t"], M, boxed::<ReplyWith>),
         s(
             "forward-message",
             Writing,
@@ -516,9 +547,38 @@ pub fn find(id: &str) -> Option<&'static Shortcut> {
     TABLE.iter().find(|s| s.id == id)
 }
 
+/// What the id of a command palette row starts with, when a key was given to it there and
+/// it is no action of the table: a mailbox, a label, an account (`app::palette_keys`).
+pub const ROW: &str = "palette:";
+
+/// Every such row, as the table would have it: no key of its own, and one given to it works
+/// where the mail view's do (with ⌘ or ⌃, while typing in one of its fields too).
+static PALETTE_ROW: Shortcut = Shortcut {
+    id: ROW,
+    section: Section::Reading,
+    defaults: &[],
+    chord: Some("Mail"),
+    action: || Box::new(gpui::NoAction),
+};
+
+/// The action of the table with this id, or `PALETTE_ROW` for a row's.
+pub fn given(id: &str) -> Option<&'static Shortcut> {
+    if id.starts_with(ROW) {
+        Some(&PALETTE_ROW)
+    } else {
+        find(id)
+    }
+}
+
+/// The palette's rows with keys, by id.
+pub fn rows(overrides: &Overrides) -> impl Iterator<Item = (&String, &Vec<String>)> {
+    overrides.iter().filter(|(id, _)| id.starts_with(ROW))
+}
+
 // ------------------------------------------------------------------ keys
 
-/// The keys changed from their defaults, by action id. An empty list: no key at all.
+/// The keys changed from their defaults, by action id (or a palette row's, `ROW`). An empty
+/// list: no key at all.
 pub type Overrides = BTreeMap<String, Vec<String>>;
 
 /// The overrides in effect, read by everything that shows a key.
@@ -609,16 +669,34 @@ pub fn keys_in(overrides: &Overrides, shortcut: &Shortcut) -> Vec<String> {
 }
 
 /// The action's keys now.
-/// Whether any action of the table has `key` now (its defaults, a preset or the user's).
+/// Whether any action of the table, or row of the palette, has `key` now (its defaults, a
+/// preset or the user's).
 pub fn in_table(key: &str) -> bool {
     let current = current();
     TABLE
         .iter()
         .any(|shortcut| keys_in(&current, shortcut).iter().any(|k| k == key))
+        || rows(&current).any(|(_, keys)| keys.iter().any(|k| k == key))
 }
 
 pub fn keys(id: &str) -> Vec<String> {
-    find(id).map_or_else(Vec::new, |s| keys_in(&current(), s))
+    let current = current();
+    find(id).map_or_else(
+        || current.get(id).cloned().unwrap_or_default(),
+        |s| keys_in(&current, s),
+    )
+}
+
+/// Every action whose keys can be changed, with those it has now.
+pub fn all_keys() -> Overrides {
+    let current = current();
+    let keys = |s: &Shortcut| (s.id.to_string(), keys_in(&current, s));
+    TABLE.iter().map(keys).collect()
+}
+
+/// `keys` for `shortcut` as shown where room is short: Nimbra's own for `None`.
+pub fn shown_keys(shortcut: &Shortcut, keys: Option<Vec<String>>) -> String {
+    compact(&keys.unwrap_or_else(|| defaults_of(shortcut))).join(" ")
 }
 
 /// A binding of `key` to `action` in `context`, or `None` when GPUI cannot take the key.
@@ -698,6 +776,12 @@ pub fn bindings(overrides: &Overrides) -> Vec<KeyBinding> {
             if shortcut.chord == Some(COMPOSER) {
                 editor.extend(binding(&key, Box::new(gpui::NoAction), Some(EDITOR)));
             }
+        }
+    }
+    for (id, keys) in rows(overrides) {
+        for key in keys {
+            let run = Box::new(crate::app::RunPaletteRow(id.clone()));
+            app.extend(binding(key, run, context_for(&PALETTE_ROW, key)));
         }
     }
     app.extend(editor);
@@ -952,8 +1036,8 @@ pub enum Taken {
     Own,
     /// A key that cannot be changed, by what it does.
     Fixed(SharedString),
-    /// Other actions, by id.
-    Used(Vec<&'static str>),
+    /// Other actions, or rows of the palette, by id.
+    Used(Vec<String>),
 }
 
 /// Who has `key` (normalized) besides `id`. `fixed` is the keys that stay, with their names.
@@ -966,7 +1050,7 @@ pub fn taken(
     if let Some((_, name)) = fixed.iter().find(|(k, _)| clashes(k, key)) {
         return Taken::Fixed(name.clone());
     }
-    let Some(own) = find(id) else {
+    let Some(own) = given(id) else {
         return Taken::Free;
     };
     let mut used = Vec::new();
@@ -977,7 +1061,16 @@ pub fn taken(
                     return Taken::Own;
                 }
             } else {
-                used.push(shortcut.id);
+                used.push(shortcut.id.to_string());
+            }
+        }
+    }
+    if meet(own, &PALETTE_ROW) {
+        for (row, keys) in rows(overrides) {
+            if row != id && keys.iter().any(|k| clashes(k, key)) {
+                used.push(row.clone());
+            } else if row == id && keys.iter().any(|k| k == key) {
+                return Taken::Own;
             }
         }
     }
@@ -995,7 +1088,7 @@ fn works_in_mail(shortcut: &Shortcut) -> bool {
 
 /// `works_in_mail` for the action with this id.
 pub fn in_mail(id: &str) -> bool {
-    find(id).is_some_and(works_in_mail)
+    given(id).is_some_and(works_in_mail)
 }
 
 /// The actions of the table with a key that clashes with `key` in the mail view, where a
@@ -1015,7 +1108,11 @@ pub fn taken_in_mail(overrides: &Overrides, key: &str, fixed: &[(String, SharedS
     if let Some((_, name)) = fixed.iter().find(|(k, _)| clashes(k, key)) {
         return Taken::Fixed(name.clone());
     }
-    let used: Vec<&'static str> = users_in_mail(overrides, key).map(|s| s.id).collect();
+    let mut used: Vec<String> = users_in_mail(overrides, key)
+        .map(|s| s.id.to_string())
+        .collect();
+    let with_it = rows(overrides).filter(|(_, keys)| keys.iter().any(|k| clashes(k, key)));
+    used.extend(with_it.map(|(row, _)| row.clone()));
     if used.is_empty() {
         Taken::Free
     } else {
@@ -1023,10 +1120,10 @@ pub fn taken_in_mail(overrides: &Overrides, key: &str, fixed: &[(String, SharedS
     }
 }
 
-/// Takes `key`, and any that clashes with it, from the actions of the mail view, for a quick
-/// action to have it.
+/// Takes `key`, and any that clashes with it, from the actions of the mail view and the rows
+/// of the palette, for a quick action to have it.
 pub fn give_up(overrides: &Overrides, key: &str) -> Overrides {
-    let mut next = overrides.clone();
+    let mut next = without_rows_keys(overrides, &[key.to_string()]);
     for shortcut in users_in_mail(overrides, key) {
         let mut kept = keys_in(overrides, shortcut);
         kept.retain(|k| !clashes(k, key));
@@ -1072,12 +1169,66 @@ pub fn replace(overrides: &Overrides, id: &str, key: &str) -> Overrides {
     set_keys(overrides, id, &[key.to_string()])
 }
 
+/// `overrides` with `keys` for `id` (none given: Nimbra's own), as an assistant asks: held to
+/// what Settings takes, and taken from the other actions as it does. `Err` says why not.
+pub fn asked(
+    overrides: &Overrides,
+    id: &str,
+    keys: Option<&[String]>,
+    fixed: &[(String, SharedString)],
+) -> Result<Overrides, String> {
+    let shortcut = find(id).ok_or_else(|| format!("no action {id} to give keys to"))?;
+    let Some(keys) = keys else {
+        return Ok(set_keys(overrides, id, &defaults_of(shortcut)));
+    };
+    let mut clean = Vec::new();
+    for key in keys {
+        let key = normalize(key)
+            .filter(|key| fits(shortcut, key))
+            .ok_or_else(|| format!("{id} can't have the key {key}"))?;
+        if let Taken::Fixed(name) = taken(overrides, id, &key, fixed) {
+            return Err(format!("{key} is always {name}: give {id} another key"));
+        }
+        if !clean.contains(&key) {
+            clean.push(key);
+        }
+    }
+    Ok(set_keys(overrides, id, &clean))
+}
+
+/// `overrides` with `keys`, and any that clashes with one, taken from the palette's rows. A
+/// row has no key of its own to come back to: left with none, it is not kept.
+fn without_rows_keys(overrides: &Overrides, keys: &[String]) -> Overrides {
+    let mut next = overrides.clone();
+    for (row, had) in rows(overrides) {
+        let mut kept = had.clone();
+        kept.retain(|k| !keys.iter().any(|key| clashes(k, key)));
+        if kept.is_empty() {
+            next.remove(row);
+        } else {
+            next.insert(row.clone(), kept);
+        }
+    }
+    next
+}
+
 /// Gives `id` exactly `keys`, taking each from the other actions.
 fn set_keys(overrides: &Overrides, id: &str, keys: &[String]) -> Overrides {
-    let mut next = overrides.clone();
-    let Some(own) = find(id) else {
-        return next;
+    let Some(own) = given(id) else {
+        return overrides.clone();
     };
+    let mut next = if meet(own, &PALETTE_ROW) {
+        without_rows_keys(overrides, keys)
+    } else {
+        overrides.clone()
+    };
+    if id.starts_with(ROW) {
+        if keys.is_empty() {
+            next.remove(id);
+        } else {
+            next.insert(id.to_string(), keys.to_vec());
+        }
+    }
     for shortcut in TABLE {
         if shortcut.id == id {
             put(&mut next, shortcut, keys.to_vec());
@@ -1099,20 +1250,22 @@ fn set_keys(overrides: &Overrides, id: &str, keys: &[String]) -> Overrides {
     next
 }
 
-/// The other actions that would lose a key if `id` took `keys`.
-pub fn losers(overrides: &Overrides, id: &str, keys: &[String]) -> Vec<&'static str> {
-    let Some(own) = find(id) else {
+/// The other actions, and rows of the palette, that would lose a key if `id` took `keys`.
+pub fn losers(overrides: &Overrides, id: &str, keys: &[String]) -> Vec<String> {
+    let Some(own) = given(id) else {
         return Vec::new();
     };
+    let lost = |had: &[String]| had.iter().any(|k| keys.iter().any(|key| clashes(k, key)));
     TABLE
         .iter()
         .filter(|shortcut| shortcut.id != id && meet(own, shortcut))
-        .filter(|shortcut| {
-            keys_in(overrides, shortcut)
-                .iter()
-                .any(|k| keys.iter().any(|key| clashes(k, key)))
-        })
-        .map(|shortcut| shortcut.id)
+        .filter(|shortcut| lost(&keys_in(overrides, shortcut)))
+        .map(|shortcut| shortcut.id.to_string())
+        .chain(
+            rows(overrides)
+                .filter(|(row, had)| *row != id && meet(own, &PALETTE_ROW) && lost(had))
+                .map(|(row, _)| row.clone()),
+        )
         .collect()
 }
 
@@ -1227,12 +1380,14 @@ impl Preset {
     }
 }
 
-/// How many actions have other keys in `a` than in `b`.
+/// How many actions, and rows of the palette, have other keys in `a` than in `b`.
 fn differences(a: &Overrides, b: &Overrides) -> usize {
-    TABLE
+    let changed = TABLE
         .iter()
         .filter(|s| keys_in(a, s) != keys_in(b, s))
-        .count()
+        .count();
+    let given = rows(a).filter(|(id, keys)| b.get(*id) != Some(*keys));
+    changed + given.count() + rows(b).filter(|(id, _)| !a.contains_key(*id)).count()
 }
 
 /// Gmail's keys (with its keyboard shortcuts on), where they are not Nimbra's. Each preset
@@ -1269,6 +1424,8 @@ static APPLE_MAIL: &[(&str, &[&str])] = &[
     ("send", &["cmd-shift-d", "cmd-enter", "ctrl-enter"]),
     ("toggle-sidebar", &["ctrl-cmd-s", "cmd-b", "ctrl-b"]),
     ("report-spam", &["!", "shift-1", "cmd-shift-j"]),
+    ("focus-search", &["/", "alt-cmd-f"]),
+    ("find-in-message", &["cmd-f", "ctrl-f"]),
 ];
 
 /// Outlook for Mac's.
@@ -1314,7 +1471,7 @@ pub fn parse(bytes: &[u8]) -> Option<Overrides> {
     let saved = raw
         .into_iter()
         .filter_map(|(id, keys)| {
-            let shortcut = find(&id)?;
+            let shortcut = given(&id)?;
             let mut clean: Vec<String> = Vec::new();
             for key in keys.iter().filter_map(|k| normalize(k)) {
                 if !clean.contains(&key) && !retired(&id, &key) {
@@ -1346,7 +1503,8 @@ fn saved_keys_win(saved: Overrides) -> Overrides {
                         && saved
                             .get(other.id)
                             .is_some_and(|keys| keys.iter().any(|k| clashes(k, key)))
-                })
+                }) && !(meet(shortcut, &PALETTE_ROW)
+                    && rows(&saved).any(|(_, keys)| keys.iter().any(|k| clashes(k, key))))
             })
             .cloned()
             .collect();
@@ -1572,6 +1730,7 @@ mod tests {
         ("c", M, "Compose"),
         ("r", M, "Reply"),
         ("a", M, "ReplyAll"),
+        ("t", M, "ReplyWith"),
         ("f", M, "ForwardMessage"),
         ("j", M, "Next"),
         ("down", M, "Next"),
@@ -1621,6 +1780,13 @@ mod tests {
         ("shift-up", M, "PickUp"),
         ("shift-k", M, "PickUp"),
         ("o", M, "OpenInWindow"),
+        // Finding words in the open conversation, new with its bar.
+        ("alt-cmd-f", Some("Mail"), "FindInMessage"),
+        ("ctrl-alt-f", Some("Mail"), "FindInMessage"),
+        ("cmd-g", Some("Mail"), "FindNext"),
+        ("ctrl-g", Some("Mail"), "FindNext"),
+        ("cmd-shift-g", Some("Mail"), "FindPrev"),
+        ("ctrl-shift-g", Some("Mail"), "FindPrev"),
         ("space", M, "PageDown"),
         ("shift-space", M, "PageUp"),
         ("?", M, "ToggleShortcuts"),
@@ -1652,6 +1818,8 @@ mod tests {
         ("l", M, "AddLabel"),
         // And N, the conversation's note.
         ("n", M, "AddNote"),
+        // And ⇧R, the Reply later pile.
+        ("shift-r", M, "ReplyLater"),
         // And without a mouse: the context menu, the Unread filter, the sidebar's order and
         // nesting, and the composer's Discard (`keyboard_menus`).
         ("shift-f10", M, "ContextMenu"),
@@ -1957,7 +2125,7 @@ mod tests {
         let fixed = vec![("cmd-q".to_string(), SharedString::from("Quit"))];
         assert_eq!(
             taken(&none, "reply", "e", &fixed),
-            Taken::Used(vec!["mark-done"])
+            Taken::Used(vec!["mark-done".into()])
         );
         assert_eq!(
             taken(&none, "reply", "cmd-q", &fixed),
@@ -1990,6 +2158,48 @@ mod tests {
         assert!(reset_taking(&none_left, "snooze").is_empty());
         // A two-step key clashes with its first step: G takes every Go to's key.
         assert_eq!(losers(&none, "reply", &["g".into()]).len(), 7);
+    }
+
+    #[test]
+    fn a_palette_rows_key_is_kept_and_wins_like_an_actions() {
+        let row = format!("{ROW}primary");
+        let file = |json: &str| parse(json.as_bytes()).expect("a file");
+        let given = file(r#"{"palette:primary": ["g p", "a b c", "g p"], "gone": ["y"]}"#);
+        assert_eq!(given, [(row.clone(), vec!["g p".to_string()])].into());
+        assert_eq!(taken(&given, &row, "g p", &[]), Taken::Own);
+        assert_eq!(
+            taken(&given, "reply", "g p", &[]),
+            Taken::Used(vec![row.clone()])
+        );
+        assert_eq!(losers(&given, "reply", &["g p".into()]), [row.as_str()]);
+        // Bold is only ever pressed in the editor, where a row's key does nothing.
+        assert_eq!(taken(&given, "bold", "g p", &[]), Taken::Free);
+        // Taken by an action: the row has none, and is not kept. Reset all sees the rows.
+        assert_eq!(
+            replace(&given, "reply", "g p"),
+            [("reply".to_string(), vec!["g p".to_string()])].into()
+        );
+        assert_eq!(Preset::nearest(&given), (Preset::Nimbra, 1));
+        // Saved over a default: the action that has it out of the box goes without.
+        let over = file(r#"{"palette:primary": ["e"], "palette:done": []}"#);
+        assert_eq!(over.get("mark-done"), Some(&vec![]));
+        assert!(!over.contains_key("palette:done"));
+        assert_eq!(replace(&Overrides::new(), &row, "e"), over);
+    }
+
+    #[test]
+    fn a_quick_action_and_a_palette_row_never_share_a_key() {
+        let row = format!("{ROW}primary");
+        let given: Overrides = [(row.clone(), vec!["g p".to_string(), "g y".into()])].into();
+        assert_eq!(
+            taken_in_mail(&given, "g p", &[]),
+            Taken::Used(vec![row.clone()])
+        );
+        assert_eq!(taken_in_mail(&given, "g q", &[]), Taken::Free);
+        assert!(in_mail(&row));
+        let left = give_up(&given, "g p");
+        assert_eq!(left, [(row, vec!["g y".to_string()])].into());
+        assert_eq!(give_up(&left, "g y"), Overrides::new());
     }
 
     #[test]

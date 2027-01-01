@@ -27,7 +27,6 @@ labels-new-label = Új címke
 labels-edit-tag = Kulcsszó szerkesztése
 labels-new-tag = Új kulcsszó
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Átnevezve minden fiókban, amelyikben megvan, a levelezőszervereiken is. A benne lévő címkék vele együtt mozognak.
 labels-sheet-new-every = Létrejön minden fiókban, amelyikben még nincs meg: a levelezőszervereiken és a Gmailben.
 labels-sheet-rename-folder = A levelezőszerveren is átnevezve és áthelyezve. A benne lévő mappák vele együtt mozognak.
 labels-sheet-rename-server = A levelezőszerveren is átnevezve és áthelyezve. A benne lévő címkék vele együtt mozognak.
@@ -58,6 +57,7 @@ labels-proton-labels = Címkék
 labels-created = Létrehozva: „{ $name }”.
 labels-moved = Áthelyezve ide: „{ $name }”
 labels-labelled = Címkézve: „{ $name }”.
+labels-tagged = Kulcsszó hozzáadva: „{ $name }”.
 labels-every-account-has = Már minden fiókban megvan: „{ $name }”.
 labels-created-everywhere = Létrehozva minden fiókban: „{ $name }”.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

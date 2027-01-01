@@ -27,7 +27,8 @@ list-mark-done = Marker som ferdig
 list-move-to-inbox = Flytt til innboksen
 list-read-or-unread = Lest eller ulest
 list-star = Stjernemerk
-list-label = Etikett
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Mottatt
 list-move-to = Flytt til
 list-snooze = Slumre
 list-spam = Søppelpost
@@ -61,6 +62,8 @@ list-new-message = Ny melding
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Ingenting ulest i { $mailbox }
+list-empty-unread-line = Det du har lest, er fortsatt her.
 list-empty-search-title = Ingen resultater
 # { $query } is what was searched for.
 list-empty-search-line = Ingenting samsvarer med «{ $query }».
@@ -130,7 +133,7 @@ list-section-rest = ALT ANNET
 
 ## Dragging threads
 
-list-drag-other-account = De samtalene hører til en annen konto.
+list-drag-other-account = De samtalene hører til en annen konto, og denne kan ikke ta imot dem.
 list-drag-already-in-inbox = Allerede i innboksen.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Meg
@@ -154,6 +157,22 @@ list-row-messages-a11y =
         [one] { $n } melding
        *[other] { $n } meldinger
     }
+list-row-group-a11y = Gruppe
+list-group-count-more-a11y = { $n } eller flere
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Tilbake til Innboks
+list-group-done-title =
+    { $n ->
+        [one] Vil du markere { $n } samtale som ferdig?
+       *[other] Vil du markere { $n } samtaler som ferdige?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Vil du flytte { $n } samtale til papirkurven?
+       *[other] Vil du flytte { $n } samtaler til papirkurven?
+    }
+list-group-ask-starred = { $n } av dem har stjerne.
+list-group-ask-older = Eldre samtaler med denne avsenderen blir værende.
 list-row-invite-a11y = Invitasjon
 list-row-attachments-a11y = Vedlegg
 list-row-note-a11y = Notat: { $note }

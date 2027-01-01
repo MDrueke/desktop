@@ -46,6 +46,12 @@ app-view-archive = Arkivi
 app-view-important = Të rëndësishme
 app-view-spam = Spam
 app-view-trash = Koshi
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Të padëshiruarat
+app-view-junk-email = Posta e padëshiruar
+app-view-sent-items = Artikujt e dërguar
+app-view-deleted-items = Artikujt e fshirë
 app-view-search = Kërkim
 # A label whose name is not known yet.
 app-view-label = Etiketë
@@ -112,6 +118,45 @@ app-assistant-filter-title = Ta lejoni { $name } të shtojë një filtër?
 app-assistant-filter-body = { $name } do të shtojë këtë filtër te { $account }. Tani e tutje do të rendisë postën e re atje. Mund ta ndryshoni te Preferencat › Filtrat.
 app-assistant-filter-delete-title = Ta lejoni { $name } të fshijë një filtër?
 app-assistant-filter-delete-body = { $name } do të fshijë këtë filtër nga { $account }. Posta që ka renditur tashmë mbetet aty ku është.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Ta lejoni { $name } të shtojë një kuti inteligjente?
+app-assistant-smart-body = { $name } do të shtojë këtë kuti inteligjente në shiritin anësor. Ajo vetëm liston postë dhe nuk zhvendos asgjë.
+app-assistant-smart-add = Shto kutinë inteligjente
+app-assistant-smart-change-title = Ta lejoni { $name } të ndryshojë një kuti inteligjente?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } do ta ndryshojë “{ $mailbox }” si më poshtë.
+app-assistant-smart-delete-title = Ta lejoni { $name } të fshijë një kuti inteligjente?
+app-assistant-smart-delete-body = { $name } do të fshijë këtë kuti inteligjente. Posta që ajo liston mbetet aty ku është.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Gjithashtu
+app-assistant-change = Ndrysho
+app-assistant-setting-title = Ta lejoni { $name } të ndryshojë një preferencë?
+app-assistant-setting-body = { $name } do të ndryshojë këtë preferencë. Mund ta ktheni si më parë te Preferencat.
+app-assistant-setting = Preferenca
+app-assistant-setting-now = Tani
+# Before the value the setting would have.
+app-assistant-setting-then = Bëhet
+app-assistant-setting-on = Aktiv
+app-assistant-setting-off = Joaktiv
+app-assistant-suggest-title = Ta lejoni { $name } të sugjerojë ndryshime në këtë skicë?
+app-assistant-suggest-body = { $name } do të sugjerojë ndryshime te “{ $subject }” në { $account }. I pranoni ose i refuzoni te mesazhi. Derisa ta mbyllni Nimbra-n, mund të lexojë çfarë shkruani në këtë skicë dhe të sugjerojë sërish.
+app-assistant-settings-title = { $n ->
+        [1] Ta lejoni { $name } të ndryshojë një preferencë?
+       *[other] Ta lejoni { $name } të ndryshojë { $n } preferenca?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } do të ndryshojë këtë preferencë. Mund ta ktheni si më parë te Preferencat.
+       *[other] { $name } do të ndryshojë këto preferenca, të gjitha njëherësh. Mund t’i ktheni si më parë te Preferencat.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Asgjë
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Shkurtore: { $action }
+app-assistant-settings-hide-sidebar = Fshih shiritin anësor
+app-assistant-settings-hidden-mailboxes = Kutitë e fshehura
 app-full-access-title = Edhe një leje
 app-full-access-body = Fshirja përgjithmonë kërkon qasje të plotë të Google në postë, të cilën Nimbra nuk e kërkon derisa të duhet. Google hapet në shfletues për ta lejuar; nuk fshihet asgjë derisa ta lejoni.
 app-full-access-continue = Vazhdo në shfletues

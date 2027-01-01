@@ -50,7 +50,9 @@ impl Nimbra {
         // Nothing left that does not say (IMAP's and JMAP's rows never, Gmail's once
         // answered): this runs on every change of the window, so it stops before anything
         // is gathered.
-        let unknown = |mail: &Mail| mail.has_attachments.is_none() || mail.has_invite.is_none();
+        let unknown = |mail: &Mail| {
+            !mail.beyond && (mail.has_attachments.is_none() || mail.has_invite.is_none())
+        };
         if self.is_demo() || !self.mails.iter().any(unknown) {
             return;
         }

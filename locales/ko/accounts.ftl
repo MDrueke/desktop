@@ -39,6 +39,8 @@ accounts-signed-out-other = 해당 계정에서 로그아웃했습니다. 해당
 accounts-signed-out = 로그아웃했습니다. 이 { -device }에 보관된 메일이 제거되었습니다.
 accounts-picture-not-opened = 파일을 열 수 없습니다. 다른 사진을 선택하십시오.
 accounts-picture-not-read = 파일을 읽을 수 없습니다. 다른 사진을 선택하십시오.
+accounts-site-not-reached = { $site }에 연결할 수 없습니다. 잠시 후 다시 시도하십시오.
+accounts-site-no-icon = { $site }에 Nimbra가 사용할 수 있는 아이콘이 없습니다. 설정 › 계정에서 계정 사진을 클릭하여 선택하십시오.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

@@ -46,6 +46,12 @@ app-view-archive = Archívum
 app-view-important = Fontos
 app-view-spam = Spam
 app-view-trash = Kuka
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Levélszemét
+app-view-junk-email = Levélszemét
+app-view-sent-items = Elküldött elemek
+app-view-deleted-items = Törölt elemek
 app-view-search = Keresés
 # A label whose name is not known yet.
 app-view-label = Címke
@@ -112,6 +118,45 @@ app-assistant-filter-title = { $name } hozzáadhat egy szűrőt?
 app-assistant-filter-body = { $name } hozzá szeretné adni ezt a szűrőt ehhez a fiókhoz: { $account }. Mostantól rendezi ott az új leveleket. A Beállítások › Szűrők részben módosíthatja.
 app-assistant-filter-delete-title = { $name } törölhet egy szűrőt?
 app-assistant-filter-delete-body = { $name } törölni szeretné ezt a szűrőt ebből a fiókból: { $account }. A már rendezett levelek a helyükön maradnak.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = { $name } hozzáadhat egy intelligens postafiókot?
+app-assistant-smart-body = { $name } hozzá szeretné adni ezt az intelligens postafiókot az oldalsávhoz. Csak listázza a leveleket, és semmit sem helyez át.
+app-assistant-smart-add = Intelligens postafiók hozzáadása
+app-assistant-smart-change-title = { $name } módosíthat egy intelligens postafiókot?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } erre szeretné módosítani ezt: „{ $mailbox }”.
+app-assistant-smart-delete-title = { $name } törölhet egy intelligens postafiókot?
+app-assistant-smart-delete-body = { $name } törölni szeretné ezt az intelligens postafiókot. A benne listázott levelek a helyükön maradnak.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Továbbá
+app-assistant-change = Módosítás
+app-assistant-setting-title = { $name } módosíthat egy beállítást?
+app-assistant-setting-body = { $name } módosítani szeretné ezt a beállítást. A Beállításokban visszaállíthatja.
+app-assistant-setting = Beállítás
+app-assistant-setting-now = Most
+# Before the value the setting would have.
+app-assistant-setting-then = Új érték
+app-assistant-setting-on = Be
+app-assistant-setting-off = Ki
+app-assistant-suggest-title = { $name } javasolhat módosításokat ehhez a piszkozathoz?
+app-assistant-suggest-body = { $name } módosításokat szeretne javasolni ehhez: „{ $subject }” ({ $account }). Az üzenetben fogadhatja el vagy utasíthatja el őket. Amíg ki nem lép a Nimbrából, elolvashatja, amit ebbe a piszkozatba ír, és újabb javaslatokat tehet.
+app-assistant-settings-title = { $n ->
+        [1] { $name } módosíthat egy beállítást?
+       *[other] { $name } módosíthat { $n } beállítást?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } módosítani szeretné ezt a beállítást. A Beállításokban visszaállíthatja.
+       *[other] { $name } módosítani szeretné ezeket a beállításokat, mindet egyszerre. A Beállításokban visszaállíthatja őket.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Semmi
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Billentyűparancs: { $action }
+app-assistant-settings-hide-sidebar = Oldalsáv elrejtése
+app-assistant-settings-hidden-mailboxes = Rejtett postafiókok
 app-full-access-title = Még egy engedély
 app-full-access-body = A végleges törléshez a Google teljes levélhozzáférése kell, amit a Nimbra csak akkor kér, amikor szükség van rá. Az engedélyezéshez a Google megnyílik a böngészőben; amíg nem engedélyezi, semmi sem törlődik.
 app-full-access-continue = Folytatás a böngészőben

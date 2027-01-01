@@ -47,6 +47,10 @@ sidebar-hide-again = Сховати знову
 sidebar-new-label = Нова мітка
 sidebar-new-folder = Нова папка
 sidebar-new-tag = Новий тег
+sidebar-account-folders-a11y = { $account }, папки
+sidebar-account-labels-a11y = { $account }, мітки
+sidebar-new-folder-in = Нова папка в { $account }
+sidebar-new-label-in = Нова мітка в { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Показати вкладені мітки
 sidebar-show-folders-inside = Показати вкладені папки

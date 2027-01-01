@@ -48,6 +48,7 @@ actions-menu-no-matches = 一致する項目はありません
 actions-menu-labels-need-account = ラベルを使うには、接続済みのアカウントが必要です。
 actions-menu-one-account = 1つのアカウントの会話を選んでください。
 actions-menu-no-labels = ラベルはまだありません。
+actions-menu-no-tags = タグはまだありません。
 actions-menu-create-new = 新規作成…
 
 # Move to: the system mailboxes, then labels.
@@ -115,6 +116,8 @@ actions-menu-save-all-attachments = 添付ファイルをすべて保存
 actions-menu-avatar-color = アバターの色
 actions-menu-always-show-in = 常に表示する場所…
 actions-menu-category-automatic = 自動
+actions-menu-category-put = { $name } は常に{ $category }に表示されます
+actions-menu-category-put-automatic = { $name } は再び自動で分類されます
 actions-menu-filter-like-this = このようなメッセージをフィルタ
 actions-menu-block-name = { $name }をブロック
 actions-menu-unblock-name = { $name }のブロックを解除

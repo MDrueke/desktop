@@ -18,6 +18,9 @@ compose-body-placeholder = Kirjoita viestisi…
 compose-cc-bcc = Kopiot
 compose-add-cc-bcc = Lisää kopio ja piilokopio
 compose-hide-cc-bcc = Piilota kopio ja piilokopio
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Näytä osoitekentät
+compose-hide-addresses = Piilota osoitekentät
 compose-moving-attachments = Siirretään liitteitä…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Muokkaa vaihtoehtoista tekstiä
 compose-image-alt-placeholder = Kuvaile kuva niille, jotka eivät näe sitä
 compose-image-remove = Poista
 compose-forgot-attachment = Kirjoitit ”{ $word }”, mutta mitään ei ole liitetty. Oliko tarkoitus liittää tiedostoja?
+compose-forgot-subject = Tällä viestillä ei ole aihetta.
+compose-add-subject = Lisää aihe
 compose-send-anyway = Lähetä silti
 compose-attachment-words = liitteenä, liite, liitteet, liitteessä, liitin
 compose-answer-reply = Vastaa
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Esikatselu ei ole käytettävissä. Lainaus lähet
 compose-templates = Mallipohjat
 compose-templates-search = Hae mallipohjia
 compose-templates-none = Ei tallennettuja mallipohjia
+compose-templates-none-yet = Ei vielä mallipohjia. Luo sellainen valinnalla ”Uusi mallipohja” kohdassa Asetukset › Kirjoittaminen tai valinnalla ”Tallenna mallipohjaksi”, kun kirjoitat viestiä.
 compose-templates-save = Tallenna mallipohjaksi…
 compose-templates-manage = Hallitse mallipohjia…
 compose-templates-save-title = Tallenna mallipohjaksi

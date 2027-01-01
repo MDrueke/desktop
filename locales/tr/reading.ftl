@@ -8,8 +8,13 @@ reading-delete = Sil
 reading-mark-done = Bitti olarak işaretle
 reading-snooze = Ertele
 reading-star = Yıldızla
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Okundu
+reading-word-unread = Okunmadı
+reading-word-move = Taşı
 reading-remove-star = Yıldızı kaldır
-reading-add-label = Etiket ekle
+reading-labels = Etiketler
+reading-tags = İşaretler
 reading-move-to = Taşı
 reading-move-to-trash = Çöp kutusuna taşı
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Taslağı düzenle
 reading-edit-draft-tip = Bu taslağı düzenleyicide aç
 reading-previous-thread = Önceki görüşme
 reading-next-thread = Sonraki görüşme
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Bu görüşmede bul
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = Eşleşme yok
+reading-find-previous = Önceki eşleşme
+reading-find-next = Sonraki eşleşme
+reading-find-close = Kapat
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Daraltılmış metindeki eşleşmeleri göster
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Kaydet…
 reading-saved-to = { $folder } klasörüne kaydedildi
 reading-save-to = { $folder } klasörüne kaydet
 reading-save-all = Tümünü kaydet
+reading-save-picked = { $n } dosyayı kaydet
+reading-files-dragged = { $n ->
+    [one] 1 dosya
+   *[other] { $n } dosya
+}
 reading-save-all-to = Tümünü { $folder } klasörüne kaydet
 reading-drag-not-ready = { $name } hâlâ indiriliyor. Birazdan yeniden sürükleyin.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = { $folder } klasörü bulunamadığı için İndiri
 ## The thread
 
 reading-remove-label = Etiketi kaldır
+reading-remove-tag = İşareti kaldır
 reading-in-trash-own-server = Çöp Kutusu’nda. Posta sunucunuz bir süre sonra silebilir.
 reading-in-trash-gmail = Çöp Kutusu’nda. Gmail 30 gün sonra kalıcı olarak siler.
 reading-restore = Geri yükle
@@ -279,6 +303,31 @@ notes-save = Notu kaydet
 notes-delete = Notu sil
 notes-deleted = Not silindi
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Sonra yanıtla
+reply-later-remove = Sonra yanıtla listesinden kaldır
+reply-later-added = { $n ->
+    [one] Sonra yanıtla listesine eklendi
+   *[other] { $n } öğe Sonra yanıtla listesine eklendi
+}
+reply-later-removed = { $n ->
+    [one] Sonra yanıtla listesinden kaldırıldı
+   *[other] { $n } öğe Sonra yanıtla listesinden kaldırıldı
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] Yanıtlanacak 1 görüşme
+   *[other] Yanıtlanacak { $n } görüşme
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Sırayla yanıtla
+reply-later-skip = Atla
+reply-later-stop = Durdur
+reply-later-all-answered = Tümü yanıtlandı
+reply-later-empty-title = Yanıtlanacak bir şey yok
+reply-later-empty-line = Sonra yanıtla listesine eklediğiniz görüşmeler burada bekler.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

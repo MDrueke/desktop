@@ -27,7 +27,8 @@ list-mark-done = Marker som færdig
 list-move-to-inbox = Flyt til indbakke
 list-read-or-unread = Læst eller ulæst
 list-star = Stjernemarker
-list-label = Etiket
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Modtaget
 list-move-to = Flyt til
 list-snooze = Udsæt
 list-spam = Spam
@@ -61,6 +62,8 @@ list-new-message = Ny besked
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Intet ulæst i { $mailbox }
+list-empty-unread-line = Det, du har læst, er her stadig.
 list-empty-search-title = Ingen resultater
 # { $query } is what was searched for.
 list-empty-search-line = Intet matcher “{ $query }”.
@@ -130,7 +133,7 @@ list-section-rest = ALT ANDET
 
 ## Dragging threads
 
-list-drag-other-account = De samtaler hører til en anden konto.
+list-drag-other-account = De samtaler hører til en anden konto, og denne kan ikke tage imod dem.
 list-drag-already-in-inbox = Allerede i indbakken.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Mig
@@ -154,6 +157,26 @@ list-row-messages-a11y =
         [one] { $n } besked
        *[other] { $n } beskeder
     }
+list-row-group-a11y = Gruppe
+list-group-count-more-a11y = { $n } eller flere
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Tilbage til Indbakke
+list-group-done-title =
+    { $n ->
+        [one] Markér { $n } samtale som færdig?
+       *[other] Markér { $n } samtaler som færdige?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Flyt { $n } samtale til papirkurven?
+       *[other] Flyt { $n } samtaler til papirkurven?
+    }
+list-group-ask-starred =
+    { $n ->
+        [one] { $n } af dem er stjernemarkeret.
+       *[other] { $n } af dem er stjernemarkerede.
+    }
+list-group-ask-older = Ældre samtaler med denne afsender bliver.
 list-row-invite-a11y = Invitation
 list-row-attachments-a11y = Vedhæftede filer
 list-row-note-a11y = Note: { $note }

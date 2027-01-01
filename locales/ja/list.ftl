@@ -25,7 +25,8 @@ list-mark-done = 完了にする
 list-move-to-inbox = 受信ボックスに移動
 list-read-or-unread = 既読/未読
 list-star = スター
-list-label = ラベル
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = 受信日時
 list-move-to = 移動
 list-snooze = スヌーズ
 list-spam = 迷惑メール
@@ -59,6 +60,8 @@ list-new-message = 新規メッセージ
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = { $mailbox }に未読はありません
+list-empty-unread-line = 既読のメールはここに残っています。
 list-empty-search-title = 結果なし
 # { $query } is what was searched for.
 list-empty-search-line = 「{ $query }」に一致するものはありません。
@@ -125,7 +128,7 @@ list-section-rest = その他すべて
 
 ## Dragging threads
 
-list-drag-other-account = それらの会話は別のアカウントのものです。
+list-drag-other-account = それらの会話は別のアカウントのもので、このアカウントでは受け取れません。
 list-drag-already-in-inbox = すでに受信ボックスにあります。
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = 自分
@@ -147,6 +150,14 @@ list-row-messages-a11y =
     { $n ->
        *[other] { $n }件のメッセージ
     }
+list-row-group-a11y = グループ
+list-group-count-more-a11y = { $n }件以上
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = 受信ボックスに戻る
+list-group-done-title = { $n }件の会話を完了にしますか？
+list-group-trash-title = { $n }件の会話をゴミ箱に入れますか？
+list-group-ask-starred = うち{ $n }件にスターが付いています。
+list-group-ask-older = この送信者とのこれより古い会話は残ります。
 list-row-invite-a11y = 招待
 list-row-attachments-a11y = 添付ファイル
 list-row-note-a11y = メモ：{ $note }

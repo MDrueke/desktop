@@ -27,7 +27,6 @@ labels-new-label = New label
 labels-edit-tag = Edit tag
 labels-new-tag = New tag
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Renamed in every account that has it, on their mail servers too. The labels inside it move with it.
 labels-sheet-new-every = Made in every account that does not have it yet: on their mail servers, and in Gmail.
 labels-sheet-rename-folder = Renamed and moved on your mail server too. The folders inside it move with it.
 labels-sheet-rename-server = Renamed and moved on your mail server too. The labels inside it move with it.
@@ -61,6 +60,7 @@ labels-created = Created “{ $name }”.
 # The Undo pill after dragging a label or folder into another: its whole new name ("Work/Clients").
 labels-moved = Moved to “{ $name }”
 labels-labelled = Labeled “{ $name }”.
+labels-tagged = Tagged “{ $name }”.
 labels-every-account-has = Every account has “{ $name }” already.
 labels-created-everywhere = Created “{ $name }” in every account.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

@@ -27,7 +27,8 @@ list-mark-done = Merkitse valmiiksi
 list-move-to-inbox = Siirrä saapuneisiin
 list-read-or-unread = Luettu tai lukematon
 list-star = Tähti
-list-label = Tunniste
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Vastaanotettu
 list-move-to = Siirrä
 list-snooze = Torkuta
 list-spam = Roskaposti
@@ -61,6 +62,8 @@ list-new-message = Uusi viesti
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Ei lukemattomia: { $mailbox }
+list-empty-unread-line = Lukemasi viestit ovat yhä täällä.
 list-empty-search-title = Ei tuloksia
 # { $query } is what was searched for.
 list-empty-search-line = Mikään ei vastaa hakua ”{ $query }”.
@@ -130,7 +133,7 @@ list-section-rest = KAIKKI MUU
 
 ## Dragging threads
 
-list-drag-other-account = Nuo keskustelut kuuluvat toiselle tilille.
+list-drag-other-account = Nuo keskustelut kuuluvat toiselle tilille, eikä tämä tili voi vastaanottaa niitä.
 list-drag-already-in-inbox = Jo saapuneissa.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Minä
@@ -154,6 +157,22 @@ list-row-messages-a11y =
         [one] { $n } viesti
        *[other] { $n } viestiä
     }
+list-row-group-a11y = Ryhmä
+list-group-count-more-a11y = { $n } tai enemmän
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Takaisin saapuneisiin
+list-group-done-title =
+    { $n ->
+        [one] Merkitäänkö { $n } keskustelu valmiiksi?
+       *[other] Merkitäänkö { $n } keskustelua valmiiksi?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Siirretäänkö { $n } keskustelu roskakoriin?
+       *[other] Siirretäänkö { $n } keskustelua roskakoriin?
+    }
+list-group-ask-starred = Tähdellä merkittyjä: { $n }.
+list-group-ask-older = Vanhemmat keskustelut tämän lähettäjän kanssa jäävät.
 list-row-invite-a11y = Kutsu
 list-row-attachments-a11y = Liitteet
 list-row-note-a11y = Muistiinpano: { $note }

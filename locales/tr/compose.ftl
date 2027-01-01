@@ -18,6 +18,9 @@ compose-body-placeholder = İletinizi yazın…
 compose-cc-bcc = Bilgi Gizli
 compose-add-cc-bcc = Bilgi ve Gizli ekle
 compose-hide-cc-bcc = Bilgi ve Gizli’yi gizle
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Adres alanlarını göster
+compose-hide-addresses = Adres alanlarını gizle
 compose-moving-attachments = Ekler taşınıyor…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Alternatif metni düzenle
 compose-image-alt-placeholder = Resmi göremeyenler için açıklayın
 compose-image-remove = Kaldır
 compose-forgot-attachment = “{ $word }” yazdınız ama ek yok. Dosya eklemek mi istediniz?
+compose-forgot-subject = Bu iletinin konusu yok.
+compose-add-subject = Konu ekle
 compose-send-anyway = Yine de gönder
 compose-attachment-words = ekte, ek dosya, ekli, ekteki, ekledim, ekte bulabilirsiniz
 compose-answer-reply = Yanıtla
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Önizleme kullanılamıyor. Alıntı gönderilecek
 compose-templates = Şablonlar
 compose-templates-search = Şablonlarda ara
 compose-templates-none = Kayıtlı şablon yok
+compose-templates-none-yet = Henüz şablon yok. Ayarlar › Yazma bölümündeki “Yeni şablon” ile ya da ileti yazarken “Şablon olarak kaydet” ile bir tane oluşturun.
 compose-templates-save = Şablon olarak kaydet…
 compose-templates-manage = Şablonları yönet…
 compose-templates-save-title = Şablon olarak kaydet

@@ -112,3 +112,21 @@ quick-no-copy = No copy
 quick-sum-copy = Copy to { $folder }
 # A reason a conversation is left alone, as those above.
 quick-one-folder = on { $accounts } an email can only be in one folder, so a copy would move it
+# A step: the attachments saved to a folder of the computer or its network.
+quick-step-save = Save attachments to
+quick-save-detail = First of all, and Undo leaves the files there.
+quick-save-off = Don’t save
+quick-save-gone = Not on this computer now: { $folder }
+quick-sum-save = Save attachments to { $folder }
+# While the files are saved, and after.
+quick-saving = { $name }: saving attachments…
+quick-saved = Files saved to { $folder }: { $n }. Undo leaves them there.
+quick-saved-before = The attachments are in { $folder } already.
+quick-no-files = No attachments to save.
+# After what was saved.
+quick-saved-only = The list changed meanwhile, so the other steps were not done.
+# Reasons a conversation is left alone, as those above.
+quick-no-save-folder = the folder “{ $folder }” can’t be reached
+quick-not-saved = “{ $file }” could not be saved ({ $error })
+quick-not-read = the attachments could not be read ({ $error })
+quick-locked = encrypted, and can’t be opened here

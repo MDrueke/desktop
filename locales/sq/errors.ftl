@@ -6,6 +6,9 @@ errors-signed-out = Hyrja juaj ka skaduar
 errors-rate-limited = Gmail është i zënë tani (shumë kërkesa). Provoni përsëri pas një minute.
 errors-busy = Serveri i postës është i zënë. Provoni përsëri pas pak.
 errors-other-mailbox = Posta nuk mund të zhvendoset ende mes një kutie postare të përbashkët dhe një kutie tjetër.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Ky mesazh nuk ka Message-ID, prandaj nuk mund të vendoset në një llogari tjetër.
+errors-not-kept = Serveri e pranoi këtë mesazh, por ai nuk është në atë dosje.
 errors-all-mail-hidden = Gmail nuk mund të nxjerrë postë nga një kuti postare ndërsa All Mail është i fshehur nga IMAP. Te cilësimet e Gmail, te Etiketat, aktivizo Shfaq në IMAP për All Mail.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

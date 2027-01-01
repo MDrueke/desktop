@@ -3,8 +3,17 @@
 settings-backup = Biztonsági mentés
 settings-backup-title = Beállítások mentése
 # Shown under the buttons until one is used.
-settings-backup-detail = Beállítások, fiókok, aláírások, sablonok, szűrők, címek, jegyzetek, címkeszínek, színszabályok, billentyűparancsok, gyorsműveletek és húzási műveletek, egy fájlban. A színszabályok tartalmazzák a bennük megadott címeket és a tárgyban keresett szavakat. A jelszavak, a bejelentkezések és a levelek kimaradnak. A fájl nincs titkosítva.
+settings-backup-detail = Beállítások, fiókok, aláírások, sablonok, szűrők, címek, jegyzetek, címkeszínek, színszabályok, intelligens postafiókok, billentyűparancsok, gyorsműveletek és húzási műveletek, egy fájlban. A színszabályok és az intelligens postafiókok tartalmazzák a bennük megadott címeket és szavakat. A jelszavak, a bejelentkezések és a levelek kimaradnak. A fájl nincs titkosítva.
 settings-backup-export = Exportálás…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Beállításfájl
+settings-file-detail = A beállításai és billentyűparancsai JSON formátumban, szerkesztéshez vagy a többi konfigurációs fájlja mellé. Amit módosít benne, az a Nimbra alkalmazásba visszatérve lép életbe. A fiókok kimaradnak.
+settings-file-open = Fájl megnyitása
+settings-file-not-an-object = nem tartalmaz beállításokat
+settings-file-not-read = Nem sikerült beolvasni a beállításfájlt, és semmi sem változott: { $error }
+settings-file-not-made = A beállításfájl nem készült el: { $error }
+settings-file-not-saved = Nem sikerült menteni a beállításfájlt, ezért nincs benne, amit a Beállításokban módosított: { $error }
 settings-backup-import = Importálás…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importálás
@@ -43,9 +52,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Lecseréli a beállításait?
 settings-backup-replace = Csere
 # { $name } is the file's name.
-settings-backup-replace-detail = A beállításai, színszabályai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek: „{ $name }”.
+settings-backup-replace-detail = A beállításai, színszabályai, intelligens postafiókjai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek: „{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = A beállításai, színszabályai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek („{ $name }”), és ugyanígy ezek aláírásai, címei és címkeszínei is: { $accounts }.
+settings-backup-replace-detail-accounts = A beállításai, színszabályai, intelligens postafiókjai, billentyűparancsai, gyorsműveletei és húzási műveletei a fájlban lévőkre cserélődnek („{ $name }”), és ugyanígy ezek aláírásai, címei és címkeszínei is: { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

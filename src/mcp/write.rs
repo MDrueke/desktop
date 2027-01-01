@@ -79,8 +79,8 @@ pub struct ChangeIn {
     pub account: String,
     /// The threads to change (at most 50).
     pub thread_ids: Vec<String>,
-    /// archive, unarchive (back to the inbox), trash, untrash, star, unstar, mark_read or
-    /// mark_unread.
+    /// archive, unarchive (back to the inbox), trash, untrash, spam (reports it as spam),
+    /// not_spam (out of Spam, back to the inbox), star, unstar, mark_read or mark_unread.
     pub change: String,
 }
 
@@ -410,7 +410,7 @@ async fn changing(account: &str) -> tokio::sync::OwnedMutexGuard<()> {
 static SHOWN: std::sync::Mutex<Vec<(String, String, bool)>> = std::sync::Mutex::new(Vec::new());
 
 /// Holds a draft in `SHOWN`.
-struct Shown(String, String);
+pub(super) struct Shown(String, String);
 
 impl Shown {
     fn new(account: &str, id: &str) -> Result<Shown, String> {
@@ -431,7 +431,7 @@ impl Shown {
     }
 
     /// Whether a draft is held, and then whether it is on its way.
-    fn has(account: &str, id: &str) -> Option<bool> {
+    pub(super) fn has(account: &str, id: &str) -> Option<bool> {
         let shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
         let found = shown.iter().find(|(a, i, _)| a == account && i == id);
         found.map(|(_, _, queued)| *queued)
@@ -445,7 +445,7 @@ impl Drop for Shown {
     }
 }
 
-fn held(queued: bool) -> &'static str {
+pub(super) fn held(queued: bool) -> &'static str {
     if queued {
         "the user said yes to sending that draft: it is on its way"
     } else {
@@ -492,13 +492,15 @@ fn change_of(name: &str) -> Result<Change, String> {
         "unarchive" | "inbox" | "move_to_inbox" => Change::Unarchive,
         "trash" => Change::Trash,
         "untrash" | "restore" => Change::Untrash,
+        "spam" | "report_spam" | "junk" => Change::Spam,
+        "not_spam" | "unspam" | "not_junk" => Change::NotSpam,
         "star" => Change::Star,
         "unstar" => Change::Unstar,
         "mark_read" | "read" => Change::MarkRead,
         "mark_unread" | "unread" => Change::MarkUnread,
         other => {
             return Err(format!(
-                "unknown change {other}: archive, unarchive, trash, untrash, star, unstar, mark_read or mark_unread"
+                "unknown change {other}: archive, unarchive, trash, untrash, spam, not_spam, star, unstar, mark_read or mark_unread"
             ));
         }
     })
@@ -901,7 +903,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Archives, trashes, stars or marks threads read or unread (each can be undone with its opposite). Needs the account's triage level.",
+        description = "Archives, trashes, stars, reports as spam (or not spam) or marks threads read or unread (each can be undone with its opposite). Needs the account's triage level.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -1066,6 +1068,10 @@ impl Tools {
             let change = change_of(&input.change)?;
             if matches!(change, Change::Archive | Change::Unarchive) {
                 return Err("archive and unarchive are for whole threads: change_threads".into());
+            }
+            // As Report spam and Not spam in Nimbra, which are a conversation's.
+            if matches!(change, Change::Spam | Change::NotSpam) {
+                return Err("spam and not_spam are for whole threads: change_threads".into());
             }
             let linked = self.account(&input.account, Level::Triage).await?;
             if input.message_ids.is_empty() || input.message_ids.len() > MOST_CHANGED {
@@ -1730,6 +1736,8 @@ mod tests {
     fn triage_changes_are_named() {
         assert_eq!(change_of("Archive").unwrap(), Change::Archive);
         assert_eq!(change_of("mark_unread").unwrap(), Change::MarkUnread);
+        assert_eq!(change_of("spam").unwrap(), Change::Spam);
+        assert_eq!(change_of("not_spam").unwrap(), Change::NotSpam);
         assert!(change_of("delete_forever").is_err());
     }
 

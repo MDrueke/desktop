@@ -73,7 +73,7 @@
 
 ## Themes
 
-Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane or across the window, at three densities. All in Settings › Appearance. [Try them all on nimbra.me/themes](https://nimbra.me/themes).
+Ten color sets, each in light and dark, and the list laid out your way: beside the reading pane, above it or across the window, at three densities. All in Settings › Appearance. [Try them all on nimbra.me/themes](https://nimbra.me/themes).
 
 ### Layouts
 

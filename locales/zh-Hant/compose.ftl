@@ -18,6 +18,9 @@ compose-body-placeholder = 撰寫你的郵件…
 compose-cc-bcc = 副本 密件副本
 compose-add-cc-bcc = 加入副本和密件副本
 compose-hide-cc-bcc = 隱藏副本和密件副本
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = 顯示地址欄位
+compose-hide-addresses = 隱藏地址欄位
 compose-moving-attachments = 正在移動附件…
 
 # The formatting toolbar (tooltips).
@@ -175,6 +178,8 @@ compose-image-alt-edit = 編輯替代文字
 compose-image-alt-placeholder = 為看不到圖片的人描述這張圖片
 compose-image-remove = 移除
 compose-forgot-attachment = 你寫了「{ $word }」，但沒有附件。要附加檔案嗎？
+compose-forgot-subject = 這封郵件沒有主旨。
+compose-add-subject = 加入主旨
 compose-send-anyway = 仍要傳送
 compose-attachment-words = 附件, 附上, 請見附件, 已附上
 compose-answer-reply = 回覆
@@ -205,6 +210,7 @@ compose-editor-quote-failed = 無法預覽。引文仍會傳送。
 compose-templates = 範本
 compose-templates-search = 搜尋範本
 compose-templates-none = 沒有已儲存的範本
+compose-templates-none-yet = 還沒有範本。請在「設定 › 撰寫」中用「新增範本」建立，或在寫郵件時選擇「儲存為範本」。
 compose-templates-save = 儲存為範本…
 compose-templates-manage = 管理範本…
 compose-templates-save-title = 儲存為範本

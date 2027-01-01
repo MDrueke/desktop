@@ -30,6 +30,11 @@ pub struct Note {
 pub struct Notes(HashMap<String, HashMap<String, Note>>);
 
 impl Notes {
+    /// Whether there is no note at all: a long list then asks about none of its rows.
+    pub fn is_empty(&self) -> bool {
+        self.0.values().all(HashMap::is_empty)
+    }
+
     pub fn get(&self, account: &str, thread: &str) -> Option<&Note> {
         self.0.get(account)?.get(thread)
     }
@@ -329,11 +334,16 @@ pub const HAS_NOTE: &str = "has:note";
 pub enum Asks {
     Only(String),
     Also(String),
+    /// The Reply later pile (`reply_later::SEARCH`), which no note or server answers.
+    Later,
     Nothing,
 }
 
 impl Asks {
     pub fn of(query: &str) -> Asks {
+        if query == crate::reply_later::SEARCH {
+            return Asks::Later;
+        }
         let mut only = false;
         let mut words = Vec::new();
         for word in query.split_whitespace() {
@@ -359,8 +369,13 @@ impl Asks {
     pub fn words(&self) -> Option<&str> {
         match self {
             Asks::Only(words) | Asks::Also(words) => Some(words),
-            Asks::Nothing => None,
+            Asks::Later | Asks::Nothing => None,
         }
+    }
+
+    /// Whether only what is kept on this computer answers it: the server is not asked.
+    pub fn alone(&self) -> bool {
+        matches!(self, Asks::Only(_) | Asks::Later)
     }
 }
 
@@ -386,6 +401,19 @@ pub fn found(
         .summaries(&ids, false)
         .map(|found| found.into_iter().flatten().collect())
         .unwrap_or_default()
+}
+
+/// What answers a search alone (`Asks::alone`), the server not asked for more. Blocking, as
+/// `found`.
+pub fn found_alone(
+    client: &crate::mail::Client,
+    account: &str,
+    asks: &Asks,
+) -> anyhow::Result<Vec<crate::mail::Summary>> {
+    match asks {
+        Asks::Later => crate::reply_later::found(client, account),
+        _ => Ok(found(client, account, asks)),
+    }
 }
 
 /// A search's results with those found by notes (`found`) among them, newest first.

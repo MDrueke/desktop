@@ -39,6 +39,12 @@ gpui_platform_windows:
   Windows language list), else Simplified Chinese. GPUI used the user's locale for every
   line, so on an English Windows DirectWrite drew Simplified Chinese in Japanese or
   Traditional glyph forms.
+- Files dragged out of a window (start_external_drag, drag_out.rs), as on macOS and
+  Wayland: a drag that leaves the window with real files (external_drag_payload) becomes
+  Windows' own drag (SHDoDragDrop, CF_HDROP), to Explorer, the desktop or another app.
+  That drag runs its own message loop, so it starts from a message the window posts
+  itself, not inside the input callback where the app is borrowed; a drag back into the
+  window comes through its drop target, and GPUI resumes its own drag.
 
 gpui (app_menu.rs) and gpui_platform_macos: Menu::windows_menu marks the menu AppKit makes
 its Window menu (setWindowsMenu), which GPUI found by the English name "Window": Nimbra's
@@ -7611,20 +7617,243 @@ index 9c55262ce920a58b6c395b9528460abd9e7a2073..cb471f1ab8d9c463d983310357b00831
      #[test]
      fn tab_intervals_are_cached_by_font_and_size() -> Result<()> {
          let fonts = DirectWriteTextSystem::new()?;
+diff --git a/third_party/gpui/gpui_platform_windows/src/drag_out.rs b/third_party/gpui/gpui_platform_windows/src/drag_out.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8645dd99eb47920f5163c54e812986d7ca0d2317
+--- /dev/null
++++ b/third_party/gpui/gpui_platform_windows/src/drag_out.rs
+@@ -0,0 +1,215 @@
++//! Nimbra: files dragged out of a window, to Explorer, the desktop or another app.
++//!
++//! GPUI hands an internal drag to the platform when the pointer leaves the window
++//! (`start_external_drag`). Windows' drag (`SHDoDragDrop`) runs its own message loop until the
++//! drop, and the window's input callback is where that hand-off happens, with the app
++//! borrowed. So the window keeps the files' data object and posts itself
++//! `WM_GPUI_START_FILE_DRAG`; the drag runs when the app's loop reads that, and the window
++//! sends `FileDropEvent::Ended` when it returns. A drag back into the window meanwhile comes
++//! through the window's own drop target, so GPUI resumes the drag it suspended.
++
++use std::{mem::ManuallyDrop, path::Path};
++
++use anyhow::{Context as _, Result};
++use windows::{
++    Win32::{
++        Foundation::POINT,
++        System::{
++            Com::{
++                DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, STGMEDIUM_0, TYMED_HGLOBAL,
++            },
++            Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock},
++            Ole::CF_HDROP,
++        },
++        UI::Shell::{DROPFILES, SHCreateDataObject},
++    },
++    core::Owned,
++};
++
++/// A shell data object offering `paths` as `CF_HDROP`, the format Explorer copies files from.
++pub(crate) fn file_data_object(paths: &[&Path]) -> Result<IDataObject> {
++    anyhow::ensure!(!paths.is_empty(), "no files to drag");
++    let bytes = drop_files(paths);
++    unsafe {
++        let data: IDataObject = SHCreateDataObject(None, None, None)?;
++        // Freed on any early return; the data object owns it once `SetData` takes it.
++        let global = Owned::new(GlobalAlloc(GMEM_MOVEABLE, bytes.len())?);
++        let ptr = GlobalLock(*global);
++        anyhow::ensure!(!ptr.is_null(), "GlobalLock returned null");
++        std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr.cast(), bytes.len());
++        GlobalUnlock(*global).ok();
++        let medium = STGMEDIUM {
++            tymed: TYMED_HGLOBAL.0 as u32,
++            u: STGMEDIUM_0 { hGlobal: *global },
++            pUnkForRelease: ManuallyDrop::new(None),
++        };
++        data.SetData(&hdrop_format(), &medium, true)
++            .context("setting the dragged files")?;
++        std::mem::forget(global);
++        Ok(data)
++    }
++}
++
++pub(crate) fn hdrop_format() -> FORMATETC {
++    FORMATETC {
++        cfFormat: CF_HDROP.0,
++        ptd: std::ptr::null_mut(),
++        dwAspect: DVASPECT_CONTENT.0,
++        lindex: -1,
++        tymed: TYMED_HGLOBAL.0 as u32,
++    }
++}
++
++/// `CF_HDROP`'s contents: a `DROPFILES` header, then each path in UTF-16 ending in a nul,
++/// and one more nul after the last.
++fn drop_files(paths: &[&Path]) -> Vec<u8> {
++    use std::os::windows::ffi::OsStrExt;
++
++    let header = DROPFILES {
++        pFiles: size_of::<DROPFILES>() as u32,
++        pt: POINT::default(),
++        fNC: false.into(),
++        fWide: true.into(),
++    };
++    let mut bytes = Vec::new();
++    // SAFETY: DROPFILES is plain data with no padding (four 4-byte fields and a POINT).
++    bytes.extend_from_slice(unsafe {
++        std::slice::from_raw_parts((&raw const header).cast::<u8>(), size_of::<DROPFILES>())
++    });
++    for path in paths {
++        for unit in path.as_os_str().encode_wide().chain([0]) {
++            bytes.extend_from_slice(&unit.to_ne_bytes());
++        }
++    }
++    bytes.extend_from_slice(&0u16.to_ne_bytes());
++    bytes
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::with_file_names;
++    use std::path::PathBuf;
++    use windows::Win32::{
++        Foundation::S_OK,
++        System::Ole::{OleInitialize, ReleaseStgMedium},
++        UI::Shell::HDROP,
++    };
++
++    fn dragged_names(data: &IDataObject) -> Vec<PathBuf> {
++        let format = hdrop_format();
++        unsafe {
++            assert_eq!(data.QueryGetData(&format), S_OK);
++            let mut medium = data.GetData(&format).unwrap();
++            let mut names = Vec::new();
++            with_file_names(HDROP(medium.u.hGlobal.0), |name| names.push(name.into()));
++            ReleaseStgMedium(&mut medium);
++            names
++        }
++    }
++
++    #[test]
++    fn data_object_lists_the_dragged_files() {
++        unsafe { OleInitialize(None).unwrap() };
++        let dir = std::env::temp_dir();
++        let paths = [
++            dir.join("Q4 report (final).pdf"),
++            dir.join("Café menü ünïcode 日本.png"),
++            dir.join(r"a folder\with a deeper\file.txt"),
++        ];
++        let refs: Vec<&Path> = paths.iter().map(PathBuf::as_path).collect();
++        let data = file_data_object(&refs).unwrap();
++        assert_eq!(dragged_names(&data), paths);
++
++        // One file alone, as Nimbra drags an attachment.
++        let data = file_data_object(&refs[..1]).unwrap();
++        assert_eq!(dragged_names(&data), &paths[..1]);
++    }
++
++    /// What Explorer does with the drag: its drop target for a folder copies the file in.
++    #[test]
++    fn explorer_copies_the_dragged_file_into_a_folder() {
++        use windows::Win32::{
++            Foundation::POINTL,
++            System::{
++                Ole::{DROPEFFECT, DROPEFFECT_COPY, IDropTarget},
++                SystemServices::MK_LBUTTON,
++            },
++            UI::{
++                Shell::{BHID_SFUIObject, IShellItem, SHCreateItemFromParsingName},
++                WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW},
++            },
++        };
++        use windows::core::HSTRING;
++
++        unsafe { OleInitialize(None).unwrap() };
++        let root = std::env::temp_dir().join(format!("gpui-drag-out-{}", std::process::id()));
++        let (from, to) = (root.join("from"), root.join("to"));
++        std::fs::create_dir_all(&from).unwrap();
++        std::fs::create_dir_all(&to).unwrap();
++        let file = from.join("Invoice März (2).pdf");
++        std::fs::write(&file, b"attachment bytes").unwrap();
++
++        let data = file_data_object(&[&file]).unwrap();
++        let point = POINTL { x: 0, y: 0 };
++        unsafe {
++            let folder: IShellItem =
++                SHCreateItemFromParsingName(&HSTRING::from(to.as_path()), None).unwrap();
++            let target: IDropTarget = folder.BindToHandler(None, &BHID_SFUIObject).unwrap();
++            let mut effect = DROPEFFECT_COPY;
++            target
++                .DragEnter(&data, MK_LBUTTON, point, &mut effect)
++                .unwrap();
++            assert_eq!(
++                effect & DROPEFFECT_COPY,
++                DROPEFFECT_COPY,
++                "folder refused a copy"
++            );
++            let mut effect = DROPEFFECT_COPY;
++            target.DragOver(MK_LBUTTON, point, &mut effect).unwrap();
++            let mut effect: DROPEFFECT = DROPEFFECT_COPY;
++            target.Drop(&data, MK_LBUTTON, point, &mut effect).unwrap();
++        }
++
++        // The shell may copy on its own; wait for it, running this thread's messages.
++        let copied = to.join("Invoice März (2).pdf");
++        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
++        while std::fs::read(&copied).ok().as_deref() != Some(b"attachment bytes".as_slice()) {
++            assert!(
++                std::time::Instant::now() < deadline,
++                "the file was not copied"
++            );
++            unsafe {
++                let mut msg = MSG::default();
++                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
++                    DispatchMessageW(&msg);
++                }
++            }
++            std::thread::sleep(std::time::Duration::from_millis(50));
++        }
++        // Copied, not moved: the attachment's own file stays.
++        assert!(file.exists());
++        std::fs::remove_dir_all(&root).ok();
++    }
++
++    #[test]
++    fn no_files_makes_no_data_object() {
++        assert!(file_data_object(&[]).is_err());
++    }
++
++    #[test]
++    fn drop_files_is_header_then_nul_separated_wide_paths() {
++        let bytes = drop_files(&[Path::new("C:\\a"), Path::new("C:\\b")]);
++        let header = size_of::<DROPFILES>();
++        assert_eq!(header, 20);
++        assert_eq!(u32::from_ne_bytes(bytes[0..4].try_into().unwrap()), 20);
++        // fWide
++        assert_eq!(u32::from_ne_bytes(bytes[16..20].try_into().unwrap()), 1);
++        let units: Vec<u16> = bytes[header..]
++            .chunks_exact(2)
++            .map(|pair| u16::from_ne_bytes([pair[0], pair[1]]))
++            .collect();
++        let expected: Vec<u16> = "C:\\a\0C:\\b\0\0".encode_utf16().collect();
++        assert_eq!(units, expected);
++    }
++}
 diff --git a/third_party/gpui/gpui_platform_windows/src/events.rs b/third_party/gpui/gpui_platform_windows/src/events.rs
-index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96d999d1ce 100644
+index b28715e329040cff78bad8f03e398da0d3976041..85f85a11ec0fd4b2ece1212d78bb0f3f1d5a8566 100644
 --- a/third_party/gpui/gpui_platform_windows/src/events.rs
 +++ b/third_party/gpui/gpui_platform_windows/src/events.rs
-@@ -30,6 +30,8 @@ pub(crate) const WM_GPUI_KEYBOARD_LAYOUT_CHANGED: u32 = WM_GPUI_FORCE_UPDATE_WIN
+@@ -30,6 +30,10 @@ pub(crate) const WM_GPUI_KEYBOARD_LAYOUT_CHANGED: u32 = WM_GPUI_FORCE_UPDATE_WIN
  pub(crate) const WM_GPUI_GPU_DEVICE_LOST: u32 = WM_GPUI_KEYBOARD_LAYOUT_CHANGED + 1;
  pub(crate) const WM_GPUI_DISPLAYS_CHANGED: u32 = WM_GPUI_GPU_DEVICE_LOST + 1;
  pub(crate) const WM_GPUI_PRESENTABILITY_CHANGED: u32 = WM_GPUI_DISPLAYS_CHANGED + 1;
 +/// Nimbra: the keys kept for this window (`keep_key`) are due.
 +pub(crate) const WM_GPUI_KEPT_KEYS: u32 = WM_GPUI_PRESENTABILITY_CHANGED + 1;
++/// Nimbra: files dragged out of the window (`start_external_drag`) are ready to drag.
++pub(crate) const WM_GPUI_START_FILE_DRAG: u32 = WM_GPUI_KEPT_KEYS + 1;
  
  const SIZE_MOVE_LOOP_TIMER_ID: usize = 1;
  
-@@ -88,17 +90,54 @@ impl WindowsWindowInner {
+@@ -88,17 +92,55 @@ impl WindowsWindowInner {
          lparam: LPARAM,
      ) -> LRESULT {
          let handled = match msg {
@@ -7662,6 +7891,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
 +                Some(0)
 +            }
 +            WM_GPUI_KEPT_KEYS => self.handle_kept_keys(handle),
++            WM_GPUI_START_FILE_DRAG => self.handle_start_file_drag(handle, wparam),
              // `DefWindowProc` answers `MA_NOACTIVATE` for a left click on `HTCAPTION`.
              // The activation is only triggered when `DefWindowProc` handles the following `WM_NCLBUTTONDOWN`.
              // The GPUI event is dispatched in between, so a click handler runs while `active_window` is still
@@ -7680,7 +7910,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
              WM_GETMINMAXINFO => self.handle_get_min_max_info_msg(lparam),
              WM_ENTERSIZEMOVE | WM_ENTERMENULOOP => self.handle_size_move_loop(handle),
              WM_EXITSIZEMOVE | WM_EXITMENULOOP => self.handle_size_move_loop_exit(handle),
-@@ -223,7 +262,7 @@ impl WindowsWindowInner {
+@@ -223,7 +265,7 @@ impl WindowsWindowInner {
          Some(0)
      }
  
@@ -7689,7 +7919,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
          // Minimizing and restoring both arrive as `WM_SIZE`; the deferred report
          // reads `IsIconic` at delivery, so one call covers both directions.
          self.report_visibility();
-@@ -253,6 +292,8 @@ impl WindowsWindowInner {
+@@ -253,6 +295,8 @@ impl WindowsWindowInner {
          }
  
          self.handle_size_change(new_size, scale_factor, should_resize_renderer);
@@ -7698,7 +7928,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
          Some(0)
      }
  
-@@ -301,9 +342,13 @@ impl WindowsWindowInner {
+@@ -301,9 +345,13 @@ impl WindowsWindowInner {
  
      fn handle_timer_msg(&self, handle: HWND, wparam: WPARAM) -> Option<isize> {
          if wparam.0 == SIZE_MOVE_LOOP_TIMER_ID {
@@ -7715,7 +7945,39 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
              }
              self.handle_paint_msg(handle)
          } else {
-@@ -454,6 +499,39 @@ impl WindowsWindowInner {
+@@ -396,6 +444,31 @@ impl WindowsWindowInner {
+         if handled { Some(0) } else { Some(1) }
+     }
+ 
++    /// Nimbra: drags the files `start_external_drag` kept, until they are dropped or the drag
++    /// is cancelled, then tells GPUI the drag has ended.
++    fn handle_start_file_drag(&self, handle: HWND, wparam: WPARAM) -> Option<isize> {
++        if wparam.0 != self.validation_number {
++            return None;
++        }
++        let data = self.state.pending_file_drag.take()?;
++        unsafe {
++            // The drag takes the mouse from here; the button's release goes to it.
++            ReleaseCapture().log_err();
++            windows::Win32::UI::Shell::SHDoDragDrop(
++                Some(handle),
++                &data,
++                None,
++                windows::Win32::System::Ole::DROPEFFECT_COPY,
++            )
++            .log_err();
++        }
++        if let Some(mut func) = self.state.callbacks.input.take() {
++            func(PlatformInput::FileDrop(FileDropEvent::Ended));
++            self.state.callbacks.input.set(Some(func));
++        }
++        Some(0)
++    }
++
+     fn handle_mouse_leave_msg(&self) -> Option<isize> {
+         self.state.hovered.set(false);
+         // The next window's `WM_SETCURSOR` picks its own cursor, so we just clear
+@@ -454,6 +527,39 @@ impl WindowsWindowInner {
          if handled { Some(0) } else { Some(1) }
      }
  
@@ -7755,7 +8017,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
      fn handle_keyup_msg(&self, wparam: WPARAM, lparam: LPARAM) -> Option<isize> {
          let Some(input) = handle_key_event(wparam, lparam, &self.state, |keystroke, _| {
              PlatformInput::KeyUp(KeyUpEvent { keystroke })
-@@ -486,7 +564,14 @@ impl WindowsWindowInner {
+@@ -486,7 +592,14 @@ impl WindowsWindowInner {
          button: MouseButton,
          lparam: LPARAM,
      ) -> Option<isize> {
@@ -7771,7 +8033,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
  
          let Some(mut func) = self.state.callbacks.input.take() else {
              return Some(1);
-@@ -1540,6 +1625,17 @@ impl Drop for ImeContext {
+@@ -1540,6 +1653,17 @@ impl Drop for ImeContext {
      }
  }
  
@@ -7789,7 +8051,7 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
  fn handle_key_event<F>(
      wparam: WPARAM,
      lparam: LPARAM,
-@@ -1855,3 +1951,9 @@ fn notify_frame_changed(handle: HWND) {
+@@ -1855,3 +1979,9 @@ fn notify_frame_changed(handle: HWND) {
          .log_err();
      }
  }
@@ -7800,10 +8062,26 @@ index b28715e329040cff78bad8f03e398da0d3976041..0baa7d0aaf741439cfd88c1bb78acf96
 +    style & WS_EX_NOACTIVATE.0 != 0
 +}
 diff --git a/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs b/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs
-index 95dc1fbf7676cbbcd6e318a8854745fb0604b522..519b62ad8374b80295f82e42e6a2ef40f99c8cda 100644
+index 95dc1fbf7676cbbcd6e318a8854745fb0604b522..48294d97b8755127135a5d4fcb021b0cd8591ecf 100644
 --- a/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs
 +++ b/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs
-@@ -34,5 +34,7 @@ pub(crate) use window::*;
+@@ -7,6 +7,7 @@ mod direct_manipulation;
+ mod direct_write;
+ mod dispatcher;
+ mod display;
++mod drag_out;
+ mod events;
+ mod graphics;
+ mod keyboard;
+@@ -23,6 +24,7 @@ pub(crate) use destination_list::*;
+ pub(crate) use direct_write::*;
+ pub(crate) use dispatcher::*;
+ pub(crate) use display::*;
++pub(crate) use drag_out::*;
+ pub(crate) use events::*;
+ pub(crate) use keyboard::*;
+ pub(crate) use platform::*;
+@@ -34,5 +36,7 @@ pub(crate) use window::*;
  pub(crate) use wrapper::*;
  
  pub use platform::WindowsPlatform;
@@ -8097,10 +8375,20 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..49d7a7aad26e7a333bd50cd017507341
  
          let start = std::time::Instant::now();
 diff --git a/third_party/gpui/gpui_platform_windows/src/window.rs b/third_party/gpui/gpui_platform_windows/src/window.rs
-index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb31ece8b6b 100644
+index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..09cc53755c213f9a9393309036410db370fcc5f3 100644
 --- a/third_party/gpui/gpui_platform_windows/src/window.rs
 +++ b/third_party/gpui/gpui_platform_windows/src/window.rs
-@@ -147,7 +147,10 @@ impl WindowsWindowState {
+@@ -91,6 +91,9 @@ pub struct WindowsWindowState {
+     hwnd: HWND,
+     pub(crate) a11y: RefCell<Option<A11yState>>,
+     pub mouse_position: Cell<Point<Pixels>>,
++    /// Nimbra: files to drag out of the window, once the app's loop is back
++    /// (`WM_GPUI_START_FILE_DRAG`).
++    pub(crate) pending_file_drag: Cell<Option<IDataObject>>,
+ }
+ 
+ pub(crate) struct WindowsWindowInner {
+@@ -147,7 +150,10 @@ impl WindowsWindowState {
          let font_params = system_font_rendering_params();
          #[cfg(feature = "d3d11")]
          let font_params = font_params.into();
@@ -8112,7 +8400,15 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          let callbacks = Callbacks::default();
          let input_handler = None;
          let pending_surrogate = None;
-@@ -519,7 +522,14 @@ impl WindowsWindow {
+@@ -195,6 +201,7 @@ impl WindowsWindowState {
+             direct_manipulation,
+             a11y: RefCell::new(None),
+             mouse_position: Cell::new(Point::default()),
++            pending_file_drag: Cell::new(None),
+         })
+     }
+ 
+@@ -519,7 +526,14 @@ impl WindowsWindow {
  
              (dwexstyle, dwstyle)
          };
@@ -8128,7 +8424,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
              dwexstyle |= WS_EX_NOREDIRECTIONBITMAP;
          }
  
-@@ -583,10 +593,16 @@ impl WindowsWindow {
+@@ -583,10 +597,16 @@ impl WindowsWindow {
          configure_dwm_dark_mode(hwnd, appearance);
          if params.kind == WindowKind::PopUp {
              hide_dwm_border(hwnd, windows_build_number);
@@ -8147,7 +8443,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          if params.show {
              let mut placement = placement;
              if !params.focus {
-@@ -631,12 +647,21 @@ impl Drop for WindowsWindow {
+@@ -631,12 +651,21 @@ impl Drop for WindowsWindow {
          self.inner.state.callbacks.active_status_change.take();
          self.inner.state.callbacks.visibility_change.take();
          self.inner.dialog_owner.close();
@@ -8170,7 +8466,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
                  this.dialog_owner.when_idle().await;
                  if this.destroyed.get() {
                      return;
-@@ -651,6 +676,32 @@ impl Drop for WindowsWindow {
+@@ -651,6 +680,32 @@ impl Drop for WindowsWindow {
      }
  }
  
@@ -8203,7 +8499,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
  impl PlatformWindow for WindowsWindow {
      fn bounds(&self) -> Bounds<Pixels> {
          self.state.bounds()
-@@ -944,6 +995,11 @@ impl PlatformWindow for WindowsWindow {
+@@ -944,6 +999,11 @@ impl PlatformWindow for WindowsWindow {
              WindowBackgroundAppearance::Opaque => {
                  set_window_composition_attribute(hwnd, build_number, None, 0);
              }
@@ -8215,7 +8511,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
              WindowBackgroundAppearance::Transparent => {
                  set_window_composition_attribute(hwnd, build_number, None, 2);
              }
-@@ -989,15 +1045,19 @@ impl PlatformWindow for WindowsWindow {
+@@ -989,15 +1049,19 @@ impl PlatformWindow for WindowsWindow {
          self.state.is_fullscreen()
      }
  
@@ -8238,7 +8534,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          self.inner
              .state
              .callbacks
-@@ -1005,7 +1065,8 @@ impl PlatformWindow for WindowsWindow {
+@@ -1005,7 +1069,8 @@ impl PlatformWindow for WindowsWindow {
              .set(Some(callback));
      }
  
@@ -8248,7 +8544,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          self.inner
              .state
              .last_visibility
-@@ -1017,7 +1078,8 @@ impl PlatformWindow for WindowsWindow {
+@@ -1017,7 +1082,8 @@ impl PlatformWindow for WindowsWindow {
              .set(Some(callback));
      }
  
@@ -8258,7 +8554,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          self.inner
              .state
              .callbacks
-@@ -1025,27 +1087,33 @@ impl PlatformWindow for WindowsWindow {
+@@ -1025,27 +1091,33 @@ impl PlatformWindow for WindowsWindow {
              .set(Some(callback));
      }
  
@@ -8297,7 +8593,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          self.inner
              .state
              .callbacks
-@@ -1053,7 +1121,8 @@ impl PlatformWindow for WindowsWindow {
+@@ -1053,7 +1125,8 @@ impl PlatformWindow for WindowsWindow {
              .set(Some(callback));
      }
  
@@ -8307,7 +8603,42 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          self.inner
              .state
              .callbacks
-@@ -1605,6 +1674,7 @@ fn retrieve_window_placement(
+@@ -1085,6 +1158,34 @@ impl PlatformWindow for WindowsWindow {
+         self.inner.hwnd
+     }
+ 
++    // Nimbra: files dragged out of the window (src/drag_out.rs).
++    fn can_start_external_drag(&self) -> bool {
++        true
++    }
++
++    fn start_external_drag(&self, payload: &ExternalDragPayload) -> bool {
++        let ExternalDragPayload::Files(files) = payload;
++        let paths: SmallVec<[&std::path::Path; 2]> =
++            files.entries().iter().map(|(path, _)| path.as_path()).collect();
++        let Some(data) = file_data_object(&paths).log_err() else {
++            return false;
++        };
++        self.state.pending_file_drag.set(Some(data));
++        let posted = unsafe {
++            PostMessageW(
++                Some(self.inner.hwnd),
++                WM_GPUI_START_FILE_DRAG,
++                WPARAM(self.inner.validation_number),
++                LPARAM(0),
++            )
++        };
++        if posted.log_err().is_none() {
++            self.state.pending_file_drag.set(None);
++            return false;
++        }
++        true
++    }
++
+     fn gpu_specs(&self) -> Option<GpuSpecs> {
+         self.state.renderer.borrow().gpu_specs().log_err()
+     }
+@@ -1605,6 +1706,7 @@ fn retrieve_window_placement(
      hwnd: HWND,
      display: WindowsDisplay,
      initial_bounds: Bounds<Pixels>,
@@ -8315,7 +8646,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
      border_offset: &WindowBorderOffset,
  ) -> Result<WINDOWPLACEMENT> {
      let mut placement = WINDOWPLACEMENT {
-@@ -1613,7 +1683,10 @@ fn retrieve_window_placement(
+@@ -1613,7 +1715,10 @@ fn retrieve_window_placement(
      };
      unsafe { GetWindowPlacement(hwnd, &mut placement)? };
      // the bounds may be not inside the display
@@ -8327,7 +8658,7 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..9b82a447f9450c24c821b5c424a39eb3
          initial_bounds
      } else {
          display.default_bounds()
-@@ -1651,6 +1724,35 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
+@@ -1651,6 +1756,35 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
      }
  }
  

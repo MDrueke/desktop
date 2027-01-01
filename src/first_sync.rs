@@ -349,14 +349,16 @@ impl Nimbra {
     /// The open mailbox shows nothing, but more of it is out there that could not be
     /// fetched just now: it keeps loading (the skeleton) while it is asked again. A list
     /// with threads in it is not held: All inboxes with an account's next page still to
-    /// come, as a large inbox always has, would keep its loading line on for minutes.
+    /// come, as a large inbox always has, would keep its loading line on for minutes. Nor
+    /// is one whose mail Unread hides: that says so itself (`unread_empty`).
     pub(super) fn holding_unlisted(&self) -> bool {
         !self.is_demo()
             && self.unlisted_tries < UNLISTED_TRIES
             && self.mailbox.base() != View::Search
             && (self.inboxes_unlisted()
                 || (self.next_pages.contains_key(&self.mailbox)
-                    && self.more_failed.contains(&self.mailbox)))
+                    && self.more_failed.contains(&self.mailbox)
+                    && (!self.unread_only || self.all_cleared())))
             // Last: it goes through the whole list.
             && !self.any_visible()
     }
@@ -373,7 +375,8 @@ impl Nimbra {
     /// Inbox zero shows, waiting, rather than the skeleton or the loading screen: an empty
     /// inbox or tab being checked; one opening to what was empty last time; or a tab opened
     /// with the mail on this Mac holding none of it (it would have shown at once), unless
-    /// the account is new and its mail is still coming down for the first time.
+    /// the account is new and its mail is still coming down for the first time, or it lists
+    /// messages one by one, which may not be kept yet.
     pub(super) fn zero_while_loading(&self) -> bool {
         // Only an inbox with nothing listed: mail that is there but read, hidden by Unread,
         // is "Nothing unread", not Inbox zero, while it is checked too.
@@ -387,7 +390,10 @@ impl Nimbra {
                 self.opening_to_zero()
                     || (nimbra_core::listing::inbox_like(self.mailbox)
                         && self.store.is_some()
-                        && self.first_sync.is_none())
+                        && self.first_sync.is_none()
+                        // Messages listed one by one are kept only once they were listed so:
+                        // none of them here says nothing of the inbox.
+                        && !self.messages_in(self.mailbox))
             }
             _ => false,
         }

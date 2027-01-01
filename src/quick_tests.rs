@@ -570,8 +570,10 @@ fn a_reminder_set_anew_in_snoozed_is_undone_to_the_one_before() {
 fn an_account_never_opened_is_left_and_said_so() {
     let mut app = gpui::TestAppContext::single();
     let servers = servers();
-    let (_one, _, nimbra, cx) = both_connected(&mut app, &servers);
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
     show(&nimbra, View::ALL_INBOXES, cx);
+    // As before its server first answers with them.
+    nimbra.update(cx, |n, _| n.account_labels.remove(&ids[1]));
     run(&nimbra, &["h1"], &github(), cx);
     assert_eq!(
         notice(&nimbra, cx),
@@ -1640,6 +1642,30 @@ fn only_what_keeps_the_open_label_stays_listed() {
     assert_eq!(listed(&nimbra, cx), all);
 }
 
+/// A move takes it out of the open label without being told to (desktop#1708). Undo puts it
+/// back, and one refused is listed again.
+#[test]
+fn a_move_leaves_the_open_label() {
+    let mut app = gpui::TestAppContext::single();
+    let (fake, _one, nimbra, cx) = work_open(&mut app);
+    let to_bills = QuickAction {
+        then: Then::Move("Bills".into()),
+        ..action("To Bills")
+    };
+    run(&nimbra, &["filed"], &to_bills, cx);
+    assert_eq!(there(&fake, "filed"), ["bills"]);
+    assert_eq!(listed(&nimbra, cx), ["in", "last"]);
+    undo(&nimbra, cx);
+    assert_eq!(there(&fake, "filed"), ["work"]);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+
+    // The server does not know it any more, so it refuses the folder.
+    fake.threads.lock().unwrap().retain(|t| t.id != "filed");
+    run(&nimbra, &["filed"], &to_bills, cx);
+    assert_eq!(listed(&nimbra, cx), ["in", "filed", "last"]);
+    assert_eq!(here(&nimbra, "filed", cx).0, ["work"]);
+}
+
 /// Refused or cancelled, it is listed again with its label, and Undo is for the others.
 #[test]
 fn refused_or_cancelled_it_is_back_under_the_open_label() {
@@ -1703,32 +1729,243 @@ fn refused_or_cancelled_it_is_back_under_the_open_label() {
 
 /// The same tag open for every account.
 #[test]
-fn it_leaves_the_tag_open_for_every_account() {
+fn it_leaves_the_tag_open_under_all_inboxes_in_its_own_account() {
     let mut app = gpui::TestAppContext::single();
     let servers = servers();
     let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
     both_listed(&nimbra, &ids, cx);
-    let todo = nimbra.read_with(cx, |n, _| {
-        let mut every = n.every_labels.iter();
-        every.position(|l| l.ids.iter().any(|(_, id)| id == "todo"))
-    });
-    show(&nimbra, View::every(View::Label(todo.expect("Todo"))), cx);
     let off = QuickAction {
         remove_tags: vec!["Todo".into()],
         ..out_of_work()
     };
-    run(&nimbra, &["w2", "h2"], &off, cx);
-    for (fake, id) in servers.iter().zip(["w2", "h2"]) {
+    for ((fake, account), id) in servers.iter().zip(&ids).zip(["w2", "h2"]) {
+        let todo = every_row(&nimbra, account, "todo", cx);
+        show(&nimbra, todo, cx);
+        let listed: Vec<_> = nimbra.read_with(cx, |n, _| {
+            n.mails.iter().filter_map(|m| m.id.clone()).collect()
+        });
+        assert_eq!(listed, [id], "no other account's Todo");
+        run(&nimbra, &[id], &off, cx);
         assert_eq!(there(fake, id), ["UNREAD"]);
         assert!(!here(&nimbra, id, cx).1, "{id} is off the list");
-    }
-    undo(&nimbra, cx);
-    for (fake, id) in servers.iter().zip(["w2", "h2"]) {
+        undo(&nimbra, cx);
         assert_eq!(there(fake, id), ["INBOX", "UNREAD", "todo"]);
         let (labels, listed) = here(&nimbra, id, cx);
         assert!(listed, "{id} is back in the list");
         assert_eq!(labels, there(fake, id));
     }
+}
+
+/// `account`'s label `id` in the sidebar of All inboxes.
+fn every_row(
+    nimbra: &Entity<Nimbra>,
+    account: &str,
+    id: &str,
+    cx: &mut gpui::VisualTestContext,
+) -> View {
+    let at = nimbra.read_with(cx, |n, _| {
+        let own = |(a, l): &(String, String)| a == account && l == id;
+        n.every_labels.iter().position(|l| l.ids.iter().any(own))
+    });
+    View::every(View::Label(at.expect("in the sidebar")))
+}
+
+/// Dragged onto a label under All inboxes, a conversation goes there only in its own account.
+#[test]
+fn under_all_inboxes_a_label_takes_only_its_own_accounts_mail() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    let drop = |id: &str, onto: View, cx: &mut gpui::VisualTestContext| {
+        cx.update(|window, cx| {
+            nimbra.update(cx, |n, cx| {
+                let dragged = n.dragged_threads(row(n, id), false).expect("a row to drag");
+                n.drop_threads(&dragged, onto, None, window, cx)
+            })
+        });
+        cx.run_until_parked();
+    };
+    let github = every_row(&nimbra, &ids[0], "github", cx);
+    let before = [there(&servers[0], "w0"), there(&servers[1], "h0")];
+    drop("h0", github, cx);
+    assert_eq!(
+        there(&servers[1], "h0"),
+        before[1],
+        "another account's stays"
+    );
+    // Both have a Todo: each takes its own.
+    let todo = every_row(&nimbra, &ids[1], "todo", cx);
+    drop("w0", todo, cx);
+    assert_eq!(there(&servers[0], "w0"), before[0]);
+    drop("w0", github, cx);
+    assert!(there(&servers[0], "w0").contains(&"github".to_string()));
+    // A multi-account selection refuses to drop onto one account's label.
+    let before = [there(&servers[0], "w0"), there(&servers[1], "h0")];
+    cx.update(|window, cx| {
+        nimbra.update(cx, |n, cx| {
+            let w0 = row(n, "w0");
+            let h0 = row(n, "h0");
+            n.picked.insert(w0);
+            n.picked.insert(h0);
+            let dragged = n.dragged_threads(w0, false).expect("mixed drag");
+            assert!(!dragged.all_of(&ids[0]));
+            n.drop_threads(&dragged, github, None, window, cx);
+            n.picked.clear();
+        })
+    });
+    cx.run_until_parked();
+    assert_eq!(there(&servers[0], "w0"), before[0]);
+    assert_eq!(there(&servers[1], "h0"), before[1]);
+}
+
+/// Under All inboxes, IMAP tags never nest inside folders or onto section headers,
+/// reordering accounts updates `every_labels` immediately, and an open `Menu::EveryLabel`
+/// acts on the label it opened on even after background refreshes shift indices.
+#[test]
+fn all_inboxes_labels_reject_tag_nesting_and_stay_stable_across_shifts() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    servers[0]
+        .labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::tag("urgent", "Urgent"));
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+
+    // Tag cannot nest into a folder, folder cannot nest into a tag, tag cannot unnest.
+    nimbra.read_with(cx, |n, _| {
+        let folder = n
+            .every_labels
+            .iter()
+            .position(|l| l.ids == vec![(ids[0].clone(), "github".into())])
+            .map(|i| View::every(View::Label(i)))
+            .expect("github folder");
+        let tag = n
+            .every_labels
+            .iter()
+            .position(|l| l.ids == vec![(ids[0].clone(), "urgent".into())])
+            .map(|i| View::every(View::Label(i)))
+            .expect("urgent tag");
+        assert!(!n.can_nest(tag, Some(folder)), "tag cannot nest in folder");
+        assert!(!n.can_nest(folder, Some(tag)), "folder cannot nest in tag");
+        assert!(!n.can_unnest(tag), "tag cannot unnest");
+        assert!(
+            !n.names_beside(folder).contains(&"Urgent"),
+            "folder siblings exclude tags"
+        );
+        assert!(
+            !n.names_beside(tag).contains(&"GitHub"),
+            "tag siblings exclude folders"
+        );
+    });
+
+    // Stale Menu::EveryLabel resolves by account+id even after another account adds a label.
+    nimbra.update(cx, |n, cx| {
+        let target = n
+            .every_labels
+            .iter()
+            .position(|l| l.ids == vec![(ids[1].clone(), "todo".into())])
+            .expect("account 1 todo");
+        n.menu_every_label = n.every_labels.get(target).cloned();
+        // Shift indices by inserting a new label on account 0 (the shown account).
+        n.labels.push(mail::Label::new("aaa", "AAA"));
+        n.merge_every_labels();
+        let moved = n
+            .every_labels
+            .iter()
+            .position(|l| l.ids == vec![(ids[1].clone(), "todo".into())])
+            .expect("shifted todo");
+        assert_ne!(moved, target, "index shifted");
+        n.run_side_action(
+            Menu::EveryLabel(target),
+            super::keyboard_menus::SideAction::Mute,
+            cx,
+        );
+        assert!(n.label_muted(&[(ids[1].clone(), "todo".into())]));
+    });
+
+    // Reordering accounts refreshes `every_labels` immediately.
+    nimbra.update(cx, |n, cx| {
+        n.move_account(&ids[1], 0, cx);
+        let first_account = n.every_labels[0].ids[0].0.as_str();
+        assert_eq!(first_account, ids[1]);
+    });
+}
+
+/// A tag put on elsewhere, in the account that is not the one shown, is listed once All
+/// inboxes is opened or loaded again: that account need not be opened first.
+#[test]
+fn all_inboxes_lists_a_new_tag_of_an_account_that_is_not_shown() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    let shown = |name: &str, cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| {
+            let section = crate::keyboard::account_section(&ids[1]);
+            let bar = n.sidebar_now();
+            (bar.rows().iter()).any(|row| match row {
+                crate::keyboard::Row::Mailbox(view) => {
+                    matches!(view.base(), View::Label(i) if bar.label_names[i] == name)
+                        && bar.label_list_of(*view) == section
+                }
+                _ => false,
+            })
+        })
+    };
+    let put = |name: &str| {
+        let label = mail::Label::tag(name, name);
+        servers[1].labels.lock().unwrap().push(label);
+    };
+    nimbra.read_with(cx, |n, _| assert_ne!(n.account_id, ids[1]));
+    put("Home");
+    show(&nimbra, View::Inbox, cx);
+    // Clear the 5-minute throttle so switching back into All inboxes refreshes.
+    nimbra.update(cx, |n, _| {
+        n.others_labels_asked.clear();
+    });
+    show(&nimbra, View::ALL_INBOXES, cx);
+    assert!(shown("Home", cx), "opened");
+    put("Garden");
+    nimbra.update(cx, |n, cx| n.reload(cx));
+    cx.run_until_parked();
+    assert!(shown("Garden", cx), "loaded again");
+}
+
+/// The "+" of an account's labels under All inboxes makes a folder there, though the account
+/// shown is another.
+#[test]
+fn the_plus_under_all_inboxes_makes_a_folder_in_that_account() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = servers();
+    let (_one, ids, nimbra, cx) = both_connected(&mut app, &servers);
+    both_listed(&nimbra, &ids, cx);
+    nimbra.update(cx, |n, cx| {
+        assert_ne!(n.account_id, ids[1]);
+        n.open_new_label_for(ids[1].clone(), cx);
+        assert!(n.label_account == Some(LabelAccounts::One(ids[1].clone())));
+        assert!(!n.sheet_tag());
+    });
+    cx.run_until_parked();
+    cx.simulate_input("Receipts");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    let made_1 = servers[1]
+        .labels
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|l| l.name == "Receipts" && !l.is_tag());
+    let made_0 = servers[0]
+        .labels
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|l| l.name == "Receipts");
+    assert!(made_1, "folder created on the target account");
+    assert!(!made_0, "not created on the shown account");
 }
 
 /// An imported backup's quick actions are there at once, with their keys.

@@ -31,6 +31,17 @@ pub fn shown() -> bool {
     SHOWN.load(Ordering::Relaxed)
 }
 
+/// The room an email in its own formatting leaves at the pane's right edge: its web view sits
+/// over all the app draws (`webview::OVER_THE_APP`), the bar too, so the bar goes beside it.
+/// None where the app draws the email itself, or with scroll bars off.
+pub fn beside_email() -> f32 {
+    if shown() && crate::webview::OVER_THE_APP {
+        STRIP
+    } else {
+        0.
+    }
+}
+
 /// Reads the saved choice as the app starts (`NIMBRA_SCROLLBARS=1` turns them on, for the
 /// sample data's screenshots, which keep no preferences).
 pub fn init() {
@@ -87,10 +98,13 @@ const INSET: f32 = 4.;
 /// The shortest a thumb gets, however long what scrolls is.
 const MIN_THUMB: f32 = 28.;
 
-/// A thumb being dragged: which area's, and how far below the thumb's top it was taken.
+/// A thumb being dragged: which area's, how far below the thumb's top it was taken, and
+/// whether it is held at the end: what scrolls is then followed as it grows (a list whose
+/// next page lands), so that holding it there goes all the way down.
 struct Drag {
     handle: ScrollHandle,
     grab: Pixels,
+    at_end: bool,
 }
 
 thread_local! {
@@ -130,6 +144,14 @@ fn offset_for(view: Bounds<Pixels>, max: Pixels, height: Pixels, top: Pixels) ->
     -(max * done)
 }
 
+/// Whether the thumb of the area `handle` tracks is held at the end while there is more
+/// below than when it was put there.
+fn held_short_of_end(handle: &ScrollHandle, max: Pixels) -> bool {
+    dragging(handle)
+        && DRAG.with(|d| d.borrow().as_ref().is_some_and(|d| d.at_end))
+        && -handle.offset().y < max - px(0.5)
+}
+
 /// The scroll bar of the element `handle` tracks, drawn over its right edge: put it right
 /// after that element, in the same parent. Nothing when scroll bars are off or nothing is
 /// hidden.
@@ -145,6 +167,10 @@ pub fn bar(t: &Theme, handle: &ScrollHandle) -> impl gpui::IntoElement {
             }
             let view = handle.bounds();
             let max = handle.max_offset().y;
+            if held_short_of_end(&handle, max) {
+                handle.set_offset(point(handle.offset().x, -max));
+                window.on_next_frame(|window, _| window.refresh());
+            }
             thumb(view, handle.offset().y, max)?;
             let strip = Bounds::from_corners(
                 point(view.right() - to_screen(STRIP), view.top()),
@@ -193,18 +219,21 @@ pub fn bar(t: &Theme, handle: &ScrollHandle) -> impl gpui::IntoElement {
                     return;
                 }
                 let y = event.position.y;
+                let mut at_end = false;
                 let grab = if y >= top && y <= top + height {
                     y - top
                 } else {
                     let grab = height / 2.;
                     let offset = offset_for(view, max, height, y - grab);
                     down_handle.set_offset(point(down_handle.offset().x, offset));
+                    at_end = offset <= -max;
                     grab
                 };
                 DRAG.with(|d| {
                     *d.borrow_mut() = Some(Drag {
                         handle: down_handle.clone(),
                         grab,
+                        at_end,
                     })
                 });
                 cx.stop_propagation();
@@ -215,8 +244,8 @@ pub fn bar(t: &Theme, handle: &ScrollHandle) -> impl gpui::IntoElement {
                     return;
                 }
                 let moved = DRAG.with(|d| {
-                    let d = d.borrow();
-                    let Some(drag) = d.as_ref() else {
+                    let mut d = d.borrow_mut();
+                    let Some(drag) = d.as_mut() else {
                         return false;
                     };
                     if drag.handle.bounds() != view {
@@ -225,6 +254,7 @@ pub fn bar(t: &Theme, handle: &ScrollHandle) -> impl gpui::IntoElement {
                     let offset = offset_for(view, max, height, event.position.y - drag.grab);
                     drag.handle
                         .set_offset(point(drag.handle.offset().x, offset));
+                    drag.at_end = offset <= -max;
                     true
                 });
                 if moved {

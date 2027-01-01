@@ -8,8 +8,13 @@ reading-delete = Удалить
 reading-mark-done = Отметить готовым
 reading-snooze = Отложить
 reading-star = Пометить
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Прочитано
+reading-word-unread = Не прочитано
+reading-word-move = Переместить
 reading-remove-star = Снять пометку
-reading-add-label = Добавить ярлык
+reading-labels = Ярлыки
+reading-tags = Теги
 reading-move-to = Переместить
 reading-move-to-trash = Переместить в корзину
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Изменить черновик
 reading-edit-draft-tip = Открыть этот черновик в редакторе
 reading-previous-thread = Предыдущая цепочка
 reading-next-thread = Следующая цепочка
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Найти в этой цепочке
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } из { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } из { $total }+
+reading-find-none = Ничего не найдено
+reading-find-previous = Предыдущее совпадение
+reading-find-next = Следующее совпадение
+reading-find-close = Закрыть
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Показать совпадения в свёрнутом тексте
 
 ## A message's header
 
@@ -80,6 +98,13 @@ reading-save-ask = Сохранить…
 reading-saved-to = Сохранено в папку «{ $folder }»
 reading-save-to = Сохранить в папку «{ $folder }»
 reading-save-all = Сохранить все
+reading-save-picked = Сохранить { $n }
+reading-files-dragged = { $n ->
+    [one] { $n } файл
+    [few] { $n } файла
+    [many] { $n } файлов
+   *[other] { $n } файла
+}
 reading-save-all-to = Сохранить все в «{ $folder }»
 reading-drag-not-ready = { $name } ещё загружается. Перетащите его снова через минуту.
 # An attachment's kind when its name has no extension.
@@ -97,6 +122,7 @@ reading-saved-to-downloads = Папки «{ $folder }» нет, поэтому �
 ## The thread
 
 reading-remove-label = Убрать ярлык
+reading-remove-tag = Убрать тег
 reading-in-trash-own-server = В корзине. Ваш почтовый сервер может удалить его через какое-то время.
 reading-in-trash-gmail = В корзине. Gmail удалит его навсегда через 30 дней.
 reading-restore = Восстановить
@@ -297,6 +323,37 @@ notes-save = Сохранить заметку
 notes-delete = Удалить заметку
 notes-deleted = Заметка удалена
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Ответить позже
+reply-later-remove = Убрать из «Ответить позже»
+reply-later-added = { $n ->
+    [one] Добавлено в «Ответить позже»
+    [few] Добавлено { $n } в «Ответить позже»
+    [many] Добавлено { $n } в «Ответить позже»
+   *[other] Добавлено { $n } в «Ответить позже»
+}
+reply-later-removed = { $n ->
+    [one] Убрано из «Ответить позже»
+    [few] Убрано { $n } из «Ответить позже»
+    [many] Убрано { $n } из «Ответить позже»
+   *[other] Убрано { $n } из «Ответить позже»
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] { $n } ждёт ответа
+    [few] { $n } ждут ответа
+    [many] { $n } ждут ответа
+   *[other] { $n } ждут ответа
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Ответить подряд
+reply-later-skip = Пропустить
+reply-later-stop = Остановить
+reply-later-all-answered = На всё отвечено
+reply-later-empty-title = Отвечать не на что
+reply-later-empty-line = Цепочки, которые вы добавите в «Ответить позже», будут ждать здесь.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

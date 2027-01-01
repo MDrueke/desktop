@@ -39,6 +39,8 @@ accounts-signed-out-other = O hesabın oturumu kapatıldı. E-postaları bu { -d
 accounts-signed-out = Oturum kapatıldı. Bu { -device } üzerinde tutulan e-postalar silindi.
 accounts-picture-not-opened = Nimbra bu dosyayı açamadı. Başka bir resim seçin.
 accounts-picture-not-read = Nimbra bu dosyayı okuyamadı. Başka bir resim seçin.
+accounts-site-not-reached = Nimbra { $site } sitesine ulaşamadı. Birazdan yeniden deneyin.
+accounts-site-no-icon = { $site } sitesinde Nimbra’nın kullanabileceği bir simge yok. Resim seçmek için Ayarlar › Hesaplar bölümünde hesabın resmine tıklayın.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

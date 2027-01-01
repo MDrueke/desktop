@@ -49,6 +49,7 @@ actions-menu-no-matches = Eşleşme yok
 actions-menu-labels-need-account = Etiketler için bağlı bir hesap gerekir.
 actions-menu-one-account = Tek bir hesaptan görüşmeler seçin.
 actions-menu-no-labels = Henüz etiketiniz yok.
+actions-menu-no-tags = Henüz işaretiniz yok.
 actions-menu-create-new = Yeni oluştur…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Tüm ekleri kaydet
 actions-menu-avatar-color = Avatar rengi
 actions-menu-always-show-in = Her zaman şurada göster…
 actions-menu-category-automatic = Otomatik
+actions-menu-category-put = { $name } her zaman { $category } içinde gösterilecek
+actions-menu-category-put-automatic = { $name } yeniden otomatik sıralanıyor
 actions-menu-filter-like-this = Bunun gibi iletileri filtrele
 actions-menu-block-name = Engelle: { $name }
 actions-menu-unblock-name = Engeli kaldır: { $name }

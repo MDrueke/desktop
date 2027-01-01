@@ -31,7 +31,8 @@ list-mark-done = Označit jako hotové
 list-move-to-inbox = Přesunout do doručené pošty
 list-read-or-unread = Přečtené nebo nepřečtené
 list-star = Hvězdička
-list-label = Štítek
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Přijato
 list-move-to = Přesunout do
 list-snooze = Odložit
 list-spam = Spam
@@ -65,6 +66,8 @@ list-new-message = Nová zpráva
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Ve schránce { $mailbox } není nic nepřečteného
+list-empty-unread-line = Přečtené zprávy tu pořád zůstávají.
 list-empty-search-title = Žádné výsledky
 # { $query } is what was searched for.
 list-empty-search-line = „{ $query }“ nic neodpovídá.
@@ -140,7 +143,7 @@ list-section-rest = VŠE OSTATNÍ
 
 ## Dragging threads
 
-list-drag-other-account = Tyto konverzace patří k jinému účtu.
+list-drag-other-account = Tyto konverzace patří k jinému účtu a tento je nemůže přijmout.
 list-drag-already-in-inbox = Už je v doručené poště.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Já
@@ -168,6 +171,26 @@ list-row-messages-a11y =
         [many] { $n } zprávy
        *[other] { $n } zpráv
     }
+list-row-group-a11y = Skupina
+list-group-count-more-a11y = { $n } nebo více
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Zpět do doručené pošty
+list-group-done-title =
+    { $n ->
+        [one] Označit { $n } konverzaci jako hotovou?
+        [few] Označit { $n } konverzace jako hotové?
+        [many] Označit { $n } konverzace jako hotové?
+       *[other] Označit { $n } konverzací jako hotové?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Přesunout { $n } konverzaci do koše?
+        [few] Přesunout { $n } konverzace do koše?
+        [many] Přesunout { $n } konverzace do koše?
+       *[other] Přesunout { $n } konverzací do koše?
+    }
+list-group-ask-starred = S hvězdičkou: { $n }.
+list-group-ask-older = Starší konverzace s tímto odesílatelem zůstanou.
 list-row-invite-a11y = Pozvánka
 list-row-attachments-a11y = Přílohy
 list-row-note-a11y = Poznámka: { $note }

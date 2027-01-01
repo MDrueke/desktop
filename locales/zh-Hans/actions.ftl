@@ -48,6 +48,7 @@ actions-menu-no-matches = 无匹配项
 actions-menu-labels-need-account = 标签需要已连接的账户。
 actions-menu-one-account = 请选择同一账户中的对话。
 actions-menu-no-labels = 你还没有标签。
+actions-menu-no-tags = 你还没有标记。
 actions-menu-create-new = 新建…
 
 # Move to: the system mailboxes, then labels.
@@ -115,6 +116,8 @@ actions-menu-save-all-attachments = 保存所有附件
 actions-menu-avatar-color = 头像颜色
 actions-menu-always-show-in = 始终显示在…
 actions-menu-category-automatic = 自动
+actions-menu-category-put = { $name } 将始终显示在{ $category }
+actions-menu-category-put-automatic = { $name } 已恢复自动分类
 actions-menu-filter-like-this = 过滤类似邮件
 actions-menu-block-name = 阻止{ $name }
 actions-menu-unblock-name = 取消阻止{ $name }

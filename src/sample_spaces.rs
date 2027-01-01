@@ -45,7 +45,7 @@ impl Nimbra {
         if self.mailbox == View::Inbox {
             self.mailbox = mailbox;
         }
-        self.selected = self.visible().first().copied().unwrap_or(0);
+        self.select_first();
         self.start_sample_arrivals(cx);
     }
 
@@ -63,7 +63,7 @@ impl Nimbra {
         let (account, mailbox) = self.sample_landing(self.settings.active_space_id());
         self.account_id = account;
         self.mailbox = mailbox;
-        self.selected = self.visible().first().copied().unwrap_or(0);
+        self.select_first();
     }
 
     pub(super) fn sample_with_spaces(&self) -> bool {
@@ -170,9 +170,10 @@ impl Nimbra {
         if !same {
             self.forget_undo();
             self.picked.clear();
+            self.let_go_read();
         }
         if self.mailbox == View::Inbox {
-            self.selected = self.visible().first().copied().unwrap_or(0);
+            self.select_first();
             self.space_rows_stale = false;
             cx.notify();
         } else {

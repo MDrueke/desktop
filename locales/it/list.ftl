@@ -27,7 +27,8 @@ list-mark-done = Segna come fatto
 list-move-to-inbox = Sposta in Posta in arrivo
 list-read-or-unread = Letto o da leggere
 list-star = Speciale
-list-label = Etichetta
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Ricevuto
 list-move-to = Sposta in
 list-snooze = Posticipa
 list-spam = Spam
@@ -61,6 +62,8 @@ list-new-message = Nuovo messaggio
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Niente da leggere in { $mailbox }
+list-empty-unread-line = Ciò che hai letto è ancora qui.
 list-empty-search-title = Nessun risultato
 # { $query } is what was searched for.
 list-empty-search-line = Nessun risultato per «{ $query }».
@@ -130,7 +133,7 @@ list-section-rest = TUTTO IL RESTO
 
 ## Dragging threads
 
-list-drag-other-account = Quelle conversazioni appartengono a un altro account.
+list-drag-other-account = Quelle conversazioni appartengono a un altro account, e questo non può riceverle.
 list-drag-already-in-inbox = Già in Posta in arrivo.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Io
@@ -154,6 +157,26 @@ list-row-messages-a11y =
         [one] { $n } messaggio
        *[other] { $n } messaggi
     }
+list-row-group-a11y = Gruppo
+list-group-count-more-a11y = { $n } o più
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Torna alla posta in arrivo
+list-group-done-title =
+    { $n ->
+        [one] Segnare { $n } conversazione come fatta?
+       *[other] Segnare { $n } conversazioni come fatte?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Spostare { $n } conversazione nel Cestino?
+       *[other] Spostare { $n } conversazioni nel Cestino?
+    }
+list-group-ask-starred =
+    { $n ->
+        [one] { $n } è tra gli Speciali.
+       *[other] { $n } sono tra gli Speciali.
+    }
+list-group-ask-older = Le conversazioni più vecchie con questo mittente restano.
 list-row-invite-a11y = Invito
 list-row-attachments-a11y = Allegati
 list-row-note-a11y = Nota: { $note }

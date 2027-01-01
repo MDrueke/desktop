@@ -27,7 +27,6 @@ labels-new-label = Nouveau libellé
 labels-edit-tag = Modifier l’étiquette
 labels-new-tag = Nouvelle étiquette
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Renommé dans chaque compte qui l’a, sur leurs serveurs de messagerie aussi. Les libellés qu’il contient le suivent.
 labels-sheet-new-every = Créé dans chaque compte qui ne l’a pas encore : sur leurs serveurs de messagerie et dans Gmail.
 labels-sheet-rename-folder = Renommé et déplacé sur votre serveur de messagerie aussi. Les dossiers qu’il contient le suivent.
 labels-sheet-rename-server = Renommé et déplacé sur votre serveur de messagerie aussi. Les libellés qu’il contient le suivent.
@@ -58,6 +57,7 @@ labels-proton-labels = Libellés
 labels-created = « { $name } » créé.
 labels-moved = Déplacé vers « { $name } »
 labels-labelled = Libellé « { $name } » appliqué.
+labels-tagged = Étiquette « { $name } » appliquée.
 labels-every-account-has = Chaque compte a déjà « { $name } ».
 labels-created-everywhere = « { $name } » créé dans chaque compte.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

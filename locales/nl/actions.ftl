@@ -49,6 +49,7 @@ actions-menu-no-matches = Geen overeenkomsten
 actions-menu-labels-need-account = Labels hebben een verbonden account nodig.
 actions-menu-one-account = Kies gesprekken uit één account.
 actions-menu-no-labels = Je hebt nog geen labels.
+actions-menu-no-tags = Je hebt nog geen tags.
 actions-menu-create-new = Maak nieuw…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Alle bijlagen bewaren
 actions-menu-avatar-color = Avatarkleur
 actions-menu-always-show-in = Altijd tonen in…
 actions-menu-category-automatic = Automatisch
+actions-menu-category-put = { $name } wordt altijd getoond in { $category }
+actions-menu-category-put-automatic = { $name } wordt weer automatisch gesorteerd
 actions-menu-filter-like-this = Berichten zoals dit filteren
 actions-menu-block-name = Blokkeer { $name }
 actions-menu-unblock-name = Deblokkeer { $name }

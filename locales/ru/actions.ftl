@@ -51,6 +51,7 @@ actions-menu-no-matches = Ничего не найдено
 actions-menu-labels-need-account = Для ярлыков нужен подключённый аккаунт.
 actions-menu-one-account = Выберите цепочки из одного аккаунта.
 actions-menu-no-labels = У вас пока нет ярлыков.
+actions-menu-no-tags = У вас пока нет тегов.
 actions-menu-create-new = Создать…
 
 # Move to: the system mailboxes, then labels.
@@ -118,6 +119,8 @@ actions-menu-save-all-attachments = Сохранить все вложения
 actions-menu-avatar-color = Цвет аватара
 actions-menu-always-show-in = Всегда показывать в…
 actions-menu-category-automatic = Автоматически
+actions-menu-category-put = { $name }: всегда показывать в «{ $category }»
+actions-menu-category-put-automatic = { $name }: снова сортируется автоматически
 actions-menu-filter-like-this = Фильтровать похожие письма
 actions-menu-block-name = Заблокировать { $name }
 actions-menu-unblock-name = Разблокировать { $name }

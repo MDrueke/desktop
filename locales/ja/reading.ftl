@@ -8,8 +8,13 @@ reading-delete = 削除
 reading-mark-done = 完了にする
 reading-snooze = スヌーズ
 reading-star = スターを付ける
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = 既読
+reading-word-unread = 未読
+reading-word-move = 移動
 reading-remove-star = スターを外す
-reading-add-label = ラベルを追加
+reading-labels = ラベル
+reading-tags = タグ
 reading-move-to = 移動
 reading-move-to-trash = ゴミ箱に入れる
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = 下書きを編集
 reading-edit-draft-tip = この下書きをエディタで開く
 reading-previous-thread = 前の会話
 reading-next-thread = 次の会話
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = この会話内を検索
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = 一致する項目はありません
+reading-find-previous = 前の一致
+reading-find-next = 次の一致
+reading-find-close = 閉じる
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = 折りたたまれたテキスト内の一致を表示
 
 ## A message's header
 
@@ -80,6 +98,10 @@ reading-save-ask = 保存…
 reading-saved-to = { $folder }に保存しました
 reading-save-to = { $folder }に保存
 reading-save-all = すべて保存
+reading-save-picked = { $n }個を保存
+reading-files-dragged = { $n ->
+   *[other] { $n }個のファイル
+}
 reading-save-all-to = すべてを「{ $folder }」に保存
 reading-drag-not-ready = { $name } はまだダウンロード中です。少ししてからもう一度ドラッグしてください。
 # An attachment's kind when its name has no extension.
@@ -97,6 +119,7 @@ reading-saved-to-downloads = { $folder }が見つからないため、ダウン�
 ## The thread
 
 reading-remove-label = ラベルを外す
+reading-remove-tag = タグを外す
 reading-in-trash-own-server = ゴミ箱にあります。一定期間後にメールサーバーが削除する場合があります。
 reading-in-trash-gmail = ゴミ箱にあります。30日後にGmailが完全に削除します。
 reading-restore = 復元
@@ -270,6 +293,30 @@ notes-save = メモを保存
 notes-delete = メモを削除
 notes-deleted = メモを削除しました
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = あとで返信
+reply-later-remove = 「あとで返信」から外す
+reply-later-added = { $n ->
+    [1] 「あとで返信」に追加しました
+   *[other] { $n }件を「あとで返信」に追加しました
+}
+reply-later-removed = { $n ->
+    [1] 「あとで返信」から外しました
+   *[other] { $n }件を「あとで返信」から外しました
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+   *[other] 未返信 { $n }件
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = まとめて返信
+reply-later-skip = スキップ
+reply-later-stop = 終了
+reply-later-all-answered = すべて返信しました
+reply-later-empty-title = 返信待ちはありません
+reply-later-empty-line = 「あとで返信」に入れた会話がここに並びます。
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

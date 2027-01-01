@@ -27,7 +27,6 @@ labels-new-label = Ny etiket
 labels-edit-tag = Rediger tag
 labels-new-tag = Nyt tag
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Omdøbes i alle konti, der har den, også på deres mailservere. Etiketterne i den flytter med.
 labels-sheet-new-every = Oprettes i alle konti, der ikke har den endnu: på deres mailservere og i Gmail.
 labels-sheet-rename-folder = Omdøbes og flyttes også på din mailserver. Mapperne i den flytter med.
 labels-sheet-rename-server = Omdøbes og flyttes også på din mailserver. Etiketterne i den flytter med.
@@ -58,6 +57,7 @@ labels-proton-labels = Etiketter
 labels-created = “{ $name }” er oprettet.
 labels-moved = Flyttet til “{ $name }”
 labels-labelled = Etiketten “{ $name }” er tilføjet.
+labels-tagged = Tagget “{ $name }” er tilføjet.
 labels-every-account-has = Alle konti har allerede “{ $name }”.
 labels-created-everywhere = “{ $name }” er oprettet i alle konti.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

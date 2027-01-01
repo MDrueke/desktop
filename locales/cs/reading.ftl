@@ -8,8 +8,13 @@ reading-delete = Smazat
 reading-mark-done = Označit jako hotové
 reading-snooze = Odložit
 reading-star = Označit hvězdičkou
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Přečtené
+reading-word-unread = Nepřečtené
+reading-word-move = Přesunout
 reading-remove-star = Odebrat hvězdičku
-reading-add-label = Přidat štítek
+reading-labels = Štítky
+reading-tags = Značky
 reading-move-to = Přesunout do
 reading-move-to-trash = Přesunout do koše
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Upravit koncept
 reading-edit-draft-tip = Otevřít tento koncept v editoru
 reading-previous-thread = Předchozí konverzace
 reading-next-thread = Další konverzace
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Hledat v této konverzaci
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } z { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } z { $total }+
+reading-find-none = Žádné shody
+reading-find-previous = Předchozí shoda
+reading-find-next = Další shoda
+reading-find-close = Zavřít
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Zobrazit shody ve sbaleném textu
 
 ## A message's header
 
@@ -85,6 +103,13 @@ reading-save-ask = Uložit…
 reading-saved-to = Uloženo do: { $folder }
 reading-save-to = Uložit do: { $folder }
 reading-save-all = Uložit vše
+reading-save-picked = Uložit { $n }
+reading-files-dragged = { $n ->
+    [one] 1 soubor
+    [few] { $n } soubory
+    [many] { $n } souboru
+   *[other] { $n } souborů
+}
 reading-save-all-to = Uložit vše do složky { $folder }
 reading-drag-not-ready = { $name } se ještě stahuje. Za chvíli ho přetáhněte znovu.
 # An attachment's kind when its name has no extension.
@@ -102,6 +127,7 @@ reading-saved-to-downloads = Složka { $folder } neexistuje, takže se uložilo 
 ## The thread
 
 reading-remove-label = Odebrat štítek
+reading-remove-tag = Odebrat značku
 reading-in-trash-own-server = V koši. Tvůj poštovní server to může po čase smazat.
 reading-in-trash-gmail = V koši. Gmail to po 30 dnech smaže natrvalo.
 reading-restore = Obnovit
@@ -314,6 +340,37 @@ notes-save = Uložit poznámku
 notes-delete = Smazat poznámku
 notes-deleted = Poznámka smazána
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Odpovědět později
+reply-later-remove = Odebrat z Odpovědět později
+reply-later-added = { $n ->
+    [one] Přidáno do Odpovědět později
+    [few] { $n } přidány do Odpovědět později
+    [many] { $n } přidáno do Odpovědět později
+   *[other] { $n } přidáno do Odpovědět později
+}
+reply-later-removed = { $n ->
+    [one] Odebráno z Odpovědět později
+    [few] { $n } odebrány z Odpovědět později
+    [many] { $n } odebráno z Odpovědět později
+   *[other] { $n } odebráno z Odpovědět později
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 k odpovědi
+    [few] { $n } k odpovědi
+    [many] { $n } k odpovědi
+   *[other] { $n } k odpovědi
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Odpovídat popořadě
+reply-later-skip = Přeskočit
+reply-later-stop = Zastavit
+reply-later-all-answered = Vše zodpovězeno
+reply-later-empty-title = Nic k odpovědi
+reply-later-empty-line = Konverzace, které dáš do Odpovědět později, čekají tady.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

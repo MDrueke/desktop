@@ -48,6 +48,12 @@ app-view-archive = Archives
 app-view-important = Important
 app-view-spam = Spam
 app-view-trash = Corbeille
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Indésirables
+app-view-junk-email = Courrier indésirable
+app-view-sent-items = Éléments envoyés
+app-view-deleted-items = Éléments supprimés
 app-view-search = Recherche
 # A label whose name is not known yet.
 app-view-label = Libellé
@@ -110,6 +116,45 @@ app-assistant-filter-title = Autoriser { $name } à ajouter un filtre ?
 app-assistant-filter-body = { $name } souhaite ajouter ce filtre à { $account }. Il y triera désormais les nouveaux e-mails. Vous pouvez le modifier dans Réglages › Filtres.
 app-assistant-filter-delete-title = Autoriser { $name } à supprimer un filtre ?
 app-assistant-filter-delete-body = { $name } souhaite supprimer ce filtre de { $account }. Les e-mails déjà triés restent où ils sont.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Autoriser { $name } à ajouter une boîte aux lettres intelligente ?
+app-assistant-smart-body = { $name } souhaite ajouter cette boîte aux lettres intelligente à la barre latérale. Elle ne fait que lister des e-mails et ne déplace rien.
+app-assistant-smart-add = Ajouter la boîte aux lettres intelligente
+app-assistant-smart-change-title = Autoriser { $name } à modifier une boîte aux lettres intelligente ?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } souhaite modifier « { $mailbox } » comme suit.
+app-assistant-smart-delete-title = Autoriser { $name } à supprimer une boîte aux lettres intelligente ?
+app-assistant-smart-delete-body = { $name } souhaite supprimer cette boîte aux lettres intelligente. Les e-mails qu’elle liste restent où ils sont.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Aussi
+app-assistant-change = Modifier
+app-assistant-setting-title = Autoriser { $name } à modifier un réglage ?
+app-assistant-setting-body = { $name } souhaite modifier ce réglage. Vous pouvez le rétablir dans Réglages.
+app-assistant-setting = Réglage
+app-assistant-setting-now = Actuellement
+# Before the value the setting would have.
+app-assistant-setting-then = Devient
+app-assistant-setting-on = Activé
+app-assistant-setting-off = Désactivé
+app-assistant-suggest-title = Autoriser { $name } à suggérer des modifications dans ce brouillon ?
+app-assistant-suggest-body = { $name } souhaite suggérer des modifications dans « { $subject } » sur { $account }. Vous les acceptez ou les refusez dans le message. Jusqu’à ce que vous quittiez Nimbra, il peut lire ce que vous écrivez dans ce brouillon et faire d’autres suggestions.
+app-assistant-settings-title = { $n ->
+        [1] Autoriser { $name } à modifier un réglage ?
+       *[other] Autoriser { $name } à modifier { $n } réglages ?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } souhaite modifier ce réglage. Vous pouvez le rétablir dans Réglages.
+       *[other] { $name } souhaite modifier ces réglages, tous ensemble. Vous pouvez les rétablir dans Réglages.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Rien
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Raccourci : { $action }
+app-assistant-settings-hide-sidebar = Masquer la barre latérale
+app-assistant-settings-hidden-mailboxes = Boîtes masquées
 app-full-access-title = Une autorisation de plus
 app-full-access-body = La suppression définitive demande l’accès complet de Google à votre courrier, que Nimbra ne demande qu’en cas de besoin. Google s’ouvre dans votre navigateur pour l’autoriser ; rien n’est supprimé avant votre accord.
 app-full-access-continue = Continuer dans le navigateur

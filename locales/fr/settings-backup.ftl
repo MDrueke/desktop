@@ -3,8 +3,17 @@
 settings-backup = Sauvegarde
 settings-backup-title = Sauvegarder les réglages
 # Shown under the buttons until one is used.
-settings-backup-detail = Préférences, comptes, signatures, modèles, filtres, adresses, notes, couleurs des libellés, règles de couleur, raccourcis, actions rapides et actions de balayage, dans un seul fichier. Les règles de couleur contiennent les adresses et les mots d’objet que vous leur avez donnés. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
+settings-backup-detail = Préférences, comptes, signatures, modèles, filtres, adresses, notes, couleurs des libellés, règles de couleur, boîtes aux lettres intelligentes, raccourcis, actions rapides et actions de balayage, dans un seul fichier. Les règles de couleur et les boîtes aux lettres intelligentes contiennent les adresses et les mots que vous leur avez donnés. Les mots de passe, les connexions et les messages n’y sont pas. Le fichier n’est pas chiffré.
 settings-backup-export = Exporter…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Fichier de réglages
+settings-file-detail = Vos préférences et raccourcis au format JSON, à modifier ou à garder avec vos autres fichiers de configuration. Ce que vous y changez prend effet quand vous revenez dans Nimbra. Les comptes n’y sont pas.
+settings-file-open = Ouvrir le fichier
+settings-file-not-an-object = il ne contient aucun réglage
+settings-file-not-read = Impossible de lire le fichier de réglages, et rien n’a été modifié : { $error }
+settings-file-not-made = Le fichier de réglages n’a pas pu être créé : { $error }
+settings-file-not-saved = Le fichier de réglages n’a pas pu être enregistré ; ce que vous avez changé dans Réglages n’y est donc pas : { $error }
 settings-backup-import = Importer…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importer
@@ -50,9 +59,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Remplacer vos réglages ?
 settings-backup-replace = Remplacer
 # { $name } is the file's name.
-settings-backup-replace-detail = Vos préférences, règles de couleur, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } ».
+settings-backup-replace-detail = Vos préférences, règles de couleur, boîtes aux lettres intelligentes, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } ».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Vos préférences, règles de couleur, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } », tout comme les signatures, adresses et couleurs des libellés de { $accounts }.
+settings-backup-replace-detail-accounts = Vos préférences, règles de couleur, boîtes aux lettres intelligentes, raccourcis, actions rapides et actions de balayage deviennent ceux de « { $name } », tout comme les signatures, adresses et couleurs des libellés de { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

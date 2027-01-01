@@ -130,7 +130,7 @@ ai-review-go = Mehet
 ai-compose-tip = Írássegéd
 ai-menu-write = Írás…
 ai-menu-tone = Hangnem módosítása…
-ai-menu-ask = Kérés…
+ai-menu-ask = Módosítás…
 ai-menu-back = Vissza
 ai-action-write = Írás
 ai-action-reply = Válasz
@@ -138,7 +138,7 @@ ai-action-improve = Javítás
 ai-action-fix-grammar = Nyelvtani javítás
 ai-action-shorten = Rövidítés
 ai-action-expand = Bővítés
-ai-action-ask = Kérés
+ai-action-ask = Módosítás
 ai-tone-friendlier = Barátságosabb
 ai-tone-more-formal = Hivatalosabb
 ai-tone-more-direct = Közvetlenebb
@@ -174,6 +174,17 @@ ai-fix-correct = Javítás
 ai-fix-count = { $count ->
     [one] { $count } javítás
     *[other] { $count } javítás
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Módosítás
+ai-edit-previous = Előző módosítás
+ai-edit-next = Következő módosítás
+ai-edit-accepted = Módosítások elfogadva
+ai-edit-none = Nincs mit módosítani
+ai-edit-count = { $count ->
+    [one] { $count } módosítás
+    *[other] { $count } módosítás
 }
 
 ## What went wrong (`AiError`)

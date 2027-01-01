@@ -89,7 +89,6 @@ palette-move-placeholder =
        *[other] Mapp eller etikett för { $n } konversationer
     }
 palette-move-to = Flytta till…
-palette-label = Etikett…
 palette-hide-images = Dölj bilder i läsläge
 palette-show-images = Visa bilder i läsläge
 palette-snooze = Snooza…
@@ -122,6 +121,9 @@ palette-enter-run = Kör
 palette-hint-navigate = Navigera
 palette-hint-commands = Kommandon
 palette-hint-close = Stäng
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Ändra kortkommando
+palette-hint-remove = Ta bort kortkommando
 
 menu-message-view-source = Visa källkod
 palette-view-source = Visa källkod
@@ -135,4 +137,43 @@ palette-count-a11y =
     { $n ->
         [one] { $n } träff
        *[other] { $n } träffar
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Flyttar till { $folder } i { $account }…
+palette-across-moved = Flyttad till { $folder } i { $account }. Ångra hämtar bara tillbaka originalet.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Kopierad till { $folder } i { $account }. Något ändrades under tiden, så originalet flyttades inte.
+       *[other] Kopierade till { $folder } i { $account }. { $n } av dem ändrades under tiden, så deras original flyttades inte.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Flyttad till { $folder } i { $account }. Originalet ligger i papperskorgen.
+palette-across-failed = Inte flyttad till { $account }, originalet är oförändrat: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Några av dess meddelanden finns redan i { $account }.
+palette-across-not-connected = { $account } är inte anslutet.
+palette-across-copy-badge = Kopiera till
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Mapp i ett annat konto för en kopia
+        [one] Mapp i ett annat konto för en kopia
+       *[other] Mapp i ett annat konto för kopior av { $n } konversationer
+    }
+palette-across-enter-copy = Kopiera
+palette-across-copying = Kopierar till { $folder } i { $account }…
+palette-across-copy-done = Kopierad till { $folder } i { $account }. Originalet ligger kvar.
+palette-across-copy-failed = Inte kopierad till { $account }: { $why }
+palette-across-into-placeholder = Mapp i { $account }
+palette-across-menu-account = Till { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Konversationen har ett utkast som inte har skickats. Skicka eller släng det först, eller kopiera konversationen.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Konversationen har inget meddelande att flytta eller kopiera.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] En finns i { $account }, resten är som de var: { $why }
+       *[other] { $n } finns i { $account }, resten är som de var: { $why }
     }

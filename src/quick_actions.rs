@@ -50,6 +50,11 @@ pub struct QuickAction {
     /// Also put into the folder (or Gmail label) of this name, wherever it goes itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_to: Option<String>,
+    /// Its attachments are saved to this folder of the computer (or its network) before
+    /// anything else is done. Kept as it is, though it may not be there (a backup from
+    /// another computer): without the step, the mail would be put away with nothing saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save_to: Option<String>,
     /// Snoozed, or reminded of when nobody replies: out of the inbox, and back then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remind: Option<Remind>,
@@ -147,6 +152,7 @@ impl QuickAction {
             || !self.add_tags.is_empty()
             || !self.remove_tags.is_empty()
             || self.copy_to.is_some()
+            || self.save_to.is_some()
             || self.remind.is_some()
             || self.then != Then::Stay
     }
@@ -155,6 +161,10 @@ impl QuickAction {
     /// GitHub".
     pub fn steps_line(&self) -> String {
         let mut steps: Vec<gpui::SharedString> = Vec::new();
+        steps.extend(self.save_to.as_ref().map(|folder| {
+            let folder = crate::saving::folder_name(std::path::Path::new(folder));
+            t!("quick-sum-save", folder = folder)
+        }));
         steps.extend(self.read.map(|read| match read {
             true => t!("quick-mark-read"),
             false => t!("quick-mark-unread"),
@@ -210,6 +220,7 @@ impl QuickAction {
             }
             kept
         }
+        self.save_to = self.save_to.filter(|folder| !folder.trim().is_empty());
         self.name = self.name.trim().chars().take(LONGEST_NAME).collect();
         self.key = self.key.as_deref().and_then(crate::shortcuts::normalize);
         self.add_tags = tags(self.add_tags, &[]);
@@ -488,6 +499,14 @@ pub enum Left {
     NoReminders,
     /// Its server keeps each email in one folder: a copy would move it.
     OneFolder,
+    /// Its attachments were to be saved to this folder, which can't be reached.
+    NoSaveFolder(String),
+    /// This file of it could not be saved, and why.
+    NotSaved(String, String),
+    /// It could not be read for its attachments, and why.
+    NotRead(String),
+    /// It is encrypted and can't be opened, so what is attached is not known.
+    Locked,
 }
 
 /// What `action` would do to a conversation whose account has `places`. A folder or tag the
@@ -555,6 +574,7 @@ mod tests {
             add_tags: vec!["Todo".into(), "Work".into()],
             remove_tags: vec!["Later".into()],
             copy_to: Some("Clients/Acme".into()),
+            save_to: Some("//nas/Mail".into()),
             remind: Some(Remind::NextWeek),
             then: Then::Move("GitHub".into()),
             ..action("GitHub")

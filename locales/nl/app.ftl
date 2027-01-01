@@ -46,6 +46,12 @@ app-view-archive = Archief
 app-view-important = Belangrijk
 app-view-spam = Spam
 app-view-trash = Prullenmand
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Reclame
+app-view-junk-email = Ongewenste e-mail
+app-view-sent-items = Verzonden items
+app-view-deleted-items = Verwijderde items
 app-view-search = Zoeken
 # A label whose name is not known yet.
 app-view-label = Label
@@ -108,6 +114,45 @@ app-assistant-filter-title = Mag { $name } een filter toevoegen?
 app-assistant-filter-body = { $name } wil dit filter toevoegen aan { $account }. Het sorteert daar vanaf nu nieuwe mail. Je kunt het wijzigen in Instellingen › Filters.
 app-assistant-filter-delete-title = Mag { $name } een filter verwijderen?
 app-assistant-filter-delete-body = { $name } wil dit filter verwijderen uit { $account }. Mail die al gesorteerd is, blijft waar die is.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Mag { $name } een slimme postbus toevoegen?
+app-assistant-smart-body = { $name } wil deze slimme postbus toevoegen aan de navigatiekolom. Die toont alleen mail en verplaatst niets.
+app-assistant-smart-add = Voeg slimme postbus toe
+app-assistant-smart-change-title = Mag { $name } een slimme postbus wijzigen?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } wil “{ $mailbox }” als volgt wijzigen.
+app-assistant-smart-delete-title = Mag { $name } een slimme postbus verwijderen?
+app-assistant-smart-delete-body = { $name } wil deze slimme postbus verwijderen. De mail die erin staat, blijft waar die is.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Ook
+app-assistant-change = Wijzig
+app-assistant-setting-title = Mag { $name } een instelling wijzigen?
+app-assistant-setting-body = { $name } wil deze instelling wijzigen. Je kunt dit terugzetten in Instellingen.
+app-assistant-setting = Instelling
+app-assistant-setting-now = Nu
+# Before the value the setting would have.
+app-assistant-setting-then = Wordt
+app-assistant-setting-on = Aan
+app-assistant-setting-off = Uit
+app-assistant-suggest-title = Mag { $name } wijzigingen in dit concept voorstellen?
+app-assistant-suggest-body = { $name } wil wijzigingen voorstellen in ‘{ $subject }’ in { $account }. Je accepteert of weigert ze in het bericht. Totdat je Nimbra afsluit, kan { $name } lezen wat je in dit concept typt en opnieuw voorstellen doen.
+app-assistant-settings-title = { $n ->
+        [1] Mag { $name } een instelling wijzigen?
+       *[other] Mag { $name } { $n } instellingen wijzigen?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } wil deze instelling wijzigen. Je kunt dit terugzetten in Instellingen.
+       *[other] { $name } wil deze instellingen wijzigen, allemaal tegelijk. Je kunt ze terugzetten in Instellingen.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Niets
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Sneltoets: { $action }
+app-assistant-settings-hide-sidebar = Verberg navigatiekolom
+app-assistant-settings-hidden-mailboxes = Verborgen mailboxen
 app-full-access-title = Nog één toestemming
 app-full-access-body = Definitief verwijderen vereist volledige e-mailtoegang van Google, en daar vraagt Nimbra pas om als het nodig is. Google opent in je browser om het toe te staan; er wordt niets verwijderd tot je dat doet.
 app-full-access-continue = Ga verder in browser

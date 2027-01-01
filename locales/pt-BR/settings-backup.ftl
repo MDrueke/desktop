@@ -3,8 +3,17 @@
 settings-backup = Backup
 settings-backup-title = Fazer backup dos ajustes
 # Shown under the buttons until one is used.
-settings-backup-detail = Preferências, contas, assinaturas, modelos, filtros, endereços, notas, cores dos marcadores, regras de cor, atalhos, ações rápidas e ações de deslizar, em um só arquivo. As regras de cor contêm os endereços e as palavras do assunto que você informou. Senhas, logins e e-mails ficam de fora. O arquivo não é criptografado.
+settings-backup-detail = Preferências, contas, assinaturas, modelos, filtros, endereços, notas, cores dos marcadores, regras de cor, caixas de correio inteligentes, atalhos, ações rápidas e ações de deslizar, em um só arquivo. As regras de cor e as caixas de correio inteligentes contêm os endereços e as palavras que você informou. Senhas, logins e e-mails ficam de fora. O arquivo não é criptografado.
 settings-backup-export = Exportar…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Arquivo de ajustes
+settings-file-detail = Suas preferências e atalhos em JSON, para editar ou guardar com seus outros arquivos de configuração. O que você muda nele passa a valer quando você volta ao Nimbra. As contas ficam de fora.
+settings-file-open = Abrir arquivo
+settings-file-not-an-object = ele não contém ajustes
+settings-file-not-read = Não foi possível ler o arquivo de ajustes, e nada foi alterado: { $error }
+settings-file-not-made = Não foi possível criar o arquivo de ajustes: { $error }
+settings-file-not-saved = Não foi possível salvar o arquivo de ajustes, então o que você mudou em Ajustes não está nele: { $error }
 settings-backup-import = Importar…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Importar
@@ -50,9 +59,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Substituir seus ajustes?
 settings-backup-replace = Substituir
 # { $name } is the file's name.
-settings-backup-replace-detail = Suas preferências, regras de cor, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”.
+settings-backup-replace-detail = Suas preferências, regras de cor, caixas de correio inteligentes, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Suas preferências, regras de cor, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”, assim como as assinaturas, os endereços e as cores dos marcadores de { $accounts }.
+settings-backup-replace-detail-accounts = Suas preferências, regras de cor, caixas de correio inteligentes, atalhos, ações rápidas e ações de deslizar passam a ser os de “{ $name }”, assim como as assinaturas, os endereços e as cores dos marcadores de { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

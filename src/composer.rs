@@ -46,6 +46,13 @@ pub(super) struct Composer {
     pub(super) bcc: Entity<TextInput>,
     /// The Cc and Bcc fields are shown (after "Cc Bcc" is pressed, or when they have text).
     pub(super) show_cc: bool,
+    /// A reply's To, Cc and Bcc (and From, with a single address) are one row that names
+    /// who it goes to.
+    pub(super) folded: bool,
+    /// The folded recipients row, which Tab stops on while folded.
+    pub(super) recipients_pill: FocusHandle,
+    /// The fold / unfold arrow on a reply, which Tab stops on.
+    pub(super) fold_pill: FocusHandle,
     /// The "Cc Bcc" button.
     pub(super) cc_pill: FocusHandle,
     /// A reply's or forward's Reply / Reply all / Forward switch, which Tab stops on too.
@@ -126,11 +133,18 @@ pub(super) struct Composer {
     pub(super) template_next: Option<String>,
     /// Bold, italic, underline, bullets, numbers at the cursor.
     pub(super) format: [bool; 8],
-    /// Send (`None`) or Send later (at that time) found an attachment mentioned and none
-    /// attached: the word it found, shown in the reminder above the buttons.
-    pub(super) forgot: Option<(String, Option<i64>)>,
-    /// Send anyway was chosen in that reminder: the next send doesn't ask again.
+    /// Send (`None`) or Send later (at that time) found something missing: what, shown in the
+    /// reminder above the buttons.
+    pub(super) forgot: Option<(Forgot, Option<i64>)>,
+    /// Send anyway was chosen in that reminder, for the attachment or for the subject: the
+    /// next send doesn't ask about it again.
     pub(super) attach_checked: bool,
+    pub(super) subject_checked: bool,
+    /// Send (`Some(None)`) or Send later (at that time) found variables still to fill in
+    /// (`template_variables.rs`), and the reminder above the buttons asks about them.
+    pub(super) ask_unfilled: Option<Option<i64>>,
+    /// The variables Send anyway let through in that reminder.
+    pub(super) sent_unfilled: Vec<String>,
     /// A reply whose message asks for replies somewhere new (`scam::replies_elsewhere`):
     /// its sender, and where it asks replies to go. Said above the buttons while that
     /// address is in To, with a button to reply to the sender instead.
@@ -279,6 +293,8 @@ pub(super) struct AnswerOnLoad {
     kind: ComposeKind,
     /// The message window it is asked for in; none in the main window.
     pub(super) here: Option<gpui::AnyWindowHandle>,
+    /// The template it starts with (`Nimbra::answer_with`).
+    template: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -825,6 +841,56 @@ impl Composer {
         self.sync_placeholder(field, cx);
     }
 
+    /// Adds who the message is not to yet, as a pill or still typed: `lists` for To, Cc and
+    /// Bcc. Cc and Bcc show when one of them gets someone. Returns who it added.
+    pub(super) fn add_recipients(&mut self, lists: [&[String]; 3], cx: &mut App) -> Vec<String> {
+        let fields = [Field::To, Field::Cc, Field::Bcc];
+        // Turn valid typed addresses into pills first so newly added recipients land after
+        // what the user already typed (and `{{to_*}}` variables keep the typed first person).
+        for field in fields {
+            self.chipify(field, true, cx);
+        }
+        let mut present: std::collections::HashSet<String> = fields
+            .iter()
+            .flat_map(|field| {
+                self.recipients(*field, cx)
+                    .split([',', ';'])
+                    .map(|a| mail::address_of(a.trim()).to_lowercase())
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let mut added = Vec::new();
+        for (slot, list) in lists.into_iter().enumerate() {
+            for address in list {
+                let bare = mail::address_of(address.trim());
+                if bare.is_empty() {
+                    continue;
+                }
+                if present.insert(bare.to_lowercase()) {
+                    self.chips[slot].push(bare.clone());
+                    self.show_cc |= slot > 0;
+                    added.push(bare);
+                }
+            }
+        }
+        if !added.is_empty() {
+            self.folded = false;
+        }
+        for field in fields {
+            self.sync_placeholder(field, cx);
+        }
+        added
+    }
+
+    /// Whether this composer is a reply whose address fields can fold into one row.
+    pub(super) fn can_fold(&self) -> bool {
+        self.reply.is_some()
+            || matches!(
+                self.answer_kind(),
+                Some(ComposeKind::Reply | ComposeKind::ReplyAll)
+            )
+    }
+
     /// The To field's hint shows only while it has no pills.
     pub(super) fn sync_placeholder(&self, field: Field, cx: &mut App) {
         if let (Field::To, Some(input)) = (field, self.input(field)) {
@@ -905,21 +971,47 @@ impl Composer {
         }
     }
 
-    /// Asks before it goes (Settings › Composing › Attachment reminder) when what was
-    /// written mentions an attachment and nothing is attached: true, with the word found
-    /// kept for the reminder (`forgot`). Send anyway lets the next try through.
-    pub(super) fn forgot_attachment(&mut self, on: bool, at: Option<i64>, cx: &App) -> bool {
-        if std::mem::take(&mut self.attach_checked)
-            || !on
-            || !self.files.is_empty()
-            || !self.kept.is_empty()
-        {
-            return false;
+    /// Asks before it goes when something was forgotten: true, with what it is kept for the
+    /// reminder (`forgot`). Send anyway lets the next try through. `remind` is Settings ›
+    /// Composing › Attachment reminder.
+    pub(super) fn forgot_something(&mut self, remind: bool, at: Option<i64>, cx: &App) -> bool {
+        self.forgot = if self.forgot_subject(cx) {
+            Some((Forgot::Subject, at))
+        } else {
+            self.forgot_attachment(remind, cx)
+                .map(|word| (Forgot::Attachment(word), at))
+        };
+        if self.forgot.is_none() {
+            // It goes: should it come back (Undo), it is looked at anew.
+            (self.attach_checked, self.subject_checked) = (false, false);
+        }
+        self.forgot.is_some()
+    }
+
+    /// A new message or a forward has no subject. A reply keeps the one of the message it
+    /// answers, which may have none.
+    fn forgot_subject(&self, cx: &App) -> bool {
+        !self.subject_checked
+            && self.reply.is_none()
+            && self.subject.read(cx).text().trim().is_empty()
+    }
+
+    /// The word that mentions an attachment, when nothing is attached.
+    fn forgot_attachment(&self, remind: bool, cx: &App) -> Option<String> {
+        if self.attach_checked || !remind || !self.files.is_empty() || !self.kept.is_empty() {
+            return None;
         }
         // Only what was typed: a signature or a quoted message that speaks of attachments
         // (a disclaimer) must not ask on every send.
-        self.forgot = mentions_attachment(&self.typed(cx)).map(|word| (word, at));
-        self.forgot.is_some()
+        mentions_attachment(&self.typed(cx))
+    }
+
+    /// The reminder to show: gone once what was missing is there.
+    fn still_forgot(&self, cx: &App) -> Option<(Forgot, Option<i64>)> {
+        self.forgot.clone().filter(|(what, _)| match what {
+            Forgot::Subject => self.forgot_subject(cx),
+            Forgot::Attachment(_) => self.files.is_empty() && self.kept.is_empty(),
+        })
     }
 
     /// Which answer it is, for its switch: Reply, Reply all or Forward. None for one with
@@ -1054,6 +1146,12 @@ impl Composer {
                 .collect::<Vec<_>>()
                 .join("\n")
         }
+    }
+
+    /// Whether the message itself has words. The signature and the quoted message don't
+    /// count, nor does a picture alone: writing help has nothing to change there yet.
+    pub(super) fn written(&self, cx: &App) -> bool {
+        !self.typed(cx).trim().is_empty()
     }
 
     /// The whole message text: the edited lines, the signature after the usual "-- "
@@ -1227,9 +1325,13 @@ pub(crate) fn pill_bindings() -> Vec<gpui::KeyBinding> {
 pub(super) enum Stop {
     /// The From account button, when there is another account to send from.
     From,
+    /// The folded recipients row, while a reply's address fields are folded.
+    Recipients,
     To,
     /// The Reply / Reply all switch, on a reply that has one.
     Answer,
+    /// The fold / unfold arrow on a reply.
+    Fold,
     /// The "Cc Bcc" button, while the two fields are hidden. Tab goes past it (it has its own
     /// shortcut, `toggle-cc-bcc`), and on from it once a click has the keyboard there.
     ShowCc,
@@ -1250,6 +1352,10 @@ pub(super) enum Stop {
 pub(super) struct Places {
     /// From can change (more than one account).
     pub(super) from: bool,
+    /// The reply's address fields are folded into one row.
+    pub(super) folded: bool,
+    /// The reply has a fold / unfold arrow.
+    pub(super) fold: bool,
     /// The Cc and Bcc fields are shown.
     pub(super) cc: bool,
     /// The reply has a Reply / Reply all switch.
@@ -1268,12 +1374,16 @@ impl Stop {
     /// Every place in order. `buttons` false leaves From and Reply / Reply all out:
     /// Return and the arrows go field to field.
     fn order(places: Places, buttons: bool) -> Vec<Stop> {
+        let folded_buttons = buttons && places.folded;
         [
             (Stop::From, buttons && places.from),
-            (Stop::To, true),
+            (Stop::Fold, buttons && places.fold && !places.folded),
+            (Stop::Recipients, folded_buttons),
+            (Stop::To, !folded_buttons),
             (Stop::Answer, buttons && places.answer),
-            (Stop::Cc, places.cc),
-            (Stop::Bcc, places.cc),
+            (Stop::Fold, buttons && places.fold && places.folded),
+            (Stop::Cc, places.cc && !places.folded),
+            (Stop::Bcc, places.cc && !places.folded),
             (Stop::Subject, true),
             (
                 Stop::Toolbar,
@@ -1410,6 +1520,7 @@ impl Nimbra {
             message: known.then(|| source.key()),
             kind,
             here,
+            template: self.answer_with.take(),
         });
         self.load_body(id, account, cx);
         true
@@ -1447,12 +1558,15 @@ impl Nimbra {
         let Some(source) = source else {
             return;
         };
+        self.answer_with = answer.template;
         match answer.here {
             Some(here) => self.reply_in_window(answer.kind, Some(source), here, cx),
             None => self.on_desk(None, cx, |this, cx| {
                 this.open_compose_from(answer.kind, Some(source), cx)
             }),
         }
+        // It may not have opened (a dialog is up): not for the next message, then.
+        self.answer_with = None;
     }
 
     /// Opens the composer to reply to, reply to all on, or forward one message. A message
@@ -1491,7 +1605,11 @@ impl Nimbra {
                 ComposeKind::Reply | ComposeKind::ReplyAll | ComposeKind::Forward
             ) && source.as_ref().is_some_and(answering)
             {
-                self.switch_answer(kind, cx);
+                // A template goes into the answer as it is, to whom it goes.
+                if self.answer_with.is_none() {
+                    self.switch_answer(kind, cx);
+                }
+                self.start_with_template(cx);
                 return;
             }
             self.replace_compose(cx);
@@ -1511,6 +1629,9 @@ impl Nimbra {
             cc,
             bcc,
             show_cc: false,
+            folded: false,
+            recipients_pill: cx.focus_handle(),
+            fold_pill: cx.focus_handle(),
             cc_pill: cx.focus_handle(),
             answer_pill: cx.focus_handle(),
             answer_anchor: Default::default(),
@@ -1549,6 +1670,9 @@ impl Nimbra {
             format: [false; 8],
             forgot: None,
             attach_checked: false,
+            subject_checked: false,
+            ask_unfilled: None,
+            sent_unfilled: Vec::new(),
             reply_note: None,
             reply_warned: false,
             focus_body: false,
@@ -1705,6 +1829,7 @@ impl Nimbra {
         // Shown in the window it is written in (`desk.rs`), floating there.
         self.compose_host = self.desk_at;
         self.compose_detached = false;
+        self.start_with_template(cx);
         self.dock_opened();
         // Settings › Composing: in a window of its own from the start.
         if self.settings.compose_in_window {
@@ -1806,11 +1931,36 @@ impl Nimbra {
                 let html = composer.load.as_ref().unwrap_or(&composer.html);
                 composer.needs_page = Some(
                     composer.template_next.is_some()
+                        || composer.ai.suggestion.is_some()
                         || !crate::rich_editor::html::fits(html, false),
                 );
             }
             composer.needs_page == Some(false)
         })
+    }
+
+    /// Whether the message is in the app's own editor, not the editor page.
+    fn editor_is_native(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        return self.editor.as_ref().is_some_and(|e| e.is_native());
+        #[cfg(not(target_os = "linux"))]
+        false
+    }
+
+    /// Whether an assistant's changes can be marked in a message: by the editor page, which
+    /// then takes the app's own editor's place for it (`editor_native`).
+    pub(super) fn page_for_suggestion(&self) -> bool {
+        // The tests have no page, and say by `editor_failed` whether there is one.
+        #[cfg(all(target_os = "linux", test))]
+        return true;
+        #[cfg(all(target_os = "linux", not(test)))]
+        {
+            use nimbra_core::settings::ComposerEditor;
+            let native = self.settings.composer_editor == ComposerEditor::Native;
+            !crate::editor::EditorView::wants_native(native, || false)
+        }
+        #[cfg(not(target_os = "linux"))]
+        true
     }
 
     /// Creates, fills, shows or hides the message editor to match the composer.
@@ -2039,6 +2189,7 @@ impl Nimbra {
                 }
             };
             let html = crate::paste_media::ingest_data_images(&raw, &mut composer.inline_images);
+            composer.ai.reviewing = false;
             editor.allow_images(true);
             editor.clear_images();
             for (id, img) in &composer.inline_images {
@@ -2203,6 +2354,10 @@ impl Nimbra {
                     }
                     self.composer_changed(cx);
                 }
+                // The page has the message: an assistant's changes can be marked in it.
+                if !edited {
+                    self.on_serial(session, cx, |this, cx| this.start_suggestion(cx));
+                }
             }
             EditorEvent::Format { session, state } => {
                 if let Some(composer) = self.compose.as_mut().filter(|c| c.serial == session) {
@@ -2224,9 +2379,11 @@ impl Nimbra {
             EditorEvent::Up => self.focus_field(Field::Subject, None, cx),
             // Only Settings' signature editor asks for it (`tab_leaves`).
             EditorEvent::Down => {}
-            // Writing help's card goes first, then the message.
+            // Writing help's card goes first, then, from the app's own editor, the notice (as
+            // from the other fields), then the message.
             EditorEvent::Escape => {
-                if !self.review_discard(cx) {
+                let native = self.editor_is_native();
+                if !self.review_discard(cx) && !(native && self.dismiss_notice(cx)) {
                     self.request_close_compose(cx)
                 }
             }
@@ -2819,6 +2976,10 @@ impl Nimbra {
 
     /// The composer into a window of its own, or back from one (⌘⇧F, the editor's too).
     pub(super) fn toggle_compose_window(&mut self, cx: &mut Context<Self>) {
+        // The editor is made again there, without what takes a change back.
+        if self.review_first() {
+            return;
+        }
         if self.compose_detached {
             self.attach_compose(cx);
         } else {
@@ -2847,7 +3008,15 @@ impl Nimbra {
             composer.full = false;
             composer.position = None;
             composer.grab = None;
-            self.pending_focus = Some(composer.to.read(cx).focus_handle(cx));
+            // Folded, To is not drawn: the keyboard goes to the message.
+            self.pending_focus = Some(if !composer.folded {
+                composer.to.read(cx).focus_handle(cx)
+            } else if let Some(line) = composer.lines.first().filter(|_| !composer.rich) {
+                line.read(cx).focus_handle(cx)
+            } else {
+                composer.focus_body = true;
+                self.editor_focus.clone()
+            });
         }
         if let Some(home) = home {
             cx.defer(move |cx| {
@@ -3538,8 +3707,56 @@ impl Nimbra {
         });
     }
 
+    /// The conversation `id` of `account`, in any list here that has it.
+    fn listed_thread(&self, account: &str, id: &str) -> Option<&Mail> {
+        self.mails
+            .iter()
+            .chain(self.cache.values().flatten())
+            .find(|m| m.id.as_deref() == Some(id) && self.account_of(m) == account)
+    }
+
+    /// The draft `draft` of the row `id` in Drafts is gone, deleted or sent: the row is
+    /// hidden until a listing no longer has it. One whose conversation has another draft,
+    /// saved elsewhere since it was listed here, is that one's: shown again.
+    pub(super) fn draft_row_gone(
+        &mut self,
+        account: &str,
+        id: &str,
+        draft: String,
+        cx: &mut Context<Self>,
+    ) {
+        let key = (id.to_string(), account.to_string());
+        let Some(deleted) = self.hidden_drafts.get_mut(&key) else {
+            return;
+        };
+        *deleted = true;
+        let Some(client) = self.client_for(Some(account)) else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let thread = key.0.clone();
+            let left = cx
+                .background_executor()
+                .spawn(async move { client.draft_for_thread(mail::thread_of_row(&thread)) })
+                .await;
+            if !left.is_ok_and(|left| left.id != draft) {
+                return;
+            }
+            this.update(cx, |this, cx| {
+                // Even when a listing came first, and the row is waited for no longer: it
+                // was left out of that one, and would be of the next.
+                let (id, account) = key;
+                this.show_draft_row(Some(account.clone()), &id, true, cx);
+                this.drafts_changed(&account, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     /// Hides (or shows again) a discarded draft's row in Drafts while its delete waits out
-    /// the undo delay; the listing after the delete has it gone for good.
+    /// the undo delay; the listing after the delete has it gone for good. A row stands for
+    /// its whole conversation: with another draft in it, it stays, and is still counted.
     pub(super) fn show_draft_row(
         &mut self,
         account: Option<String>,
@@ -3550,6 +3767,10 @@ impl Nimbra {
         let shown = self.account_id.clone();
         let account = account.unwrap_or_else(|| shown.clone());
         let key = (id.to_string(), account.clone());
+        let another = |m: &Mail| crate::tally::drafts_in(&m.message_labels, m.listed_in) > 1;
+        if !show && self.listed_thread(&account, id).is_some_and(another) {
+            return;
+        }
         // Out of Drafts, or back: its count moves with it, and every list of Drafts kept
         // for a return (the account's, every account's) leaves it out until it is undone.
         let moved = if show {
@@ -3582,7 +3803,7 @@ impl Nimbra {
         if !changed {
             return;
         }
-        let visible = self.visible();
+        let visible = self.own_rows();
         if super::threads::settle_after_done(
             &self.done,
             &mut self.picked,
@@ -4208,6 +4429,9 @@ impl Nimbra {
             .filter(|r| !r.thread_id.is_empty())
             .map(|r| (home.clone(), r.thread_id.clone()));
         composer.reply = draft.reply;
+        composer.folded = composer.reply.is_some()
+            && !composer.chips[0].is_empty()
+            && composer.always_bcc.is_empty();
         self.pending_focus = Some(if composer.rich {
             self.editor_focus.clone()
         } else {
@@ -4265,6 +4489,7 @@ impl Nimbra {
                 .added
                 .retain(|a| chips.iter().flatten().any(|c| c.eq_ignore_ascii_case(a)));
         }
+        composer.variables_changed(cx);
         composer.edits += 1;
         composer.saved = false;
         let (serial, edits) = (composer.serial, composer.edits);
@@ -4631,7 +4856,9 @@ impl Nimbra {
                             subject,
                             account: composer.account.clone(),
                         };
-                        self.add_scheduled(item, cx);
+                        self.add_scheduled(item, Some(serial), cx);
+                    } else {
+                        self.later_unanswered(serial, cx);
                     }
                     refresh = true;
                 }
@@ -4639,10 +4866,20 @@ impl Nimbra {
             // Back on screen with what went wrong. Closing it asks again (Save or Discard),
             // even for a draft kept before: saving the same way would only fail again.
             (Some(Parked::Closing), _) if !ok => {
+                let mut why = None;
                 if let Some(composer) = self.composer_mut(serial) {
                     composer.keep_draft = false;
+                    why = composer.error.clone();
                 }
-                self.unpark(serial, cx)
+                // No room for it while another message is open there.
+                if self.compose.is_some() {
+                    let why = why.unwrap_or_default();
+                    self.say_needs_attention(serial, &why, cx);
+                    self.keep_refused(serial, why, cx);
+                    self.later_unanswered(serial, cx);
+                } else {
+                    self.unpark(serial, cx)
+                }
             }
             (Some(Parked::Closing), _) if again => self.save_composer(serial, elsewhere, cx),
             (Some(Parked::Closing), _) => {
@@ -4813,6 +5050,19 @@ impl Nimbra {
         cx.notify();
     }
 
+    /// Says what went wrong with the message of the parked composer `serial`.
+    fn say_needs_attention(&mut self, serial: u64, why: &str, cx: &mut Context<Self>) {
+        let Some((_, composer)) = self.parked.iter().find(|(_, c)| c.serial == serial) else {
+            return;
+        };
+        let subject = composer.subject.read(cx).text();
+        self.say_failure(t!(
+            "compose-needs-attention",
+            subject = short(&subject, 40),
+            error = why.to_string()
+        ));
+    }
+
     /// Brings a parked composer back on screen (when nothing else is open there).
     pub(super) fn unpark(&mut self, serial: u64, cx: &mut Context<Self>) {
         let Some(pos) = self.parked.iter().position(|(_, c)| c.serial == serial) else {
@@ -4822,6 +5072,9 @@ impl Nimbra {
         self.parked_due.remove(&serial);
         // Open again, it is not shown in its conversation as sent or kept.
         self.drop_on_its_way(serial, cx);
+        self.later_unanswered(serial, cx);
+        // Taken back, perhaps to fill in what Send anyway let through: Send asks again.
+        self.parked[pos].1.sent_unfilled.clear();
         // Back in the message window it was discarded in, while that is still open.
         if let Some(home) = self.parked[pos].1.discarded_in.take()
             && self.desk_at != Some(home)
@@ -4840,13 +5093,11 @@ impl Nimbra {
             self.show_draft_row(account, &id, true, cx);
         }
         if self.compose.is_some() {
-            let (_, composer) = self.parked.remove(pos);
-            let subject = composer.subject.read(cx).text();
-            self.say_failure(t!(
-                "compose-needs-attention",
-                subject = short(&subject, 40),
-                error = composer.error.clone().unwrap_or_default()
-            ));
+            // Never let go of here: it is kept with the drafts on this computer.
+            let why = self.parked[pos].1.error.clone().unwrap_or_default();
+            self.say_needs_attention(serial, &why, cx);
+            self.parked[pos].0 = Parked::Closing;
+            self.keep_refused(serial, why, cx);
             return;
         }
         let (_, mut composer) = self.parked.remove(pos);
@@ -4979,6 +5230,7 @@ impl Nimbra {
 
     /// Closes the composer. Its last edits are still saved to Drafts.
     pub(super) fn close_compose(&mut self, cx: &mut Context<Self>) {
+        self.end_later_run();
         self.compose_ask = false;
         self.pending_focus = Some(self.focus.clone());
         if self
@@ -5150,6 +5402,7 @@ impl Nimbra {
             }
             composer.chipify(field, true, cx);
         }
+        composer.folded = !composer.chips[0].is_empty();
         composer.reply = answered.reply;
         let senders = self.scam_senders(&account);
         let input = nimbra_core::scam::Input::of_header(&source.header, &[]);
@@ -5255,6 +5508,8 @@ impl Nimbra {
         composer.reply = None;
         composer.answer = None;
         self.fill_answer(&mut composer, kind, &source, cx);
+        // The keyboard may be in one of the fields: only a reply just opened folds them.
+        composer.folded = false;
         let account = composer
             .account
             .clone()
@@ -5291,30 +5546,12 @@ impl Nimbra {
         let Some(mut choice) = composer.answer.take() else {
             return;
         };
+        let mut focus_to = false;
         if choice.to_all != to_all {
             let fields = [Field::To, Field::Cc, Field::Bcc];
             if to_all {
-                // On it already, as a pill or still typed: left as it is.
-                let mut present: Vec<String> = fields
-                    .iter()
-                    .flat_map(|f| {
-                        let typed = composer.recipients(*f, cx);
-                        typed
-                            .split([',', ';'])
-                            .map(|a| mail::address_of(a.trim()).to_lowercase())
-                            .collect::<Vec<_>>()
-                    })
-                    .collect();
-                for (slot, list) in choice.all.iter().enumerate() {
-                    for address in list {
-                        if present.contains(&address.to_lowercase()) {
-                            continue;
-                        }
-                        present.push(address.to_lowercase());
-                        composer.chips[slot].push(address.clone());
-                        choice.added.push(address.clone());
-                    }
-                }
+                let added = composer.add_recipients(choice.all.each_ref().map(Vec::as_slice), cx);
+                choice.added.extend(added);
                 if !composer.chips[1].is_empty() || !composer.chips[2].is_empty() {
                     composer.show_cc = true;
                 }
@@ -5322,6 +5559,10 @@ impl Nimbra {
                 let added = std::mem::take(&mut choice.added);
                 for chips in &mut composer.chips {
                     chips.retain(|c| !added.iter().any(|a| a.eq_ignore_ascii_case(c)));
+                }
+                if composer.folded && composer.chips[0].is_empty() {
+                    composer.folded = false;
+                    focus_to = true;
                 }
             }
             choice.to_all = to_all;
@@ -5333,13 +5574,17 @@ impl Nimbra {
         } else {
             composer.answer = Some(choice);
         }
-        cx.notify();
+        if focus_to {
+            self.focus_field(Field::To, None, cx);
+        } else {
+            cx.notify();
+        }
     }
 
     /// Puts the message being written here away for another one about to open in its place,
     /// as Close does: saved to Drafts, an empty one dropped. One with something in it comes
     /// back with Undo while the pill shows (`undo_replaced`).
-    fn replace_compose(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn replace_compose(&mut self, cx: &mut Context<Self>) {
         let Some(composer) = &self.compose else {
             return;
         };
@@ -5470,6 +5715,7 @@ impl Nimbra {
 
     /// The Discard button: closes the composer and deletes its draft, unless undone.
     pub(super) fn discard_compose(&mut self, cx: &mut Context<Self>) {
+        self.end_later_run();
         self.compose_ask = false;
         self.pending_focus = Some(self.focus.clone());
         // A reply in a message window comes back there on Undo (not one in a window of its
@@ -5517,6 +5763,7 @@ impl Nimbra {
         }
         self.parked.push((Parked::Discarded, composer));
         self.offer_undo(t!("compose-draft-discarded"), cx);
+        self.undo_discarded = Some(serial);
         self.finish_parked_later(serial, UNDO_DELAY, cx);
         cx.notify();
     }
@@ -5627,6 +5874,7 @@ impl Nimbra {
                     });
                     let working = self.writes.begin();
                     cx.spawn(async move |this, cx| {
+                        let gone = id.clone();
                         let result = cx
                             .background_executor()
                             .spawn(async move {
@@ -5660,17 +5908,12 @@ impl Nimbra {
                                 }
                                 Ok(()) => {
                                     // Gone from Gmail: hidden until a listing agrees.
-                                    if let Some(id) = &listed {
-                                        let account = account
-                                            .clone()
-                                            .unwrap_or_else(|| this.account_id.clone());
-                                        if let Some(deleted) =
-                                            this.hidden_drafts.get_mut(&(id.clone(), account))
-                                        {
-                                            *deleted = true;
-                                        }
-                                    }
-                                    if let Some(id) = &listed {
+                                    if let Some(id) = &listed
+                                        && this
+                                            .hidden_drafts
+                                            .contains_key(&(id.clone(), whose.clone()))
+                                    {
+                                        this.draft_row_gone(&whose, id, gone, cx);
                                         for list in this.cache.values_mut() {
                                             list.retain(|m| m.id.as_deref() != Some(id.as_str()));
                                         }
@@ -6054,10 +6297,12 @@ impl Nimbra {
         let Some(input) = composer.input(field) else {
             return;
         };
-        if let Some(composer) = &mut self.compose
-            && composer.suggest.as_ref().is_some_and(|s| s.field != field)
-        {
-            composer.suggest = None;
+        if let Some(composer) = &mut self.compose {
+            if composer.suggest.as_ref().is_some_and(|s| s.field != field) {
+                composer.suggest = None;
+            }
+            // A folded field cannot take the keyboard.
+            composer.folded &= Composer::slot(field).is_none();
         }
         if let Some(cursor) = cursor {
             input.update(cx, |input, cx| {
@@ -6100,7 +6345,7 @@ impl Nimbra {
                 cx.notify();
                 return;
             }
-            Stop::From | Stop::Answer | Stop::ShowCc => {
+            Stop::From | Stop::Recipients | Stop::Answer | Stop::Fold | Stop::ShowCc => {
                 if let Some(editor) = &self.editor {
                     editor.blur();
                 }
@@ -6110,7 +6355,15 @@ impl Nimbra {
                 composer.suggest = None;
                 let button = match stop {
                     Stop::From => &composer.from_focus,
+                    Stop::Recipients => {
+                        crate::ui::set_keyboard_focus(true);
+                        &composer.recipients_pill
+                    }
                     Stop::Answer => &composer.answer_pill,
+                    Stop::Fold => {
+                        crate::ui::set_keyboard_focus(true);
+                        &composer.fold_pill
+                    }
                     _ => &composer.cc_pill,
                 };
                 self.pending_focus = Some(button.clone());
@@ -6136,7 +6389,9 @@ impl Nimbra {
         };
         let places = Places {
             from: self.can_change_from(),
-            cc: composer.show_cc,
+            folded: composer.folded,
+            fold: composer.can_fold(),
+            cc: composer.show_cc && !composer.folded,
             answer: composer.answered.is_some(),
             toolbar: composer.rich && composer.bars.has(Bar::Toolbar),
             // Nimbra's own editor is on Linux only.
@@ -6253,7 +6508,7 @@ impl Nimbra {
         let Some(composer) = &mut self.compose else {
             return;
         };
-        if !composer.show_cc || !composer.cc_empty(cx) {
+        if composer.folded || !composer.show_cc || !composer.cc_empty(cx) {
             return self.open_cc(cx);
         }
         let inside = window.is_some_and(|window| {
@@ -6413,28 +6668,8 @@ impl Nimbra {
     pub(super) fn apply_always_bcc(&self, composer: &mut Composer, account: &str, cx: &mut App) {
         let before = std::mem::take(&mut composer.always_bcc);
         composer.chips[2].retain(|c| !before.iter().any(|b| b.eq_ignore_ascii_case(c)));
-        let mut present: Vec<String> = [Field::To, Field::Cc, Field::Bcc]
-            .iter()
-            .flat_map(|field| {
-                composer
-                    .recipients(*field, cx)
-                    .split([',', ';'])
-                    .map(|a| mail::address_of(a.trim()).to_lowercase())
-                    .collect::<Vec<_>>()
-            })
-            .collect();
-        for address in self.settings.always_bcc_of(account) {
-            if present.contains(&address.to_lowercase()) {
-                continue;
-            }
-            present.push(address.to_lowercase());
-            composer.chips[2].push(address.clone());
-            composer.always_bcc.push(address.clone());
-        }
-        if !composer.always_bcc.is_empty() {
-            composer.show_cc = true;
-        }
-        composer.sync_placeholder(Field::Bcc, cx);
+        composer.always_bcc =
+            composer.add_recipients([&[], &[], self.settings.always_bcc_of(account)], cx);
     }
 
     /// The account the open composer writes from.
@@ -6795,6 +7030,7 @@ impl Nimbra {
     ) {
         let working = self.writes.begin();
         cx.spawn(async move |this, cx| {
+            let gone = id.clone();
             let result = cx
                 .background_executor()
                 .spawn(async move {
@@ -6818,9 +7054,8 @@ impl Nimbra {
                         }
                     }
                     _ => {
-                        if let Some(deleted) = key.and_then(|key| this.hidden_drafts.get_mut(&key))
-                        {
-                            *deleted = true;
+                        if let Some((row, account)) = key {
+                            this.draft_row_gone(&account, &row, gone, cx);
                         }
                     }
                 }
@@ -7286,6 +7521,12 @@ impl Nimbra {
                 )
                 .into_any_element()
         });
+        // Folded, the switch is in the row that stands in for the fields.
+        let (folded_answer, answer_pill) = if composer.folded {
+            (answer_pill, None)
+        } else {
+            (None, answer_pill)
+        };
         let to_trailing = match (answer_pill, cc_toggle) {
             (Some(answer), Some(cc)) => Some(
                 div()
@@ -7360,6 +7601,41 @@ impl Nimbra {
                 }))
                 .into_any_element()
         });
+        let narrow = dock.is_some_and(|(width, _)| width < NARROW_DOCK);
+        // With two or more addresses to send from, From stays visible even while folded so
+        // the sender identity is never hidden.
+        let hide_from = composer.folded && !self.can_change_from();
+        let recipients = composer
+            .folded
+            .then(|| composer_fold::folded_recipients(t, composer, label_w, cx));
+        let fold_toggle = composer
+            .can_fold()
+            .then(|| composer_fold::fold_toggle(t, composer, cx));
+        let (top_recipients, row_recipients) = if hide_from {
+            (recipients, None)
+        } else {
+            (None, recipients)
+        };
+        let (top_answer, row_answer) = if hide_from {
+            (folded_answer, None)
+        } else {
+            (None, folded_answer)
+        };
+        let (top_fold, row_fold) = if composer.folded && !hide_from {
+            (None, fold_toggle)
+        } else {
+            (fold_toggle, None)
+        };
+        let (top_answer_inline, top_answer_below) = if narrow {
+            (None, top_answer)
+        } else {
+            (top_answer, None)
+        };
+        let (row_answer_inline, row_answer_below) = if narrow {
+            (None, row_answer)
+        } else {
+            (row_answer, None)
+        };
         // Address suggestions float over the fields below, in a window of their own (see
         // `suggest_popup`). Under the field, only an anchor that tells it where to be.
         let mut dropdown: Option<(Field, AnyElement)> = composer.suggest.as_ref().map(|s| {
@@ -7648,14 +7924,15 @@ impl Nimbra {
                         .on_a11y_action(gpui::AccessibleAction::Click, {
                             let this = cx.weak_entity();
                             move |_, _, cx| {
-                                this.update(cx, |this, cx| this.detach_compose(cx)).ok();
+                                this.update(cx, |this, cx| this.toggle_compose_window(cx))
+                                    .ok();
                             }
                         })
                         .on_mouse_down(
                             MouseButton::Left,
                             cx.listener(|this, _, _, cx| {
                                 cx.stop_propagation();
-                                this.detach_compose(cx)
+                                this.toggle_compose_window(cx)
                             }),
                         ),
                 )
@@ -7854,14 +8131,20 @@ impl Nimbra {
                             .child(
                                 column(div())
                                     .flex()
-                                    .items_center()
-                                    .gap(dp(8.))
+                                    .flex_col()
+                                    .gap(dp(6.))
                                     .px(dp(side))
                                     // The same above and below, so the buttons sit in the middle,
                                     // level with From.
                                     .py(dp(8.))
-                                    // A new message: who it is from, and a menu to change it.
-                                    .when(self.shows_from(), |d| {
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(dp(8.))
+                                            .children(top_recipients)
+                                            // A new message: who it is from, and a menu to change it.
+                                            .when(self.shows_from() && !hide_from, |d| {
                                         let label = div()
                                             .w(dp(label_w))
                                             .flex_none()
@@ -7962,6 +8245,7 @@ impl Nimbra {
                                             .child(
                                                 div()
                                                     .id("compose-from")
+                                                    .debug_selector(|| "compose-from".into())
                                                     .accessibility_id("compose-from")
                                                     // A pop-up button with the address it is
                                                     // from; with one address, just that.
@@ -8116,28 +8400,80 @@ impl Nimbra {
                                             })
                                     })
                                     .child(div().flex_1())
+                                    .children(top_answer_inline)
+                                    .children(top_fold)
                                     // They end where the fields' text does (Cc Bcc): an icon button's
                                     // box reaches 7 past its icon (30 around 16). In a window of its own
                                     // the last is the Esc key, which ends at its own edge.
                                     .children(inline_controls.map(|c| {
                                         c.mr(dp(if self.compose_detached { 0. } else { -7. }))
                                     })),
+                                    )
+                                    .when_some(top_answer_below, |d, answer| {
+                                        d.child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .pl(dp(label_w + 12.))
+                                                .child(answer),
+                                        )
+                                    }),
                             ),
                     )
-                    .child(takes(
-                        field(
-                            &t!("compose-to"),
-                            Some("compose-to"),
-                            &composer.to,
-                            pills(Field::To, cx),
-                            to_trailing,
-                            None,
-                        ),
-                        0,
-                        cx,
-                    ))
-                    .children(drop_for(Field::To))
-                    .when(composer.show_cc, |d| {
+                    .when_some(row_recipients, |d, recipients| {
+                        d.child(
+                            div()
+                                .flex()
+                                .justify_center()
+                                .border_b_1()
+                                .border_color(t.border)
+                                .child(
+                                    column(div())
+                                        .flex()
+                                        .flex_col()
+                                        .gap(dp(6.))
+                                        .px(dp(side))
+                                        .py(dp(8.))
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .gap(dp(8.))
+                                                .child(recipients)
+                                                .child(div().flex_1())
+                                                .children(row_answer_inline)
+                                                .children(row_fold.map(|fold| {
+                                                    div().flex_none().mr(dp(-7.)).child(fold)
+                                                })),
+                                        )
+                                        .when_some(row_answer_below, |d, answer| {
+                                            d.child(
+                                                div()
+                                                    .flex()
+                                                    .items_center()
+                                                    .pl(dp(label_w + 12.))
+                                                    .child(answer),
+                                            )
+                                        }),
+                                ),
+                        )
+                    })
+                    .when(!composer.folded, |d| {
+                        d.child(takes(
+                            field(
+                                &t!("compose-to"),
+                                Some("compose-to"),
+                                &composer.to,
+                                pills(Field::To, cx),
+                                to_trailing,
+                                None,
+                            ),
+                            0,
+                            cx,
+                        ))
+                        .children(drop_for(Field::To))
+                    })
+                    .when(composer.show_cc && !composer.folded, |d| {
                         d.child(takes(
                             field(
                                 &t!("compose-cc"),
@@ -8206,7 +8542,7 @@ impl Nimbra {
                 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
                 let hosted: Option<(SharedString, bool)> = None;
                 let in_place = hosted.as_ref().is_some_and(|(_, read)| *read);
-                let native_editor = self.editor.as_ref().is_some_and(|e| e.is_native());
+                let native_editor = self.editor_is_native();
                 let origin = self.editor_origin.clone();
                 // Light mail gets a dark page in the dark theme, as in the reader.
                 let darken = self.darkens_mail();
@@ -9016,28 +9352,64 @@ impl Nimbra {
                     )
                 },
             )
-            // Send found an attachment mentioned and none attached: attach, or send anyway.
+            // Send found variables still to fill in: go back, or send anyway.
+            .when_some(self.unfilled_reminder(t, cx), |d, (said, buttons)| {
+                d.child(
+                    div()
+                        .flex()
+                        .justify_center()
+                        .border_t_1()
+                        .border_color(t.border)
+                        .child(
+                            column(div())
+                                .id("compose-unfilled")
+                                .role(gpui::Role::Alert)
+                                .aria_live(gpui::Live::Assertive)
+                                .aria_label(said.clone())
+                                .px(dp(icons))
+                                .pt(dp(12.))
+                                .child(crate::ui::warning_callout(t, &said, Some(buttons))),
+                        ),
+                )
+            })
+            // Send found something missing: put it in, or send anyway.
             .when_some(
-                composer
-                    .forgot
-                    .clone()
-                    .filter(|_| composer.files.is_empty() && composer.kept.is_empty()),
-                |d, (word, at)| {
-                    let said = t!("compose-forgot-attachment", word = word.as_str());
+                composer.still_forgot(cx),
+                |d, (what, at)| {
+                    let (said, id, fix) = match &what {
+                        Forgot::Subject => (
+                            t!("compose-forgot-subject"),
+                            "forgot-subject",
+                            t!("compose-add-subject"),
+                        ),
+                        Forgot::Attachment(word) => (
+                            t!("compose-forgot-attachment", word = word.as_str()),
+                            "forgot-attach",
+                            t!("compose-attach-files"),
+                        ),
+                    };
+                    let of_subject = what == Forgot::Subject;
                     let buttons = div()
                         .flex()
                         .gap(dp(8.))
                         .pt(dp(10.))
                         .child(
-                            button(t, ButtonKind::Secondary, &t!("compose-attach-files"), None)
-                                .id("forgot-attach")
-                                .a11y_button(t!("compose-attach-files"))
+                            button(t, ButtonKind::Secondary, &fix, None)
+                                .id(id)
+                                .a11y_button(fix)
                                 .press_soft()
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    if let Some(composer) = &mut this.compose {
-                                        composer.forgot = None;
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    let Some(composer) = &mut this.compose else {
+                                        return;
+                                    };
+                                    composer.forgot = None;
+                                    if of_subject {
+                                        let subject = composer.subject.read(cx).focus_handle(cx);
+                                        this.pending_focus = Some(subject);
+                                        cx.notify();
+                                    } else {
+                                        this.pick_files(cx);
                                     }
-                                    this.pick_files(cx);
                                 })),
                         )
                         .child(
@@ -9048,7 +9420,11 @@ impl Nimbra {
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     if let Some(composer) = &mut this.compose {
                                         composer.forgot = None;
-                                        composer.attach_checked = true;
+                                        if of_subject {
+                                            composer.subject_checked = true;
+                                        } else {
+                                            composer.attach_checked = true;
+                                        }
                                     }
                                     match at {
                                         Some(at) => this.schedule_send(at, cx),
@@ -9252,7 +9628,15 @@ impl Nimbra {
                                     d.aria_keyshortcuts(crate::shortcuts::shown(&key))
                                 })
                                 .press_soft()
-                                .tooltip(tip(t.dark, t!("compose-send-later-tip"), ""))
+                                // Where the button has no room for its key.
+                                .tooltip(tip(
+                                    t.dark,
+                                    t!("compose-send-later-tip"),
+                                    later_key
+                                        .clone()
+                                        .filter(|_| !(foot_words && foot_keys))
+                                        .unwrap_or_default(),
+                                ))
                                 .on_press(cx.listener(
                                     |this, _, window, cx| this.open_send_later_menu(window, cx),
                                 )),
@@ -9269,6 +9653,10 @@ impl Nimbra {
                                 .accessibility_id("compose-send")
                                 .a11y_button(t!("compose-send"))
                                 .aria_keyshortcuts(crate::shortcuts::shown("⌘↵"))
+                                .when(!foot_keys, |d| {
+                                    let key = crate::shortcuts::label("send");
+                                    d.tooltip(tip(t.dark, t!("compose-send"), key))
+                                })
                                 .press_soft()
                                 // Greyed while it is sending.
                                 .aria_disabled(composer.sending)
@@ -9549,6 +9937,7 @@ impl Render for ComposeWindow {
         let root = div()
             // Its last pixels at a fractional scale (`ui::backdrop`).
             .children(crate::ui::backdrop(t.raised))
+            .children(crate::ui::title_band())
             .relative()
             .size_full()
             // The pop-up's colour, so it looks the same in a window of its own.
@@ -9769,6 +10158,14 @@ fn edited_signature_with(shown: &str, kept: &str, copy: impl Fn(&str) -> Option<
     }
     // The signature's own pictures are shown as `data:` images too: the kept ones again.
     crate::signature::from_message(&html)
+}
+
+/// What a message about to go seems to miss (`Composer::forgot_something`).
+#[derive(Clone, PartialEq)]
+pub(super) enum Forgot {
+    Subject,
+    /// The word that mentions an attachment.
+    Attachment(String),
 }
 
 /// The first of the words that say a file comes with a message (the language's, then
@@ -10288,6 +10685,43 @@ mod tests {
         // The "Cc Bcc" button, clicked, counts from To.
         assert_eq!(ShowCc.step(shown, true, 1), Cc);
         assert_eq!(ShowCc.step(hidden, true, 1), Subject);
+    }
+
+    #[test]
+    fn tab_walks_a_folded_reply_without_unfolding_it() {
+        use Stop::*;
+        let folded_one = Places {
+            from: false,
+            folded: true,
+            fold: true,
+            cc: false,
+            answer: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            Subject.step(folded_one, true, -1),
+            Fold,
+            "Shift-Tab from Subject lands on the fold arrow"
+        );
+        assert_eq!(Fold.step(folded_one, true, -1), Answer);
+        assert_eq!(Answer.step(folded_one, true, -1), Recipients);
+        assert_eq!(Recipients.step(folded_one, true, -1), Body);
+        // Up from Subject (buttons = false) still steps to To so it unfolds.
+        assert_eq!(Subject.step(folded_one, false, -1), To);
+
+        let folded_multi = Places {
+            from: true,
+            ..folded_one
+        };
+        assert_eq!(Recipients.step(folded_multi, true, -1), From);
+        assert_eq!(From.step(folded_multi, true, 1), Recipients);
+
+        let unfolded = Places {
+            folded: false,
+            ..folded_multi
+        };
+        assert_eq!(To.step(unfolded, true, -1), Fold);
+        assert_eq!(Fold.step(unfolded, true, -1), From);
     }
 
     #[derive(Debug)]

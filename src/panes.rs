@@ -82,6 +82,7 @@ impl Render for PaneView {
         let content = self
             .nimbra
             .update(cx, |nimbra, cx| {
+                nimbra.keep_groups_for_frame(cx);
                 nimbra.on_desk(None, cx, |nimbra, cx| draw(nimbra, window, cx))
             })
             .ok();

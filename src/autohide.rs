@@ -302,7 +302,7 @@ mod platform {
         if !window.is_window_active() {
             return None;
         }
-        let height = f32::from(window.viewport_size().height);
+        let height = f32::from(crate::csd::content_size(window).height);
         let level = |y: f32| (0. ..=height).contains(&y);
         #[cfg(target_os = "linux")]
         if let Some((x, y)) = crate::x11::pointer_in(window) {
@@ -317,18 +317,33 @@ mod platform {
         // as XWayland does (no window can see it outside its own).
         #[cfg(target_os = "linux")]
         if crate::session::wayland() {
-            let (x, y) = (f32::from(at.x), f32::from(at.y));
-            return Some(Pointer {
-                x: left_by(x, y, height, window.is_window_hovered()),
-                level: level(y),
-                pressed: false,
-            });
+            let margin = crate::csd::margin(window.window_handle());
+            return Some(in_frame(at, margin, height, window.is_window_hovered()));
         }
         Some(Pointer {
             x: f32::from(at.x),
             level: level(f32::from(at.y)),
             pressed: false,
         })
+    }
+
+    /// Turns `at`, a place in the Wayland surface, into one in the window, which is `height`
+    /// tall. On GNOME the surface is bigger than the window by `margin` (`csd::margin`),
+    /// where its shadow is: the edge is the window's own, and the shadow counts as outside.
+    #[cfg(target_os = "linux")]
+    pub fn in_frame(
+        at: gpui::Point<gpui::Pixels>,
+        margin: gpui::Point<gpui::Pixels>,
+        height: f32,
+        inside: bool,
+    ) -> Pointer {
+        let at = at - margin;
+        let (x, y) = (f32::from(at.x), f32::from(at.y));
+        Pointer {
+            x: left_by(x, y, height, inside),
+            level: (0. ..=height).contains(&y),
+            pressed: false,
+        }
     }
 
     /// The pointer's `x`, unless it has gone out of the window (`inside` false) from where
@@ -428,6 +443,36 @@ mod tests {
         let mut peek = Peek::new();
         peek.look(None, RIGHT, false);
         assert!(!peek.look(at(2.), RIGHT, false));
+    }
+
+    /// On GNOME the window starts 12 points into its surface, past its shadow.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn in_a_frame_of_the_apps_own_the_edge_is_the_windows() {
+        let margin = gpui::point(gpui::px(12.), gpui::px(12.));
+        let seen = |x: f32, y: f32, inside| {
+            let at = gpui::point(gpui::px(x), gpui::px(y));
+            Some(platform::in_frame(at, margin, 700., inside))
+        };
+        let comes_in = |to| {
+            let mut peek = Peek::new();
+            peek.look(seen(300., 400., true), RIGHT, false);
+            peek.look(to, RIGHT, false)
+        };
+        // Onto the window's edge, as far in as the strip goes.
+        assert!(comes_in(seen(12., 400., true)));
+        assert!(comes_in(seen(12. + EDGE, 400., true)));
+        assert!(!comes_in(seen(13. + EDGE, 400., true)));
+        // Past it into the shadow, or out of the surface from near the edge.
+        assert!(comes_in(seen(4., 400., true)));
+        assert!(comes_in(seen(56., 400., false)));
+        // In the shadow over the window or under it.
+        assert!(!comes_in(seen(12., 8., true)));
+        assert!(!comes_in(seen(12., 716., true)));
+        // It stays as far right of the panel as anywhere else.
+        let stays = |x| !shown().look(seen(x, 400., true), RIGHT, false);
+        assert!(stays(12. + RIGHT + SLACK));
+        assert!(!stays(13. + RIGHT + SLACK));
     }
 
     #[test]

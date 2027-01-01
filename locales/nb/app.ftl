@@ -46,6 +46,12 @@ app-view-archive = Arkiv
 app-view-important = Viktig
 app-view-spam = Søppelpost
 app-view-trash = Papirkurv
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Reklame
+app-view-junk-email = Søppelpost
+app-view-sent-items = Sendte elementer
+app-view-deleted-items = Slettede elementer
 app-view-search = Søk
 # A label whose name is not known yet.
 app-view-label = Etikett
@@ -112,6 +118,45 @@ app-assistant-filter-title = La { $name } legge til et filter?
 app-assistant-filter-body = { $name } vil legge til dette filteret i { $account }. Det sorterer ny e-post der fra nå av. Du kan endre det i Innstillinger › Filtre.
 app-assistant-filter-delete-title = La { $name } slette et filter?
 app-assistant-filter-delete-body = { $name } vil slette dette filteret fra { $account }. E-post det allerede har sortert, blir der den er.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = La { $name } legge til en smart postboks?
+app-assistant-smart-body = { $name } vil legge til denne smarte postboksen i sidepanelet. Den viser bare e-post og flytter ingenting.
+app-assistant-smart-add = Legg til smart postboks
+app-assistant-smart-change-title = La { $name } endre en smart postboks?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } vil endre «{ $mailbox }» til dette.
+app-assistant-smart-delete-title = La { $name } slette en smart postboks?
+app-assistant-smart-delete-body = { $name } vil slette denne smarte postboksen. E-posten den viser, blir der den er.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Også
+app-assistant-change = Endre
+app-assistant-setting-title = La { $name } endre en innstilling?
+app-assistant-setting-body = { $name } vil endre denne innstillingen. Du kan endre den tilbake i Innstillinger.
+app-assistant-setting = Innstilling
+app-assistant-setting-now = Nå
+# Before the value the setting would have.
+app-assistant-setting-then = Endres til
+app-assistant-setting-on = På
+app-assistant-setting-off = Av
+app-assistant-suggest-title = La { $name } foreslå endringer i dette utkastet?
+app-assistant-suggest-body = { $name } vil foreslå endringer i «{ $subject }» i { $account }. Du godtar eller avviser dem i meldingen. Til du avslutter Nimbra, kan den lese det du skriver i dette utkastet, og foreslå på nytt.
+app-assistant-settings-title = { $n ->
+        [1] La { $name } endre en innstilling?
+       *[other] La { $name } endre { $n } innstillinger?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } vil endre denne innstillingen. Du kan endre den tilbake i Innstillinger.
+       *[other] { $name } vil endre disse innstillingene, alle samtidig. Du kan endre dem tilbake i Innstillinger.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Ingen
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Snarvei: { $action }
+app-assistant-settings-hide-sidebar = Skjul sidepanelet
+app-assistant-settings-hidden-mailboxes = Skjulte postbokser
 app-full-access-title = Én tillatelse til
 app-full-access-body = Permanent sletting krever full e-posttilgang fra Google, som Nimbra ikke ber om før det trengs. Google åpnes i nettleseren slik at du kan gi tillatelse; ingenting slettes før du gjør det.
 app-full-access-continue = Fortsett i nettleseren

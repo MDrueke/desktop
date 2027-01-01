@@ -130,7 +130,7 @@ ai-review-go = Aloita
 ai-compose-tip = Kirjoitusapu
 ai-menu-write = Kirjoita…
 ai-menu-tone = Vaihda sävyä…
-ai-menu-ask = Kysy…
+ai-menu-ask = Muuta…
 ai-menu-back = Takaisin
 ai-action-write = Kirjoita
 ai-action-reply = Vastaa
@@ -138,7 +138,7 @@ ai-action-improve = Paranna
 ai-action-fix-grammar = Korjaa kielioppi
 ai-action-shorten = Lyhennä
 ai-action-expand = Laajenna
-ai-action-ask = Kysy
+ai-action-ask = Muuta
 ai-tone-friendlier = Ystävällisemmäksi
 ai-tone-more-formal = Muodollisemmaksi
 ai-tone-more-direct = Suoremmaksi
@@ -174,6 +174,17 @@ ai-fix-correct = Korjaa
 ai-fix-count = { $count ->
     [one] { $count } korjaus
     *[other] { $count } korjausta
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Muutos
+ai-edit-previous = Edellinen muutos
+ai-edit-next = Seuraava muutos
+ai-edit-accepted = Muutokset hyväksytty
+ai-edit-none = Ei muutettavaa
+ai-edit-count = { $count ->
+    [one] { $count } muutos
+    *[other] { $count } muutosta
 }
 
 ## What went wrong (`AiError`)

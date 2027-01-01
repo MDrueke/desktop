@@ -39,6 +39,42 @@ fn is_open(window: WindowHandle<MessageWindow>, cx: &mut VisualTestContext) -> b
 }
 
 #[test]
+fn shift_v_toggles_only_the_message_window() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    open_the_top(cx);
+    nimbra.update(cx, |n, _| {
+        n.settings.original_view = true;
+        n.original = false;
+    });
+    let window = open_in_window(&nimbra, cx);
+    cx.cx
+        .update_window(window.into(), |_, window, _| window.activate_window())
+        .unwrap();
+    cx.run_until_parked();
+    // Check the shortcut before the next frame needs a native HTML view.
+    cx.cx
+        .update_window(window.into(), |_, window, cx| {
+            let host = window.root::<MessageWindow>().flatten().unwrap();
+            assert!(
+                !host.read(cx).original,
+                "the window inherits the reading pane's view"
+            );
+            nimbra.update(cx, |n, _| {
+                n.mails[0].row.html = Some("<p>Hello</p>".into());
+                n.mails[0].row.loaded = true;
+            });
+            let key = gpui::Keystroke::parse("shift-v").unwrap();
+            assert!(window.dispatch_keystroke(key, cx));
+            assert!(host.read(cx).original);
+            assert!(!nimbra.read(cx).original);
+            host.update(cx, |w, cx| w.toggle_original(cx));
+            assert!(!host.read(cx).original);
+        })
+        .unwrap();
+}
+
+#[test]
 fn o_opens_the_thread_in_a_window_and_again_brings_that_one_forward() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);

@@ -571,6 +571,33 @@ async fn drafts_and_triage_follow_the_level_and_their_writer() {
     .await;
     assert_eq!(whole.is_error, Some(true));
 
+    // Spam and not spam, each undoing the other: whole threads only.
+    mail.add(Fake::thread("junk", &["SPAM"], 3_000));
+    for (change, into, out_of) in [("not_spam", "INBOX", "SPAM"), ("spam", "SPAM", "INBOX")] {
+        let moved = structured(
+            &call(
+                &writer,
+                "change_threads",
+                json!({"account": "me@example.com", "thread_ids": ["junk"], "change": change}),
+            )
+            .await,
+        );
+        assert_eq!(moved["changed"], json!(["junk"]), "{change}");
+        let labels = mail.labels_of("junk");
+        assert!(labels.contains(&into.to_string()), "{change}: {labels:?}");
+        assert!(
+            !labels.contains(&out_of.to_string()),
+            "{change}: {labels:?}"
+        );
+        let one = call(
+            &writer,
+            "change_messages",
+            json!({"account": "me@example.com", "thread_id": "t9", "message_ids": ["m2"], "change": change}),
+        )
+        .await;
+        assert_eq!(one.is_error, Some(true), "{change}");
+    }
+
     // A note: written, read with its thread, found by a word, and removed; never on a
     // thread that isn't there.
     crate::notes::load();
@@ -1111,6 +1138,146 @@ async fn a_filter_is_made_or_deleted_only_with_the_users_yes() {
     user(None);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn nimbra_is_set_up_only_with_the_users_yes() {
+    use super::Setup;
+    let _serial = super::tests_serial().await;
+    let user = |answer: Option<bool>| {
+        let mut user = super::TEST_SETUP_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.0 = answer;
+        std::mem::take(&mut user.1)
+    };
+    user(None);
+    let hidden = serde_json::from_value(json!({
+        "id": "h", "name": "Hidden", "any": false,
+        "conditions": [{"field": "account", "how": "is", "value": "off@example.com"}],
+    }))
+    .unwrap();
+    crate::smart_mailboxes::show_sample(vec![hidden]);
+    *TEST_ACCOUNTS.lock().unwrap() = ["setup", "off"]
+        .map(|name| {
+            let email = format!("{name}@example.com");
+            let fake = Fake::new(&email) as Arc<mail::Client>;
+            (name.to_string(), email, fake)
+        })
+        .to_vec();
+    let mut levels = Access::default();
+    levels.levels.insert("setup".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Setter"]));
+    let (server_end, client_end) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Setter")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    // One that names an account assistants can't see is not told of.
+    let kept = || async {
+        let list = call(&client, "list_smart_mailboxes", json!({})).await;
+        structured(&list)["smart_mailboxes"]
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+    assert!(kept().await.is_empty());
+    let gone = call(&client, "delete_smart_mailbox", json!({"id": "h"})).await;
+    assert_eq!(structured(&gone)["deleted"], false);
+    assert!(user(None).is_empty());
+
+    let make = json!({"name": "Emailings", "match": "any", "conditions": [
+        {"field": "recipient", "how": "contains", "value": "emailings@example.com"},
+    ]});
+    let refused = call(&client, "create_smart_mailbox", make.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(kept().await.is_empty());
+    assert!(matches!(&user(Some(true))[..], [Setup::AddMailbox(m)] if m.name == "Emailings"));
+    structured(&call(&client, "create_smart_mailbox", make.clone()).await);
+    let list = kept().await;
+    assert_eq!(list[0]["conditions"], make["conditions"]);
+    assert_eq!(list[0]["match"], "any");
+
+    let mut change = make;
+    change["id"] = list[0]["id"].clone();
+    change["name"] = json!("Campaigns");
+    user(None);
+    let refused = call(&client, "update_smart_mailbox", change.clone()).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert_eq!(kept().await[0]["name"], "Emailings");
+    user(Some(true));
+    structured(&call(&client, "update_smart_mailbox", change).await);
+    assert_eq!(kept().await[0]["name"], "Campaigns");
+
+    let deleted = call(
+        &client,
+        "delete_smart_mailbox",
+        json!({"id": list[0]["id"]}),
+    )
+    .await;
+    assert_eq!(structured(&deleted)["deleted"], true);
+    // The hidden one is still there.
+    assert_eq!(crate::smart_mailboxes::all().len(), 1);
+    user(Some(true));
+
+    let theme = structured(&call(&client, "list_settings", json!({})).await)["settings"][0].clone();
+    assert_eq!(theme["setting"], "theme");
+    let now = theme["value"].as_str().unwrap();
+    let other = if now == "dark" { "light" } else { "dark" };
+    let to = |value: &str| json!({"setting": "theme", "value": value});
+    let changed = structured(&call(&client, "change_setting", to(other)).await);
+    assert_eq!(changed["value"], other);
+    assert!(matches!(&user(Some(true))[..], [Setup::Setting { .. }]));
+    // As it is already, or not one of its values: nothing to ask.
+    structured(&call(&client, "change_setting", to(now)).await);
+    let wrong = call(&client, "change_setting", to("pink")).await;
+    assert_eq!(wrong.is_error, Some(true));
+    assert!(user(None).is_empty());
+    crate::smart_mailboxes::show_sample(Vec::new());
+}
+
+#[tokio::test]
+async fn the_settings_json_changes_only_with_the_users_yes() {
+    use super::Setup;
+    let _serial = super::tests_serial().await;
+    let user = |answer: Option<bool>| {
+        let mut user = super::TEST_SETUP_USER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        user.0 = answer;
+        std::mem::take(&mut user.1)
+    };
+    user(None);
+    let fake = Fake::new("json@example.com") as Arc<mail::Client>;
+    *TEST_ACCOUNTS.lock().unwrap() = vec![("json".into(), "json@example.com".into(), fake)];
+    let mut levels = Access::default();
+    levels.levels.insert("json".into(), Level::Triage);
+    access::set_loaded(allowing(levels, &["Setter"]));
+    let (server_end, client_end) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Setter")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    let json = structured(&call(&client, "read_settings_json", json!({})).await);
+    assert_eq!(json["settings"]["preferences"]["theme"], "light");
+    let to = |theme: &str| json!({"settings": {"preferences": {"theme": theme}}});
+    let refused = call(&client, "change_settings_json", to("dark")).await;
+    assert_eq!(refused.is_error, Some(true));
+    assert!(matches!(&user(Some(true))[..], [Setup::Settings(all)] if all.len() == 1));
+    let changed = structured(&call(&client, "change_settings_json", to("dark")).await);
+    assert_eq!(changed["changed"], json!(["preferences.theme"]));
+    assert_eq!(user(Some(true)).len(), 1);
+    let same = structured(&call(&client, "change_settings_json", to("light")).await);
+    assert_eq!(same["changed"], json!([]));
+    assert!(user(None).is_empty());
+}
+
 /// A socket path of its own for a test of the helper's connecting; nothing listens there.
 #[cfg(unix)]
 fn quiet_socket(name: &str) -> std::path::PathBuf {
@@ -1631,6 +1798,100 @@ async fn a_draft_is_edited_from_the_conversation_without_losing_a_change() {
     assert!(mail.drafts.lock().unwrap().is_empty());
     let now = structured(&call(&writer, "read_draft", which).await);
     assert_eq!(now["state"], "gone");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn changes_to_the_users_draft_are_only_suggested() {
+    use super::suggest::{Suggested, TEST_SUGGEST_APP};
+    use nimbra_core::mail::Provider as _;
+    let _serial = super::tests_serial().await;
+    let mail = Fake::new("me@example.com");
+    let draft = mail::Outgoing {
+        to: "ana@example.com".into(),
+        subject: "Lunch".into(),
+        body: "See you Tuesday".into(),
+        ..Default::default()
+    };
+    let saved = mail.save_draft(None, &draft).unwrap();
+    *TEST_ACCOUNTS.lock().unwrap() = vec![(
+        "".into(),
+        mail.email.clone(),
+        mail.clone() as Arc<mail::Client>,
+    )];
+    let level = |level| {
+        let mut levels = Access::default();
+        levels.levels.insert("".into(), level);
+        access::set_loaded(allowing(levels, &["Writer"]));
+    };
+    level(Level::Drafts);
+    let (server_end, client_end) = tokio::io::duplex(1024 * 1024);
+    tokio::spawn(async move {
+        let server = Tools::new("Writer")
+            .serve(server_end)
+            .await
+            .expect("server");
+        let _ = server.waiting().await;
+    });
+    let client = ().serve(client_end).await.expect("client");
+    let app = |answers: Vec<Suggested>| {
+        *TEST_SUGGEST_APP
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = (answers, Vec::new());
+    };
+    let asked = || {
+        TEST_SUGGEST_APP
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .1
+            .clone()
+    };
+
+    let which = json!({"account": "me@example.com", "thread_id": saved.thread_id});
+    let read = structured(&call(&client, "read_user_draft", which.clone()).await);
+    assert_eq!(read["written"], "See you Tuesday");
+    assert_eq!(read["draft_id"], saved.id.as_str());
+    let suggest = |body: &str| json!({"account": "me@example.com", "draft_id": saved.id, "if_written": "See you Tuesday", "body": body});
+
+    // Asked about, then shown: the draft on the server stays as the user wrote it.
+    app(vec![Suggested::Allowed, Suggested::Shown]);
+    let shown = suggest("See you Thursday");
+    let shown = structured(&call(&client, "suggest_draft_changes", shown).await);
+    assert_eq!(shown["state"], "shown");
+    assert_eq!(asked(), ["See you Thursday", "See you Thursday"]);
+    assert_eq!(mail.draft(&saved.id).unwrap().body, "See you Tuesday");
+
+    // A no, and what is nothing to ask about.
+    app(Vec::new());
+    let no = call(&client, "suggest_draft_changes", suggest("Never mind")).await;
+    assert_eq!(no.is_error, Some(true));
+    assert!(format!("{:?}", no.content).contains("didn't agree"));
+    app(vec![Suggested::Shown]);
+    for body in ["", "See you  Tuesday"] {
+        let refused = call(&client, "suggest_draft_changes", suggest(body)).await;
+        assert_eq!(refused.is_error, Some(true), "{body:?}");
+    }
+    // It is still not one this assistant can change by itself.
+    let update = json!({"account": "me@example.com", "draft_id": saved.id, "body": "Mine"});
+    let refused = call(&client, "update_draft", update).await;
+    assert_eq!(refused.is_error, Some(true));
+    let scheduled = Scheduled::set(vec![saved.id.clone()]);
+    let refused = call(&client, "suggest_draft_changes", suggest("Later")).await;
+    assert_eq!(refused.is_error, Some(true));
+    drop(scheduled);
+    level(Level::Triage);
+    for (tool, input) in [
+        ("read_user_draft", which),
+        ("suggest_draft_changes", suggest("Later")),
+    ] {
+        let refused = client
+            .call_tool(
+                CallToolRequestParams::new(tool)
+                    .with_arguments(input.as_object().cloned().unwrap_or_default()),
+            )
+            .await;
+        assert!(refused.map_or(true, |r| r.is_error == Some(true)), "{tool}");
+    }
+    assert!(asked().is_empty(), "nothing reached the app");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

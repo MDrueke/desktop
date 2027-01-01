@@ -6,6 +6,9 @@ errors-signed-out = A bejelentkezése lejárt
 errors-rate-limited = A Gmail most túlterhelt (túl sok kérés). Próbálja újra egy perc múlva.
 errors-busy = A levelezőszerver most túlterhelt. Próbálja újra egy pillanat múlva.
 errors-other-mailbox = A leveleket még nem lehet áthelyezni egy megosztott postafiók és egy másik postafiók között.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Ennek az üzenetnek nincs Message-ID azonosítója, ezért nem tehető át másik fiókba.
+errors-not-kept = A kiszolgáló átvette ezt az üzenetet, de nincs abban a mappában.
 errors-all-mail-hidden = A Gmail nem tud levelet kivenni egy postafiókból, amíg az Összes levél el van rejtve az IMAP elől. A Gmail beállításaiban, a Címkék alatt kapcsolja be az Összes levélnél a Megjelenítés IMAP-ban lehetőséget.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

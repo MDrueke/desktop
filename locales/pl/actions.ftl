@@ -51,6 +51,7 @@ actions-menu-no-matches = Brak wyników
 actions-menu-labels-need-account = Etykiety wymagają połączonego konta.
 actions-menu-one-account = Wybierz wątki z jednego konta.
 actions-menu-no-labels = Nie masz jeszcze etykiet.
+actions-menu-no-tags = Nie masz jeszcze znaczników.
 actions-menu-create-new = Utwórz nową…
 
 # Move to: the system mailboxes, then labels.
@@ -118,6 +119,8 @@ actions-menu-save-all-attachments = Zapisz wszystkie załączniki
 actions-menu-avatar-color = Kolor awatara
 actions-menu-always-show-in = Zawsze pokazuj w…
 actions-menu-category-automatic = Automatycznie
+actions-menu-category-put = { $name }: zawsze w { $category }
+actions-menu-category-put-automatic = { $name }: znów sortowane automatycznie
 actions-menu-filter-like-this = Filtruj podobne wiadomości
 actions-menu-block-name = Zablokuj: { $name }
 actions-menu-unblock-name = Odblokuj: { $name }

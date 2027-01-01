@@ -489,13 +489,9 @@ impl WpeView {
     }
 
     /// Runs one of the app's own fixed scripts in the page (`LINKS`, `mark_link`); `answer`
-    /// gets what it returns. Never a script made from the mail.
+    /// gets what it returns, nothing when it fails. Never a script made from the mail.
     pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
-        self.evaluate(script, move |result| {
-            if let Some(result) = result {
-                answer(result);
-            }
-        });
+        self.evaluate(script, move |result| answer(result.unwrap_or_default()));
     }
 
     /// Asks how tall the email is (points, at the current zoom); `answer` gets it once the
@@ -674,7 +670,7 @@ impl WpeView {
     fn listen(&self, hitbox: Hitbox, window: &mut Window) {
         let (s, over) = (self.shared.clone(), hitbox.clone());
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
-            // Back and forward are the app's, not a click in the email.
+            // The mouse's back and forward buttons are the app's (`mouse_back`).
             if phase != DispatchPhase::Bubble
                 || s.click_through.get()
                 || !over.is_hovered(window)
@@ -709,7 +705,10 @@ impl WpeView {
                 return;
             }
             let bit = button_bit(button(event.button));
-            if phase != DispatchPhase::Bubble || s.pressed.get() & bit == 0 {
+            if phase != DispatchPhase::Bubble
+                || s.pressed.get() & bit == 0
+                || matches!(event.button, MouseButton::Navigate(_))
+            {
                 return;
             }
             s.pressed.set(s.pressed.get() & !bit);
@@ -721,6 +720,20 @@ impl WpeView {
             s.send(move |fns, view| unsafe {
                 (fns.nimbra_wpe_view_pointer)(view, 1, x, y, button, 0, mods)
             });
+            if event.button == MouseButton::Left {
+                let s = s.clone();
+                super::offer_selection(cx, move |script, answer| {
+                    // SAFETY: a live view, a NUL-terminated script; `answer` takes no data.
+                    s.send(move |fns, view| unsafe {
+                        (fns.nimbra_wpe_view_evaluate)(
+                            view,
+                            script.as_ptr(),
+                            answer,
+                            std::ptr::null_mut(),
+                        )
+                    });
+                });
+            }
             cx.stop_propagation();
         });
         let (s, over) = (self.shared.clone(), hitbox.clone());

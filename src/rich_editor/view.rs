@@ -3011,7 +3011,9 @@ impl Shared {
             if phase == DispatchPhase::Bubble {
                 me.trace(format_args!("up"));
                 let mut s = me.state.borrow_mut();
-                s.selecting = false;
+                if std::mem::take(&mut s.selecting) {
+                    crate::primary::offer(s.ed.selected_text(), cx);
+                }
                 Self::drop_stale_drags(&mut s);
                 if let Some(r) = s.resize.take() {
                     s.ed.set_image_size(r.block, r.now.0.round() as u32, r.now.1.round() as u32);
@@ -4642,6 +4644,10 @@ impl NativeEditor {
     }
     pub fn proofread_says(&self, text: &str, buttons: Vec<(&str, String)>) {
         self.with(|sh, s| sh.say_fix(s, text, buttons));
+    }
+    /// Ends Fix grammar with its corrections kept, as something else is asked.
+    pub fn proofread_keep(&self) {
+        self.with(|sh, s| sh.keep_fix(s));
     }
 
     pub fn pin_selection(&self) {

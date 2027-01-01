@@ -11,7 +11,8 @@ use gpui::{Bounds, Pixels, point, px, size};
 pub(super) struct SpaceMenu {
     /// The Space, by id (its place can change while the menu is open).
     pub(super) id: String,
-    /// The pointer where it was right-clicked (window points): the menu's bottom left.
+    /// The pointer where it was right-clicked, from the content's corner (`csd::margin`):
+    /// the menu's bottom left.
     at: (f32, f32),
     /// The Icon submenu is open beside it.
     icons: bool,
@@ -81,18 +82,18 @@ pub(super) fn menu_key(
             "left" if cell % across == 0 => MenuKey::Back,
             "left" => MenuKey::Cell(cell - 1),
             "right" => MenuKey::Cell((cell + 1).min(cells - 1)),
-            "up" => MenuKey::Cell(cell.saturating_sub(across)),
-            "down" => MenuKey::Cell((cell + across).min(cells - 1)),
+            "up" | "k" => MenuKey::Cell(cell.saturating_sub(across)),
+            "down" | "j" => MenuKey::Cell((cell + across).min(cells - 1)),
             "enter" | "space" => MenuKey::Pick(cell),
             _ => MenuKey::None,
         };
     }
     match (key, row.map(|r| ROWS[r])) {
         ("escape", _) => MenuKey::Close,
-        ("down", None) => MenuKey::Row(0),
-        ("up", None) => MenuKey::Row(rows - 1),
-        ("down", Some(_)) => MenuKey::Row((row.unwrap_or(0) + 1) % rows),
-        ("up", Some(_)) => MenuKey::Row((row.unwrap_or(0) + rows - 1) % rows),
+        ("down" | "j", None) => MenuKey::Row(0),
+        ("up" | "k", None) => MenuKey::Row(rows - 1),
+        ("down" | "j", Some(_)) => MenuKey::Row((row.unwrap_or(0) + 1) % rows),
+        ("up" | "k", Some(_)) => MenuKey::Row((row.unwrap_or(0) + rows - 1) % rows),
         ("right", Some(MenuRow::Icon)) => MenuKey::Cell(0),
         ("right", Some(MenuRow::Color)) => MenuKey::Color(1),
         ("left", Some(MenuRow::Color)) => MenuKey::Color(-1),
@@ -138,7 +139,8 @@ fn menu_height() -> f32 {
 }
 
 impl Nimbra {
-    /// Opens a Space's menu at the pointer (the switcher's right-click).
+    /// Opens a Space's menu at the pointer (the switcher's right-click), `at` from the
+    /// content's corner (`csd::margin`).
     pub(super) fn open_space_menu(&mut self, id: String, at: (f32, f32), cx: &mut Context<Self>) {
         self.close_menu_window(cx);
         // Its colour's swatch in view, if the row scrolls.
@@ -637,7 +639,8 @@ impl Nimbra {
 /// Home's right-click menu (the switcher before there are Spaces): one row, Hide the Space
 /// switcher.
 pub(super) struct HomeMenu {
-    /// The pointer where it was right-clicked (window points): the menu's bottom left.
+    /// The pointer where it was right-clicked, from the content's corner (`csd::margin`):
+    /// the menu's bottom left.
     at: (f32, f32),
     /// ↑ or ↓ put the keys on its row.
     active: bool,
@@ -681,7 +684,7 @@ impl Nimbra {
             return false;
         };
         match keystroke.key.as_str() {
-            "up" | "down" => menu.active = true,
+            "up" | "down" | "j" | "k" => menu.active = true,
             "enter" | "space" if menu.active => self.hide_space_switcher(cx),
             "escape" => self.close_home_menu(cx),
             _ => return false,
@@ -929,8 +932,14 @@ mod tests {
         let cells = ICONS.len() + 1;
         assert_eq!(menu_key("down", None, None, cells), MenuKey::Row(0));
         assert_eq!(menu_key("up", None, None, cells), MenuKey::Row(5));
+        assert_eq!(menu_key("j", None, None, cells), MenuKey::Row(0));
+        assert_eq!(menu_key("k", None, None, cells), MenuKey::Row(5));
         assert_eq!(menu_key("down", Some(5), None, cells), MenuKey::Row(0));
         assert_eq!(menu_key("up", Some(0), None, cells), MenuKey::Row(5));
+        assert_eq!(menu_key("j", Some(5), None, cells), MenuKey::Row(0));
+        assert_eq!(menu_key("k", Some(0), None, cells), MenuKey::Row(5));
+        assert_eq!(menu_key("j", None, Some(1), cells), MenuKey::Cell(6));
+        assert_eq!(menu_key("k", None, Some(6), cells), MenuKey::Cell(1));
         assert_eq!(menu_key("right", Some(1), None, cells), MenuKey::Cell(0));
         assert_eq!(menu_key("enter", Some(1), None, cells), MenuKey::Cell(0));
         assert_eq!(menu_key("right", Some(2), None, cells), MenuKey::Color(1));

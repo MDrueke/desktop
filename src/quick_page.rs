@@ -11,10 +11,17 @@ pub(super) const KEY: &str = "quick-action";
 /// The quick action on the page, not saved yet.
 pub(super) struct Draft {
     pub(super) action: QuickAction,
+    /// Its key was typed or taken away here. Else the one it has when it is saved stays: the
+    /// command palette can give it another meanwhile.
+    key_set: bool,
     new: bool,
     pub(super) name: Entity<TextInput>,
     /// Why the key typed can't be one.
     pub(super) refused: Option<SharedString>,
+    /// The folder attachments are saved to is not there now (`look_for_save_folder`).
+    save_gone: bool,
+    /// The system's folder window did not open, and why.
+    save_note: Option<SharedString>,
     _name_events: gpui::Subscription,
 }
 
@@ -42,7 +49,7 @@ impl crate::glide::Card for DraggedQuick {
 }
 
 /// Names in a sentence: two at most, then how many more.
-pub(super) fn names_line(all: &[SharedString]) -> String {
+pub(in crate::app) fn names_line(all: &[SharedString]) -> String {
     match all {
         [] => String::new(),
         [one] => one.to_string(),
@@ -350,12 +357,16 @@ impl SettingsWindow {
         self.pending_focus = Some(name.read(cx).focus_handle(cx));
         self.quick_delete = None;
         self.quick = Some(Draft {
+            key_set: false,
             action,
             new,
             name,
             refused: None,
+            save_gone: false,
+            save_note: None,
             _name_events: events,
         });
+        self.look_for_save_folder(cx);
         cx.notify();
     }
 
@@ -396,10 +407,15 @@ impl SettingsWindow {
 
     /// Save: its key is taken from whatever has it now, as the page said.
     pub(super) fn save_quick(&mut self, cx: &mut Context<Self>) {
-        let Some(action) = self.quick_ready(cx) else {
+        let Some(mut action) = self.quick_ready(cx) else {
             return;
         };
         let mut actions = quick_actions::current();
+        if self.quick.as_ref().is_some_and(|draft| !draft.key_set)
+            && let Some(now) = actions.iter().find(|a| a.id == action.id)
+        {
+            action.key = now.key.clone();
+        }
         if let Some(key) = &action.key {
             actions = quick_actions::without_key(actions, key, &action.id);
             let now = shortcuts::current();
@@ -429,9 +445,19 @@ impl SettingsWindow {
                     name = name
                 ))
             }
-            _ => draft.action.key = Some(key),
+            _ => {
+                draft.action.key = Some(key);
+                draft.key_set = true;
+            }
         }
         cx.notify();
+    }
+
+    fn clear_quick_key(&mut self, cx: &mut Context<Self>) {
+        if let Some(draft) = &mut self.quick {
+            draft.key_set = true;
+        }
+        self.change_quick(cx, |action| action.key = None);
     }
 
     fn change_quick(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut QuickAction)) {
@@ -495,6 +521,7 @@ impl SettingsWindow {
             self.quick_tags(t, false, &action, &choices, cx),
         ];
         steps.push(self.quick_copy(t, &action, &choices, cx));
+        steps.push(self.quick_save(t, draft, cx));
         steps.push(self.quick_remind(t, &action, cx));
         steps.extend(self.quick_then(t, &action, &choices, cx));
         let ready = self.quick_ready(cx).is_some();
@@ -620,7 +647,7 @@ impl SettingsWindow {
                         .press(t)
                         .labelled_tip(t.dark, t!("quick-key-clear"), "")
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.change_quick(cx, |action| action.key = None);
+                            this.clear_quick_key(cx);
                             this.pending_focus = Some(this.stops.handle(keys_stop(KEY), cx));
                         })),
                 )
@@ -632,8 +659,7 @@ impl SettingsWindow {
                 match shortcuts::taken_in_mail(&now, key, &crate::fixed_in_mail()) {
                     Taken::Used(ids) => ids
                         .iter()
-                        .filter_map(|id| shortcuts::find(id))
-                        .map(|s| s.name())
+                        .map(|id| self.owner.read(cx).shortcut_name(id))
                         .collect(),
                     _ => Vec::new(),
                 };
@@ -820,6 +846,102 @@ impl SettingsWindow {
             .children(chips)
             .child(picker);
         row(t, &title, &detail, control)
+    }
+
+    /// The folder attachments are saved to, picked in the system's folder window.
+    fn quick_save(&self, t: &Theme, draft: &Draft, cx: &mut Context<Self>) -> AnyElement {
+        let title = t!("quick-step-save");
+        let folder = draft.action.save_to.as_deref();
+        let choose = match folder {
+            Some(folder) => crate::saving::folder_name(std::path::Path::new(folder)),
+            None => t!("quick-choose-folder").to_string(),
+        };
+        let choose = short(&choose, 24);
+        let off = t!("quick-save-off");
+        let detail = match (&draft.save_note, folder) {
+            (Some(why), _) => why.to_string(),
+            (None, Some(folder)) if draft.save_gone => {
+                t!("quick-save-gone", folder = folder).to_string()
+            }
+            (None, Some(folder)) => folder.to_string(),
+            (None, None) => t!("quick-save-detail").to_string(),
+        };
+        let choice = self.choice_with(
+            t,
+            "quick-save-to",
+            &title,
+            &[off.as_ref(), choose.as_ref()],
+            usize::from(folder.is_some()),
+            cx,
+            |this, i, cx| this.pick_quick_save(i == 1, cx),
+        );
+        row(t, &title, &detail, choice)
+    }
+
+    /// Save attachments off, or `on`, to a folder picked now (cancelling keeps what was
+    /// there).
+    fn pick_quick_save(&mut self, on: bool, cx: &mut Context<Self>) {
+        let Some(draft) = &mut self.quick else {
+            return;
+        };
+        draft.save_note = None;
+        if !on {
+            draft.save_gone = false;
+            return self.change_quick(cx, |action| action.save_to = None);
+        }
+        let of = draft.action.id.clone();
+        let picked = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(t!("settings-save-choose")),
+        });
+        cx.spawn(async move |this, cx| {
+            let answer = crate::picker::answer(picked.await);
+            this.update(cx, |this, cx| {
+                // Another page is open by now, or none.
+                let Some(draft) = this.quick.as_mut().filter(|d| d.action.id == of) else {
+                    return;
+                };
+                match answer {
+                    Ok(folders) => {
+                        let folder = folders.and_then(|mut folders| folders.pop());
+                        if let Some(folder) = folder.as_deref().and_then(|f| f.to_str()) {
+                            draft.action.save_to = Some(folder.to_string());
+                            draft.save_gone = false;
+                        }
+                    }
+                    Err(why) => draft.save_note = Some(why),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Whether the page's folder for attachments is there: it may be another computer's
+    /// (a backup), or a share that is off. Asked off the main thread, as that can take long.
+    fn look_for_save_folder(&mut self, cx: &mut Context<Self>) {
+        let Some(folder) = self.quick.as_ref().and_then(|d| d.action.save_to.clone()) else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let looked = std::path::PathBuf::from(&folder);
+            let there = (cx.background_executor())
+                .spawn(async move { looked.is_absolute() && looked.is_dir() })
+                .await;
+            this.update(cx, |this, cx| {
+                if let Some(draft) = &mut this.quick
+                    && draft.action.save_to.as_ref() == Some(&folder)
+                {
+                    draft.save_gone = !there;
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// When it comes back, as the snooze menu has it.

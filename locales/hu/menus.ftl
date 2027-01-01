@@ -89,7 +89,6 @@ palette-move-placeholder =
        *[other] Mappa vagy címke { $n } beszélgetéshez
     }
 palette-move-to = Áthelyezés…
-palette-label = Címke…
 palette-hide-images = Képek elrejtése olvasónézetben
 palette-show-images = Képek mutatása olvasónézetben
 palette-snooze = Halasztás…
@@ -122,6 +121,9 @@ palette-enter-run = Futtatás
 palette-hint-navigate = Navigálás
 palette-hint-commands = Parancsok
 palette-hint-close = Bezárás
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Billentyűparancs módosítása
+palette-hint-remove = Billentyűparancs eltávolítása
 
 menu-message-view-source = Forrás megtekintése
 palette-view-source = Forrás megtekintése
@@ -135,4 +137,43 @@ palette-count-a11y =
     { $n ->
         [one] { $n } találat
        *[other] { $n } találat
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Áthelyezés ide: { $folder } ({ $account })…
+palette-across-moved = Áthelyezve ide: { $folder } ({ $account }). A visszavonás csak az eredetit hozza vissza.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Átmásolva ide: { $folder } ({ $account }). Közben valami megváltozott, ezért az eredeti nem került áthelyezésre.
+       *[other] Átmásolva ide: { $folder } ({ $account }). Közben { $n } megváltozott, ezért ezek eredetije nem került áthelyezésre.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Áthelyezve ide: { $folder } ({ $account }). Az eredeti a Kukában van.
+palette-across-failed = Nem került át ide: { $account }. Az eredeti változatlan: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Néhány üzenete már itt van: { $account }.
+palette-across-not-connected = { $account } nincs csatlakoztatva.
+palette-across-copy-badge = Másolás
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Mappa egy másik fiókban a másolatnak
+        [one] Mappa egy másik fiókban a másolatnak
+       *[other] Mappa egy másik fiókban { $n } beszélgetés másolatának
+    }
+palette-across-enter-copy = Másolás
+palette-across-copying = Másolás ide: { $folder } ({ $account })…
+palette-across-copy-done = Átmásolva ide: { $folder } ({ $account }). Az eredeti a helyén marad.
+palette-across-copy-failed = Nem sikerült ide másolni: { $account }. { $why }
+palette-across-into-placeholder = Mappa itt: { $account }
+palette-across-menu-account = Ide: { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Ebben a beszélgetésben van egy el nem küldött piszkozat. Előbb küldd el vagy vesd el, vagy másold a beszélgetést.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Ebben a beszélgetésben nincs áthelyezhető vagy másolható üzenet.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Egy már itt van: { $account }. A többi változatlan: { $why }
+       *[other] { $n } már itt van: { $account }. A többi változatlan: { $why }
     }

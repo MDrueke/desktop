@@ -8,8 +8,13 @@ reading-delete = Törlés
 reading-mark-done = Késznek jelölés
 reading-snooze = Halasztás
 reading-star = Csillagozás
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Olvasott
+reading-word-unread = Olvasatlan
+reading-word-move = Áthelyezés
 reading-remove-star = Csillag eltávolítása
-reading-add-label = Címke hozzáadása
+reading-labels = Címkék
+reading-tags = Kulcsszavak
 reading-move-to = Áthelyezés
 reading-move-to-trash = Áthelyezés a Kukába
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Piszkozat szerkesztése
 reading-edit-draft-tip = A piszkozat megnyitása a szerkesztőben
 reading-previous-thread = Előző beszélgetés
 reading-next-thread = Következő beszélgetés
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Keresés ebben a beszélgetésben
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } / { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } / { $total }+
+reading-find-none = Nincs találat
+reading-find-previous = Előző találat
+reading-find-next = Következő találat
+reading-find-close = Bezárás
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Találatok mutatása az összecsukott szövegben
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Mentés…
 reading-saved-to = Mentve ide: { $folder }
 reading-save-to = Mentés ide: { $folder }
 reading-save-all = Összes mentése
+reading-save-picked = { $n } mentése
+reading-files-dragged = { $n ->
+    [one] 1 fájl
+   *[other] { $n } fájl
+}
 reading-save-all-to = Összes mentése ide: { $folder }
 reading-drag-not-ready = A(z) { $name } még töltődik. Egy pillanat múlva húzd ki újra.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = Nem található: { $folder }, ezért a Letöltések
 ## The thread
 
 reading-remove-label = Címke eltávolítása
+reading-remove-tag = Kulcsszó eltávolítása
 reading-in-trash-own-server = A Kukában van. A levelezőszerver egy idő után törölheti.
 reading-in-trash-gmail = A Kukában van. A Gmail 30 nap után véglegesen törli.
 reading-restore = Visszaállítás
@@ -279,6 +303,31 @@ notes-save = Jegyzet mentése
 notes-delete = Jegyzet törlése
 notes-deleted = Jegyzet törölve
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Válasz később
+reply-later-remove = Eltávolítás a Válasz később listáról
+reply-later-added = { $n ->
+    [one] Hozzáadva a Válasz később listához
+   *[other] { $n } hozzáadva a Válasz később listához
+}
+reply-later-removed = { $n ->
+    [one] Eltávolítva a Válasz később listáról
+   *[other] { $n } eltávolítva a Válasz később listáról
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 megválaszolandó
+   *[other] { $n } megválaszolandó
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Válasz egymás után
+reply-later-skip = Kihagyás
+reply-later-stop = Leállítás
+reply-later-all-answered = Mind megválaszolva
+reply-later-empty-title = Nincs megválaszolandó
+reply-later-empty-line = A Válasz később listára tett beszélgetések itt várakoznak.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

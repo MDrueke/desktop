@@ -108,6 +108,25 @@ impl Pending {
             .remove(&(view.base(), account.to_string(), thread.to_string()));
     }
 
+    /// The mail `sender` wrote is sorted into another inbox category of `account` now: the
+    /// rows kept for the one it was in (of `categories`: back from Undo, just arrived) are
+    /// over, for the listing to say where it goes. What left a category stays out of it.
+    pub fn sorted_anew(&mut self, account: &str, sender: &str, categories: &[View]) {
+        let sender = sender.trim();
+        self.entries.retain(|(view, of, _), entry| {
+            let theirs = |mail: &Mail| {
+                crate::data::latest_writer(mail)
+                    .is_some_and(|from| from.address.trim().eq_ignore_ascii_case(sender))
+                    || mail
+                        .cast
+                        .senders
+                        .iter()
+                        .any(|from| from.address.trim().eq_ignore_ascii_case(sender))
+            };
+            of != account || !categories.contains(view) || !entry.mail.as_ref().is_some_and(theirs)
+        });
+    }
+
     /// Applies the changes to `mails`, the listing of `view` with `shown` the account on
     /// screen (`account_of` says each row's). `listed`: freshly listed by the server, so a
     /// change it already shows is no longer kept. `remove`: threads that left are taken

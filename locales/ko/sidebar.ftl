@@ -47,6 +47,10 @@ sidebar-hide-again = 다시 숨기기
 sidebar-new-label = 새로운 라벨
 sidebar-new-folder = 새로운 폴더
 sidebar-new-tag = 새로운 태그
+sidebar-account-folders-a11y = { $account }, 폴더
+sidebar-account-labels-a11y = { $account }, 라벨
+sidebar-new-folder-in = { $account }에 새로운 폴더
+sidebar-new-label-in = { $account }에 새로운 라벨
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = 하위 라벨 보기
 sidebar-show-folders-inside = 하위 폴더 보기

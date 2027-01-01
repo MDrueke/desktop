@@ -46,6 +46,12 @@ app-view-archive = Arkiv
 app-view-important = Viktigt
 app-view-spam = Skräppost
 app-view-trash = Papperskorg
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Skräp
+app-view-junk-email = Skräppost
+app-view-sent-items = Skickat
+app-view-deleted-items = Borttaget
 app-view-search = Sök
 # A label whose name is not known yet.
 app-view-label = Etikett
@@ -112,6 +118,45 @@ app-assistant-filter-title = Får { $name } lägga till ett filter?
 app-assistant-filter-body = { $name } vill lägga till det här filtret i { $account }. Det sorterar ny e-post där från och med nu. Du kan ändra det i Inställningar › Filter.
 app-assistant-filter-delete-title = Får { $name } radera ett filter?
 app-assistant-filter-delete-body = { $name } vill radera det här filtret från { $account }. E-post som det redan har sorterat ligger kvar där den är.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Får { $name } lägga till en smart brevlåda?
+app-assistant-smart-body = { $name } vill lägga till den här smarta brevlådan i sidofältet. Den listar bara e-post och flyttar ingenting.
+app-assistant-smart-add = Lägg till smart brevlåda
+app-assistant-smart-change-title = Får { $name } ändra en smart brevlåda?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } vill ändra ”{ $mailbox }” till det här.
+app-assistant-smart-delete-title = Får { $name } radera en smart brevlåda?
+app-assistant-smart-delete-body = { $name } vill radera den här smarta brevlådan. E-posten som den listar ligger kvar där den är.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Även
+app-assistant-change = Ändra
+app-assistant-setting-title = Får { $name } ändra en inställning?
+app-assistant-setting-body = { $name } vill ändra den här inställningen. Du kan ändra tillbaka i Inställningar.
+app-assistant-setting = Inställning
+app-assistant-setting-now = Nu
+# Before the value the setting would have.
+app-assistant-setting-then = Ändras till
+app-assistant-setting-on = På
+app-assistant-setting-off = Av
+app-assistant-suggest-title = Får { $name } föreslå ändringar i det här utkastet?
+app-assistant-suggest-body = { $name } vill föreslå ändringar i ”{ $subject }” i { $account }. Du godkänner eller avvisar dem i meddelandet. Tills du avslutar Nimbra kan den läsa det du skriver i det här utkastet och föreslå igen.
+app-assistant-settings-title = { $n ->
+        [1] Får { $name } ändra en inställning?
+       *[other] Får { $name } ändra { $n } inställningar?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } vill ändra den här inställningen. Du kan ändra tillbaka i Inställningar.
+       *[other] { $name } vill ändra de här inställningarna, alla på en gång. Du kan ändra tillbaka dem i Inställningar.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Inget
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Kortkommando: { $action }
+app-assistant-settings-hide-sidebar = Göm sidofältet
+app-assistant-settings-hidden-mailboxes = Dolda brevlådor
 app-full-access-title = En behörighet till
 app-full-access-body = Att radera permanent kräver full åtkomst till din e-post hos Google, något Nimbra inte ber om förrän det behövs. Google öppnas i webbläsaren så att du kan tillåta det; inget raderas förrän du gör det.
 app-full-access-continue = Fortsätt i webbläsaren

@@ -27,7 +27,6 @@ labels-new-label = 新規ラベル
 labels-edit-tag = タグを編集
 labels-new-tag = 新規タグ
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = このラベルがあるすべてのアカウントで、メールサーバー上でも名前が変更されます。中のラベルも一緒に移動します。
 labels-sheet-new-every = まだこのラベルがないすべてのアカウントで、メールサーバー上とGmailに作成されます。
 labels-sheet-rename-folder = メールサーバー上でも名前の変更と移動が行われます。中のフォルダも一緒に移動します。
 labels-sheet-rename-server = メールサーバー上でも名前の変更と移動が行われます。中のラベルも一緒に移動します。
@@ -58,6 +57,7 @@ labels-proton-labels = ラベル
 labels-created = 「{ $name }」を作成しました。
 labels-moved = 「{ $name }」に移動しました
 labels-labelled = 「{ $name }」ラベルを付けました。
+labels-tagged = 「{ $name }」タグを付けました。
 labels-every-account-has = すべてのアカウントにすでに「{ $name }」があります。
 labels-created-everywhere = すべてのアカウントに「{ $name }」を作成しました。
 # { $refused } lists the accounts that refused it, each "address: the server's error".

@@ -23,6 +23,7 @@ pub mod model;
 pub mod process;
 pub mod prompt;
 pub mod providers;
+pub mod rewrite;
 pub mod settings;
 pub mod stream;
 pub mod voice;

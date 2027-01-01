@@ -3,8 +3,17 @@
 settings-backup = 백업
 settings-backup-title = 설정 백업
 # Shown under the buttons until one is used.
-settings-backup-detail = 환경설정, 계정, 서명, 템플릿, 필터, 주소, 메모, 라벨 색상, 색상 규칙, 단축키, 빠른 동작 및 쓸어넘기기 동작을 하나의 파일에 담습니다. 색상 규칙에는 지정한 주소와 제목의 단어가 들어 있습니다. 암호, 로그인 정보와 메일은 포함되지 않습니다. 파일은 암호화되지 않습니다.
+settings-backup-detail = 환경설정, 계정, 서명, 템플릿, 필터, 주소, 메모, 라벨 색상, 색상 규칙, 스마트 메일함, 단축키, 빠른 동작 및 쓸어넘기기 동작을 하나의 파일에 담습니다. 색상 규칙과 스마트 메일함에는 지정한 주소와 단어가 들어 있습니다. 암호, 로그인 정보와 메일은 포함되지 않습니다. 파일은 암호화되지 않습니다.
 settings-backup-export = 내보내기…
+
+# The settings as a file someone edits by hand.
+settings-file-title = 설정 파일
+settings-file-detail = 환경설정과 단축키를 JSON 형식으로 담은 파일입니다. 직접 편집하거나 다른 구성 파일과 함께 보관할 수 있습니다. 파일에서 변경한 내용은 Nimbra로 돌아오면 적용됩니다. 계정은 포함되지 않습니다.
+settings-file-open = 파일 열기
+settings-file-not-an-object = 설정이 들어 있지 않습니다
+settings-file-not-read = 설정 파일을 읽을 수 없어 아무것도 변경하지 않았습니다: { $error }
+settings-file-not-made = 설정 파일을 만들 수 없습니다: { $error }
+settings-file-not-saved = 설정 파일을 저장할 수 없어 설정에서 변경한 내용이 파일에 들어 있지 않습니다: { $error }
 settings-backup-import = 가져오기…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = 가져오기
@@ -41,9 +50,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = 설정을 대치하겠습니까?
 settings-backup-replace = 대치
 # { $name } is the file's name.
-settings-backup-replace-detail = 환경설정, 색상 규칙, 단축키, 빠른 동작 및 쓸어넘기기 동작이 “{ $name }”의 내용으로 바뀝니다.
+settings-backup-replace-detail = 환경설정, 색상 규칙, 스마트 메일함, 단축키, 빠른 동작 및 쓸어넘기기 동작이 “{ $name }”의 내용으로 바뀝니다.
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = 환경설정, 색상 규칙, 단축키, 빠른 동작 및 쓸어넘기기 동작이 “{ $name }”의 내용으로 바뀌며, { $accounts }의 서명, 주소 및 라벨 색상도 바뀝니다.
+settings-backup-replace-detail-accounts = 환경설정, 색상 규칙, 스마트 메일함, 단축키, 빠른 동작 및 쓸어넘기기 동작이 “{ $name }”의 내용으로 바뀌며, { $accounts }의 서명, 주소 및 라벨 색상도 바뀝니다.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

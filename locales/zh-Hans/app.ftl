@@ -46,6 +46,12 @@ app-view-archive = 归档
 app-view-important = 重要
 app-view-spam = 垃圾邮件
 app-view-trash = 废纸篓
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = 垃圾邮件
+app-view-junk-email = 垃圾邮件
+app-view-sent-items = 已发送邮件
+app-view-deleted-items = 已删除邮件
 app-view-search = 搜索
 # A label whose name is not known yet.
 app-view-label = 标签
@@ -114,6 +120,45 @@ app-assistant-filter-title = 允许 { $name } 添加过滤器吗？
 app-assistant-filter-body = { $name } 想为 { $account } 添加这个过滤器。从现在起，它会整理那里的新邮件。你可以在“设置 › 过滤器”中更改。
 app-assistant-filter-delete-title = 允许 { $name } 删除过滤器吗？
 app-assistant-filter-delete-body = { $name } 想从 { $account } 删除这个过滤器。已整理的邮件会留在原处。
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = 允许 { $name } 添加智能邮箱吗？
+app-assistant-smart-body = { $name } 想将这个智能邮箱添加到边栏。它只会列出邮件，不会移动任何内容。
+app-assistant-smart-add = 添加智能邮箱
+app-assistant-smart-change-title = 允许 { $name } 更改智能邮箱吗？
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } 想将“{ $mailbox }”更改为以下内容。
+app-assistant-smart-delete-title = 允许 { $name } 删除智能邮箱吗？
+app-assistant-smart-delete-body = { $name } 想删除这个智能邮箱。其中列出的邮件会留在原处。
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = 此外
+app-assistant-change = 更改
+app-assistant-setting-title = 允许 { $name } 更改设置吗？
+app-assistant-setting-body = { $name } 想更改这项设置。你可以在“设置”中改回来。
+app-assistant-setting = 设置
+app-assistant-setting-now = 当前
+# Before the value the setting would have.
+app-assistant-setting-then = 更改为
+app-assistant-setting-on = 打开
+app-assistant-setting-off = 关闭
+app-assistant-suggest-title = 允许 { $name } 对这份草稿提出修改建议吗？
+app-assistant-suggest-body = { $name } 想对 { $account } 中的“{ $subject }”提出修改建议。你可以在邮件中接受或拒绝。在你退出 Nimbra 之前，它可以读取你在这份草稿中输入的内容，并再次提出建议。
+app-assistant-settings-title = { $n ->
+        [1] 允许 { $name } 更改设置吗？
+       *[other] 允许 { $name } 更改 { $n } 项设置吗？
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } 想更改这项设置。你可以在“设置”中改回来。
+       *[other] { $name } 想一起更改这些设置。你可以在“设置”中改回来。
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = 无
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = 快捷键：{ $action }
+app-assistant-settings-hide-sidebar = 隐藏边栏
+app-assistant-settings-hidden-mailboxes = 已隐藏的邮箱
 app-full-access-title = 还需要一项权限
 app-full-access-body = 永久删除需要 Google 的完整邮件访问权限，Nimbra 在需要之前不会申请。Google 会在你的浏览器中打开以供你授权；在你授权之前不会删除任何内容。
 app-full-access-continue = 在浏览器中继续

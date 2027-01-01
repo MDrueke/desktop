@@ -193,6 +193,120 @@ fn with_conversations_off_offline_search_falls_back_to_the_kept_conversations() 
     assert_eq!(rows(&nimbra, cx), ["lunch"]);
 }
 
+/// Searches for `typed`, no server answering before the kept mail is looked through: what is
+/// said meanwhile, then the rows and whether it failed.
+fn searched_offline(typed: &str, error: anyhow::Error) -> (bool, Vec<String>, bool) {
+    let fake = lunch();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) =
+        crate::app::app_tests::launched_with(&mut app, std::slice::from_ref(&fake));
+    crate::app::app_tests::downloaded(&nimbra, cx);
+    fake.offline
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let loading = nimbra.update(cx, |nimbra, cx| {
+        nimbra.search_unkept(typed, None, cx);
+        nimbra.fail(error, cx);
+        nimbra.status == Status::Loading
+    });
+    wait(cx, Duration::from_secs(2));
+    let failed = nimbra.read_with(cx, |n, _| matches!(n.status, Status::Failed(_)));
+    (loading, rows(&nimbra, cx), failed)
+}
+
+#[test]
+fn a_search_says_it_is_looking_until_the_kept_mail_is_looked_through() {
+    use crate::app::a11y_tests::{A11yTree, redraw, screen_reader_on};
+    let fake = lunch();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    crate::app::app_tests::downloaded(&nimbra, cx);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.search_unkept("lunch", None, cx);
+        assert!(nimbra.searching_here());
+    });
+    wait(cx, Duration::from_secs(2));
+    assert!(!nimbra.read_with(cx, |n, _| n.searching_here()));
+    assert_eq!(rows(&nimbra, cx), ["lunch"]);
+
+    // The servers answered with nothing, and this Mac is still looking.
+    screen_reader_on(cx);
+    let mut said = |here: Option<(u64, Option<SharedString>)>| {
+        nimbra.update(cx, |nimbra, cx| {
+            nimbra.mails.clear();
+            nimbra.done.clear();
+            nimbra.search_here = here;
+            cx.notify();
+        });
+        redraw(cx);
+        A11yTree::of(cx)
+            .find("Status", &t!("search-searching"))
+            .is_some()
+    };
+    assert!(
+        said(Some((u64::MAX, None))),
+        "not taken for an empty answer"
+    );
+    assert!(!said(None));
+}
+
+#[test]
+fn an_offline_search_says_so_only_once_the_kept_mail_has_nothing_either() {
+    let offline = || nimbra_core::mail::Offline.into();
+    for error in [offline, || anyhow::anyhow!("no connection")] {
+        let (loading, found, failed) = searched_offline("lunch", error());
+        assert!(loading, "no error before the kept mail is looked through");
+        assert_eq!(found, ["lunch"]);
+        assert!(!failed);
+        let (loading, found, failed) = searched_offline("nosuchword", error());
+        assert!(loading);
+        assert!(
+            found.is_empty() && failed,
+            "then why it could not be searched"
+        );
+    }
+}
+
+#[test]
+fn an_offline_search_goes_on_to_the_oldest_mail_kept() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let servers = ["me@work.example", "me@home.example"].map(Fake::new);
+    for n in 0..80 {
+        let at = now - 1_000 * (n + 1);
+        servers[n as usize % 2].add(Fake::thread(&format!("t{n:02}"), &["INBOX"], at));
+    }
+    let mut trashed = Fake::thread("trashed", &["TRASH"], now - 500_000);
+    trashed.subject = "Subject".into();
+    servers[0].add(trashed);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) =
+        crate::app::app_tests::launched_after(&mut app, &servers, |ids| {
+            crate::app::app_tests::left_on_all_inboxes(&ids[0])
+        });
+    wait(cx, Duration::from_secs(5));
+    nimbra.read_with(cx, |n, _| {
+        let query = read_query("Subject").expect("a query");
+        for id in &ids {
+            let db = n.db_of(id).expect("its kept mail");
+            db.flush(std::time::Instant::now() + Duration::from_secs(3));
+            let found = db.search(&query, 100, |_| None).expect("searched").len();
+            assert!(found >= 40, "{found} kept");
+        }
+    });
+    for server in &servers {
+        (server.offline).store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    search(cx, "Subject");
+    cx.simulate_keystrokes("enter");
+    wait(cx, Duration::from_secs(2));
+    for _ in 0..10 {
+        nimbra.update(cx, |nimbra, cx| nimbra.load_more(cx));
+        wait(cx, Duration::from_millis(200));
+    }
+    let all: Vec<String> = (0..80).map(|n| format!("t{n:02}")).collect();
+    assert_eq!(rows(&nimbra, cx), all, "every one, newest first");
+    assert!(nimbra.read_with(cx, |n, _| n.more().is_none()));
+}
+
 #[test]
 fn a_search_of_every_account_keeps_what_this_mac_found_while_a_server_fails() {
     // Both from the last few seconds: inside the window of mail kept on this computer.

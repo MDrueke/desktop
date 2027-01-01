@@ -47,6 +47,10 @@ sidebar-hide-again = Piilota taas
 sidebar-new-label = Uusi tunniste
 sidebar-new-folder = Uusi kansio
 sidebar-new-tag = Uusi avainsana
+sidebar-account-folders-a11y = { $account }, kansiot
+sidebar-account-labels-a11y = { $account }, tunnisteet
+sidebar-new-folder-in = Uusi kansio tilille { $account }
+sidebar-new-label-in = Uusi tunniste tilille { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Näytä sisemmät tunnisteet
 sidebar-show-folders-inside = Näytä sisemmät kansiot

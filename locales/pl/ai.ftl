@@ -118,7 +118,7 @@ ai-review-go = Dalej
 ai-compose-tip = Pomoc w pisaniu
 ai-menu-write = Napisz…
 ai-menu-tone = Zmień ton…
-ai-menu-ask = Poproś…
+ai-menu-ask = Zmień…
 ai-menu-back = Wstecz
 ai-action-write = Napisz
 ai-action-reply = Odpowiedz
@@ -126,7 +126,7 @@ ai-action-improve = Ulepsz
 ai-action-fix-grammar = Popraw gramatykę
 ai-action-shorten = Skróć
 ai-action-expand = Rozwiń
-ai-action-ask = Poproś
+ai-action-ask = Zmień
 ai-tone-friendlier = Przyjaźniej
 ai-tone-more-formal = Bardziej formalnie
 ai-tone-more-direct = Bardziej bezpośrednio
@@ -164,6 +164,19 @@ ai-fix-count = { $count ->
     [few] { $count } poprawki
     [many] { $count } poprawek
     *[other] { $count } poprawki
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Zmiana
+ai-edit-previous = Poprzednia zmiana
+ai-edit-next = Następna zmiana
+ai-edit-accepted = Zmiany zaakceptowane
+ai-edit-none = Nie ma nic do zmiany
+ai-edit-count = { $count ->
+    [one] { $count } zmiana
+    [few] { $count } zmiany
+    [many] { $count } zmian
+    *[other] { $count } zmiany
 }
 
 ## What went wrong (`AiError`)

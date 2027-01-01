@@ -27,7 +27,6 @@ labels-new-label = Uusi tunniste
 labels-edit-tag = Muokkaa avainsanaa
 labels-new-tag = Uusi avainsana
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Nimetään uudelleen jokaisella tilillä, jolla se on, myös niiden sähköpostipalvelimilla. Sen sisällä olevat tunnisteet siirtyvät mukana.
 labels-sheet-new-every = Luodaan jokaiselle tilille, jolla sitä ei vielä ole: niiden sähköpostipalvelimille ja Gmailiin.
 labels-sheet-rename-folder = Nimetään uudelleen ja siirretään myös sähköpostipalvelimellasi. Sen sisällä olevat kansiot siirtyvät mukana.
 labels-sheet-rename-server = Nimetään uudelleen ja siirretään myös sähköpostipalvelimellasi. Sen sisällä olevat tunnisteet siirtyvät mukana.
@@ -58,6 +57,7 @@ labels-proton-labels = Tunnisteet
 labels-created = Luotu ”{ $name }”.
 labels-moved = Siirretty: ”{ $name }”
 labels-labelled = Tunniste lisätty: ”{ $name }”.
+labels-tagged = Avainsana lisätty: ”{ $name }”.
 labels-every-account-has = Kaikilla tileillä on jo ”{ $name }”.
 labels-created-everywhere = Luotu ”{ $name }” kaikille tileille.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

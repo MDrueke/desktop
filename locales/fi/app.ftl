@@ -46,6 +46,12 @@ app-view-archive = Arkisto
 app-view-important = Tärkeät
 app-view-spam = Roskaposti
 app-view-trash = Roskakori
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Roskaposti
+app-view-junk-email = Roskaposti
+app-view-sent-items = Lähetetyt
+app-view-deleted-items = Poistetut
 app-view-search = Haku
 # A label whose name is not known yet.
 app-view-label = Tunniste
@@ -112,6 +118,45 @@ app-assistant-filter-title = Saako { $name } lisätä suodattimen?
 app-assistant-filter-body = { $name } haluaa lisätä tämän suodattimen tilille { $account }. Se lajittelee siellä uudet viestit tästä lähtien. Voit muuttaa sitä kohdassa Asetukset › Suodattimet.
 app-assistant-filter-delete-title = Saako { $name } poistaa suodattimen?
 app-assistant-filter-delete-body = { $name } haluaa poistaa tämän suodattimen tililtä { $account }. Jo lajitellut viestit pysyvät paikoillaan.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Saako { $name } lisätä älykkään postilaatikon?
+app-assistant-smart-body = { $name } haluaa lisätä tämän älykkään postilaatikon sivupalkkiin. Se vain luettelee viestejä eikä siirrä mitään.
+app-assistant-smart-add = Lisää älykäs postilaatikko
+app-assistant-smart-change-title = Saako { $name } muuttaa älykästä postilaatikkoa?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } haluaa muuttaa postilaatikon ”{ $mailbox }” tällaiseksi.
+app-assistant-smart-delete-title = Saako { $name } poistaa älykkään postilaatikon?
+app-assistant-smart-delete-body = { $name } haluaa poistaa tämän älykkään postilaatikon. Sen luettelemat viestit pysyvät paikoillaan.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Lisäksi
+app-assistant-change = Muuta
+app-assistant-setting-title = Saako { $name } muuttaa asetusta?
+app-assistant-setting-body = { $name } haluaa muuttaa tätä asetusta. Voit muuttaa sen takaisin asetuksissa.
+app-assistant-setting = Asetus
+app-assistant-setting-now = Nyt
+# Before the value the setting would have.
+app-assistant-setting-then = Uusi arvo
+app-assistant-setting-on = Päällä
+app-assistant-setting-off = Pois
+app-assistant-suggest-title = Saako { $name } ehdottaa muutoksia tähän luonnokseen?
+app-assistant-suggest-body = { $name } haluaa ehdottaa muutoksia viestiin ”{ $subject }” tilillä { $account }. Hyväksyt tai hylkäät ne viestissä. Kunnes lopetat Nimbran, se voi lukea, mitä kirjoitat tähän luonnokseen, ja ehdottaa uudelleen.
+app-assistant-settings-title = { $n ->
+        [1] Saako { $name } muuttaa asetusta?
+       *[other] Saako { $name } muuttaa { $n } asetusta?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } haluaa muuttaa tätä asetusta. Voit muuttaa sen takaisin asetuksissa.
+       *[other] { $name } haluaa muuttaa nämä asetukset, kaikki yhdellä kertaa. Voit muuttaa ne takaisin asetuksissa.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Ei mitään
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Pikanäppäin: { $action }
+app-assistant-settings-hide-sidebar = Piilota sivupalkki
+app-assistant-settings-hidden-mailboxes = Piilotetut postilaatikot
 app-full-access-title = Vielä yksi lupa
 app-full-access-body = Pysyvä poistaminen vaatii Googlen täyden pääsyn sähköpostiin, jota Nimbra ei pyydä ennen kuin sitä tarvitaan. Google avautuu selaimessa luvan antamista varten. Mitään ei poisteta ennen kuin annat sen.
 app-full-access-continue = Jatka selaimessa

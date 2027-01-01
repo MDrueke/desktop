@@ -25,6 +25,7 @@ settings-cancel = Peruuta
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Nimetön
 settings-address-name-placeholder = Matti Meikäläinen
+settings-template-recipients-placeholder = nimi@example.com
 settings-always-bcc-placeholder = arkisto@example.com
 settings-alias-name-placeholder = Nimi
 settings-search = Hae asetuksia
@@ -305,6 +306,7 @@ settings-inbox-default = Oletus
 settings-inbox-starred-first = Tähdelliset ensin
 settings-reading-pane = Lukuruutu
 settings-pane-right = Listan oikealla
+settings-pane-below = Listan alla
 settings-pane-no-split = Ei jakoa
 settings-density = Tiheys
 settings-density-default = Oletus
@@ -327,6 +329,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Aurinko ja kuu
 settings-inbox-zero-classic = Klassinen
 settings-row-buttons = Keskustelun painikkeet, enintään neljä
+settings-worded-buttons = Tekstit työkalurivin painikkeissa
+settings-worded-buttons-detail = Kun tilaa on, mukana myös Vastaa, Vastaa kaikille ja Välitä.
+settings-column-titles = Sarakeotsikot
+settings-column-titles-detail = Lähettäjä, Aihe ja Vastaanotettu luettelon yläpuolella.
+settings-checkboxes = Näytä valintaruudut aina
+settings-checkboxes-detail = Lähettäjien kuvien paikalla, ei vain osoittimen alla.
+settings-mailbox-names = Postilaatikoiden nimet
+settings-mailbox-names-detail = Millä nimillä Lähetetyt, Valmiit, Roskaposti ja Roskakori näkyvät. Palvelimella mikään ei muutu.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Tähti vai lippu
+settings-mark-detail = Miltä näyttää viesti, jonka merkitset palataksesi siihen. Muissa sähköpostisovelluksissa ne ovat sama merkintä.
+settings-mark-star = Tähti
+settings-mark-flag = Lippu
 settings-row-button-done = Merkitse valmiiksi
 settings-row-button-snooze = Torkuta
 settings-row-button-remind = Muistuta, jos vastausta ei tule
@@ -338,6 +353,25 @@ settings-newest-first = Uusin viesti ensin
 settings-newest-first-detail = Keskustelut avautuvat uusin viesti ylimpänä.
 settings-conversations = Ryhmittele viestit keskusteluiksi
 settings-conversations-detail = Vastaukset ovat yhdessä samalla rivillä. Pois päältä lista näyttää jokaisen viestin erikseen.
+settings-group-by-sender = Ryhmittele viestit lähettäjän mukaan
+settings-group-by-sender-detail = Yhden henkilön tai palvelun kanssa käydyt keskustelut ovat samalla rivillä.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Valmiit asettelut
+settings-presets-detail = Asettelu, josta aloittaa. Se määrittää lukuruudun, luettelon, työkalurivin ja postilaatikoiden nimet sekä keskustelut, viestien järjestyksen ja sen, missä uusi viesti avautuu. Voit muuttaa kutakin jälkeenpäin.
+settings-presets-changed =
+    { $n ->
+        [one] Yksi asetus poikkeaa asettelusta { $preset }
+       *[other] { $n } asetusta poikkeaa asettelusta { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Käytetäänkö asettelua { $preset }?
+settings-presets-confirm = Käytä: { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Se korvaa yhden muuttamasi asetteluasetuksen.
+       *[other] Se korvaa { $n } muuttamaasi asetteluasetusta.
+    }
 settings-deduplicate-mail = Yhdistä kaksoiskappaleet
 settings-deduplicate-mail-detail = Kun sama sähköposti saapuu usealle tilillesi, se näkyy Kaikissa saapuneissa yhtenä rivinä, ja saat siitä vain yhden ilmoituksen. Se, mitä teet sille, koskee kaikkia kopioita.
 settings-pictures = Profiilikuvat
@@ -395,11 +429,22 @@ settings-mark-read-after =
        *[other] { $n } sekunnin jälkeen
     }
 settings-mark-read-manually = Käsin
+settings-keep-read = Pidä luetut Lukemattomat-näkymässä
+settings-keep-read-detail = Keskustelu, jonka avaat Lukemattomat-näkymässä, pysyy siinä, kunnes poistut luettelosta ja palaat takaisin.
 settings-space-next-unread = Välilyönti avaa seuraavan lukemattoman
 settings-space-next-unread-detail = Viestin lopussa välilyönti siirtyy seuraavaan lukemattomaan keskusteluun.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Seuraavan viestin paikka
+settings-landing-detail = Kun ↓ tai J siirtyy viestiin, joka ei näy kokonaan.
+settings-landing-top = Ylhäällä
+settings-landing-middle = Keskellä
+settings-landing-bottom = Alhaalla
 settings-attachments = Näytä liitteet
 settings-attachments-below = Viestin alla
 settings-attachments-above = Viestin yllä
+settings-file-pictures = Näytä liitteiden pikkukuvat
+settings-file-pictures-detail = Kuvat, jotka ladataan, kun avaat viestin, jossa on enintään 5 Mt liitteitä. Ei koskaan Roskapostissa.
+settings-file-pictures-detail-pdf = Kuvat ja PDF-tiedostot, jotka ladataan, kun avaat viestin, jossa on enintään 5 Mt liitteitä. Ei koskaan Roskapostissa.
 settings-original = Näytä alkuperäinen muotoilu
 settings-original-detail = Vaihda yksittäisen viestin näkymää painamalla ⇧V.
 settings-renderer = Sähköpostien piirto
@@ -770,6 +815,9 @@ settings-account-edit = Muokkaa tiliä
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Nimi
 settings-account-nickname-detail = Näkyy sivupalkissa osoitteen sijaan. Ei lähde koskaan viestien mukana.
+settings-account-picture = Kuva
+settings-account-site-icon = Käytä sivuston kuvaketta
+settings-account-site-icon-detail = Ottaa sivuston { $site } kuvakkeen tämän tilin kuvaksi. Sivusto näkee IP-osoitteesi, ei koskaan sähköpostiosoitettasi.
 settings-account-color = Väri
 settings-account-color-detail = Värittää sivupalkin valinnan, kun tämä tili on näkyvissä. Merkitsee myös tilin viestit, kun Tilien värit on käytössä Ulkoasu-asetuksissa.
 settings-account-avatar-color = Avatarin väri
@@ -899,6 +947,13 @@ settings-assistants-did-send = { $name } pyysi lähettämään luonnoksen
 settings-assistants-did-filters = { $name } listasi suodattimet
 settings-assistants-did-add-filter = { $name } pyysi lisäämään suodattimen
 settings-assistants-did-delete-filter = { $name } pyysi poistamaan suodattimen
+settings-assistants-did-smart = { $name } listasi älykkäät postilaatikot
+settings-assistants-did-add-smart = { $name } pyysi lisäämään älykkään postilaatikon
+settings-assistants-did-change-smart = { $name } pyysi muuttamaan älykästä postilaatikkoa
+settings-assistants-did-delete-smart = { $name } pyysi poistamaan älykkään postilaatikon
+settings-assistants-did-settings = { $name } katsoi asetuksiasi
+settings-assistants-did-change-setting = { $name } pyysi muuttamaan asetusta
+settings-assistants-did-change-settings = { $name } pyysi muuttamaan asetuksiasi
 settings-assistants-no-activity = Ei vielä mitään.
 settings-assistants-was-refused = Estetty
 settings-assistants-failed = Epäonnistui
@@ -908,7 +963,7 @@ settings-assistants-fact-provider = Avustajan lukemia viestejä käsitellään s
 settings-assistants-fact-send-title = Hyväksyt jokaisen viestin
 settings-assistants-fact-send = Mitään ei lähetetä ilman hyväksyntääsi Nimbrassa, ja voit vielä kumota lähetyksen muutaman sekunnin ajan sen jälkeen.
 settings-assistants-fact-never-title = Osa asioista on aina kielletty
-settings-assistants-fact-never = Avustajat eivät koskaan voi poistaa viestejä pysyvästi, muuttaa asetuksia eivätkä nähdä kirjautumistietojasi. Suodattimen ne voivat lisätä tai poistaa vain hyväksynnälläsi.
+settings-assistants-fact-asks = Avustajat eivät koskaan voi poistaa viestejä pysyvästi, nähdä kirjautumistietojasi eivätkä muuttaa sitä, mitä ne saavat tehdä. Suodattimet, älykkäät postilaatikot ja muutamat asetukset muuttuvat vain hyväksynnälläsi.
 settings-assistants-fact-injection-title = Viestit voivat sisältää ohjeita
 settings-assistants-fact-injection = Sähköposti voi yrittää antaa avustajalle ohjeita. Anna kullekin tilille vain sen tarvitsema taso.
 settings-sidebar = Sivupalkki
@@ -1101,11 +1156,19 @@ settings-compose-in-window = Avaa uudet viestit ja vastaukset uudessa ikkunassa
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Pikatoiminnot
 settings-quick-actions-detail = Useita vaiheita yhdellä näppäimellä, kuten merkitse luetuksi, lisää tunniste ja siirrä.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Komentopaletista
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Myös postilaatikoilla, tunnisteilla, tileillä ja tiloilla voi olla pikanäppäin. Valitse sellainen paletista ja paina ⌘↵.
+       *[other] Myös postilaatikoilla, tunnisteilla, tileillä ja tiloilla voi olla pikanäppäin. Valitse sellainen paletista ja paina Ctrl+↵.
+    }
+settings-palette-keys-open = Avaa paletti
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Luo mallipohja kirjoittamalla viesti ja valitsemalla Mallipohjat-valikosta Tallenna mallipohjaksi. Päivitä mallipohja tallentamalla uusi versio samalla nimellä.
-settings-templates-rename = Nimeä uudelleen
+settings-templates-new = Uusi mallipohja
+settings-templates-edit = Muokkaa mallipohjaa
 settings-templates-delete = Poista mallipohja
 settings-templates-deleted = ”{ $name }” poistettu
 settings-templates-undo = Kumoa

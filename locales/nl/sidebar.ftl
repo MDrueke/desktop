@@ -55,6 +55,10 @@ sidebar-hide-again = Verberg ze weer
 sidebar-new-label = Nieuw label
 sidebar-new-folder = Nieuwe map
 sidebar-new-tag = Nieuwe tag
+sidebar-account-folders-a11y = { $account }, mappen
+sidebar-account-labels-a11y = { $account }, labels
+sidebar-new-folder-in = Nieuwe map in { $account }
+sidebar-new-label-in = Nieuw label in { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Toon labels hierin
 sidebar-show-folders-inside = Toon mappen hierin

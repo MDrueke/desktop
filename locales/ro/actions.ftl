@@ -50,6 +50,7 @@ actions-menu-no-matches = Niciun rezultat
 actions-menu-labels-need-account = Etichetele necesită un cont conectat.
 actions-menu-one-account = Alegeți conversații dintr-un singur cont.
 actions-menu-no-labels = Nu aveți încă etichete.
+actions-menu-no-tags = Nu aveți încă marcaje.
 actions-menu-create-new = Creează…
 
 # Move to: the system mailboxes, then labels.
@@ -117,6 +118,8 @@ actions-menu-save-all-attachments = Salvează toate atașamentele
 actions-menu-avatar-color = Culoarea avatarului
 actions-menu-always-show-in = Afișează mereu în…
 actions-menu-category-automatic = Automat
+actions-menu-category-put = { $name } va apărea mereu în { $category }
+actions-menu-category-put-automatic = { $name } este sortat din nou automat
 actions-menu-filter-like-this = Filtrează mesaje similare
 actions-menu-block-name = Blochează { $name }
 actions-menu-unblock-name = Deblochează { $name }

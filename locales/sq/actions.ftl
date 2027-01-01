@@ -49,6 +49,7 @@ actions-menu-no-matches = Asnjë përputhje
 actions-menu-labels-need-account = Etiketat kërkojnë një llogari të lidhur.
 actions-menu-one-account = Zgjidhni biseda nga një llogari.
 actions-menu-no-labels = Nuk keni ende etiketa.
+actions-menu-no-tags = Nuk keni ende shenja.
 actions-menu-create-new = Krijo të re…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Ruaji të gjitha bashkëngjitjet
 actions-menu-avatar-color = Ngjyra e avatarit
 actions-menu-always-show-in = Shfaq gjithmonë te…
 actions-menu-category-automatic = Automatike
+actions-menu-category-put = { $name } do të shfaqet gjithmonë te { $category }
+actions-menu-category-put-automatic = { $name } renditet sërish automatikisht
 actions-menu-filter-like-this = Filtro mesazhe si ky
 actions-menu-block-name = Blloko { $name }
 actions-menu-unblock-name = Zhblloko { $name }

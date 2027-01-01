@@ -18,6 +18,9 @@ compose-body-placeholder = Skriv din besked…
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Tilføj Cc og Bcc
 compose-hide-cc-bcc = Skjul Cc og Bcc
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Vis adressefelter
+compose-hide-addresses = Skjul adressefelter
 compose-moving-attachments = Flytter bilagene…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Rediger alt-tekst
 compose-image-alt-placeholder = Beskriv billedet for dem, der ikke kan se det
 compose-image-remove = Fjern
 compose-forgot-attachment = Du skrev “{ $word }”, men intet er vedhæftet. Ville du vedhæfte filer?
+compose-forgot-subject = Denne besked har intet emne.
+compose-add-subject = Tilføj et emne
 compose-send-anyway = Send alligevel
 compose-attachment-words = vedhæftet, vedhæftede, vedhæfter, vedhæftning, vedhæftningen, se vedhæftede
 compose-answer-reply = Svar
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Forhåndsvisning er ikke tilgængelig. Citatet sen
 compose-templates = Skabeloner
 compose-templates-search = Søg i skabeloner
 compose-templates-none = Ingen gemte skabeloner
+compose-templates-none-yet = Ingen skabeloner endnu. Opret en med “Ny skabelon” i Indstillinger › Skrivning eller med “Gem som skabelon”, mens du skriver en besked.
 compose-templates-save = Gem som skabelon…
 compose-templates-manage = Administrer skabeloner…
 compose-templates-save-title = Gem som skabelon

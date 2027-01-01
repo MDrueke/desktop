@@ -574,3 +574,18 @@ fn the_open_rows_edge_shows() {
     };
     assert_eq!(unseen.row_edge(), base.text);
 }
+
+/// The file chosen in Files flashes in the list's selected wash over its attachment card
+/// (`reading::file_flash`).
+#[test]
+fn a_flashed_attachments_words_read_in_every_theme() {
+    for (name, t) in every_theme() {
+        let card = over(t.hover, t.surface);
+        let flashed = over(t.selected, card);
+        for (role, ink) in [("name", t.text), ("size", t.text3)] {
+            let ratio = contrast(ink, flashed);
+            assert!(ratio >= TEXT_CONTRAST - 0.005, "{name} {role}: {ratio:.2}");
+        }
+        assert!(contrast(flashed, card) > 1.05, "{name}: it shows");
+    }
+}

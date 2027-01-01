@@ -18,6 +18,9 @@ compose-body-placeholder = Γράψτε το μήνυμά σας…
 compose-cc-bcc = Κοιν. Κρυφή
 compose-add-cc-bcc = Προσθήκη κοινοποίησης και κρυφής κοινοποίησης
 compose-hide-cc-bcc = Απόκρυψη κοινοποίησης και κρυφής κοινοποίησης
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Εμφάνιση πεδίων διευθύνσεων
+compose-hide-addresses = Απόκρυψη πεδίων διευθύνσεων
 compose-moving-attachments = Μεταφορά των συνημμένων…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Επεξεργασία εναλλακτικού κει�
 compose-image-alt-placeholder = Περιγράψτε την εικόνα για όσους δεν μπορούν να τη δουν
 compose-image-remove = Αφαίρεση
 compose-forgot-attachment = Γράψατε «{ $word }», αλλά δεν υπάρχει συνημμένο. Θέλατε να επισυνάψετε αρχεία;
+compose-forgot-subject = Αυτό το μήνυμα δεν έχει θέμα.
+compose-add-subject = Προσθήκη θέματος
 compose-send-anyway = Αποστολή ούτως ή άλλως
 compose-attachment-words = συνημμένο, συνημμένα, επισυνάπτω, επισυνάπτεται, επισυνάπτονται
 compose-answer-reply = Απάντηση
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Η προεπισκόπηση δεν είναι δ
 compose-templates = Πρότυπα
 compose-templates-search = Αναζήτηση προτύπων
 compose-templates-none = Δεν υπάρχουν αποθηκευμένα πρότυπα
+compose-templates-none-yet = Δεν υπάρχουν ακόμη πρότυπα. Δημιουργήστε ένα με το «Νέο πρότυπο» στις Ρυθμίσεις › Σύνταξη ή με το «Αποθήκευση ως πρότυπο» ενώ γράφετε ένα μήνυμα.
 compose-templates-save = Αποθήκευση ως πρότυπο…
 compose-templates-manage = Διαχείριση προτύπων…
 compose-templates-save-title = Αποθήκευση ως πρότυπο

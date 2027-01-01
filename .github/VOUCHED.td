@@ -8,14 +8,17 @@
 # Prefix with - to denounce: -login reason. Maintainers change it by commenting
 # vouch, vouch @login, unvouch or denounce on an issue or pull request
 # (.github/workflows/vouch-manage.yml), which sorts the list alphabetically.
+1rb
 alkank
 chrisonline
 cmer
 codefriar
 corentinclichy
 cvcvka5
+dvasyliev
 edmilsonrobson
 huwan
+janosmiko
 jaychauhan2
 kua8
 kurrat
@@ -26,12 +29,16 @@ luangjokaj
 mdrueke
 nils-fl
 overvault-64
+pchalasani
 phamleduy04
 pincetgore
 plusky
 quan-ah
 reazndev
+sb4m
 slukedev
+snehit70
+stickpro
 tashimotor
 tsopic
 wbonis

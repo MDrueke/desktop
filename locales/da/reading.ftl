@@ -8,8 +8,13 @@ reading-delete = Slet
 reading-mark-done = Marker som færdig
 reading-snooze = Udsæt
 reading-star = Stjernemarker
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Læst
+reading-word-unread = Ulæst
+reading-word-move = Flyt
 reading-remove-star = Fjern stjerne
-reading-add-label = Tilføj en etiket
+reading-labels = Etiketter
+reading-tags = Tags
 reading-move-to = Flyt til
 reading-move-to-trash = Flyt til papirkurv
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Rediger kladde
 reading-edit-draft-tip = Åbn denne kladde i editoren
 reading-previous-thread = Forrige samtale
 reading-next-thread = Næste samtale
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Find i denne samtale
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } af { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } af { $total }+
+reading-find-none = Ingen resultater
+reading-find-previous = Forrige resultat
+reading-find-next = Næste resultat
+reading-find-close = Luk
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Vis resultater i foldet tekst
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Gem…
 reading-saved-to = Gemt i { $folder }
 reading-save-to = Gem i { $folder }
 reading-save-all = Gem alle
+reading-save-picked = Gem { $n }
+reading-files-dragged = { $n ->
+    [one] 1 fil
+   *[other] { $n } filer
+}
 reading-save-all-to = Gem alle i { $folder }
 reading-drag-not-ready = { $name } hentes stadig. Træk den ud igen om lidt.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = { $folder } findes ikke, så det blev gemt i Overf�
 ## The thread
 
 reading-remove-label = Fjern etiket
+reading-remove-tag = Fjern tag
 reading-in-trash-own-server = I papirkurven. Din mailserver sletter den måske efter et stykke tid.
 reading-in-trash-gmail = I papirkurven. Gmail sletter den permanent efter 30 dage.
 reading-restore = Gendan
@@ -279,6 +303,31 @@ notes-save = Gem note
 notes-delete = Slet note
 notes-deleted = Note slettet
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Svar senere
+reply-later-remove = Fjern fra Svar senere
+reply-later-added = { $n ->
+    [one] Føjet til Svar senere
+   *[other] { $n } føjet til Svar senere
+}
+reply-later-removed = { $n ->
+    [one] Fjernet fra Svar senere
+   *[other] { $n } fjernet fra Svar senere
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 at svare på
+   *[other] { $n } at svare på
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Svar i træk
+reply-later-skip = Spring over
+reply-later-stop = Stop
+reply-later-all-answered = Alle besvaret
+reply-later-empty-title = Intet at svare på
+reply-later-empty-line = Samtaler, du lægger i Svar senere, venter her.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

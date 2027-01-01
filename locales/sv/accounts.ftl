@@ -39,6 +39,8 @@ accounts-signed-out-other = Utloggad från kontot. Dess e-post har tagits bort f
 accounts-signed-out = Utloggad. E-posten som sparats på din { -device } har tagits bort.
 accounts-picture-not-opened = Nimbra kunde inte öppna filen. Välj en annan bild.
 accounts-picture-not-read = Nimbra kunde inte läsa filen. Välj en annan bild.
+accounts-site-not-reached = Nimbra kunde inte nå { $site }. Försök igen om en stund.
+accounts-site-no-icon = { $site } har ingen ikon som Nimbra kan använda. Klicka på kontots bild i Inställningar › Konton för att välja en.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

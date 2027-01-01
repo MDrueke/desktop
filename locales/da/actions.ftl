@@ -49,6 +49,7 @@ actions-menu-no-matches = Ingen resultater
 actions-menu-labels-need-account = Etiketter kræver en forbundet konto.
 actions-menu-one-account = Vælg samtaler fra én konto.
 actions-menu-no-labels = Du har ingen etiketter endnu.
+actions-menu-no-tags = Du har ingen tags endnu.
 actions-menu-create-new = Opret ny…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Gem alle vedhæftede filer
 actions-menu-avatar-color = Avatarfarve
 actions-menu-always-show-in = Vis altid i…
 actions-menu-category-automatic = Automatisk
+actions-menu-category-put = { $name } vises altid i { $category }
+actions-menu-category-put-automatic = { $name } sorteres automatisk igen
 actions-menu-filter-like-this = Filtrer beskeder som denne
 actions-menu-block-name = Bloker { $name }
 actions-menu-unblock-name = Fjern blokering af { $name }

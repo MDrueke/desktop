@@ -8,8 +8,13 @@ reading-delete = Radera
 reading-mark-done = Markera som klar
 reading-snooze = Snooza
 reading-star = Stjärnmärk
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Läst
+reading-word-unread = Oläst
+reading-word-move = Flytta
 reading-remove-star = Ta bort stjärna
-reading-add-label = Lägg till en etikett
+reading-labels = Etiketter
+reading-tags = Taggar
 reading-move-to = Flytta till
 reading-move-to-trash = Flytta till papperskorgen
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Redigera utkast
 reading-edit-draft-tip = Öppna utkastet i redigeraren
 reading-previous-thread = Föregående konversation
 reading-next-thread = Nästa konversation
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Sök i den här konversationen
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } av { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } av { $total }+
+reading-find-none = Inga träffar
+reading-find-previous = Föregående träff
+reading-find-next = Nästa träff
+reading-find-close = Stäng
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Visa träffar i ihopfälld text
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Spara…
 reading-saved-to = Sparad i { $folder }
 reading-save-to = Spara i { $folder }
 reading-save-all = Spara alla
+reading-save-picked = Spara { $n }
+reading-files-dragged = { $n ->
+    [one] 1 fil
+   *[other] { $n } filer
+}
 reading-save-all-to = Spara alla i { $folder }
 reading-drag-not-ready = { $name } laddas fortfarande ned. Dra ut den igen om en stund.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = { $folder } finns inte, så den sparades i Hämtade
 ## The thread
 
 reading-remove-label = Ta bort etikett
+reading-remove-tag = Ta bort tagg
 reading-in-trash-own-server = I papperskorgen. Din e-postserver kan radera den efter en tid.
 reading-in-trash-gmail = I papperskorgen. Gmail raderar den för gott efter 30 dagar.
 reading-restore = Återställ
@@ -279,6 +303,31 @@ notes-save = Spara anteckning
 notes-delete = Radera anteckning
 notes-deleted = Anteckning raderad
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Svara senare
+reply-later-remove = Ta bort från Svara senare
+reply-later-added = { $n ->
+    [one] Tillagd i Svara senare
+   *[other] { $n } tillagda i Svara senare
+}
+reply-later-removed = { $n ->
+    [one] Borttagen från Svara senare
+   *[other] { $n } borttagna från Svara senare
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 att svara på
+   *[other] { $n } att svara på
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Svara i rad
+reply-later-skip = Hoppa över
+reply-later-stop = Stoppa
+reply-later-all-answered = Alla besvarade
+reply-later-empty-title = Inget att svara på
+reply-later-empty-line = Konversationer du lägger i Svara senare väntar här.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

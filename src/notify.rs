@@ -622,6 +622,10 @@ pub fn welcome_sound() {
 fn play(name: &str) {
     use objc2::runtime::AnyObject;
     use objc2::{class, msg_send};
+    // Tests run from the repo too, and would play them aloud on the developer's Mac.
+    if cfg!(test) {
+        return;
+    }
     let bundled = std::env::current_exe()
         .ok()
         .and_then(|exe| Some(exe.parent()?.parent()?.join("Resources").join(name)));
@@ -1196,6 +1200,14 @@ mod tests {
         assert!(!should_test(true, Some(false)));
         assert!(!should_test(false, Some(true)));
         assert!(should_test(true, Some(true)));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn tests_play_no_sound() {
+        welcome_sound();
+        preview_sound();
+        assert_eq!(PLAYING.with(|p| p.take()), None);
     }
 
     #[test]

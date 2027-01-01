@@ -3,8 +3,17 @@
 settings-backup = Резервна копія
 settings-backup-title = Резервна копія параметрів
 # Shown under the buttons until one is used.
-settings-backup-detail = Параметри, облікові записи, підписи, шаблони, фільтри, адреси, нотатки, кольори міток, правила кольорів, скорочення, швидкі дії й дії жестів в одному файлі. Правила кольорів містять указані вами адреси й слова з теми. Паролі, дані входу й пошта не потрапляють у нього. Файл не зашифровано.
+settings-backup-detail = Параметри, облікові записи, підписи, шаблони, фільтри, адреси, нотатки, кольори міток, правила кольорів, динамічні скриньки, скорочення, швидкі дії й дії жестів в одному файлі. Правила кольорів і динамічні скриньки містять указані вами адреси й слова. Паролі, дані входу й пошта не потрапляють у нього. Файл не зашифровано.
 settings-backup-export = Експортувати…
+
+# The settings as a file someone edits by hand.
+settings-file-title = Файл параметрів
+settings-file-detail = Ваші параметри й скорочення у форматі JSON: їх можна редагувати або зберігати разом з іншими файлами конфігурації. Зміни у файлі набувають чинності, коли ви повертаєтеся до Nimbra. Облікові записи не потрапляють у нього.
+settings-file-open = Відкрити файл
+settings-file-not-an-object = у ньому немає параметрів
+settings-file-not-read = Не вдалося прочитати файл параметрів, нічого не змінено: { $error }
+settings-file-not-made = Не вдалося створити файл параметрів: { $error }
+settings-file-not-saved = Не вдалося зберегти файл параметрів, тому в ньому немає того, що ви змінили в Параметрах: { $error }
 settings-backup-import = Імпортувати…
 # The button of the system's Open dialog.
 settings-backup-import-prompt = Імпортувати
@@ -53,9 +62,9 @@ settings-backup-list-separator = {", "}
 settings-backup-replace-title = Замінити ваші параметри?
 settings-backup-replace = Замінити
 # { $name } is the file's name.
-settings-backup-replace-detail = Ваші параметри, правила кольорів, скорочення, швидкі дії й дії жестів буде замінено тими, що в «{ $name }».
+settings-backup-replace-detail = Ваші параметри, правила кольорів, динамічні скриньки, скорочення, швидкі дії й дії жестів буде замінено тими, що в «{ $name }».
 # { $accounts } lists the addresses ("a, b and c").
-settings-backup-replace-detail-accounts = Ваші параметри, правила кольорів, скорочення, швидкі дії й дії жестів буде замінено тими, що в «{ $name }», як і підписи, адреси та кольори міток для { $accounts }.
+settings-backup-replace-detail-accounts = Ваші параметри, правила кольорів, динамічні скриньки, скорочення, швидкі дії й дії жестів буде замінено тими, що в «{ $name }», як і підписи, адреси та кольори міток для { $accounts }.
 # Follows the sentence above. { $accounts } lists the addresses; { $n } is how many.
 settings-backup-replace-missing =
     { $n ->

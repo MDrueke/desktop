@@ -31,7 +31,8 @@ list-mark-done = Отметить готовым
 list-move-to-inbox = Переместить во входящие
 list-read-or-unread = Прочитано или нет
 list-star = Пометить
-list-label = Ярлык
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Получено
 list-move-to = Переместить
 list-snooze = Отложить
 list-spam = Спам
@@ -65,6 +66,8 @@ list-new-message = Новое письмо
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Нет непрочитанных: { $mailbox }
+list-empty-unread-line = Прочитанное по-прежнему здесь.
 list-empty-search-title = Ничего не найдено
 # { $query } is what was searched for.
 list-empty-search-line = Нет совпадений с «{ $query }».
@@ -140,7 +143,7 @@ list-section-rest = ВСЁ ОСТАЛЬНОЕ
 
 ## Dragging threads
 
-list-drag-other-account = Эти цепочки принадлежат другому аккаунту.
+list-drag-other-account = Эти цепочки принадлежат другому аккаунту, а этот не может их принять.
 list-drag-already-in-inbox = Уже во входящих.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Я
@@ -168,6 +171,26 @@ list-row-messages-a11y =
         [many] { $n } сообщений
        *[other] { $n } сообщения
     }
+list-row-group-a11y = Группа
+list-group-count-more-a11y = { $n } или больше
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Назад во «Входящие»
+list-group-done-title =
+    { $n ->
+        [one] Отметить { $n } цепочку готовой?
+        [few] Отметить { $n } цепочки готовыми?
+        [many] Отметить { $n } цепочек готовыми?
+       *[other] Отметить { $n } цепочки готовыми?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Переместить { $n } цепочку в корзину?
+        [few] Переместить { $n } цепочки в корзину?
+        [many] Переместить { $n } цепочек в корзину?
+       *[other] Переместить { $n } цепочки в корзину?
+    }
+list-group-ask-starred = Из них с пометкой: { $n }.
+list-group-ask-older = Более старые цепочки с этим отправителем останутся.
 list-row-invite-a11y = Приглашение
 list-row-attachments-a11y = Вложения
 list-row-note-a11y = Заметка: { $note }

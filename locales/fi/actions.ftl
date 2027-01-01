@@ -49,6 +49,7 @@ actions-menu-no-matches = Ei osumia
 actions-menu-labels-need-account = Tunnisteet vaativat yhdistetyn tilin.
 actions-menu-one-account = Valitse keskustelut yhdeltä tililtä.
 actions-menu-no-labels = Sinulla ei ole vielä tunnisteita.
+actions-menu-no-tags = Sinulla ei ole vielä avainsanoja.
 actions-menu-create-new = Luo uusi…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Tallenna kaikki liitteet
 actions-menu-avatar-color = Avatarin väri
 actions-menu-always-show-in = Näytä aina kohteessa…
 actions-menu-category-automatic = Automaattinen
+actions-menu-category-put = { $name }: näytetään aina kohteessa { $category }
+actions-menu-category-put-automatic = { $name }: lajitellaan taas automaattisesti
 actions-menu-filter-like-this = Suodata tällaiset viestit
 actions-menu-block-name = Estä { $name }
 actions-menu-unblock-name = Poista esto: { $name }

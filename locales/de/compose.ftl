@@ -18,6 +18,9 @@ compose-body-placeholder = Schreib deine Nachricht …
 compose-cc-bcc = Cc Bcc
 compose-add-cc-bcc = Cc und Bcc hinzufügen
 compose-hide-cc-bcc = Cc und Bcc ausblenden
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Adressfelder einblenden
+compose-hide-addresses = Adressfelder ausblenden
 compose-moving-attachments = Anhänge werden übernommen …
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Alternativtext bearbeiten
 compose-image-alt-placeholder = Beschreibe das Bild für alle, die es nicht sehen können
 compose-image-remove = Entfernen
 compose-forgot-attachment = Du hast „{ $word }“ geschrieben, aber nichts ist angehängt. Wolltest du Dateien anhängen?
+compose-forgot-subject = Diese Nachricht hat keinen Betreff.
+compose-add-subject = Betreff hinzufügen
 compose-send-anyway = Trotzdem senden
 compose-attachment-words = angehängt, anbei, Anhang, im Anhang, angehängte, hänge ich an
 compose-answer-reply = Antworten
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Vorschau nicht verfügbar. Das Zitat wird gesendet
 compose-templates = Vorlagen
 compose-templates-search = Vorlagen durchsuchen
 compose-templates-none = Keine gespeicherten Vorlagen
+compose-templates-none-yet = Noch keine Vorlagen. Erstelle eine mit „Neue Vorlage“ in Einstellungen › Verfassen oder beim Schreiben einer Nachricht mit „Als Vorlage speichern“.
 compose-templates-save = Als Vorlage speichern …
 compose-templates-manage = Vorlagen verwalten …
 compose-templates-save-title = Als Vorlage speichern

@@ -18,6 +18,9 @@ compose-body-placeholder = 메시지 작성…
 compose-cc-bcc = 참조 숨은 참조
 compose-add-cc-bcc = 참조 및 숨은 참조 추가
 compose-hide-cc-bcc = 참조 및 숨은 참조 가리기
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = 주소 입력란 보기
+compose-hide-addresses = 주소 입력란 가리기
 compose-moving-attachments = 첨부 파일을 옮기는 중…
 
 # The formatting toolbar (tooltips).
@@ -175,6 +178,8 @@ compose-image-alt-edit = 대체 텍스트 편집
 compose-image-alt-placeholder = 이미지를 볼 수 없는 사람을 위해 설명을 입력하세요
 compose-image-remove = 삭제
 compose-forgot-attachment = “{ $word }”라고 썼지만 첨부된 파일이 없습니다. 파일을 첨부하시겠어요?
+compose-forgot-subject = 이 메시지에는 제목이 없습니다.
+compose-add-subject = 제목 추가
 compose-send-anyway = 그래도 보내기
 compose-attachment-words = 첨부, 첨부파일, 첨부 파일, 첨부합니다, 첨부했습니다
 compose-answer-reply = 답장
@@ -205,6 +210,7 @@ compose-editor-quote-failed = 미리보기를 사용할 수 없습니다. 인용
 compose-templates = 템플릿
 compose-templates-search = 템플릿 검색
 compose-templates-none = 저장된 템플릿이 없습니다
+compose-templates-none-yet = 아직 템플릿이 없습니다. 설정 › 작성의 “새 템플릿”이나 메시지를 쓰는 중에 “템플릿으로 저장”으로 만드세요.
 compose-templates-save = 템플릿으로 저장…
 compose-templates-manage = 템플릿 관리…
 compose-templates-save-title = 템플릿으로 저장

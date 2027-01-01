@@ -119,7 +119,7 @@ fn name_inside(
 }
 
 impl Nimbra {
-    /// The whole name of the label `view`: the shown account's, or every account's by it.
+    /// The whole name of the label `view`: the shown account's, or one under All inboxes.
     pub(super) fn label_name_of(&self, view: View) -> Option<&str> {
         let View::Label(index) = view.base() else {
             return None;
@@ -137,24 +137,42 @@ impl Nimbra {
         keyboard::inbox_holder(self.names_beside(view))
     }
 
-    /// The names of the labels beside `view`'s: every account's, or the shown one's own.
-    fn names_beside(&self, view: View) -> Vec<&str> {
-        if view.is_every() {
-            self.every_labels.iter().map(|l| l.name.as_str()).collect()
-        } else {
-            let own = self.labels.iter().filter(|l| l.shared.is_none());
-            own.map(|l| l.name.as_str()).collect()
+    /// The names of the labels beside `view`'s: its account's own, keeping tags apart from
+    /// folders.
+    pub(super) fn names_beside(&self, view: View) -> Vec<&str> {
+        let is_tag = self.is_tag_view(view);
+        let own = self.labels_of(self.label_account_of(view)).iter();
+        own.filter(|l| l.shared.is_none() && keyboard::is_tag(l) == is_tag)
+            .map(|l| l.name.as_str())
+            .collect()
+    }
+
+    /// The account the label `view` is in: the one shown, or under All inboxes its own.
+    fn label_account_of(&self, view: View) -> &str {
+        match view.base() {
+            View::Label(index) if view.is_every() => (self.every_labels.get(index))
+                .and_then(|l| l.ids.first())
+                .map_or("", |(account, _)| account),
+            _ => &self.account_id,
         }
+    }
+
+    /// The account of the label `view` is on Proton Mail Bridge.
+    fn beside_on_proton(&self, view: View) -> bool {
+        keyboard::on_bridge(self.labels_of(self.label_account_of(view)))
     }
 
     /// The name the label `dragged` gets inside `parent`, or at the top (`name_inside`).
     fn nested_name(&self, dragged: View, parent: Option<View>) -> Option<String> {
+        if self.is_tag_view(dragged) || parent.is_some_and(|p| self.is_tag_view(p)) {
+            return None;
+        }
         let old = self.label_name_of(dragged)?;
         let parent = match parent {
             Some(parent) => Some(self.label_name_of(parent)?),
             None => None,
         };
-        let proton = !dragged.is_every() && keyboard::on_bridge(&self.labels);
+        let proton = self.beside_on_proton(dragged);
         let holder = self.inbox_holder(dragged);
         name_inside(&self.names_beside(dragged), old, parent, proton, holder)
     }
@@ -164,10 +182,14 @@ impl Nimbra {
         let (Some(from), Some(to)) = (self.label_name_of(dragged), self.label_name_of(onto)) else {
             return Onto::default();
         };
-        if dragged == onto {
+        // Nor on another account's, or across folders and tags, under All inboxes.
+        if dragged == onto
+            || self.label_account_of(dragged) != self.label_account_of(onto)
+            || self.is_tag_view(dragged) != self.is_tag_view(onto)
+        {
             return Onto::default();
         }
-        let proton = !dragged.is_every() && keyboard::on_bridge(&self.labels);
+        let proton = self.beside_on_proton(dragged);
         let names = labels::with_holders(self.names_beside(dragged), proton);
         Onto {
             beside: labels::parent_of(from, &names).0 == labels::parent_of(to, &names).0,
@@ -330,17 +352,18 @@ impl Nimbra {
         let Some(name) = self.label_name_of(view) else {
             return Vec::new();
         };
-        let proton = !view.is_every() && keyboard::on_bridge(&self.labels);
+        let proton = self.beside_on_proton(view);
         let names = labels::with_holders(self.names_beside(view), proton);
         let parent = labels::parent_of(name, &names).0;
         let tag = |v: View| match v.base() {
-            View::Label(index) if !v.is_every() => {
-                self.labels.get(index).is_some_and(mail::Label::is_tag)
+            View::Label(index) if v.is_every() => {
+                self.every_label(index).is_some_and(|(_, l)| l.is_tag())
             }
+            View::Label(index) => self.labels.get(index).is_some_and(mail::Label::is_tag),
             _ => false,
         };
-        self.sidebar_now()
-            .section("labels")
+        let bar = self.sidebar_now();
+        bar.section(bar.label_list_of(view))
             .into_iter()
             .filter(|v| v.is_every() == view.is_every() && tag(*v) == tag(view))
             .filter(|v| {
@@ -354,11 +377,11 @@ impl Nimbra {
     /// what only holds labels (the inbox, Proton Mail Bridge's Folders or Labels).
     pub(super) fn label_parent_view(&self, view: View) -> Option<View> {
         let name = self.label_name_of(view)?;
-        let proton = !view.is_every() && keyboard::on_bridge(&self.labels);
+        let proton = self.beside_on_proton(view);
         let names = labels::with_holders(self.names_beside(view), proton);
         let parent = labels::parent_of(name, &names).0?;
-        self.sidebar_now()
-            .section("labels")
+        let bar = self.sidebar_now();
+        bar.section(bar.label_list_of(view))
             .into_iter()
             .find(|v| v.is_every() == view.is_every() && self.label_name_of(*v) == Some(&parent))
     }

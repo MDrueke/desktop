@@ -91,7 +91,6 @@ palette-move-placeholder =
        *[other] Folder lub etykieta dla { $n } wątku
     }
 palette-move-to = Przenieś do…
-palette-label = Etykieta…
 palette-hide-images = Ukryj obrazy w widoku czytnika
 palette-show-images = Pokaż obrazy w widoku czytnika
 palette-snooze = Odłóż…
@@ -124,6 +123,9 @@ palette-enter-run = Uruchom
 palette-hint-navigate = Nawigacja
 palette-hint-commands = Polecenia
 palette-hint-close = Zamknij
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Zmień skrót
+palette-hint-remove = Usuń skrót
 
 menu-message-view-source = Pokaż źródło
 palette-view-source = Pokaż źródło
@@ -139,4 +141,49 @@ palette-count-a11y =
         [few] { $n } wyniki
         [many] { $n } wyników
        *[other] { $n } wyniku
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Przenoszenie do { $folder } w { $account }…
+palette-across-moved = Przeniesiono do { $folder } w { $account }. Cofnięcie przywraca tylko oryginał.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Skopiowano do { $folder } w { $account }. W międzyczasie coś się zmieniło, więc oryginału nie przeniesiono.
+        [few] Skopiowano do { $folder } w { $account }. { $n } z nich zmieniły się w międzyczasie, więc ich oryginałów nie przeniesiono.
+        [many] Skopiowano do { $folder } w { $account }. { $n } z nich zmieniło się w międzyczasie, więc ich oryginałów nie przeniesiono.
+       *[other] Skopiowano do { $folder } w { $account }. { $n } z nich zmieniło się w międzyczasie, więc ich oryginałów nie przeniesiono.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Przeniesiono do { $folder } w { $account }. Oryginał jest w koszu.
+palette-across-failed = Nie przeniesiono do { $account }, oryginał pozostał bez zmian: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Część jego wiadomości jest już w { $account }.
+palette-across-not-connected = Konto { $account } nie jest połączone.
+palette-across-copy-badge = Kopiuj do
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Folder na innym koncie na kopię
+        [one] Folder na innym koncie na kopię
+        [few] Folder na innym koncie na kopie { $n } wątków
+        [many] Folder na innym koncie na kopie { $n } wątków
+       *[other] Folder na innym koncie na kopie { $n } wątku
+    }
+palette-across-enter-copy = Kopiuj
+palette-across-copying = Kopiowanie do { $folder } w { $account }…
+palette-across-copy-done = Skopiowano do { $folder } w { $account }. Oryginał zostaje na swoim miejscu.
+palette-across-copy-failed = Nie skopiowano do { $account }: { $why }
+palette-across-into-placeholder = Folder w { $account }
+palette-across-menu-account = Do { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Ten wątek ma niewysłaną wersję roboczą. Najpierw ją wyślij lub odrzuć albo skopiuj wątek.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Ten wątek nie ma żadnej wiadomości do przeniesienia ani skopiowania.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Jeden jest w { $account }, reszta pozostaje bez zmian: { $why }
+        [few] { $n } są w { $account }, reszta pozostaje bez zmian: { $why }
+        [many] { $n } jest w { $account }, reszta pozostaje bez zmian: { $why }
+       *[other] { $n } jest w { $account }, reszta pozostaje bez zmian: { $why }
     }

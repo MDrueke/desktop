@@ -27,7 +27,6 @@ labels-new-label = Nova etiqueta
 labels-edit-tag = Editar marcador
 labels-new-tag = Novo marcador
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = O nome muda em todas as contas que a têm, também nos servidores de e-mail. As etiquetas dentro dela vão com ela.
 labels-sheet-new-every = É criada em todas as contas que ainda não a têm: nos servidores de e-mail e no Gmail.
 labels-sheet-rename-folder = O nome e a localização também mudam no servidor de e-mail. As pastas dentro dela vão com ela.
 labels-sheet-rename-server = O nome e a localização também mudam no servidor de e-mail. As etiquetas dentro dela vão com ela.
@@ -58,6 +57,7 @@ labels-proton-labels = Etiquetas
 labels-created = “{ $name }” criada.
 labels-moved = Movida para “{ $name }”
 labels-labelled = Etiquetada com “{ $name }”.
+labels-tagged = Marcador “{ $name }” adicionado.
 labels-every-account-has = Todas as contas já têm “{ $name }”.
 labels-created-everywhere = “{ $name }” criada em todas as contas.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

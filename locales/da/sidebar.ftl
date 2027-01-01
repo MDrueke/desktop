@@ -55,6 +55,10 @@ sidebar-hide-again = Skjul dem igen
 sidebar-new-label = Ny etiket
 sidebar-new-folder = Ny mappe
 sidebar-new-tag = Nyt tag
+sidebar-account-folders-a11y = { $account }, mapper
+sidebar-account-labels-a11y = { $account }, etiketter
+sidebar-new-folder-in = Ny mappe i { $account }
+sidebar-new-label-in = Ny etiket i { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Vis etiketter heri
 sidebar-show-folders-inside = Vis mapper heri

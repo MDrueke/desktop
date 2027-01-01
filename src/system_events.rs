@@ -214,11 +214,13 @@ impl Nimbra {
         // either.
         let modal = self.modal_open();
         // No split with no row lit: nothing is aimed at (`aimless`).
-        let open = !modal
-            && !self.subscriptions.is_open()
+        let aimed = self.group_cursor.is_none() && !self.subscriptions.is_open() && !self.aimless();
+        let open = !modal && aimed && self.visible().contains(&self.selected);
+        let targets = !modal
+            && !self.palette
+            && self.group_cursor.is_none()
             && !self.aimless()
-            && self.visible().contains(&self.selected);
-        let targets = !modal && !self.palette && !self.aimless() && !self.targets().is_empty();
+            && !self.targets().is_empty();
         let source = open
             && !self.palette
             && !self.is_demo()
@@ -511,6 +513,7 @@ impl Nimbra {
         cx.observe_self(|this, cx| {
             crate::quitting::set_would_lose(this.would_lose(cx));
             this.update_badge();
+            this.follow_smart_counts(cx);
             #[cfg(target_os = "macos")]
             this.follow_widgets(cx);
             if !this.pending_notes.is_empty() {
@@ -640,7 +643,8 @@ impl Nimbra {
             Event::DisplayOptions => self.display_options_changed(cx),
             #[cfg(target_os = "windows")]
             Event::Wallpaper => self.notify_sidebar(cx),
-            Event::Notes | Event::ColorRules => cx.refresh_windows(),
+            Event::Notes | Event::ColorRules | Event::ReplyLater => cx.refresh_windows(),
+            Event::SmartMailboxes => self.smart_changed(cx),
             Event::Appearance => self.apply_theme(cx),
             // Settings says when macOS has turned these off.
             Event::BadgeSetting => {
@@ -702,6 +706,10 @@ impl Nimbra {
                 cx.activate(true);
             }
             Event::McpFilter(asked) => self.ask_about_filter_for_assistant(*asked, cx),
+            Event::McpSetup(asked) => self.ask_about_setup_for_assistant(*asked, cx),
+            Event::McpSuggest(asked) => self.suggest_for_assistant(*asked, cx),
+            Event::McpTyped(asked) => self.typed_for_assistant(*asked),
+            Event::McpSettings(asked) => self.tell_settings_to_assistant(*asked),
             Event::McpChoice(asked) => self.ask_about_mail_for_assistant(*asked, cx),
             Event::McpSnooze(asked) => self.snooze_for_assistant(*asked, cx),
             Event::McpConnected { client, on } => {
@@ -995,7 +1003,7 @@ impl Nimbra {
             .mails
             .iter()
             .position(|m| m.matches_copy(&self.account_id, &account, &thread))
-            .filter(|row| !self.done[*row] && self.visible().contains(row))
+            .filter(|row| !self.done[*row] && self.all_listed().contains(row))
         {
             match change {
                 // As Done does, but in the background: the window stays where it was.
@@ -1124,12 +1132,7 @@ impl Nimbra {
             && self.paged.contains(&View::Inbox)
             && !self.next_pages.contains_key(&View::Inbox);
         if listed_whole {
-            let unread = self
-                .visible()
-                .into_iter()
-                .filter(|&i| self.mails[i].unread)
-                .count();
-            return u32::try_from(unread).unwrap_or(u32::MAX);
+            return u32::try_from(self.unread_listed()).unwrap_or(u32::MAX);
         }
         self.counts
             .get("INBOX")
@@ -2483,5 +2486,49 @@ mod window_tests {
         late.until = std::time::Instant::now();
         event(&nimbra, cx, Event::McpFilter(late));
         assert!(!asking(&nimbra, cx));
+    }
+
+    #[test]
+    fn an_assistants_setting_changes_on_a_yes_only() {
+        use crate::app::assistant_settings::tests::Allowed;
+        use crate::mcp::setup::Knob;
+        use crate::mcp::{Setup, SetupAsked};
+        let _allowed = Allowed::to("claude", crate::mcp::access::Level::Triage);
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, Fake::new("me@example.com"));
+        let ask = |knob: Knob, to| {
+            let (answer, answered) = futures::channel::oneshot::channel();
+            let asked = SetupAsked {
+                client: "claude".into(),
+                what: Setup::Setting { knob, from: 0, to },
+                until: std::time::Instant::now() + crate::mcp::SEND_WAIT,
+                answer,
+            };
+            (Event::McpSetup(Box::new(asked)), answered)
+        };
+        let now = |knob: Knob, cx: &mut gpui::VisualTestContext| {
+            nimbra.read_with(cx, |n, _| knob.now(&n.settings))
+        };
+        // Closed: no.
+        let before = now(Knob::TextSize, cx);
+        let (closed, mut answered) = ask(Knob::TextSize, 5);
+        event(&nimbra, cx, closed);
+        crate::app::a11y_tests::screen_reader_on(cx);
+        crate::app::a11y_tests::redraw(cx);
+        let tree = crate::app::a11y_tests::A11yTree::of(cx);
+        tree.expect("AlertDialog", "Let Claude change a setting?");
+        nimbra.update(cx, |n, _| n.confirm = None);
+        assert!(answered.try_recv().is_err());
+        assert_eq!(now(Knob::TextSize, cx), before);
+        // Yes: every one of them takes each of its values.
+        for knob in Knob::ALL {
+            for to in (0..knob.values().len()).rev() {
+                let (asked, mut answered) = ask(knob, to);
+                event(&nimbra, cx, asked);
+                nimbra.update(cx, |n, cx| n.confirm_yes(cx));
+                assert_eq!(answered.try_recv(), Ok(Some(true)));
+                assert_eq!(now(knob, cx), to, "{knob:?}");
+            }
+        }
     }
 }

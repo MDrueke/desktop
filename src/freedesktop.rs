@@ -656,6 +656,10 @@ pub mod notifications {
             let mut hints: HashMap<&str, Variant<'_>> = HashMap::new();
             hints.insert("desktop-entry", Variant::from(APP_ID));
             hints.insert("category", Variant::from("email.arrived"));
+            // Whose it is, as libnotify says it: where the server gives no activation token,
+            // a click only marks the window as urgent, and Omarchy's shell brings forward
+            // the urgent window of this process.
+            hints.insert("sender-pid", Variant::from(i64::from(std::process::id())));
             if let Some(picture) = picture.as_ref().and_then(|p| p.to_str()) {
                 hints.insert("image-path", Variant::from(picture.to_string()));
             }

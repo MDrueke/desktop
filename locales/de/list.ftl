@@ -27,7 +27,8 @@ list-mark-done = Als erledigt markieren
 list-move-to-inbox = In den Posteingang
 list-read-or-unread = Gelesen oder ungelesen
 list-star = Mit Stern markieren
-list-label = Label
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Empfangen
 list-move-to = Verschieben nach
 list-snooze = Zurückstellen
 list-spam = Spam
@@ -61,6 +62,8 @@ list-new-message = Neue E-Mail
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Nichts Ungelesenes in { $mailbox }
+list-empty-unread-line = Was du gelesen hast, ist noch da.
 list-empty-search-title = Keine Ergebnisse
 # { $query } is what was searched for.
 list-empty-search-line = Nichts passt zu „{ $query }“.
@@ -130,7 +133,7 @@ list-section-rest = ALLES ANDERE
 
 ## Dragging threads
 
-list-drag-other-account = Diese Konversationen gehören zu einem anderen Konto.
+list-drag-other-account = Diese Konversationen gehören zu einem anderen Konto, und dieses kann sie nicht aufnehmen.
 list-drag-already-in-inbox = Bereits im Posteingang.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Ich
@@ -154,6 +157,26 @@ list-row-messages-a11y =
         [one] { $n } Nachricht
        *[other] { $n } Nachrichten
     }
+list-row-group-a11y = Gruppe
+list-group-count-more-a11y = { $n } oder mehr
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Zurück zum Posteingang
+list-group-done-title =
+    { $n ->
+        [one] { $n } Konversation als erledigt markieren?
+       *[other] { $n } Konversationen als erledigt markieren?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] { $n } Konversation in den Papierkorb legen?
+       *[other] { $n } Konversationen in den Papierkorb legen?
+    }
+list-group-ask-starred =
+    { $n ->
+        [one] { $n } davon ist mit Stern markiert.
+       *[other] { $n } davon sind mit Stern markiert.
+    }
+list-group-ask-older = Ältere Konversationen mit diesem Absender bleiben.
 list-row-invite-a11y = Einladung
 list-row-attachments-a11y = Anhänge
 list-row-note-a11y = Notiz: { $note }

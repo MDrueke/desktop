@@ -955,6 +955,36 @@ fn a_spaces_menu_hears_a_key_the_editor_stopped() {
     nimbra.read_with(cx, |n, _| assert!(n.space_sheet_here()));
 }
 
+/// In the normal mail view, J and K reach Space's and Home's menus instead of moving the list.
+#[test]
+fn j_and_k_move_in_space_and_home_menus_without_moving_the_list() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx, _, home) = launched_in_spaces(&mut app);
+    // Space's menu: j (Rename) -> j (Icon) -> k (Rename) -> enter opens Rename, list stays at 0.
+    nimbra.update(cx, |n, cx| n.open_space_menu(home, (40., 600.), cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("j j k enter");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.space_sheet_here());
+        assert_eq!(n.selected, 0);
+    });
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+
+    // Home's menu: j highlights the row and enter hides the Space switcher; list still at 0.
+    nimbra.update(cx, |n, cx| n.open_home_menu((40., 80.), cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("ctrl-n enter");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.home_menu.is_none());
+        assert!(!n.sidebar_prefs.show_space_switcher);
+        assert!(n.compose.is_none());
+        assert_eq!(n.selected, 0);
+    });
+}
+
 /// Its menu stays set, with nothing drawn: a message being written has the keys again.
 #[cfg(target_os = "linux")]
 #[test]
@@ -2898,8 +2928,14 @@ fn a_space_shown_the_first_time_lists_all_its_labels_at_once_and_stays_put() {
     assert_eq!(sidebar_labels(&nimbra, cx), first);
     nimbra.read_with(cx, |n, _| {
         assert_eq!(n.mailbox, View::ALL_INBOXES);
-        for name in ["flights", "travel"] {
-            assert_eq!(n.label_arriving(name), None, "{name} does not grow in");
+        for label in &n.every_labels {
+            let key = crate::app::sidebar::every_label_key(label);
+            assert_eq!(
+                n.label_arriving(&key),
+                None,
+                "{} does not grow in",
+                label.name
+            );
         }
     });
     assert_eq!(home_scroll.offset(), at, "the sidebar stays put");
@@ -2921,12 +2957,18 @@ fn a_label_made_on_the_server_later_grows_into_the_sidebar() {
     ];
     let work = servers[0].clone();
     mail::Client::create_label(&*work, "Blocked").expect("a label");
-    let (_one, _ids, nimbra, cx, ..) = launched_in_spaces_on(&mut app, &servers);
+    let (_one, ids, nimbra, cx, ..) = launched_in_spaces_on(&mut app, &servers);
+    // Its account, and its id there.
+    let key = |name: &str| {
+        let labels = mail::Client::labels(&*work).expect("its labels");
+        let label = labels.into_iter().find(|l| l.name == name).expect(name);
+        format!("{}\n{}", ids[0], label.id)
+    };
     frames(cx, 2);
     assert_eq!(sidebar_labels(&nimbra, cx), ["Blocked"]);
     nimbra.read_with(cx, |n, _| {
         assert_eq!(
-            n.label_arriving("blocked"),
+            n.label_arriving(&key("Blocked")),
             None,
             "the first list is just there"
         );
@@ -2938,8 +2980,8 @@ fn a_label_made_on_the_server_later_grows_into_the_sidebar() {
     frames(cx, 1);
     assert_eq!(sidebar_labels(&nimbra, cx), ["Blocked", "Receipts"]);
     nimbra.read_with(cx, |n, _| {
-        assert!(n.label_arriving("receipts").is_some(), "it grows in");
-        assert_eq!(n.label_arriving("blocked"), None);
+        assert!(n.label_arriving(&key("Receipts")).is_some(), "it grows in");
+        assert_eq!(n.label_arriving(&key("Blocked")), None);
     });
 }
 

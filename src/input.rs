@@ -129,6 +129,32 @@ pub fn bindings() -> Vec<KeyBinding> {
     crate::shortcuts::unique(bindings)
 }
 
+/// Keys for stepping through the command palette, search panel, and Space/Home menus with
+/// Ctrl+P and Ctrl+N. Off a Mac these are Compose and Print, which apply everywhere: the
+/// later binding wins, so these are bound after the shortcuts. If the user gave either key
+/// to `command-palette`, keep it free in the palette so it still toggles closed.
+pub fn palette_bindings(overrides: &crate::shortcuts::Overrides) -> Vec<KeyBinding> {
+    let toggle = crate::shortcuts::find("command-palette")
+        .map(|s| crate::shortcuts::keys_in(overrides, s))
+        .unwrap_or_default();
+    let bound_to_palette = |key: &str| {
+        toggle.iter().any(|k| {
+            crate::shortcuts::keystroke(k)
+                .is_some_and(|ks| ks.modifiers == gpui::Modifiers::control() && ks.key == key)
+        })
+    };
+    let mut bindings = Vec::new();
+    for context in ["Palette > TextInput", "Finder > TextInput", "SpaceMenu"] {
+        if !(context == "Palette > TextInput" && bound_to_palette("p")) {
+            bindings.push(KeyBinding::new("ctrl-p", Up, Some(context)));
+        }
+        if !(context == "Palette > TextInput" && bound_to_palette("n")) {
+            bindings.push(KeyBinding::new("ctrl-n", Down, Some(context)));
+        }
+    }
+    bindings
+}
+
 /// The older keys for the clipboard, which the fields of Windows and Linux take beside
 /// Ctrl+C, V and X: Ctrl+Insert copies, Shift+Insert pastes, Shift+Delete cuts. A Mac's
 /// keyboard has no Insert, and its fields know none of them.
@@ -1013,6 +1039,10 @@ impl TextInput {
         if clicked && self.drag_unit == DragUnit::Character && self.selected_range.is_empty() {
             self.reveal_caret(cx);
         }
+        if !self.secret {
+            let picked = self.content[self.selected_range.clone()].to_string();
+            crate::primary::offer(picked, cx);
+        }
     }
 
     /// The pointer moved with the button held, over the field or out of it.
@@ -1127,7 +1157,9 @@ impl TextInput {
             let text = if self.multiline {
                 text.replace("\r\n", "\n")
             } else {
-                text.replace("\n", " ")
+                // A line break around it was only copied along: as a space at the end of
+                // a password, it would have the server refuse it.
+                text.trim_matches(['\r', '\n']).replace("\n", " ")
             };
             self.replace_text_in_range(None, &text, window, cx);
         }
@@ -2591,6 +2623,26 @@ mod tests {
         }
     }
 
+    /// A line break copied along with a password must not become a space at its end: the
+    /// server would refuse it. Spaces that were copied stay, and so do breaks in between,
+    /// as spaces.
+    #[gpui::test]
+    fn a_line_break_around_a_pasted_line_is_left_out(cx: &mut gpui::TestAppContext) {
+        let (input, cx) = focused(cx, false);
+        input.update(cx, |input, _| input.set_secret(true));
+        for (copied, pasted) in [
+            ("p&(!w\n", "p&(!w"),
+            ("p&(!w\r\n", "p&(!w"),
+            ("\np&(!w\n\n", "p&(!w"),
+            (" p&(!w \n", " p&(!w "),
+            ("one\ntwo\n", "one two"),
+        ] {
+            cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string(copied.into())));
+            cx.simulate_keystrokes("secondary-a secondary-v");
+            assert_eq!(content(&input, cx), pasted, "{copied:?}");
+        }
+    }
+
     #[gpui::test]
     fn a_password_keeps_no_history(cx: &mut gpui::TestAppContext) {
         let (input, cx) = focused(cx, false);
@@ -3137,6 +3189,37 @@ mod tests {
         let input = view.read_with(cx, |view, _| view.0.clone());
         let bounds = input.read_with(cx, |i, _| i.last_bounds).expect("drawn");
         (input, bounds, cx)
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn text_picked_with_the_mouse_is_the_desktops_selection_but_never_a_password() {
+        let mut app = gpui::TestAppContext::single();
+        let (input, bounds, cx) = narrow(&mut app);
+        let none = gpui::Modifiers::none();
+        let offered = |cx: &mut gpui::VisualTestContext| {
+            cx.update(|_, cx| cx.read_from_primary().and_then(|item| item.text()))
+        };
+        let drag = |cx: &mut gpui::VisualTestContext| {
+            let to = bounds.center() + point(px(30.), px(0.));
+            cx.simulate_mouse_down(bounds.center(), MouseButton::Left, none);
+            cx.simulate_mouse_move(to, MouseButton::Left, none);
+            cx.simulate_mouse_up(to, MouseButton::Left, none);
+        };
+        input.update(cx, |i, _| i.secret = true);
+        drag(cx);
+        assert!(input.read_with(cx, |i, _| !i.selected_range.is_empty()));
+        assert_eq!(offered(cx), None);
+
+        input.update(cx, |i, _| i.secret = false);
+        drag(cx);
+        let picked = input.read_with(cx, |i, _| i.content[i.selected_range.clone()].to_string());
+        assert!(!picked.is_empty());
+        assert_eq!(offered(cx), Some(picked.clone()));
+        // A click picks nothing, and takes nothing away.
+        cx.simulate_mouse_down(bounds.center(), MouseButton::Left, none);
+        cx.simulate_mouse_up(bounds.center(), MouseButton::Left, none);
+        assert_eq!(offered(cx), Some(picked));
     }
 
     #[test]

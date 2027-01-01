@@ -49,6 +49,7 @@ actions-menu-no-matches = Aucun résultat
 actions-menu-labels-need-account = Les libellés nécessitent un compte connecté.
 actions-menu-one-account = Choisissez des conversations d’un seul compte.
 actions-menu-no-labels = Vous n’avez encore aucun libellé.
+actions-menu-no-tags = Vous n’avez encore aucune étiquette.
 actions-menu-create-new = Créer…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Enregistrer toutes les pièces jointes
 actions-menu-avatar-color = Couleur de l’avatar
 actions-menu-always-show-in = Toujours afficher dans…
 actions-menu-category-automatic = Automatique
+actions-menu-category-put = { $name } s’affichera toujours dans { $category }
+actions-menu-category-put-automatic = { $name } est de nouveau trié automatiquement
 actions-menu-filter-like-this = Filtrer les messages similaires
 actions-menu-block-name = Bloquer { $name }
 actions-menu-unblock-name = Débloquer { $name }

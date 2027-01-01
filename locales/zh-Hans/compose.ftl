@@ -18,6 +18,9 @@ compose-body-placeholder = 撰写你的邮件…
 compose-cc-bcc = 抄送 密送
 compose-add-cc-bcc = 添加抄送和密送
 compose-hide-cc-bcc = 隐藏抄送和密送
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = 显示地址栏
+compose-hide-addresses = 隐藏地址栏
 compose-moving-attachments = 正在移动附件…
 
 # The formatting toolbar (tooltips).
@@ -175,6 +178,8 @@ compose-image-alt-edit = 编辑替代文字
 compose-image-alt-placeholder = 为看不到图片的人描述这张图片
 compose-image-remove = 移除
 compose-forgot-attachment = 你写了“{ $word }”，但没有附件。要添加文件吗？
+compose-forgot-subject = 这封邮件没有主题。
+compose-add-subject = 添加主题
 compose-send-anyway = 仍然发送
 compose-attachment-words = 附件, 附上, 见附件, 已附上
 compose-answer-reply = 回复
@@ -205,6 +210,7 @@ compose-editor-quote-failed = 无法预览。引用内容仍会发送。
 compose-templates = 模板
 compose-templates-search = 搜索模板
 compose-templates-none = 没有已保存的模板
+compose-templates-none-yet = 还没有模板。请在“设置 › 撰写”中用“新建模板”创建，或在写邮件时选择“存为模板”。
 compose-templates-save = 存为模板…
 compose-templates-manage = 管理模板…
 compose-templates-save-title = 存为模板

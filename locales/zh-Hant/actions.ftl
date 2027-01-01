@@ -48,6 +48,7 @@ actions-menu-no-matches = 沒有相符項目
 actions-menu-labels-need-account = 標籤需要已連線的帳號。
 actions-menu-one-account = 請選擇同一個帳號中的對話。
 actions-menu-no-labels = 你還沒有任何標籤。
+actions-menu-no-tags = 你還沒有任何標記。
 actions-menu-create-new = 新增…
 
 # Move to: the system mailboxes, then labels.
@@ -115,6 +116,8 @@ actions-menu-save-all-attachments = 儲存所有附件
 actions-menu-avatar-color = 頭像顏色
 actions-menu-always-show-in = 一律顯示於…
 actions-menu-category-automatic = 自動
+actions-menu-category-put = { $name } 將一律顯示於{ $category }
+actions-menu-category-put-automatic = { $name } 已恢復自動分類
 actions-menu-filter-like-this = 篩選類似郵件
 actions-menu-block-name = 封鎖{ $name }
 actions-menu-unblock-name = 解除封鎖{ $name }

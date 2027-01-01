@@ -25,6 +25,7 @@ settings-cancel = 취소
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 제목 없음
 settings-address-name-placeholder = 홍길동
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 이름
 settings-search = 설정 검색
@@ -288,6 +289,7 @@ settings-inbox-default = 기본
 settings-inbox-starred-first = 별표 표시 우선
 settings-reading-pane = 읽기 패널
 settings-pane-right = 목록 오른쪽
+settings-pane-below = 목록 아래
 settings-pane-no-split = 분할 안 함
 settings-density = 밀도
 settings-density-default = 기본
@@ -310,6 +312,19 @@ settings-inbox-zero = 받은 편지함 비움
 settings-inbox-zero-daylight = 해와 달
 settings-inbox-zero-classic = 클래식
 settings-row-buttons = 대화의 버튼, 최대 4개
+settings-worded-buttons = 도구 막대 버튼에 글자 표시
+settings-worded-buttons-detail = 공간이 있을 때 표시되며 답장, 전체 답장, 전달 버튼도 함께 나타납니다.
+settings-column-titles = 열 제목
+settings-column-titles-detail = 목록 위에 보낸 사람, 제목, 받은 날짜를 표시합니다.
+settings-checkboxes = 체크상자 항상 표시
+settings-checkboxes-detail = 포인터를 올렸을 때만이 아니라 항상 보낸 사람 사진 자리에 표시합니다.
+settings-mailbox-names = 메일함 이름
+settings-mailbox-names-detail = 보낸 편지함, 완료, 스팸, 휴지통의 이름입니다. 서버에서는 아무것도 바뀌지 않습니다.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = 별표 또는 플래그
+settings-mark-detail = 나중에 다시 보려고 표시한 이메일이 보이는 방식입니다. 다른 메일 앱에서는 둘 다 같은 표시입니다.
+settings-mark-star = 별표
+settings-mark-flag = 플래그
 settings-row-button-done = 완료로 표시
 settings-row-button-snooze = 다시 알림
 settings-row-button-remind = 답장이 없으면 알림
@@ -321,6 +336,23 @@ settings-newest-first = 최신 메시지 먼저
 settings-newest-first-detail = 대화를 열면 최신 메시지가 맨 위에 표시됩니다.
 settings-conversations = 메시지를 대화로 묶기
 settings-conversations-detail = 답장이 한 줄에 함께 표시됩니다. 끄면 목록에 이메일이 하나씩 따로 표시됩니다.
+settings-group-by-sender = 보낸 사람별로 메일 묶기
+settings-group-by-sender-detail = 한 사람 또는 한 서비스와 주고받은 대화를 한 줄로 표시합니다.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = 프리셋
+settings-presets-detail = 시작점으로 삼을 레이아웃입니다. 읽기 패널, 목록, 도구 막대, 메일함 이름과 함께 대화, 메시지 순서, 새 메시지가 열리는 위치도 설정합니다. 이후 각각 바꿀 수 있습니다.
+settings-presets-changed =
+    { $n ->
+       *[other] { $preset } 기준에서 설정 { $n }개 변경됨
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = { $preset } 프리셋을 사용하겠습니까?
+settings-presets-confirm = { $preset } 사용
+settings-presets-asks =
+    { $n ->
+       *[other] 변경한 레이아웃 설정 { $n }개가 바뀝니다.
+    }
 settings-deduplicate-mail = 중복 이메일 합치기
 settings-deduplicate-mail-detail = 같은 이메일이 여러 계정에 도착하면 모든 받은 편지함에서 한 줄로 표시하고 알림은 한 번만 보냅니다. 이 이메일에 한 작업은 모든 사본에 적용됩니다.
 settings-pictures = 프로필 사진
@@ -377,11 +409,22 @@ settings-mark-read-after =
        *[other] { $n }초 후
     }
 settings-mark-read-manually = 수동으로
+settings-keep-read = 읽은 메일을 “읽지 않음”에 유지
+settings-keep-read-detail = “읽지 않음”에서 연 대화는 목록을 나갔다가 돌아올 때까지 그대로 남아 있습니다.
 settings-space-next-unread = 스페이스바로 다음 읽지 않은 항목 열기
 settings-space-next-unread-detail = 메시지 끝에서 스페이스바를 누르면 다음 읽지 않은 대화로 이동합니다.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = 다음 메시지 스크롤 위치
+settings-landing-detail = ↓ 또는 J 키로 전체가 보이지 않는 메시지로 이동할 때 적용됩니다.
+settings-landing-top = 위
+settings-landing-middle = 가운데
+settings-landing-bottom = 아래
 settings-attachments = 첨부 파일 표시 위치
 settings-attachments-below = 메시지 아래
 settings-attachments-above = 메시지 위
+settings-file-pictures = 첨부 파일 축소판 보기
+settings-file-pictures-detail = 이미지에 표시되며, 첨부 파일이 총 5MB 이하인 메시지를 열 때 다운로드됩니다. 스팸에서는 표시되지 않습니다.
+settings-file-pictures-detail-pdf = 이미지와 PDF에 표시되며, 첨부 파일이 총 5MB 이하인 메시지를 열 때 다운로드됩니다. 스팸에서는 표시되지 않습니다.
 settings-original = 원본 서식 보기
 settings-original-detail = 메시지 하나만 전환하려면 ⇧V를 누르십시오.
 settings-renderer = 이메일 렌더러
@@ -743,6 +786,9 @@ settings-account-edit = 계정 편집
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = 이름
 settings-account-nickname-detail = 사이드바에 주소 대신 표시됩니다. 보내지지 않습니다.
+settings-account-picture = 사진
+settings-account-site-icon = 사이트 아이콘 사용
+settings-account-site-icon-detail = { $site }의 아이콘을 이 계정의 사진으로 사용합니다. 사이트에 사용자의 IP 주소는 노출되지만 이메일 주소는 노출되지 않습니다.
 settings-account-color = 색상
 settings-account-color-detail = 이 계정을 보는 동안 사이드바의 선택 항목을 이 색으로 표시합니다. 화면 모드 설정에서 ‘계정 색상’이 켜져 있으면 이 계정의 이메일에도 표시됩니다.
 settings-account-avatar-color = 아바타 색상
@@ -872,6 +918,13 @@ settings-assistants-did-send = { $name }에서 임시 저장 메일 보내기를
 settings-assistants-did-filters = { $name }에서 필터 목록을 확인했습니다
 settings-assistants-did-add-filter = { $name }에서 필터 추가를 요청했습니다
 settings-assistants-did-delete-filter = { $name }에서 필터 삭제를 요청했습니다
+settings-assistants-did-smart = { $name }에서 스마트 메일함 목록을 확인했습니다
+settings-assistants-did-add-smart = { $name }에서 스마트 메일함 추가를 요청했습니다
+settings-assistants-did-change-smart = { $name }에서 스마트 메일함 변경을 요청했습니다
+settings-assistants-did-delete-smart = { $name }에서 스마트 메일함 삭제를 요청했습니다
+settings-assistants-did-settings = { $name }에서 설정을 확인했습니다
+settings-assistants-did-change-setting = { $name }에서 설정 변경을 요청했습니다
+settings-assistants-did-change-settings = { $name }에서 사용자의 설정 변경을 요청했습니다
 settings-assistants-no-activity = 아직 없습니다.
 settings-assistants-was-refused = 거부됨
 settings-assistants-failed = 실패
@@ -881,7 +934,7 @@ settings-assistants-fact-provider = 어시스턴트가 읽은 메일은 해당 �
 settings-assistants-fact-send-title = 모든 메시지를 직접 승인합니다
 settings-assistants-fact-send = Nimbra에서 승인하지 않으면 아무것도 보내지지 않으며, 보낸 후에도 몇 초 동안은 실행 취소할 수 있습니다.
 settings-assistants-fact-never-title = 일부 작업은 허용되지 않습니다
-settings-assistants-fact-never = 어시스턴트는 메일을 영구적으로 삭제하거나, 설정을 변경하거나, 로그인 정보를 볼 수 없습니다. 필터는 사용자가 승인해야만 추가하거나 삭제할 수 있습니다.
+settings-assistants-fact-asks = 어시스턴트는 메일을 영구적으로 삭제하거나, 로그인 정보를 보거나, 자신에게 허용된 작업을 변경할 수 없습니다. 필터, 스마트 메일함 및 일부 설정은 사용자가 승인해야만 변경됩니다.
 settings-assistants-fact-injection-title = 메일에 지시가 담겨 있을 수 있습니다
 settings-assistants-fact-injection = 이메일이 어시스턴트에게 지시를 내리려 할 수 있습니다. 각 계정에는 필요한 수준만 부여하십시오.
 settings-sidebar = 사이드바
@@ -1054,11 +1107,19 @@ settings-compose-in-window = 새 메시지와 답장을 새 창에서 열기
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = 빠른 동작
 settings-quick-actions-detail = 읽음으로 표시, 라벨 추가, 이동 같은 여러 단계를 키 하나로 실행합니다.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = 명령 팔레트에서
+settings-palette-keys-detail =
+    { $os ->
+        [macos] 편지함, 라벨, 계정, 스페이스에도 단축키를 지정할 수 있습니다. 팔레트에서 항목을 선택하고 ⌘↵ 키를 누르십시오.
+       *[other] 편지함, 라벨, 계정, 스페이스에도 단축키를 지정할 수 있습니다. 팔레트에서 항목을 선택하고 Ctrl+↵ 키를 누르십시오.
+    }
+settings-palette-keys-open = 팔레트 열기
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = 템플릿을 만들려면 메시지를 쓴 다음 템플릿 메뉴에서 템플릿으로 저장을 선택하세요. 업데이트하려면 새 버전을 같은 이름으로 저장하세요.
-settings-templates-rename = 이름 변경
+settings-templates-new = 새 템플릿
+settings-templates-edit = 템플릿 편집
 settings-templates-delete = 템플릿 삭제
 settings-templates-deleted = “{ $name }” 삭제됨
 settings-templates-undo = 실행 취소

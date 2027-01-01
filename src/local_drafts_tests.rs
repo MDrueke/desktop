@@ -458,6 +458,50 @@ fn a_draft_kept_here_that_the_server_then_refuses_is_not_saved_again_by_itself()
 }
 
 #[test]
+fn a_draft_refused_while_another_message_is_open_is_kept_and_opens_again() {
+    let fake = server();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    fake.refuses_saving.store(true, SeqCst);
+    write_new(cx, "mira@example.com", "Lunch", "See you at noon");
+    // Another message takes its place before its save is answered.
+    nimbra.update(cx, |n, cx| n.open_compose(ComposeKind::New, cx));
+    wait(cx, Duration::from_secs(1));
+    nimbra.read_with(cx, |n, cx| {
+        let open = n.compose.as_ref().expect("the new message stays");
+        assert_eq!(open.subject.read(cx).text(), "");
+        assert!(n.notice.is_some(), "said");
+    });
+    // Before: it was let go of, and nothing had its text any more.
+    assert_eq!(local(&nimbra, cx), 1);
+    assert_eq!(kept_on_disk(&nimbra, cx), 1);
+    nimbra.update(cx, |n, cx| n.close_compose(cx));
+    cx.run_until_parked();
+    assert!(drafts_row(&nimbra, cx).is_some(), "listed in Drafts");
+    open_kept(&nimbra, false, cx);
+    nimbra.read_with(cx, |n, cx| {
+        let composer = n.compose.as_ref().expect("opens again");
+        assert_eq!(composer.subject.read(cx).text(), "Lunch");
+        assert!(composer.error.is_some(), "says why");
+    });
+    // The notice that said so goes first, with an Escape of its own.
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.notice.is_none(), "the notice is gone");
+        assert!(n.compose.is_some(), "the message stays");
+    });
+    // The server takes drafts again: saved once it is edited.
+    fake.refuses_saving.store(false, SeqCst);
+    cx.simulate_keystrokes("end");
+    cx.simulate_input(" sharp");
+    close_and_keep(&nimbra, cx);
+    wait(cx, Duration::from_secs(5));
+    assert_eq!(drafts_on_server(&fake), ["See you at noon sharp"]);
+    assert_eq!(local(&nimbra, cx), 0, "nothing kept here any more");
+}
+
+#[test]
 fn a_draft_opened_while_it_is_being_saved_is_saved_over_that_one() {
     let fake = server();
     let mut app = gpui::TestAppContext::single();

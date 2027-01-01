@@ -367,6 +367,57 @@ fn the_palette_over_the_list_takes_the_announced_focus_from_the_row() {
     assert!(!row_focused(cx), "{}", A11yTree::of(cx).dump());
 }
 
+/// A grouped sender's row: whose, that it is a group, how many conversations, unread.
+#[test]
+fn a_groups_row_is_an_option_said_as_a_group_of_conversations() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = two_threads();
+    let mut t3 = Fake::thread("t3", &["INBOX"], 500);
+    t3.sender_address = "t1@example.com".into();
+    fake.add(t3);
+    // Each names who wrote it and to whom, as a server lists them.
+    let person = |name: &str, address: &str| mail::Person {
+        name: name.into(),
+        address: address.into(),
+    };
+    for thread in fake.threads.lock().unwrap().iter_mut() {
+        thread.people = vec![mail::Met {
+            from: person(&thread.sender, &thread.sender_address),
+            to: vec![person("", "me@example.com")],
+            timestamp_ms: thread.timestamp_ms,
+            ..Default::default()
+        }];
+    }
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[fake]);
+    screen_reader_on(cx);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.look.starred_first = false;
+        nimbra.look.group_by_sender = true;
+        cx.notify();
+    });
+    cx.run_until_parked();
+    redraw(cx);
+    let tree = A11yTree::of(cx);
+    let rows = options(&tree);
+    assert_eq!(rows.len(), 2, "{}", tree.dump());
+    let said = rows[0].label().unwrap_or_default();
+    for words in [
+        "Sender t1",
+        "Subject t1",
+        &t!("list-row-unread-a11y"),
+        &t!("list-row-group-a11y"),
+        &t!("count-conversations", n = 2),
+    ] {
+        assert!(said.contains(words), "{words:?} in {said:?}");
+    }
+    assert_eq!(
+        rows.iter()
+            .map(|r| (r.position_in_set(), r.size_of_set()))
+            .collect::<Vec<_>>(),
+        [(Some(1), Some(2)), (Some(2), Some(2))]
+    );
+}
+
 /// A row that stands for copies in several accounts says which others have it (its "+1" is
 /// only a picture of that), and so does the open email.
 #[test]
@@ -393,4 +444,91 @@ fn a_combined_row_and_its_email_say_which_other_accounts_have_a_copy() {
     redraw(cx);
     let said = t!("reading-also-in", accounts = "other@home.example");
     A11yTree::of(cx).expect("Label", &said);
+}
+
+/// With conversations picked, what can be done to all of them says its key, the one the user
+/// chose, and nothing when it has none.
+#[test]
+fn the_actions_on_the_picked_conversations_say_their_keys() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    screen_reader_on(cx);
+    nimbra.update(cx, |n, cx| {
+        n.picked = n.visible().into_iter().collect();
+        cx.notify();
+    });
+    let key_of = |cx: &mut gpui::VisualTestContext, id: &str| {
+        redraw(cx);
+        let tree = A11yTree::of(cx);
+        let pane = tree.expect("Main", &t!("settings-reading-pane"));
+        let node = tree
+            .descendants(&pane)
+            .into_iter()
+            .find(|n| n.role() == "Button" && n.label() == Some(id));
+        node.unwrap_or_else(|| panic!("no button {id}"))
+            .keyboard_shortcut()
+            .map(str::to_string)
+    };
+    for (label, id) in [
+        (t!("list-mark-done"), "mark-done"),
+        (t!("list-read-or-unread"), "mark-unread"),
+        (t!("list-star"), "toggle-star"),
+        (t!("list-move-to"), "move-to"),
+        (t!("list-snooze"), "snooze"),
+        (t!("list-spam"), "report-spam"),
+        (t!("list-trash"), "trash"),
+    ] {
+        let key = crate::shortcuts::shown(&crate::shortcuts::label(id));
+        assert!(!key.is_empty());
+        assert_eq!(key_of(cx, &label), Some(key), "{id}");
+    }
+
+    let chosen = |keys: &[&str]| {
+        let keys = keys.iter().map(|k| k.to_string()).collect();
+        crate::shortcuts::set_current([("snooze".to_string(), keys)].into());
+    };
+    chosen(&["y"]);
+    assert_eq!(key_of(cx, &t!("list-snooze")), Some("Y".to_string()));
+    chosen(&[]);
+    assert_eq!(key_of(cx, &t!("list-snooze")), None);
+}
+
+/// A date heading holds a button whose expanded state follows pressing it.
+#[test]
+fn a_date_heading_button_folds_and_unfolds_on_press() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, _nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    screen_reader_on(cx);
+    let date_button = |cx: &mut gpui::VisualTestContext| {
+        let tree = A11yTree::of(cx);
+        let list = tree.by_element_id("rows").expect("the rows");
+        let heading = tree
+            .descendants(&list)
+            .into_iter()
+            .find(|n| n.role() == "Heading")
+            .unwrap_or_else(|| panic!("no date heading:\n{}", tree.dump()));
+        assert_eq!(heading.level(), Some(2));
+        tree.children(&heading)
+            .into_iter()
+            .find(|n| n.role() == "Button")
+            .unwrap_or_else(|| panic!("no button in heading:\n{}", tree.dump()))
+    };
+
+    let button = date_button(cx);
+    assert!(button.label().is_some_and(|l| !l.is_empty()));
+    assert!(
+        button.actions().contains(&"Click"),
+        "{:?}",
+        button.actions()
+    );
+    assert_eq!(button.expanded(), Some(true));
+
+    press(cx, &button);
+    redraw(cx);
+    let button = date_button(cx);
+    assert_eq!(button.expanded(), Some(false));
+
+    press(cx, &button);
+    redraw(cx);
+    assert_eq!(date_button(cx).expanded(), Some(true));
 }

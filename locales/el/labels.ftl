@@ -27,7 +27,6 @@ labels-new-label = Νέα ετικέτα
 labels-edit-tag = Επεξεργασία σήμανσης
 labels-new-tag = Νέα σήμανση
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Μετονομάζεται σε κάθε λογαριασμό που την έχει, και στους διακομιστές αλληλογραφίας τους. Οι ετικέτες μέσα της μετακινούνται μαζί της.
 labels-sheet-new-every = Δημιουργείται σε κάθε λογαριασμό που δεν την έχει ακόμη: στους διακομιστές αλληλογραφίας τους και στο Gmail.
 labels-sheet-rename-folder = Μετονομάζεται και μετακινείται και στον διακομιστή αλληλογραφίας σας. Οι φάκελοι μέσα του μετακινούνται μαζί του.
 labels-sheet-rename-server = Μετονομάζεται και μετακινείται και στον διακομιστή αλληλογραφίας σας. Οι ετικέτες μέσα της μετακινούνται μαζί της.
@@ -58,6 +57,7 @@ labels-proton-labels = Ετικέτες
 labels-created = Δημιουργήθηκε η ετικέτα «{ $name }».
 labels-moved = Μετακινήθηκε στο «{ $name }»
 labels-labelled = Προστέθηκε η ετικέτα «{ $name }».
+labels-tagged = Προστέθηκε η σήμανση «{ $name }».
 labels-every-account-has = Όλοι οι λογαριασμοί έχουν ήδη την ετικέτα «{ $name }».
 labels-created-everywhere = Η ετικέτα «{ $name }» δημιουργήθηκε σε όλους τους λογαριασμούς.
 # { $refused } lists the accounts that refused it, each "address: the server's error".

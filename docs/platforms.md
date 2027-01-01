@@ -42,6 +42,7 @@ by the app (`src/webview/wpe/`), on both. See "Building and testing on Linux" an
 | Key labels | `src/shortcuts.rs` (`shown`, `glyph`) | ⇧⌘B | Ctrl+Shift+B | as Windows |
 | `cmd` in key bindings | GPUI (`patches/gpui.patch`) | ⌘ | Ctrl | Ctrl |
 | Emails in their own formatting | `src/webview/` | WKWebView | WebView2 | WPE WebKit rendered offscreen and drawn by the app (`wpe/`), or Blitz (`blitz/`), a Rust engine that lays out and paints the email itself, when chosen in Settings › Reading › Email renderer and wherever WPE WebKit can't run |
+| Selected text for a middle click | `src/primary.rs` | none | none | the primary selection, offered once the mouse button is let go, never from a password field |
 | Message editor | `src/editor.rs` | WKWebView | WebView2 | WPE WebKit, drawn by the app as the emails are (`webview::wpe::editor`), or Nimbra's own editor (`src/rich_editor/`), drawn by GPUI with no web view, when chosen in Settings › Composing › Message editor and wherever WPE WebKit can't run |
 | System events (links, wake, appearance) | `src/integration.rs`, `src/freedesktop.rs`, `src/network_windows.rs` | AppKit | the network; not yet the rest | logind, NetworkManager, the Settings portal; the appearance from GPUI |
 | Notifications | `src/notify.rs`, `src/notify_windows.rs`, `src/freedesktop.rs` | UserNotifications | toasts; a click comes back as a `nimbra:` link | Desktop Notifications over D-Bus (`freedesktop::notifications`) |
@@ -148,7 +149,9 @@ On Windows, Nimbra can keep everything in one folder of its own instead of `%APP
 want programs in their profile. Each release has `Nimbra-Portable-<version>.zip` (and
 `Nimbra-Portable.zip`, always the newest): `nimbra.exe`, `nimbra-mcp.exe` and an empty file
 named `portable`. Unzipped into a folder, Nimbra keeps its settings and the encrypted mail
-store in `Data` in that folder, and the cache, the log and WebView2's files in `Cache`. Or
+store in `Data` in that folder, and the cache, the log and WebView2's files in `Cache`. The
+settings file someone edits by hand (`preferences.json`, [guide](guide.md#the-settings-file))
+is in `Data` too. Or
 set `NIMBRA_HOME` to an absolute folder, which is then used the same way, with or without
 the file. `src/folders.rs` (`portable_root`) decides it once at start; everything that writes
 asks `folders::data()` and `folders::cache()`, so nothing else changes, and assistants are

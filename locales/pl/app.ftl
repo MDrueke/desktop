@@ -46,6 +46,12 @@ app-view-archive = Archiwum
 app-view-important = Ważne
 app-view-spam = Spam
 app-view-trash = Kosz
+# Settings › Appearance › Mailbox names: what Apple Mail (junk) and Outlook (the others) call
+# Spam, Sent and Trash. Use the words those apps have in your language.
+app-view-junk = Niechciane
+app-view-junk-email = Wiadomości-śmieci
+app-view-sent-items = Elementy wysłane
+app-view-deleted-items = Elementy usunięte
 app-view-search = Wyszukiwanie
 # A label whose name is not known yet.
 app-view-label = Etykieta
@@ -120,6 +126,46 @@ app-assistant-filter-title = Pozwolić asystentowi { $name } dodać filtr?
 app-assistant-filter-body = { $name } chce dodać ten filtr do konta { $account }. Od teraz będzie tam porządkować nową pocztę. Możesz go zmienić w Ustawienia › Filtry.
 app-assistant-filter-delete-title = Pozwolić asystentowi { $name } usunąć filtr?
 app-assistant-filter-delete-body = { $name } chce usunąć ten filtr z konta { $account }. Uporządkowana już poczta zostanie na swoim miejscu.
+# An assistant asks to set up a smart mailbox or change a setting, which is shown below.
+# { $name } is the assistant.
+app-assistant-smart-title = Pozwolić asystentowi { $name } dodać inteligentną skrzynkę?
+app-assistant-smart-body = { $name } chce dodać tę inteligentną skrzynkę do paska bocznego. Skrzynka tylko wyświetla pocztę i niczego nie przenosi.
+app-assistant-smart-add = Dodaj inteligentną skrzynkę
+app-assistant-smart-change-title = Pozwolić asystentowi { $name } zmienić inteligentną skrzynkę?
+# { $mailbox } is the name it has now.
+app-assistant-smart-change-body = { $name } chce zmienić skrzynkę „{ $mailbox }” w następujący sposób.
+app-assistant-smart-delete-title = Pozwolić asystentowi { $name } usunąć inteligentną skrzynkę?
+app-assistant-smart-delete-body = { $name } chce usunąć tę inteligentną skrzynkę. Wyświetlana w niej poczta zostanie na swoim miejscu.
+# Before what else a smart mailbox lists: "Include messages from Trash".
+app-assistant-smart-also = Dodatkowo
+app-assistant-change = Zmień
+app-assistant-setting-title = Pozwolić asystentowi { $name } zmienić ustawienie?
+app-assistant-setting-body = { $name } chce zmienić to ustawienie. Możesz to cofnąć w Ustawieniach.
+app-assistant-setting = Ustawienie
+app-assistant-setting-now = Teraz
+# Before the value the setting would have.
+app-assistant-setting-then = Po zmianie
+app-assistant-setting-on = Włączone
+app-assistant-setting-off = Wyłączone
+app-assistant-suggest-title = Pozwolić asystentowi { $name } zaproponować zmiany w tej wersji roboczej?
+app-assistant-suggest-body = { $name } chce zaproponować zmiany w wiadomości „{ $subject }” na koncie { $account }. Zaakceptujesz je lub odrzucisz w wiadomości. Dopóki nie zamkniesz Nimbry, może czytać to, co piszesz w tej wersji roboczej, i proponować kolejne zmiany.
+app-assistant-settings-title = { $n ->
+        [1] Pozwolić asystentowi { $name } zmienić ustawienie?
+        [few] Pozwolić asystentowi { $name } zmienić { $n } ustawienia?
+       *[other] Pozwolić asystentowi { $name } zmienić { $n } ustawień?
+    }
+app-assistant-settings-body = { $n ->
+        [1] { $name } chce zmienić to ustawienie. Możesz to cofnąć w Ustawieniach.
+       *[other] { $name } chce zmienić te ustawienia, wszystkie naraz. Możesz to cofnąć w Ustawieniach.
+    }
+# A setting's value now, then the one an assistant would give it: "Off → On".
+app-assistant-settings-change = { $from } → { $to }
+# In place of a value: there is none, such as an action with no keys.
+app-assistant-settings-none = Brak
+# A keyboard shortcut an assistant would change. $action is what it does ("Archive").
+app-assistant-settings-shortcut = Skrót: { $action }
+app-assistant-settings-hide-sidebar = Ukryj pasek boczny
+app-assistant-settings-hidden-mailboxes = Ukryte skrzynki
 app-full-access-title = Jeszcze jedno uprawnienie
 app-full-access-body = Trwałe usuwanie wymaga pełnego dostępu do poczty Google, o który Nimbra prosi dopiero wtedy, gdy jest potrzebny. Google otworzy się w przeglądarce, aby na to zezwolić; nic nie zostanie usunięte, dopóki tego nie zrobisz.
 app-full-access-continue = Kontynuuj w przeglądarce

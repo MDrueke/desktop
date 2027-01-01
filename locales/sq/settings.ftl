@@ -25,6 +25,7 @@ settings-cancel = Anulo
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Pa titull
 settings-address-name-placeholder = Arben Hoxha
+settings-template-recipients-placeholder = emer@example.com
 settings-always-bcc-placeholder = arkiva@example.com
 settings-alias-name-placeholder = Emri
 settings-search = Kërkoni preferencat
@@ -308,6 +309,7 @@ settings-inbox-default = E parazgjedhur
 settings-inbox-starred-first = Të preferuarat në krye
 settings-reading-pane = Paneli i leximit
 settings-pane-right = Djathtas listës
+settings-pane-below = Poshtë listës
 settings-pane-no-split = Pa ndarje
 settings-density = Dendësia
 settings-density-default = E parazgjedhur
@@ -330,6 +332,19 @@ settings-inbox-zero = Inbox Zero
 settings-inbox-zero-daylight = Dielli dhe hëna
 settings-inbox-zero-classic = Klasik
 settings-row-buttons = Butonat te një bisedë, deri në katër
+settings-worded-buttons = Fjalë te butonat e shiritit të veglave
+settings-worded-buttons-detail = Ku ka vend, bashkë me Përgjigju, Përgjigju të gjithëve dhe Përcill.
+settings-column-titles = Titujt e kolonave
+settings-column-titles-detail = Dërguesi, Subjekti dhe Marrë më mbi listë.
+settings-checkboxes = Shfaq gjithmonë kutitë e zgjedhjes
+settings-checkboxes-detail = Në vend të fotove të dërguesve, jo vetëm nën kursor.
+settings-mailbox-names = Emrat e kutive
+settings-mailbox-names-detail = Si quhen Të dërguarat, Kryer, Spam dhe Koshi. Në server nuk ndryshon asgjë.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Yll apo flamur
+settings-mark-detail = Si shfaqet një email që e shënoni për t’iu kthyer. Në aplikacionet e tjera të postës të dyja janë e njëjta shenjë.
+settings-mark-star = Yll
+settings-mark-flag = Flamur
 settings-row-button-done = Shëno si të kryer
 settings-row-button-snooze = Shtyje
 settings-row-button-remind = Më kujto nëse nuk ka përgjigje
@@ -341,6 +356,25 @@ settings-newest-first = Mesazhi më i ri i pari
 settings-newest-first-detail = Bisedat hapen me mesazhin më të fundit në krye.
 settings-conversations = Grupo mesazhet në biseda
 settings-conversations-detail = Përgjigjet qëndrojnë bashkë në një rresht. Kur është çaktivizuar, lista tregon çdo mesazh më vete.
+settings-group-by-sender = Grupo emailet sipas dërguesit
+settings-group-by-sender-detail = Bisedat me një person ose shërbim ndajnë një rresht.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Paracaktimet
+settings-presets-detail = Një paraqitje nga e cila të nisni. Cakton panelin e leximit, listën, shiritin e veglave dhe emrat e kutive, si dhe bisedat, renditjen e mesazheve dhe ku hapet një mesazh i ri. Pastaj mund të ndryshoni secilën.
+settings-presets-changed =
+    { $n ->
+        [one] Një cilësim i ndryshuar nga { $preset }
+       *[other] { $n } cilësime të ndryshuara nga { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Të përdoret paracaktimi { $preset }?
+settings-presets-confirm = Përdor { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] Zëvendëson cilësimin e paraqitjes që ndryshuat.
+       *[other] Zëvendëson { $n } cilësimet e paraqitjes që ndryshuat.
+    }
 settings-deduplicate-mail = Bashko emailet e dyfishta
 settings-deduplicate-mail-detail = Kur i njëjti email arrin në disa nga llogaritë e tua, te Të gjitha kutitë hyrëse shfaqet si një rresht dhe njoftohesh vetëm një herë. Çfarë bën me të vlen për çdo kopje.
 settings-pictures = Fotot e profilit
@@ -398,11 +432,22 @@ settings-mark-read-after =
        *[other] Pas { $n } sekondash
     }
 settings-mark-read-manually = Me dorë
+settings-keep-read = Mbaj postën e lexuar te Të palexuara
+settings-keep-read-detail = Një bisedë që hapni te Të palexuara mbetet në listë derisa të dilni prej saj dhe të ktheheni.
 settings-space-next-unread = Hapësira hap të palexuarin tjetër
 settings-space-next-unread-detail = Në fund të një mesazhi, hapësira kalon te biseda e palexuar tjetër.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Shfaq mesazhin tjetër
+settings-landing-detail = Kur ↓ ose J kalon te një mesazh që nuk duket i plotë.
+settings-landing-top = Në krye
+settings-landing-middle = Në mes
+settings-landing-bottom = Në fund
 settings-attachments = Shfaq bashkëngjitjet
 settings-attachments-below = Poshtë mesazhit
 settings-attachments-above = Sipër mesazhit
+settings-file-pictures = Shfaq miniaturat e bashkëngjitjeve
+settings-file-pictures-detail = Imazhe, të shkarkuara kur hapni një mesazh me deri në 5 MB bashkëngjitje. Asnjëherë në Spam.
+settings-file-pictures-detail-pdf = Imazhe dhe PDF, të shkarkuara kur hapni një mesazh me deri në 5 MB bashkëngjitje. Asnjëherë në Spam.
 settings-original = Shfaq formatimin origjinal
 settings-original-detail = Shtypni ⇧V për ta ndërruar në një mesazh.
 settings-renderer = Shfaqja e email-eve
@@ -773,6 +818,9 @@ settings-account-edit = Ndrysho llogarinë
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Emri
 settings-account-nickname-detail = Shfaqet në shiritin anësor në vend të adresës. Nuk dërgohet kurrë.
+settings-account-picture = Foto
+settings-account-site-icon = Përdor ikonën e faqes
+settings-account-site-icon-detail = Merr ikonën e { $site } si foto të kësaj llogarie. Faqja sheh adresën tuaj IP, kurrë adresën tuaj të emailit.
 settings-account-color = Ngjyra
 settings-account-color-detail = Ngjyros përzgjedhjen në shiritin anësor sa kohë shfaqet kjo llogari. Shënon edhe mesazhet e saj kur Ngjyrat e llogarive është aktiv, te Pamja.
 settings-account-avatar-color = Ngjyra e avatarit
@@ -902,6 +950,13 @@ settings-assistants-did-send = { $name } kërkoi të dërgojë një skicë
 settings-assistants-did-filters = { $name } listoi filtrat
 settings-assistants-did-add-filter = { $name } kërkoi të shtojë një filtër
 settings-assistants-did-delete-filter = { $name } kërkoi të fshijë një filtër
+settings-assistants-did-smart = { $name } listoi kutitë inteligjente
+settings-assistants-did-add-smart = { $name } kërkoi të shtojë një kuti inteligjente
+settings-assistants-did-change-smart = { $name } kërkoi të ndryshojë një kuti inteligjente
+settings-assistants-did-delete-smart = { $name } kërkoi të fshijë një kuti inteligjente
+settings-assistants-did-settings = { $name } pa preferencat tuaja
+settings-assistants-did-change-setting = { $name } kërkoi të ndryshojë një preferencë
+settings-assistants-did-change-settings = { $name } kërkoi të ndryshojë preferencat tuaja
 settings-assistants-no-activity = Ende asgjë.
 settings-assistants-was-refused = U refuzua
 settings-assistants-failed = Dështoi
@@ -911,7 +966,7 @@ settings-assistants-fact-provider = Posta që lexon një asistent trajtohet sipa
 settings-assistants-fact-send-title = Ju miratoni çdo mesazh
 settings-assistants-fact-send = Asgjë nuk dërgohet pa “po”-në tuaj në Nimbra, dhe mund ta zhbëni edhe për disa sekonda pas dërgimit.
 settings-assistants-fact-never-title = Disa gjëra mbeten të ndaluara
-settings-assistants-fact-never = Asistentët nuk mund të fshijnë kurrë postë përgjithmonë, të ndryshojnë preferencat, apo të shohin kredencialet tuaja të hyrjes. Mund të shtojnë ose të fshijnë një filtër vetëm me miratimin tuaj.
+settings-assistants-fact-asks = Asistentët nuk mund të fshijnë kurrë postë përgjithmonë, të shohin kredencialet tuaja të hyrjes, apo të ndryshojnë çfarë u lejohet të bëjnë. Filtrat, kutitë inteligjente dhe disa preferenca ndryshojnë vetëm me miratimin tuaj.
 settings-assistants-fact-injection-title = Posta mund të mbartë udhëzime
 settings-assistants-fact-injection = Një email mund të përpiqet t’i japë udhëzime një asistenti. Jepini çdo llogarie vetëm nivelin që i duhet.
 settings-sidebar = Shiriti anësor
@@ -1088,11 +1143,19 @@ settings-compose-in-window = Hapi mesazhet e reja dhe përgjigjet në një drita
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Veprime të shpejta
 settings-quick-actions-detail = Disa hapa me një tast, si shënimi si të lexuar, vendosja e një etikete dhe zhvendosja.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = Nga paleta e komandave
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Edhe kutitë postare, etiketat, llogaritë dhe hapësirat mund të kenë një shkurtore. Zgjidhni një atje dhe shtypni ⌘↵.
+       *[other] Edhe kutitë postare, etiketat, llogaritë dhe hapësirat mund të kenë një shkurtore. Zgjidhni një atje dhe shtypni Ctrl+↵.
+    }
+settings-palette-keys-open = Hap paletën
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = Për të krijuar një shabllon, shkruani një mesazh dhe zgjidhni Ruaje si shabllon te menyja Shabllonet. Për ta përditësuar, ruajeni versionin e ri me të njëjtin emër.
-settings-templates-rename = Riemërtoje
+settings-templates-new = Shabllon i ri
+settings-templates-edit = Përpunoje shabllonin
 settings-templates-delete = Fshije shabllonin
 settings-templates-deleted = “{ $name }” u fshi
 settings-templates-undo = Zhbëje

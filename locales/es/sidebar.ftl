@@ -55,6 +55,10 @@ sidebar-hide-again = Volver a ocultarlos
 sidebar-new-label = Nueva etiqueta
 sidebar-new-folder = Nueva carpeta
 sidebar-new-tag = Nueva marca
+sidebar-account-folders-a11y = { $account }, carpetas
+sidebar-account-labels-a11y = { $account }, etiquetas
+sidebar-new-folder-in = Nueva carpeta en { $account }
+sidebar-new-label-in = Nueva etiqueta en { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Mostrar etiquetas internas
 sidebar-show-folders-inside = Mostrar carpetas internas

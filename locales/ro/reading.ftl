@@ -8,8 +8,13 @@ reading-delete = Șterge
 reading-mark-done = Marchează ca finalizat
 reading-snooze = Amână
 reading-star = Adaugă stea
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Citit
+reading-word-unread = Necitit
+reading-word-move = Mută
 reading-remove-star = Elimină steaua
-reading-add-label = Adaugă o etichetă
+reading-labels = Etichete
+reading-tags = Marcaje
 reading-move-to = Mută în
 reading-move-to-trash = Mută la coș
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Editează ciorna
 reading-edit-draft-tip = Deschide această ciornă în editor
 reading-previous-thread = Conversația anterioară
 reading-next-thread = Conversația următoare
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Caută în această conversație
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } din { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } din { $total }+
+reading-find-none = Niciun rezultat
+reading-find-previous = Rezultatul anterior
+reading-find-next = Rezultatul următor
+reading-find-close = Închide
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Afișează rezultatele din textul restrâns
 
 ## A message's header
 
@@ -80,6 +98,12 @@ reading-save-ask = Salvează…
 reading-saved-to = Salvat în { $folder }
 reading-save-to = Salvează în { $folder }
 reading-save-all = Salvează tot
+reading-save-picked = Salvează { $n }
+reading-files-dragged = { $n ->
+    [one] 1 fișier
+    [few] { $n } fișiere
+   *[other] { $n } de fișiere
+}
 reading-save-all-to = Salvează tot în { $folder }
 reading-drag-not-ready = { $name } încă se descarcă. Trage-l din nou peste câteva momente.
 # An attachment's kind when its name has no extension.
@@ -97,6 +121,7 @@ reading-saved-to-downloads = { $folder } nu există, așa că s-a salvat în Des
 ## The thread
 
 reading-remove-label = Elimină eticheta
+reading-remove-tag = Elimină marcajul
 reading-in-trash-own-server = În coșul de gunoi. Serverul de e-mail îl poate șterge după un timp.
 reading-in-trash-gmail = În coșul de gunoi. Gmail îl șterge definitiv după 30 de zile.
 reading-restore = Restaurează
@@ -288,6 +313,34 @@ notes-save = Salvează nota
 notes-delete = Șterge nota
 notes-deleted = Notă ștearsă
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Răspunde mai târziu
+reply-later-remove = Elimină din Răspunde mai târziu
+reply-later-added = { $n ->
+    [one] Adăugată la Răspunde mai târziu
+    [few] { $n } adăugate la Răspunde mai târziu
+   *[other] { $n } adăugate la Răspunde mai târziu
+}
+reply-later-removed = { $n ->
+    [one] Eliminată din Răspunde mai târziu
+    [few] { $n } eliminate din Răspunde mai târziu
+   *[other] { $n } eliminate din Răspunde mai târziu
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 de răspuns
+    [few] { $n } de răspuns
+   *[other] { $n } de răspuns
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Răspunde la rând
+reply-later-skip = Omite
+reply-later-stop = Oprește
+reply-later-all-answered = Toate au primit răspuns
+reply-later-empty-title = Nimic de răspuns
+reply-later-empty-line = Conversațiile pe care le puneți în Răspunde mai târziu așteaptă aici.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

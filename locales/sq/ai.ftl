@@ -116,7 +116,7 @@ ai-review-go = Nis
 ai-compose-tip = Ndihmë në shkrim
 ai-menu-write = Shkruaj…
 ai-menu-tone = Ndrysho tonin…
-ai-menu-ask = Kërko…
+ai-menu-ask = Ndrysho…
 ai-menu-back = Prapa
 ai-action-write = Shkruaj
 ai-action-reply = Përgjigju
@@ -124,7 +124,7 @@ ai-action-improve = Përmirëso
 ai-action-fix-grammar = Ndreq gramatikën
 ai-action-shorten = Shkurto
 ai-action-expand = Zgjero
-ai-action-ask = Kërko
+ai-action-ask = Ndrysho
 ai-tone-friendlier = Më miqësor
 ai-tone-more-formal = Më zyrtar
 ai-tone-more-direct = Më i drejtpërdrejtë
@@ -160,6 +160,17 @@ ai-fix-correct = Korrigjo
 ai-fix-count = { $count ->
     [one] { $count } korrigjim
     *[other] { $count } korrigjime
+}
+
+# The same, once writing help changed the message any other way (shorter, as asked, translated)
+ai-edit-word = Një ndryshim
+ai-edit-previous = Ndryshimi i mëparshëm
+ai-edit-next = Ndryshimi tjetër
+ai-edit-accepted = Ndryshimet u pranuan
+ai-edit-none = Asgjë për të ndryshuar
+ai-edit-count = { $count ->
+    [one] { $count } ndryshim
+    *[other] { $count } ndryshime
 }
 
 ## What went wrong (`AiError`)

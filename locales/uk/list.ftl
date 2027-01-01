@@ -31,7 +31,8 @@ list-mark-done = Позначити як готове
 list-move-to-inbox = Перемістити у «Вхідні»
 list-read-or-unread = Прочитане чи непрочитане
 list-star = Позначити зірочкою
-list-label = Мітка
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Отримано
 list-move-to = Перемістити
 list-snooze = Відкласти
 list-spam = Спам
@@ -65,6 +66,8 @@ list-new-message = Новий лист
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Немає непрочитаних у «{ $mailbox }»
+list-empty-unread-line = Прочитане досі тут.
 list-empty-search-title = Немає результатів
 # { $query } is what was searched for.
 list-empty-search-line = Нічого не відповідає запиту «{ $query }».
@@ -140,7 +143,7 @@ list-section-rest = РЕШТА
 
 ## Dragging threads
 
-list-drag-other-account = Ці розмови належать іншому обліковому запису.
+list-drag-other-account = Ці розмови належать іншому обліковому запису, а цей не може їх прийняти.
 list-drag-already-in-inbox = Уже у «Вхідних».
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Я
@@ -168,6 +171,26 @@ list-row-messages-a11y =
         [many] { $n } повідомлень
        *[other] { $n } повідомлення
     }
+list-row-group-a11y = Група
+list-group-count-more-a11y = { $n } або більше
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Назад до «Вхідних»
+list-group-done-title =
+    { $n ->
+        [one] Позначити { $n } розмову як готову?
+        [few] Позначити { $n } розмови як готові?
+        [many] Позначити { $n } розмов як готові?
+       *[other] Позначити { $n } розмови як готові?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Перемістити { $n } розмову в кошик?
+        [few] Перемістити { $n } розмови в кошик?
+        [many] Перемістити { $n } розмов у кошик?
+       *[other] Перемістити { $n } розмови в кошик?
+    }
+list-group-ask-starred = Із зірочкою: { $n }.
+list-group-ask-older = Старіші розмови з цим відправником залишаться.
 list-row-invite-a11y = Запрошення
 list-row-attachments-a11y = Вкладення
 list-row-note-a11y = Нотатка: { $note }

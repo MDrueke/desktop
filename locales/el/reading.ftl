@@ -8,8 +8,13 @@ reading-delete = Διαγραφή
 reading-mark-done = Ολοκλήρωση
 reading-snooze = Αναβολή
 reading-star = Αστέρι
+# Words on the toolbar's buttons (Settings › Appearance): as short as they can be.
+reading-word-read = Αναγνωσμένο
+reading-word-unread = Μη αναγνωσμένο
+reading-word-move = Μετακίνηση
 reading-remove-star = Αφαίρεση αστεριού
-reading-add-label = Προσθήκη ετικέτας
+reading-labels = Ετικέτες
+reading-tags = Σημάνσεις
 reading-move-to = Μετακίνηση σε
 reading-move-to-trash = Μετακίνηση στον Κάδο
 # In Drafts, the trash button deletes the draft.
@@ -21,6 +26,19 @@ reading-edit-draft = Επεξεργασία πρόχειρου
 reading-edit-draft-tip = Άνοιγμα αυτού του πρόχειρου στον επεξεργαστή
 reading-previous-thread = Προηγούμενη συζήτηση
 reading-next-thread = Επόμενη συζήτηση
+
+# The bar that finds words in the open conversation.
+reading-find-placeholder = Εύρεση σε αυτήν τη συζήτηση
+# Which of the ones found is lit, and how many there are.
+reading-find-count = { $at } από { $total }
+# The same, when there are more than are counted.
+reading-find-count-more = { $at } από { $total }+
+reading-find-none = Κανένα αποτέλεσμα
+reading-find-previous = Προηγούμενο αποτέλεσμα
+reading-find-next = Επόμενο αποτέλεσμα
+reading-find-close = Κλείσιμο
+# A button: folded messages or hidden quoted text have the words too, and it opens them.
+reading-find-unfold = Εμφάνιση αποτελεσμάτων στο συμπτυγμένο κείμενο
 
 ## A message's header
 
@@ -80,6 +98,11 @@ reading-save-ask = Αποθήκευση…
 reading-saved-to = Αποθηκεύτηκε σε: { $folder }
 reading-save-to = Αποθήκευση σε: { $folder }
 reading-save-all = Αποθήκευση όλων
+reading-save-picked = Αποθήκευση { $n }
+reading-files-dragged = { $n ->
+    [one] 1 αρχείο
+   *[other] { $n } αρχεία
+}
 reading-save-all-to = Αποθήκευση όλων στο { $folder }
 reading-drag-not-ready = Το { $name } κατεβαίνει ακόμα. Σύρετέ το ξανά σε λίγο.
 # An attachment's kind when its name has no extension.
@@ -97,6 +120,7 @@ reading-saved-to-downloads = Ο φάκελος «{ $folder }» δεν υπάρχ
 ## The thread
 
 reading-remove-label = Αφαίρεση ετικέτας
+reading-remove-tag = Αφαίρεση σήμανσης
 reading-in-trash-own-server = Στον Κάδο. Ο διακομιστής αλληλογραφίας σας μπορεί να το διαγράψει μετά από λίγο καιρό.
 reading-in-trash-gmail = Στον Κάδο. Το Gmail το διαγράφει οριστικά μετά από 30 ημέρες.
 reading-restore = Επαναφορά
@@ -279,6 +303,31 @@ notes-save = Αποθήκευση σημείωσης
 notes-delete = Διαγραφή σημείωσης
 notes-deleted = Η σημείωση διαγράφηκε
 
+
+## Reply later (`reply_later_run.rs`): a pile of conversations to answer, one after another.
+# The pile's name in the sidebar, and what puts a conversation on it.
+reply-later-title = Απάντηση αργότερα
+reply-later-remove = Αφαίρεση από «Απάντηση αργότερα»
+reply-later-added = { $n ->
+    [one] Προστέθηκε στην «Απάντηση αργότερα»
+   *[other] Προστέθηκαν { $n } στην «Απάντηση αργότερα»
+}
+reply-later-removed = { $n ->
+    [one] Αφαιρέθηκε από την «Απάντηση αργότερα»
+   *[other] Αφαιρέθηκαν { $n } από την «Απάντηση αργότερα»
+}
+# Over the pile's list.
+reply-later-count = { $n ->
+    [one] 1 προς απάντηση
+   *[other] { $n } προς απάντηση
+}
+# Opens a reply to each in turn: sending one opens the next.
+reply-later-start = Απάντηση στη σειρά
+reply-later-skip = Παράλειψη
+reply-later-stop = Διακοπή
+reply-later-all-answered = Απαντήθηκαν όλες
+reply-later-empty-title = Τίποτα προς απάντηση
+reply-later-empty-line = Οι συζητήσεις που βάζετε στην «Απάντηση αργότερα» περιμένουν εδώ.
 
 ## For screen readers (VoiceOver, Narrator, Orca)
 

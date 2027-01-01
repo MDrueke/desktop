@@ -25,6 +25,7 @@ settings-cancel = Cancel
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Untitled
 settings-address-name-placeholder = John Smith
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = Name
 settings-search = Search settings
@@ -311,6 +312,7 @@ settings-inbox-default = Default
 settings-inbox-starred-first = Starred first
 settings-reading-pane = Reading Pane
 settings-pane-right = Right of list
+settings-pane-below = Below list
 settings-pane-no-split = No split
 settings-density = Density
 settings-density-default = Default
@@ -334,6 +336,19 @@ settings-inbox-zero-daylight = Sun and moon
 settings-inbox-zero-classic = Classic
 # Settings › Appearance: which buttons a conversation's row in the list shows under the pointer.
 settings-row-buttons = Buttons on a conversation, up to four
+settings-worded-buttons = Words on the toolbar’s buttons
+settings-worded-buttons-detail = Where there is room, with Reply, Reply all and Forward among them.
+settings-column-titles = Column titles
+settings-column-titles-detail = From, Subject and Received over the list.
+settings-checkboxes = Always show checkboxes
+settings-checkboxes-detail = In the place of senders’ pictures, not only under the pointer.
+settings-mailbox-names = Mailbox names
+settings-mailbox-names-detail = What Sent, Done, Spam and Trash are called. Nothing changes on the server.
+# The mark on an email to come back to: a star, or a flag as in Apple Mail and Outlook.
+settings-mark = Star or flag
+settings-mark-detail = How an email you mark to come back to is shown. Both are the same mark in other mail apps.
+settings-mark-star = Star
+settings-mark-flag = Flag
 settings-row-button-done = Mark done
 settings-row-button-snooze = Snooze
 settings-row-button-remind = Remind me if no reply
@@ -345,6 +360,25 @@ settings-newest-first = Newest message first
 settings-newest-first-detail = Conversations open with the latest message at the top.
 settings-conversations = Group messages into conversations
 settings-conversations-detail = Replies sit together in one row. Off, the list shows each email on its own.
+settings-group-by-sender = Group mail by sender
+settings-group-by-sender-detail = Conversations with one person or service share one row.
+# Settings › Appearance: layouts to start from. { $preset } is one's name: Nimbra, Gmail,
+# Apple Mail or Outlook.
+settings-presets = Presets
+settings-presets-detail = A layout to start from. Sets the reading pane, the list, the toolbar and the mailbox names, and also conversations, the order of messages and where a new message opens. You can change each one after.
+settings-presets-changed =
+    { $n ->
+        [one] One setting changed from { $preset }
+       *[other] { $n } settings changed from { $preset }
+    }
+# The dialog before a preset replaces settings changed by hand.
+settings-presets-title = Use the { $preset } preset?
+settings-presets-confirm = Use { $preset }
+settings-presets-asks =
+    { $n ->
+        [one] It replaces the one layout setting you changed.
+       *[other] It replaces the { $n } layout settings you changed.
+    }
 settings-deduplicate-mail = Combine duplicate emails
 settings-deduplicate-mail-detail = When the same email reaches several of your accounts, All inboxes shows it as one row and you’re alerted once. What you do to it applies to every copy.
 settings-pictures = Profile Pictures
@@ -402,11 +436,22 @@ settings-mark-read-after =
        *[other] After { $n } seconds
     }
 settings-mark-read-manually = Manually
+settings-keep-read = Keep mail you read under Unread
+settings-keep-read-detail = A conversation you open under Unread stays in the list until you leave it and come back.
 settings-space-next-unread = Space opens the next unread
 settings-space-next-unread-detail = At the end of a message, Space moves on to the next unread conversation.
+# Where in the message list a message lands: top, middle or bottom.
+settings-landing = Scroll the next message to
+settings-landing-detail = When ↓ or J goes to one that is not fully in view.
+settings-landing-top = Top
+settings-landing-middle = Middle
+settings-landing-bottom = Bottom
 settings-attachments = Show attachments
 settings-attachments-below = Below message
 settings-attachments-above = Above message
+settings-file-pictures = Show thumbnails of attachments
+settings-file-pictures-detail = Images, downloaded when you open a message with up to 5 MB of attachments. Never in Spam.
+settings-file-pictures-detail-pdf = Images and PDFs, downloaded when you open a message with up to 5 MB of attachments. Never in Spam.
 settings-original = Show original formatting
 settings-original-detail = Press ⇧V to switch one message.
 settings-renderer = Email renderer
@@ -803,6 +848,11 @@ settings-account-edit = Edit account
 # What the user calls the account, shown in the sidebar instead of its address.
 settings-account-nickname = Name
 settings-account-nickname-detail = Shown in the sidebar instead of the address. Never sent.
+settings-account-picture = Picture
+# A button on an account's page: takes the icon of the company's website as the account's picture.
+settings-account-site-icon = Use site icon
+# { $site } is the company's website, as example.com.
+settings-account-site-icon-detail = Takes the icon of { $site } as this account’s picture. The site sees your IP address, never your email address.
 settings-account-color = Color
 settings-account-color-detail = Tints what is selected in the sidebar while this account is shown. Also marks its emails when Account colors is on, in Appearance.
 settings-account-avatar-color = Avatar color
@@ -936,6 +986,13 @@ settings-assistants-did-send = { $name } asked to send a draft
 settings-assistants-did-filters = { $name } listed filters
 settings-assistants-did-add-filter = { $name } asked to add a filter
 settings-assistants-did-delete-filter = { $name } asked to delete a filter
+settings-assistants-did-smart = { $name } listed smart mailboxes
+settings-assistants-did-add-smart = { $name } asked to add a smart mailbox
+settings-assistants-did-change-smart = { $name } asked to change a smart mailbox
+settings-assistants-did-delete-smart = { $name } asked to delete a smart mailbox
+settings-assistants-did-settings = { $name } looked at your settings
+settings-assistants-did-change-setting = { $name } asked to change a setting
+settings-assistants-did-change-settings = { $name } asked to change your settings
 settings-assistants-no-activity = Nothing yet.
 settings-assistants-was-refused = Refused
 settings-assistants-failed = Failed
@@ -945,7 +1002,7 @@ settings-assistants-fact-provider = Mail an assistant reads is handled under tha
 settings-assistants-fact-send-title = You approve every message
 settings-assistants-fact-send = Nothing is sent without your yes in Nimbra, and you can still undo it for a few seconds after.
 settings-assistants-fact-never-title = Some things stay off limits
-settings-assistants-fact-never = Assistants can never delete mail for good, change settings, or see your sign-ins. They can add or delete a filter only with your yes.
+settings-assistants-fact-asks = Assistants can never delete mail for good, see your sign-ins, or change what they may do. Filters, smart mailboxes and a few settings change only with your yes.
 settings-assistants-fact-injection-title = Mail can carry instructions
 settings-assistants-fact-injection = An email can try to give an assistant instructions. Give each account only the level it needs.
 
@@ -1061,6 +1118,14 @@ settings-note-color-detail = Used for notes in the list and in open emails.
 # Settings › Shortcuts: the list of quick actions, and what they are.
 settings-quick-actions = Quick actions
 settings-quick-actions-detail = Several steps with one key, like mark read, label and move.
+# Settings › Shortcuts: the mailboxes, labels and the like given a key in the command palette.
+settings-palette-keys = From the command palette
+settings-palette-keys-detail =
+    { $os ->
+        [macos] Mailboxes, labels, accounts and Spaces can have a shortcut too. Pick one there and press ⌘↵.
+       *[other] Mailboxes, labels, accounts and Spaces can have a shortcut too. Pick one there and press Ctrl+↵.
+    }
+settings-palette-keys-open = Open palette
 
 ## Settings › Filters: what to do with new mail that matches a search, as Gmail's filters.
 settings-filters-what = Sort new mail as it arrives.
@@ -1136,8 +1201,8 @@ settings-filter-does-trash = move to Trash
 
 ## Composing › Templates (the composer's saved messages)
 
-settings-templates-how = To create a template, write a message and choose Save as template from the Templates menu. To update one, save your new version under the same name.
-settings-templates-rename = Rename
+settings-templates-new = New template
+settings-templates-edit = Edit template
 settings-templates-delete = Delete template
 settings-templates-deleted = “{ $name }” deleted
 settings-templates-undo = Undo

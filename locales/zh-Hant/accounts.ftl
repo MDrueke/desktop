@@ -39,6 +39,8 @@ accounts-signed-out-other = 已登出該帳號。其郵件已從這部{ -device 
 accounts-signed-out = 已登出。保存在這部{ -device }上的郵件已移除。
 accounts-picture-not-opened = Nimbra 無法打開該檔案。請選擇其他圖片。
 accounts-picture-not-read = Nimbra 無法讀取該檔案。請選擇其他圖片。
+accounts-site-not-reached = Nimbra 無法連線到 { $site }。請稍後再試一次。
+accounts-site-no-icon = { $site } 沒有 Nimbra 可用的圖像。請在「設定 › 帳號」中點按該帳號的圖片來選擇。
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

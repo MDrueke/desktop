@@ -218,6 +218,7 @@ mod tests {
     fn links_say_where_they_go_but_not_the_address() {
         let mut block = paragraph("Click here now", 0);
         block.spans.push(Span {
+            phone: None,
             range: 6..10,
             bold: false,
             italic: false,

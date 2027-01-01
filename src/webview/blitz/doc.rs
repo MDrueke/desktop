@@ -39,6 +39,7 @@ use kurbo::{Affine, Rect};
 use peniko::{Color, Fill};
 
 use super::dark::{self, Darkened, Rgb};
+use super::find::Finding;
 use super::gifs::Gifs;
 use super::net::{MailNavigation, MailNet, MailShell};
 use super::{Event, PENDING, tell};
@@ -191,6 +192,9 @@ pub(super) struct EmailDoc {
     waiting: Vec<Measured>,
     /// Lists of the links asked for before the next layout.
     listing: Vec<Listed>,
+    /// What the find bar looks for, and who asked where it is before the next layout.
+    finding: Finding,
+    finds: Vec<Listed>,
     /// The link under the pointer, as last told.
     link: Option<String>,
     picked: Option<Picked>,
@@ -245,6 +249,8 @@ impl EmailDoc {
             changed: true,
             waiting: Vec::new(),
             listing: Vec::new(),
+            finding: Finding::default(),
+            finds: Vec::new(),
             link: None,
             picked: None,
             extending: false,
@@ -450,6 +456,12 @@ impl EmailDoc {
                 answer(listed.clone());
             }
         }
+        if !self.finding.words.is_empty() {
+            self.finding.look(doc);
+        }
+        for answer in std::mem::take(&mut self.finds) {
+            answer(self.finding.answer());
+        }
         grew
     }
 
@@ -480,6 +492,23 @@ impl EmailDoc {
         match self.doc.as_ref() {
             Some(doc) if self.laid_out && !self.relayout => answer(links(doc)),
             _ => self.listing.push(answer),
+        }
+    }
+
+    /// Marks `words`, the `lit`th strongest, and answers where they are (`find::Finding`),
+    /// once the email is laid out. No words takes the marks away.
+    pub(super) fn find(&mut self, words: String, lit: Option<usize>, answer: Listed) {
+        self.finding.lit = lit;
+        self.changed = true;
+        let before = std::mem::replace(&mut self.finding.words, words);
+        match self.doc.as_ref() {
+            Some(doc) if self.laid_out && !self.relayout => {
+                if before != self.finding.words {
+                    self.finding.look(doc);
+                }
+                answer(self.finding.answer());
+            }
+            _ => self.finds.push(answer),
         }
     }
 
@@ -649,7 +678,10 @@ impl EmailDoc {
                 continue;
             }
             let rows = rows_of(tile);
-            let scene = record(doc, width, rows, tile * TILE, scale, canvas, page.is_some());
+            let from = tile * TILE;
+            let mut scene = record(doc, width, rows, from, scale, canvas, page.is_some());
+            self.finding
+                .draw(&mut scene, from, rows, scale, page.is_some());
             recorded += 1;
             if let Some(kept) = self.tiles.get_mut(&tile)
                 && kept.rows == rows
@@ -858,6 +890,12 @@ impl EmailDoc {
         if link != self.link {
             self.link = link.clone();
             tell(Event::Hovered(self.id, link));
+        }
+        if matches!(at.kind, Pointer::Up)
+            && at.button == 0
+            && let Some((text, _)) = super::copy::selected(doc)
+        {
+            tell(Event::Selected(text));
         }
         // An image map's link, which Blitz knows nothing of.
         match at.kind {
@@ -1828,6 +1866,53 @@ mod tests {
              <mark id=\"nimbra-found\">word</mark></body>",
         );
         assert_eq!(doc.found_points(), Some(200.));
+    }
+
+    /// Where the find bar's `words` are in an email, as its page answers.
+    fn finds(doc: &mut EmailDoc, words: &str, lit: Option<usize>) -> Vec<f32> {
+        let answer = Arc::new(std::sync::Mutex::new(String::new()));
+        let into = answer.clone();
+        doc.find(
+            words.into(),
+            lit,
+            Box::new(move |found| *into.lock().unwrap() = found),
+        );
+        doc.settle();
+        let answer = answer.lock().unwrap();
+        crate::webview::finds(&answer)
+    }
+
+    #[test]
+    fn the_find_bar_finds_what_shows_and_marks_it() {
+        let mut doc = shown(
+            41,
+            "<body style=\"margin:0;font:16px/20px sans-serif\">\
+             <div style=\"display:none\">lunch</div>\
+             <div style=\"max-height:0;overflow:hidden\">lunch</div>\
+             <div style=\"opacity:0\">lunch</div>\
+             <div style=\"padding-top:100px\">Our <b>Lun</b>ch, then</div>\
+             <table><tr><td>lunch</td></tr></table></body>",
+        );
+        let found = finds(&mut doc, "lunch", Some(0));
+        // In two elements, in any case; in a table once; nothing of what is hidden.
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0] >= 100. && found[1] > found[0], "{found:?}");
+        // The marks are in the picture, and go with the words.
+        let amber = |doc: &mut EmailDoc| {
+            let scale = doc.doc.as_ref().unwrap().viewport().scale_f64();
+            let (width, rows) = doc.device;
+            let blitz = doc.doc.as_mut().unwrap();
+            let mut scene = record(blitz, width, rows, 0, scale, Color::WHITE, false);
+            doc.finding.draw(&mut scene, 0, rows, scale, false);
+            raster(&scene, width, rows)
+                .chunks(4)
+                .filter(|p| p[1].abs_diff(166) < 12 && p[0].abs_diff(p[2]) > 180)
+                .count()
+        };
+        let marked = amber(&mut doc);
+        assert!(marked > 200, "{marked}");
+        assert!(finds(&mut doc, "", None).is_empty());
+        assert_eq!(amber(&mut doc), 0);
     }
 
     #[test]

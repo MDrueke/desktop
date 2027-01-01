@@ -47,6 +47,10 @@ sidebar-hide-again = Znovu je skrýt
 sidebar-new-label = Nový štítek
 sidebar-new-folder = Nová složka
 sidebar-new-tag = Nová značka
+sidebar-account-folders-a11y = { $account }, složky
+sidebar-account-labels-a11y = { $account }, štítky
+sidebar-new-folder-in = Nová složka v účtu { $account }
+sidebar-new-label-in = Nový štítek v účtu { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Zobrazit vnořené štítky
 sidebar-show-folders-inside = Zobrazit vnořené složky

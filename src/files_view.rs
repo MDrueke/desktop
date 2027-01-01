@@ -1,6 +1,6 @@
 //! Files: every file attached to the mail kept on this device (`MailStore::files`), newest
 //! first under the list's date headings, narrowed by kind, by sender and by name. A file
-//! opens its conversation at the message it came in, its card outlined; Quick Look and Save
+//! opens its conversation at the message it came in, its card outlined for a moment; Quick Look and Save
 //! work from the row, and several picked files are saved together.
 //!
 //! The list holds files, not conversations: `mails` holds each listed file's conversation
@@ -1516,7 +1516,14 @@ impl Nimbra {
         {
             let top = slot_top(&slots, at, FILE_ROW_H);
             let scroll = -from_screen(self.list_scroll.offset().y);
-            if let Some(to) = reveal_scroll(top, top + FILE_ROW_H, scroll, view_h, 40.) {
+            if let Some(to) = reveal_scroll(
+                top,
+                top + FILE_ROW_H,
+                scroll,
+                view_h,
+                40.,
+                self.look.landing,
+            ) {
                 self.list_scroll
                     .set_offset(gpui::point(px(0.), to_screen(-to)));
             }
@@ -1704,9 +1711,9 @@ impl Nimbra {
         &self,
         t: &Theme,
         k: usize,
+        at: bool,
         picked: bool,
-        glyph: &str,
-        tint: (u32, u32),
+        (glyph, tint): (&str, (u32, u32)),
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let side = 22.;
@@ -1766,7 +1773,12 @@ impl Nimbra {
                 } else {
                     t!("list-select")
                 },
-                "",
+                // The key picks the file the keys are on: only its row shows it.
+                if at {
+                    crate::shortcuts::label("pick-thread")
+                } else {
+                    SharedString::default()
+                },
             ))
             // On press, kept from the row: it does not open.
             .on_mouse_down(
@@ -1821,27 +1833,36 @@ impl Nimbra {
         };
         // Each button takes the row's height and more than its own width, and keeps the
         // press: one a little off its icon never opens the row instead.
-        let hit = |id: &'static str, glyph: &str, what: Fetch, tip: SharedString| {
-            div()
-                .id((id, k))
-                .group(id)
-                .flex()
-                .items_center()
-                .justify_center()
-                .w(dp(38.))
-                .h(dp(FILE_ROW_H))
-                .cursor_pointer()
-                .role(gpui::Role::Button)
-                .labelled_tip(t.dark, tip, "")
-                .own_press()
-                .child(
-                    reading::attachment_button(t, glyph, busy(what), false)
-                        .group_hover(id, move |s| s.bg(hover)),
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.stop_propagation();
-                    this.fetch_file(k, what, cx)
-                }))
+        let hit =
+            |id: &'static str, glyph: &str, what: Fetch, tip: SharedString, key: SharedString| {
+                div()
+                    .id((id, k))
+                    .group(id)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .w(dp(38.))
+                    .h(dp(FILE_ROW_H))
+                    .cursor_pointer()
+                    .role(gpui::Role::Button)
+                    .labelled_tip(t.dark, tip, key)
+                    .own_press()
+                    .child(
+                        reading::attachment_button(t, glyph, busy(what), false)
+                            .group_hover(id, move |s| s.bg(hover)),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.fetch_file(k, what, cx)
+                    }))
+            };
+        // Space looks at the file the keys are on (`files_look`): only its row shows it, and
+        // only where the button does the same.
+        let does_same = space_fetch(&f.file.attachment, cfg!(target_os = "macos")) == look;
+        let look_key = if at && does_same {
+            crate::shortcuts::label("page-down")
+        } else {
+            SharedString::default()
         };
         let buttons = div()
             .flex()
@@ -1849,12 +1870,13 @@ impl Nimbra {
             .items_center()
             // Out to the row's edge.
             .mr(dp(-10.))
-            .child(hit("file-look", look_icon, look, look_label))
+            .child(hit("file-look", look_icon, look, look_label, look_key))
             .child(hit(
                 "file-save",
                 "download",
                 Fetch::Save,
                 t!("reading-save-ask"),
+                SharedString::default(),
             ));
         let meta = div()
             .flex()
@@ -1895,7 +1917,7 @@ impl Nimbra {
                 this.click_file(k, event.modifiers(), cx)
             }))
             .map(|d| self.drags_out(d, false, t.dark, move |this| this.files_to_drag(k), cx))
-            .child(self.file_pick_box(t, k, picked, glyph, tint, cx))
+            .child(self.file_pick_box(t, k, at, picked, (glyph, tint), cx))
             .child(
                 div()
                     .flex()

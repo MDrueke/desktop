@@ -244,9 +244,10 @@ impl BlitzView {
 
     /// Blitz runs no scripts. Of the app's own fixed ones it answers from its document
     /// `LINKS` (where the email's links are) and those of a selection held at the edge
-    /// (`HELD`, `SELECTING`; `select_to` is `hold_at`'s), and does `TO_LEFT`; the keyboard's
-    /// ring round a link is the app's own over a Blitz email
-    /// (`linux::HtmlView::drawn_by_app`). Any other gets no answer.
+    /// (`HELD`, `SELECTING`; `select_to` is `hold_at`'s), does `TO_LEFT`, and marks what the
+    /// find bar looks for (`find_script`); the keyboard's ring round a link is the app's own
+    /// over a Blitz email (`linux::HtmlView::drawn_by_app`). Any other answers nothing, as
+    /// one that fails in a web view.
     pub fn run_script(&self, script: &str, answer: impl Fn(String) + Send + 'static) {
         use crate::webview::{HELD, LINKS, SELECTING, TO_LEFT};
         let id = self.shared.id;
@@ -260,6 +261,10 @@ impl BlitzView {
             });
         } else if script == TO_LEFT {
             self.shared.scroll_x.set(0.);
+        } else if let Some((words, lit)) = crate::webview::find_asked(script) {
+            run_on(id, move |doc| doc.find(words, lit, Box::new(answer)));
+        } else {
+            answer(String::new());
         }
     }
 

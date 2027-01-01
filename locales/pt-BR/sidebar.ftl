@@ -55,6 +55,10 @@ sidebar-hide-again = Ocultar de novo
 sidebar-new-label = Novo marcador
 sidebar-new-folder = Nova pasta
 sidebar-new-tag = Nova etiqueta
+sidebar-account-folders-a11y = { $account }, pastas
+sidebar-account-labels-a11y = { $account }, marcadores
+sidebar-new-folder-in = Nova pasta em { $account }
+sidebar-new-label-in = Novo marcador em { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Mostrar marcadores internos
 sidebar-show-folders-inside = Mostrar pastas internas

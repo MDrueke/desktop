@@ -62,9 +62,14 @@
 /// subject and sender above it have (in line with the toolbar's first icon), whatever margins the email sets (many set none, and
 /// their content would touch the edges). It is the page's padding, so the email's own
 /// background still fills the view (a body's background spreads to the whole page).
+///
+/// A list item holding a paragraph also wins over `white-space:pre`, which Google Docs mail
+/// sets on each one: the line breaks around the paragraph would be drawn, and the bullet
+/// would sit a line above its text. The words keep the spacing their own spans give them.
 const DEFAULTS: &str = ":where(html){font:14px/1.5 Geist,-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}\
 html{padding:20px!important}body{margin:0!important}:where(body){display:flow-root}\
-:where(pre,code,tt){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.92em}";
+:where(pre,code,tt){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.92em}\
+li:has(>p){white-space:normal!important}";
 
 /// How much an email in its own formatting is zoomed at the mail text size: as much larger
 /// or smaller than Default as the reader's text is (1 at Default).
@@ -485,12 +490,7 @@ r.left+X,r.top+Y,r.width,r.height,i])}return JSON.stringify(o)})()";
 /// What `LINKS` answered, as links the keyboard may stop on: only web and mail links, cut
 /// to their limits again, at a place in the page. Anything else in the answer is dropped.
 pub fn page_links(answer: &str) -> Vec<PageLink> {
-    // A string the platform may hand back quoted (as JSON), or as it is.
-    let value: serde_json::Value = match serde_json::from_str(answer.trim()) {
-        Ok(serde_json::Value::String(inner)) => serde_json::from_str(&inner).unwrap_or_default(),
-        Ok(value) => value,
-        Err(_) => return Vec::new(),
-    };
+    let value = answered(answer);
     let Some(items) = value.as_array() else {
         return Vec::new();
     };
@@ -552,6 +552,50 @@ a.style.outline='2px solid rgb({r},{g},{b})';a.style.outlineOffset='2px'}})()"
 
 /// Scrolls a page wider than its column back to its left edge, as its conversation is left.
 pub const TO_LEFT: &str = "window.scrollTo(0,window.scrollY)";
+
+/// The most of the words looked for that are marked in one email (`find.js`).
+pub const MOST_FINDS: usize = 1000;
+
+/// `find.js`, run for `words` with the `lit`th marked strongest; no words takes the marks
+/// away. The words are the user's, and reach it as a string.
+pub fn find_script(words: &str, lit: Option<usize>) -> String {
+    let words = serde_json::Value::from(words);
+    let lit = lit.map_or(-1, |lit| lit as i64);
+    format!("{}({words},{lit})", include_str!("find.js").trim_end())
+}
+
+/// The words and the one to mark strongest of a `find_script`, for a view that runs no
+/// scripts (Blitz's); `None` for any other script.
+#[cfg(target_os = "linux")]
+pub fn find_asked(script: &str) -> Option<(String, Option<usize>)> {
+    let asked = script.strip_prefix(include_str!("find.js").trim_end())?;
+    let asked = asked.strip_prefix('(')?.strip_suffix(')')?;
+    let (words, lit): (String, i64) = serde_json::from_str(&format!("[{asked}]")).ok()?;
+    Some((words, usize::try_from(lit).ok()))
+}
+
+/// What `find.js` answered: how far down the page each one is, in CSS pixels. The page is
+/// the sender's: anything but numbers is dropped.
+pub fn finds(answer: &str) -> Vec<f32> {
+    answered(answer)
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|y| y.as_f64().map(|y| y as f32))
+        .filter(|y| y.is_finite() && y.abs() < 1e7)
+        .take(MOST_FINDS)
+        .collect()
+}
+
+/// What a page answered in JSON: a string the platform may hand back quoted (as JSON
+/// again), or as it is.
+fn answered(answer: &str) -> serde_json::Value {
+    match serde_json::from_str(answer.trim()) {
+        Ok(serde_json::Value::String(inner)) => serde_json::from_str(&inner).unwrap_or_default(),
+        Ok(value) => value,
+        Err(_) => serde_json::Value::Null,
+    }
+}
 
 /// Run as the button goes down in an email: what is selected there now, for `SELECTING`.
 /// Run by the app, not the mail; fixed text, as the two below but for their numbers.
@@ -734,15 +778,28 @@ mod tests {
         assert!(policy < blocked.find("<p>Hi</p>").unwrap());
         assert!(!blocked.contains("<body>"));
         // Our defaults never outrank the email's own styles or touch its layout, except for
-        // the space around it (the page's padding and the body's margin).
-        let space = ["html{padding:20px!important", "body{margin:0!important"];
+        // the space around it (the page's padding and the body's margin) and a list item's
+        // line breaks around its paragraph.
+        let own = [
+            "html{padding:20px!important",
+            "body{margin:0!important",
+            "li:has(>p){white-space:normal!important",
+        ];
         assert!(
             DEFAULTS
                 .split('}')
                 .filter(|rule| !rule.is_empty())
-                .all(|rule| rule.starts_with(":where(") || space.contains(&rule))
+                .all(|rule| rule.starts_with(":where(") || own.contains(&rule))
         );
         assert!(!DEFAULTS.contains("max-width") && !DEFAULTS.contains("overflow-wrap"));
+    }
+
+    /// Google Docs mail says `white-space:pre` on each list item, around a paragraph on a
+    /// line of its own: kept, those line breaks put the bullet a line above its text.
+    #[test]
+    fn a_list_items_paragraph_starts_beside_its_bullet() {
+        let mail = "<ul><li style=\"white-space:pre\">\n<p>Hi</p>\n</li></ul>";
+        assert!(document(mail, false).contains("li:has(>p){white-space:normal!important}"));
     }
 
     #[test]
@@ -756,6 +813,27 @@ mod tests {
     }
 
     /// Without it an email would never get a height, nor show.
+    #[test]
+    fn what_a_page_answers_of_its_finds_is_only_places() {
+        assert_eq!(finds("\"[12.5,40]\""), [12.5, 40.]);
+        assert_eq!(finds("[1,\"x\",null,1e99,{\"y\":2}]"), [1.]);
+        assert!(finds("nonsense").is_empty());
+        let many = format!("[{}]", vec!["1"; MOST_FINDS + 5].join(","));
+        assert_eq!(finds(&many).len(), MOST_FINDS);
+        // What is typed reaches the page as a string, whatever it is.
+        let script = find_script("a\"),alert(1),(\"", Some(2));
+        assert!(script.ends_with(r#"("a\"),alert(1),(\"",2)"#));
+        assert!(find_script("", None).ends_with("(\"\",-1)"));
+        #[cfg(target_os = "linux")]
+        {
+            let asked = find_asked(&script);
+            assert_eq!(asked, Some(("a\"),alert(1),(\"".to_string(), Some(2))));
+            let none = find_asked(&find_script("", None));
+            assert_eq!(none, Some((String::new(), None)));
+            assert_eq!(find_asked(LINKS), None);
+        }
+    }
+
     #[test]
     fn an_emails_page_has_the_policy_its_height_waits_for() {
         assert!(MEASURE.contains("!d.querySelector('meta[http-equiv]'))return 0;"));

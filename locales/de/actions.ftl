@@ -49,6 +49,7 @@ actions-menu-no-matches = Keine Treffer
 actions-menu-labels-need-account = Labels brauchen ein verbundenes Konto.
 actions-menu-one-account = Wähle Konversationen aus einem Konto.
 actions-menu-no-labels = Du hast noch keine Labels.
+actions-menu-no-tags = Du hast noch keine Schlagwörter.
 actions-menu-create-new = Neu erstellen …
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Alle Anhänge speichern
 actions-menu-avatar-color = Avatarfarbe
 actions-menu-always-show-in = Immer anzeigen in…
 actions-menu-category-automatic = Automatisch
+actions-menu-category-put = { $name } wird immer in { $category } angezeigt
+actions-menu-category-put-automatic = { $name } wird wieder automatisch sortiert
 actions-menu-filter-like-this = Ähnliche Nachrichten filtern
 actions-menu-block-name = { $name } blockieren
 actions-menu-unblock-name = { $name } nicht mehr blockieren

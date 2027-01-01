@@ -7,7 +7,8 @@
 //! hold addresses and subject words, which the line under the buttons says). Left out on
 //! purpose: what assistants may do (a file must never grant access to mail), Apple Contacts
 //! (each Mac's own permission), Gatekeeper (it holds mail back from the moment it is turned
-//! on, and is kept with each account's mail, as blocked senders are), and state that is no
+//! on, and is kept with each account's mail, as blocked senders are), Reply later (transient
+//! per-conversation state kept locally on this computer), and state that is no
 //! setting (where windows sit, what was seen).
 
 use super::*;
@@ -30,12 +31,14 @@ const SWIPES: &str = "swipes";
 const SIDEBAR: &str = "sidebar";
 const APP_ICON: &str = "app_icon";
 const LIST: &str = "list";
+const CONVERSATIONS: &str = "conversations";
 const SCROLLBARS: &str = "scrollbars";
 const TRAY: &str = "tray";
 const SAVING: &str = "saving";
 const AI: &str = "ai";
 const NOTES: &str = "notes";
 const COLOR_RULES: &str = "color_rules";
+const SMART_MAILBOXES: &str = "smart_mailboxes";
 const DISPLAY: &str = "display";
 
 /// The stores the accounts' filters are kept in (`Nimbra::filter_stores`).
@@ -94,13 +97,22 @@ impl Nimbra {
         &self,
         filters: &HashMap<String, Vec<Filter>>,
     ) -> anyhow::Result<Vec<u8>> {
-        let app = app_values(&AppPart {
+        let app = app_values(&self.app_part_now())?;
+        backup::export_with(&self.settings, app, |id| {
+            filters.get(id).cloned().unwrap_or_default()
+        })
+    }
+
+    /// The app's part of the settings, as they are.
+    fn app_part_now(&self) -> AppPart {
+        AppPart {
             shortcuts: Some(crate::shortcuts::current()),
             quick_actions: Some(crate::quick_actions::current()),
             swipes: Some(self.swipes),
             sidebar: Some(self.sidebar_prefs),
             icon: Some(crate::app_icon::current().to_string()),
             list: Some(self.look),
+            conversations: Some(self.settings.conversations),
             scrollbars: Some(crate::scrollbars::ScrollbarPrefs {
                 shown: crate::scrollbars::shown(),
             }),
@@ -109,14 +121,26 @@ impl Nimbra {
             ai: Some(crate::ai::settings::load().for_backup()),
             notes: crate::notes::read(|notes| notes.for_backup(note_accounts(&self.settings))),
             color_rules: crate::color_rules_kept::read(Clone::clone),
+            smart_mailboxes: crate::smart_mailboxes::for_backup(),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::current(),
                 interface_size: Some(crate::ui::interface_size(self.settings.interface_zoom)),
             }),
-        })?;
-        backup::export_with(&self.settings, app, |id| {
-            filters.get(id).cloned().unwrap_or_default()
-        })
+        }
+    }
+
+    /// The settings that are no one account's, as a backup's bytes: what the settings file
+    /// holds, and what it leaves out of them (`settings_file::LEFT_OUT`).
+    pub(in crate::app) fn preferences_file(&self) -> anyhow::Result<Vec<u8>> {
+        preferences_of(self.settings.clone(), self.app_part_now())
+    }
+
+    /// `preferences_file` as it would be with `backup` in place: what of it can't be read is
+    /// not there, or is as it was.
+    pub(in crate::app) fn preferences_file_with(&self, backup: &Backup) -> anyhow::Result<Vec<u8>> {
+        let mut settings = self.settings.clone();
+        backup.apply(&mut settings);
+        preferences_of(settings, app_part(&backup.app))
     }
 
     /// Puts a backup in place, and in effect at once.
@@ -125,7 +149,14 @@ impl Nimbra {
         let away = self.shown_away();
         let mut next = self.settings.clone();
         backup.apply(&mut next);
+        // The engine brings the size here to its own steps too, when the file has none.
+        if backup.preferences.interface_zoom.is_none() {
+            next.interface_zoom = self.settings.interface_zoom;
+        }
         // Those that do more than keep a value go through their own setters first.
+        if next.language != self.settings.language {
+            self.set_language(next.language.clone(), cx);
+        }
         self.set_theme(next.theme, cx);
         self.replace_colors(next.theme_colors, next.custom_colors.clone(), cx);
         self.set_interface_zoom(next.interface_zoom, cx);
@@ -145,7 +176,13 @@ impl Nimbra {
             })
             .map(|a| a.id.clone())
             .collect();
-        self.settings = next;
+        let hides = next.sidebar_auto_hide;
+        // Changed by the file: hidden or back at once, not from the next launch.
+        let slides = hides != self.settings.sidebar_auto_hide && hides == self.sidebar_open;
+        let before = std::mem::replace(&mut self.settings, next);
+        if slides {
+            self.slide_sidebar(cx);
+        }
         self.save_settings(cx);
         // Each account's window, the backup's for those without one of their own.
         self.apply_keep_mail(cx);
@@ -158,6 +195,7 @@ impl Nimbra {
         for id in rebuilt {
             self.reconnect(&id, cx);
         }
+        self.categories_changed(&before, cx);
         // The file's Spaces, when it had some: the switcher, sidebar and keys at once.
         self.spaces_imported(away, cx);
         // The Mac app's own part, each checked as its own file is when read.
@@ -189,6 +227,10 @@ impl Nimbra {
         if let Some(look) = part.list {
             self.set_look(look, cx);
         }
+        // Lists the mailbox again when it changes.
+        if let Some(on) = part.conversations {
+            self.set_conversations(on, cx);
+        }
         if let Some(prefs) = part.scrollbars {
             crate::scrollbars::set_shown(prefs.shown);
         }
@@ -206,6 +248,9 @@ impl Nimbra {
         }
         if let Some(rules) = part.color_rules {
             crate::color_rules_kept::restore(rules);
+        }
+        if let Some(mailboxes) = part.smart_mailboxes {
+            crate::smart_mailboxes::change(|list| *list = mailboxes);
         }
         if let Some(display) = part.display {
             // The engine keeps interface sizes to its own steps (175% at most): the app's
@@ -298,10 +343,30 @@ impl SettingsWindow {
                         .size_0(),
                 )
             });
+        let file = self.setting_row(
+            t,
+            setting!(
+                General,
+                "settings-file",
+                "settings-file-title",
+                "settings-file-detail",
+                keywords = ["json", "preferences", "edit", "dotfiles", "configuration"]
+            ),
+            |id| {
+                button(t, ButtonKind::Secondary, &t!("settings-file-open"), None)
+                    .id(id)
+                    .a11y_button(t!("settings-file-open"))
+                    .stop(self.stops.get(id, cx), t)
+                    .press_soft()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.owner.update(cx, |n, cx| n.open_settings_file(cx));
+                    }))
+            },
+        );
         group(
             t,
             Some(&t!("settings-backup")),
-            vec![stacked_row(t, &title, &detail, buttons)],
+            vec![stacked_row(t, &title, &detail, buttons), file],
         )
     }
 
@@ -508,6 +573,9 @@ struct AppPart {
     icon: Option<String>,
     /// Settings › Appearance: the list's layout and Inbox zero (`list_look.rs`).
     list: Option<crate::list_look::ListLook>,
+    /// Settings › Appearance: messages grouped into conversations. The engine's part of a
+    /// backup doesn't have it.
+    conversations: Option<bool>,
     scrollbars: Option<crate::scrollbars::ScrollbarPrefs>,
     tray: Option<crate::tray::TrayPrefs>,
     /// Where attachments are saved (`SaveTo::here` once read).
@@ -519,6 +587,8 @@ struct AppPart {
     notes: Option<crate::notes::Notes>,
     /// Colour rules, written whole; importing replaces those here (`color_rules_kept::restore`).
     color_rules: Option<crate::color_rules::ColorRules>,
+    /// Smart mailboxes, written whole; importing replaces those here.
+    smart_mailboxes: Option<Vec<crate::smart_mailboxes::SmartMailbox>>,
     /// Settings › Appearance: the system's text size followed, the contrast, and the
     /// interface size as picked (`display_prefs.rs`).
     display: Option<DisplayPart>,
@@ -535,6 +605,22 @@ struct DisplayPart {
     interface_size: Option<u16>,
 }
 
+/// What `preferences_file` holds of these settings.
+fn preferences_of(
+    mut settings: nimbra_core::settings::Settings,
+    app: AppPart,
+) -> anyhow::Result<Vec<u8>> {
+    settings.accounts.clear();
+    settings.spaces.clear();
+    settings.templates.clear();
+    let app = app_values(&AppPart {
+        notes: None,
+        color_rules: None,
+        ..app
+    })?;
+    backup::export_with(&settings, app, |_| Vec::new())
+}
+
 /// The app's part of a backup, as `backup_file` writes it: each part that is set.
 fn app_values(
     part: &AppPart,
@@ -549,12 +635,14 @@ fn app_values(
         (SIDEBAR, json(&part.sidebar)?),
         (APP_ICON, json(&part.icon)?),
         (LIST, json(&part.list)?),
+        (CONVERSATIONS, json(&part.conversations)?),
         (SCROLLBARS, json(&part.scrollbars)?),
         (TRAY, json(&part.tray)?),
         (SAVING, json(&part.saving)?),
         (AI, json(&part.ai)?),
         (NOTES, json(&part.notes)?),
         (COLOR_RULES, json(&part.color_rules)?),
+        (SMART_MAILBOXES, json(&part.smart_mailboxes)?),
         (DISPLAY, json(&part.display)?),
     ];
     Ok(parts
@@ -585,12 +673,14 @@ fn app_part(app: &std::collections::BTreeMap<String, serde_json::Value>) -> AppP
         sidebar: read(app, SIDEBAR),
         icon: read(app, APP_ICON),
         list: read(app, LIST),
+        conversations: read(app, CONVERSATIONS),
         scrollbars: read(app, SCROLLBARS),
         tray: read(app, TRAY),
         saving: read(app, SAVING),
         ai: read(app, AI),
         notes: read(app, NOTES),
         color_rules: read(app, COLOR_RULES),
+        smart_mailboxes: read(app, SMART_MAILBOXES),
         display: read(app, DISPLAY),
     }
 }
@@ -935,7 +1025,7 @@ mod tests {
         };
         assert_eq!(
             replace_detail(&plan(&[], &[], &[]), "b.json", 0),
-            "Your preferences, color rules, shortcuts, quick actions and swipe actions become the ones in “b.json”."
+            "Your preferences, color rules, smart mailboxes, shortcuts, quick actions and swipe actions become the ones in “b.json”."
         );
         assert_eq!(
             replace_detail(
@@ -948,7 +1038,7 @@ mod tests {
                 0
             ),
             format!(
-                "Your preferences, color rules, shortcuts, quick actions and swipe actions become the ones in “b.json”, and so do \
+                "Your preferences, color rules, smart mailboxes, shortcuts, quick actions and swipe actions become the ones in “b.json”, and so do \
                  the signatures, addresses and label colors of a@x.example and b@x.example. \
                  m@x.example is not on this {device}: add it, then import again to bring back its \
                  signatures. It also adds c@x.example, signed out: sign in once it is done."
@@ -1040,8 +1130,10 @@ mod tests {
                 no_split: true,
                 density: crate::list_look::Density::Compact,
                 zero: crate::list_look::ZeroLook::Classic,
+                landing: crate::list_look::Landing::Middle,
                 ..Default::default()
             }),
+            conversations: Some(false),
             scrollbars: Some(crate::scrollbars::ScrollbarPrefs { shown: true }),
             tray: Some(crate::tray::TrayPrefs {
                 keep_in_tray: false,
@@ -1070,6 +1162,7 @@ mod tests {
                     when: crate::color_rules::When::Search("from:ana@example.com".into()),
                 }],
             }),
+            smart_mailboxes: Some(crate::smart_mailboxes::samples()),
             display: Some(DisplayPart {
                 prefs: crate::display_prefs::DisplayPrefs {
                     follow_text_size: false,
@@ -1102,6 +1195,21 @@ mod tests {
         assert_eq!(back, rules);
         // Every part set, as a computer someone set up would have it.
         assert_eq!(app_part(&app_values(&every_part()).unwrap()), every_part());
+    }
+
+    #[test]
+    fn smart_mailboxes_go_out_and_come_back_and_damaged_ones_leave_those_here() {
+        let samples = crate::smart_mailboxes::samples();
+        let part = AppPart {
+            smart_mailboxes: Some(samples.clone()),
+            ..Default::default()
+        };
+        let mut app = app_values(&part).unwrap();
+        assert_eq!(app_part(&app).smart_mailboxes, Some(samples));
+        app.insert(SMART_MAILBOXES.into(), serde_json::json!("nonsense"));
+        assert_eq!(app_part(&app).smart_mailboxes, None);
+        app.remove(SMART_MAILBOXES);
+        assert_eq!(app_part(&app).smart_mailboxes, None);
     }
 
     #[test]

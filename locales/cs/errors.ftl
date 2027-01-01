@@ -6,6 +6,9 @@ errors-signed-out = Tvé přihlášení vypršelo
 errors-rate-limited = Gmail je teď zaneprázdněný (příliš mnoho požadavků). Zkus to znovu za minutu.
 errors-busy = Poštovní server je teď zaneprázdněný. Zkus to znovu za chvíli.
 errors-other-mailbox = Poštu zatím nelze přesouvat mezi sdílenou schránkou a jinou schránkou.
+# Mail put into another account (Move to, Copy to). Message-ID is a header's name: it stays.
+errors-no-message-id = Tato zpráva nemá Message-ID, takže ji nelze vložit do jiného účtu.
+errors-not-kept = Server tuto zprávu přijal, ale v dané složce není.
 errors-all-mail-hidden = Gmail nemůže vyjmout poštu ze schránky, dokud je Všechny zprávy skrytá v IMAP. V nastavení Gmailu v části Štítky zapněte u Všech zpráv Zobrazit v IMAP.
 # A Microsoft 365 shared mailbox Microsoft did not let the user open: no Full Access to it,
 # or IMAP off for it (Microsoft gives the same answer for both). { $address } is its address.

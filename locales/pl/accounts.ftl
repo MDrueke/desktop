@@ -39,6 +39,8 @@ accounts-signed-out-other = Wylogowano z tego konta. Jego poczta na tym { -devic
 accounts-signed-out = Wylogowano. Poczta zapisana na tym { -device } została usunięta.
 accounts-picture-not-opened = Nimbra nie mogła otworzyć tego pliku. Wybierz inne zdjęcie.
 accounts-picture-not-read = Nimbra nie mogła odczytać tego pliku. Wybierz inne zdjęcie.
+accounts-site-not-reached = Nimbra nie mogła połączyć się z witryną { $site }. Spróbuj ponownie za chwilę.
+accounts-site-no-icon = Witryna { $site } nie ma ikony, której Nimbra może użyć. Kliknij zdjęcie konta w Ustawieniach › Konta, aby wybrać inne.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

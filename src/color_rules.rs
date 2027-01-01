@@ -801,6 +801,7 @@ mod tests {
             cast: Cast {
                 senders: senders.iter().map(|a| person(a)).collect(),
                 recipients: Vec::new(),
+                written_to: Vec::new(),
             },
             ..Row::default()
         }

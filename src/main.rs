@@ -25,6 +25,8 @@ mod csd;
 mod data;
 mod daylight;
 mod dedup;
+mod smart_import;
+mod smart_mailboxes;
 // How the interface follows the system's text size and contrast (Settings › Appearance).
 mod display_prefs;
 // Windows' accessibility display settings, read and watched.
@@ -35,6 +37,7 @@ mod edge_scroll;
 mod editor;
 mod eml_files;
 mod erase;
+mod flags;
 mod folders;
 mod frames;
 #[cfg(target_os = "linux")]
@@ -52,6 +55,8 @@ mod link_window;
 mod list_look;
 mod listing;
 mod logging;
+#[cfg(target_os = "windows")]
+mod webview_drops;
 // Windows' default mail app; its ProgID checks are tested everywhere.
 #[cfg(any(target_os = "windows", test))]
 mod mail_app_windows;
@@ -66,6 +71,7 @@ mod notify;
 #[cfg(target_os = "linux")]
 mod omarchy;
 mod one_instance;
+mod reply_later;
 // macOS's low limit on open files; what it is raised to is tested on Linux too.
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 mod open_files;
@@ -74,6 +80,7 @@ mod pending;
 mod picker;
 mod place;
 mod popup;
+mod primary;
 mod print;
 #[cfg(target_os = "linux")]
 mod print_linux;
@@ -156,14 +163,14 @@ use gpui::{
 
 use app::{
     AboutNimbra, ActualSize, CheckForUpdates, Compose, Diagnostics, Dismiss, DockDrafts, DockInbox,
-    DockSent, DockSnoozed, DockStarred, GoNumber, HideApp, HideOthers, HideWindow,
-    MenuCommandPalette, MenuCompose, MenuForwardAsAttachment, MenuForwardMessage, MenuMarkDone,
-    MenuMarkUnread, MenuMoveTo, MenuReload, MenuReply, MenuReplyAll, MenuReportSpam, MenuSearch,
-    MenuShortcuts, MenuSnooze, MenuStar, MenuToggleList, MenuToggleOriginal, MenuToggleSidebar,
-    MenuToggleTheme, MenuTrash, MenuUndo, MenuViewSource, Minimize, Nimbra, OpenSettings,
-    OpenSidebarRow, Print, PrintMessage, Quit, ReleaseNotes, Reload, ReportProblem, ShowAll,
-    TextBigger, TextDefault, TextSmaller, ToggleList, ToggleTheme, UseDarkAppearance,
-    UseLightAppearance, UseSystemAppearance, ZoomIn, ZoomOut,
+    DockSent, DockSnoozed, DockStarred, FindInMessage, FindPrev, GoNumber, HideApp, HideOthers,
+    HideWindow, MenuCommandPalette, MenuCompose, MenuFindInMessage, MenuForwardAsAttachment,
+    MenuForwardMessage, MenuMarkDone, MenuMarkUnread, MenuMoveTo, MenuReload, MenuReply,
+    MenuReplyAll, MenuReportSpam, MenuSearch, MenuShortcuts, MenuSnooze, MenuStar, MenuToggleList,
+    MenuToggleOriginal, MenuToggleSidebar, MenuToggleTheme, MenuTrash, MenuUndo, MenuViewSource,
+    Minimize, Nimbra, OpenSettings, OpenSidebarRow, Print, PrintMessage, Quit, ReleaseNotes,
+    Reload, ReportProblem, ShowAll, TextBigger, TextDefault, TextSmaller, ToggleList, ToggleTheme,
+    UseDarkAppearance, UseLightAppearance, UseSystemAppearance, ZoomIn, ZoomOut,
 };
 
 /// Icons are compiled into the binary so the app has no runtime file dependencies.
@@ -201,6 +208,9 @@ static ICONS: &[(&str, &[u8])] = icons![
     "star",
     "star-fill",
     "star-minus",
+    "flag",
+    "flag-fill",
+    "flag-off",
     "clock",
     "clock-arrow-up",
     "send",
@@ -460,6 +470,8 @@ pub fn fixed_bindings() -> Vec<KeyBinding> {
     let mut bindings = vec![
         // Copies text selected in the reader.
         crate::shortcuts::fixed("secondary-c", input::Copy, Some("Mail")),
+        // In the bar that finds words in a conversation, as Return goes to the next.
+        KeyBinding::new("shift-enter", FindPrev, Some("FindBar")),
         KeyBinding::new("ctrl-c", input::Copy, Some("Mail")),
         // Windows' and Linux's older key for it (`input::insert_keys`).
         #[cfg(not(target_os = "macos"))]
@@ -532,8 +544,8 @@ pub fn fixed_keys() -> Vec<(String, SharedString)> {
         .collect()
 }
 
-/// `fixed_keys`, and the Spaces' while there are any, for a quick action's key: one does not
-/// take the place of a Space's (`spaces::space_key_label`).
+/// `fixed_keys`, and the Spaces' while there are any, for a quick action's key or one given to
+/// a row of the palette: neither takes the place of a Space's (`spaces::space_key_label`).
 pub fn fixed_in_mail() -> Vec<(String, SharedString)> {
     let mut keys = fixed_keys();
     if app::spaces::space_keys_on() {
@@ -542,6 +554,14 @@ pub fn fixed_in_mail() -> Vec<(String, SharedString)> {
         keys.extend(own.map(|key| (key.to_string(), t!("shortcuts-fixed-go-space"))));
     }
     keys
+}
+
+/// The fixed keys that the shortcut `id` cannot take.
+pub fn fixed_for(id: &str) -> Vec<(String, SharedString)> {
+    match id.starts_with(shortcuts::ROW) {
+        true => fixed_in_mail(),
+        false => fixed_keys(),
+    }
 }
 
 /// What a fixed key does, as the conflict prompt says it.
@@ -664,6 +684,12 @@ fn app_menus() -> Vec<gpui::Menu> {
                 ),
                 MenuItem::separator(),
                 MenuItem::action(t!("menu-edit-find-mail"), MenuSearch),
+                shortcut_item(
+                    t!("shortcuts-action-find-in-message"),
+                    "find-in-message",
+                    FindInMessage,
+                    MenuFindInMessage,
+                ),
                 MenuItem::action(
                     with_key(t!("menu-edit-command-palette"), "command-palette"),
                     MenuCommandPalette,
@@ -794,6 +820,7 @@ pub fn apply_shortcuts(cx: &mut App) {
     cx.bind_keys(app::rule_sheet_bindings());
     cx.bind_keys(app::account_link_bindings());
     cx.bind_keys(app::settings_key_bindings());
+    cx.bind_keys(app::palette_key_bindings());
     // Tab into the open conversation and through it; before the table, as below.
     cx.bind_keys(app::reader_key_bindings());
     // ⌃1 to ⌃9 (Alt off a Mac), only while there are Spaces, and before the table: a key a
@@ -802,9 +829,11 @@ pub fn apply_shortcuts(cx: &mut App) {
         cx.bind_keys(app::spaces::space_bindings());
     }
     // Only those no shortcut has now (`quick_actions::key_of`).
+    let current = shortcuts::current();
     cx.bind_keys(quick_actions::bindings());
-    cx.bind_keys(shortcuts::bindings(&shortcuts::current()));
+    cx.bind_keys(shortcuts::bindings(&current));
     cx.bind_keys(fixed_bindings());
+    cx.bind_keys(input::palette_bindings(&current));
     cx.set_menus(app_menus());
     cx.set_dock_menu(dock_menu());
 }
@@ -1145,15 +1174,58 @@ mod tests {
 
     /// Every key the app binds, as `apply_shortcuts` binds them.
     fn keymap() -> Keymap {
+        keymap_with(&Default::default())
+    }
+
+    fn keymap_with(overrides: &shortcuts::Overrides) -> Keymap {
         let mut keymap = Keymap::new(input::bindings());
         keymap.add_bindings(app::compose_pill_bindings());
         keymap.add_bindings(app::label_sheet_bindings());
         keymap.add_bindings(app::space_sheet_bindings());
         keymap.add_bindings(app::rule_sheet_bindings());
         keymap.add_bindings(app::reader_key_bindings());
-        keymap.add_bindings(shortcuts::bindings(&Default::default()));
+        keymap.add_bindings(shortcuts::bindings(overrides));
         keymap.add_bindings(fixed_bindings());
+        keymap.add_bindings(input::palette_bindings(overrides));
         keymap
+    }
+
+    /// Compose and Print have these keys off a Mac: given to them here, so it is so on each.
+    #[test]
+    fn the_palettes_keys_win_over_the_shortcuts() {
+        let overrides = [("compose", "ctrl-n"), ("print", "ctrl-p")]
+            .map(|(id, key)| (id.to_string(), vec![key.to_string()]));
+        let keymap = keymap_with(&overrides.into());
+        for (key, moves, else_runs) in [
+            ("ctrl-n", "text_input::Down", "nimbra::Compose"),
+            ("ctrl-p", "text_input::Up", "nimbra::Print"),
+        ] {
+            let first = |path: &[&str]| run(&keymap, path, &[key]).into_iter().next();
+            assert_eq!(
+                first(&["Mail", "Palette", "TextInput"]).as_deref(),
+                Some(moves)
+            );
+            assert_eq!(
+                first(&["Mail", "Finder", "TextInput"]).as_deref(),
+                Some(moves)
+            );
+            assert_eq!(first(&["Modal SpaceMenu"]).as_deref(), Some(moves));
+            assert_eq!(first(&["Mail", "TextInput"]).as_deref(), Some(else_runs));
+        }
+
+        // If the user moves Ctrl+P from Print onto `command-palette`, keep it able to close.
+        let custom = [
+            ("command-palette".to_string(), vec!["ctrl-p".to_string()]),
+            ("print".to_string(), Vec::new()),
+        ];
+        let keymap = keymap_with(&custom.into());
+        assert_eq!(
+            run(&keymap, &["Mail", "Palette", "TextInput"], &["ctrl-p"])
+                .into_iter()
+                .next()
+                .as_deref(),
+            Some("nimbra::TogglePalette")
+        );
     }
 
     /// The actions `keys` (one keystroke after another) run with the keyboard in `path`

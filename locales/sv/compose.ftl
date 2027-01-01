@@ -18,6 +18,9 @@ compose-body-placeholder = Skriv ditt meddelande…
 compose-cc-bcc = Kopior
 compose-add-cc-bcc = Lägg till kopia och dold kopia
 compose-hide-cc-bcc = Göm kopiefälten
+# The arrow that opens or folds a reply's From, To, Cc and Bcc.
+compose-show-addresses = Visa adressfälten
+compose-hide-addresses = Göm adressfälten
 compose-moving-attachments = Flyttar bilagorna…
 
 # The formatting toolbar (tooltips).
@@ -181,6 +184,8 @@ compose-image-alt-edit = Redigera alternativtext
 compose-image-alt-placeholder = Beskriv bilden för dem som inte kan se den
 compose-image-remove = Ta bort
 compose-forgot-attachment = Du skrev ”{ $word }”, men inget är bifogat. Ville du bifoga filer?
+compose-forgot-subject = Det här meddelandet har inget ämne.
+compose-add-subject = Lägg till ett ämne
 compose-send-anyway = Skicka ändå
 compose-attachment-words = bifogad, bifogat, bifogade, bifogar, bilaga, bilagan, se bifogad
 compose-answer-reply = Svara
@@ -211,6 +216,7 @@ compose-editor-quote-failed = Förhandsvisning är inte tillgänglig. Citatet sk
 compose-templates = Mallar
 compose-templates-search = Sök bland mallar
 compose-templates-none = Inga sparade mallar
+compose-templates-none-yet = Inga mallar än. Skapa en med ”Ny mall” i Inställningar › Skriva, eller med ”Spara som mall” när du skriver ett meddelande.
 compose-templates-save = Spara som mall …
 compose-templates-manage = Hantera mallar …
 compose-templates-save-title = Spara som mall

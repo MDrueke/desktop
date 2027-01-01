@@ -49,6 +49,7 @@ actions-menu-no-matches = Inga träffar
 actions-menu-labels-need-account = Etiketter kräver ett anslutet konto.
 actions-menu-one-account = Välj konversationer från ett konto.
 actions-menu-no-labels = Du har inga etiketter än.
+actions-menu-no-tags = Du har inga taggar än.
 actions-menu-create-new = Skapa ny…
 
 # Move to: the system mailboxes, then labels.
@@ -116,6 +117,8 @@ actions-menu-save-all-attachments = Spara alla bilagor
 actions-menu-avatar-color = Avatarfärg
 actions-menu-always-show-in = Visa alltid i…
 actions-menu-category-automatic = Automatiskt
+actions-menu-category-put = { $name } visas alltid i { $category }
+actions-menu-category-put-automatic = { $name } sorteras automatiskt igen
 actions-menu-filter-like-this = Filtrera meddelanden som detta
 actions-menu-block-name = Blockera { $name }
 actions-menu-unblock-name = Avblockera { $name }

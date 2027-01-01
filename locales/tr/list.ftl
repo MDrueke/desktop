@@ -27,7 +27,8 @@ list-mark-done = Bitti olarak işaretle
 list-move-to-inbox = Gelen kutusuna taşı
 list-read-or-unread = Okundu veya okunmadı
 list-star = Yıldızla
-list-label = Etiketle
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Alındı
 list-move-to = Taşı
 list-snooze = Ertele
 list-spam = Spam
@@ -61,6 +62,8 @@ list-new-message = Yeni ileti
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = { $mailbox } içinde okunmamış bir şey yok
+list-empty-unread-line = Okuduklarınız hâlâ burada.
 list-empty-search-title = Sonuç yok
 # { $query } is what was searched for.
 list-empty-search-line = “{ $query }” ile eşleşen bir şey yok.
@@ -130,7 +133,7 @@ list-section-rest = DİĞER HER ŞEY
 
 ## Dragging threads
 
-list-drag-other-account = Bu görüşmeler başka bir hesaba ait.
+list-drag-other-account = Bu görüşmeler başka bir hesaba ait ve bu hesap onları alamıyor.
 list-drag-already-in-inbox = Zaten gelen kutusunda.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Ben
@@ -154,6 +157,14 @@ list-row-messages-a11y =
         [one] { $n } ileti
        *[other] { $n } ileti
     }
+list-row-group-a11y = Grup
+list-group-count-more-a11y = { $n } veya daha fazla
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Gelen kutusuna dön
+list-group-done-title = { $n } görüşme bitti olarak işaretlensin mi?
+list-group-trash-title = { $n } görüşme çöp kutusuna taşınsın mı?
+list-group-ask-starred = Bunların { $n } tanesi yıldızlı.
+list-group-ask-older = Bu gönderenle daha eski görüşmeler kalır.
 list-row-invite-a11y = Davet
 list-row-attachments-a11y = Ekler
 list-row-note-a11y = Not: { $note }

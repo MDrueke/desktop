@@ -27,7 +27,8 @@ list-mark-done = Ολοκλήρωση
 list-move-to-inbox = Μετακίνηση στα Εισερχόμενα
 list-read-or-unread = Αναγνωσμένο ή μη
 list-star = Αστέρι
-list-label = Ετικέτα
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Λήψη
 list-move-to = Μετακίνηση σε
 list-snooze = Αναβολή
 list-spam = Ανεπιθύμητο
@@ -61,6 +62,8 @@ list-new-message = Νέο μήνυμα
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = { $mailbox }: κανένα μη αναγνωσμένο
+list-empty-unread-line = Όσα έχετε διαβάσει βρίσκονται ακόμη εδώ.
 list-empty-search-title = Κανένα αποτέλεσμα
 # { $query } is what was searched for.
 list-empty-search-line = Τίποτα δεν ταιριάζει με «{ $query }».
@@ -130,7 +133,7 @@ list-section-rest = ΟΛΑ ΤΑ ΥΠΟΛΟΙΠΑ
 
 ## Dragging threads
 
-list-drag-other-account = Αυτές οι συζητήσεις ανήκουν σε άλλον λογαριασμό.
+list-drag-other-account = Αυτές οι συζητήσεις ανήκουν σε άλλον λογαριασμό, και αυτός δεν μπορεί να τις δεχτεί.
 list-drag-already-in-inbox = Βρίσκεται ήδη στα Εισερχόμενα.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Εγώ
@@ -154,6 +157,22 @@ list-row-messages-a11y =
         [one] { $n } μήνυμα
        *[other] { $n } μηνύματα
     }
+list-row-group-a11y = Ομάδα
+list-group-count-more-a11y = { $n } ή περισσότερες
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Πίσω στα Εισερχόμενα
+list-group-done-title =
+    { $n ->
+        [one] Ολοκλήρωση { $n } συζήτησης;
+       *[other] Ολοκλήρωση { $n } συζητήσεων;
+    }
+list-group-trash-title =
+    { $n ->
+        [one] Μετακίνηση { $n } συζήτησης στον Κάδο;
+       *[other] Μετακίνηση { $n } συζητήσεων στον Κάδο;
+    }
+list-group-ask-starred = Με αστέρι: { $n }.
+list-group-ask-older = Οι παλαιότερες συζητήσεις με αυτόν τον αποστολέα παραμένουν.
 list-row-invite-a11y = Πρόσκληση
 list-row-attachments-a11y = Συνημμένα
 list-row-note-a11y = Σημείωση: { $note }

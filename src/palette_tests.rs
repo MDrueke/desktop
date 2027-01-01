@@ -273,11 +273,14 @@ fn labels_are_listed_by_their_names_as_the_sidebar_shows_them() {
 }
 
 #[test]
-fn every_accounts_labels_are_listed_by_their_shared_names() {
+fn every_accounts_labels_are_listed_as_their_own_account_shows_them() {
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, nimbra, cx, ..) = launched_in_spaces(&mut app);
     nimbra.update(cx, |nimbra, _| {
         assert!(nimbra.every_mode());
+        nimbra.labels = ["Folders/Home", "INBOX/Work"]
+            .map(|name| mail::Label::new(name, name))
+            .into();
         nimbra.every_labels = ["Folders/Home", "INBOX/Work"]
             .map(|name| nimbra_core::listing::NamedLabel {
                 name: name.into(),
@@ -292,6 +295,23 @@ fn every_accounts_labels_are_listed_by_their_shared_names() {
             (1, "Work".to_string(), 0),
         ]
     );
+}
+
+/// Off a Mac these are Compose and Print, everywhere but here.
+#[test]
+fn ctrl_n_and_ctrl_p_move_through_the_palette() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    cx.simulate_keystrokes("secondary-k");
+    cx.run_until_parked();
+    let mut lit_after = |key: &str| {
+        cx.simulate_keystrokes(key);
+        cx.run_until_parked();
+        nimbra.read_with(cx, |n, _| (n.palette, n.compose.is_some(), n.palette_sel))
+    };
+    assert_eq!(lit_after("ctrl-n"), (true, false, 1));
+    assert_eq!(lit_after("ctrl-n"), (true, false, 2));
+    assert_eq!(lit_after("ctrl-p"), (true, false, 1));
 }
 
 /// ⌘K on an account with `n` labels, many more rows than the bar shows at once: how many

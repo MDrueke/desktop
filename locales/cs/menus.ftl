@@ -91,7 +91,6 @@ palette-move-placeholder =
        *[other] Složka nebo štítek pro { $n } konverzací
     }
 palette-move-to = Přesunout do…
-palette-label = Štítek…
 palette-hide-images = Skrýt obrázky v zobrazení čtečky
 palette-show-images = Zobrazit obrázky v zobrazení čtečky
 palette-snooze = Odložit…
@@ -124,6 +123,9 @@ palette-enter-run = Spustit
 palette-hint-navigate = Pohyb
 palette-hint-commands = Příkazy
 palette-hint-close = Zavřít
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Změnit zkratku
+palette-hint-remove = Odebrat zkratku
 
 menu-message-view-source = Zobrazit zdroj
 palette-view-source = Zobrazit zdroj
@@ -139,4 +141,49 @@ palette-count-a11y =
         [few] { $n } shody
         [many] { $n } shody
        *[other] { $n } shod
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = Přesouvá se do { $folder } v { $account }…
+palette-across-moved = Přesunuto do { $folder } v { $account }. Vrácením zpět se obnoví jen originál.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] Zkopírováno do { $folder } v { $account }. Mezitím se něco změnilo, takže originál nebyl přesunut.
+        [few] Zkopírováno do { $folder } v { $account }. { $n } z nich se mezitím změnily, takže jejich originály nebyly přesunuty.
+        [many] Zkopírováno do { $folder } v { $account }. { $n } z nich se mezitím změnilo, takže jejich originály nebyly přesunuty.
+       *[other] Zkopírováno do { $folder } v { $account }. { $n } z nich se mezitím změnilo, takže jejich originály nebyly přesunuty.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = Přesunuto do { $folder } v { $account }. Originál je v koši.
+palette-across-failed = Nepřesunuto do { $account }, originál zůstal beze změny: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Některé její zprávy už v { $account } jsou.
+palette-across-not-connected = Účet { $account } není připojen.
+palette-across-copy-badge = Kopírovat do
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Složka v jiném účtu pro kopii
+        [one] Složka v jiném účtu pro kopii
+        [few] Složka v jiném účtu pro kopie { $n } konverzací
+        [many] Složka v jiném účtu pro kopie { $n } konverzace
+       *[other] Složka v jiném účtu pro kopie { $n } konverzací
+    }
+palette-across-enter-copy = Kopírovat
+palette-across-copying = Kopíruje se do { $folder } v { $account }…
+palette-across-copy-done = Zkopírováno do { $folder } v { $account }. Originál zůstává, kde je.
+palette-across-copy-failed = Nezkopírováno do { $account }: { $why }
+palette-across-into-placeholder = Složka v { $account }
+palette-across-menu-account = Do { $account }…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Tato konverzace obsahuje neodeslaný koncept. Nejdřív ho odešlete nebo zahoďte, nebo konverzaci zkopírujte.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Tato konverzace nemá žádnou zprávu k přesunutí nebo zkopírování.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Jedna je v { $account }, ostatní zůstávají, jak byly: { $why }
+        [few] { $n } jsou v { $account }, ostatní zůstávají, jak byly: { $why }
+        [many] { $n } je v { $account }, ostatní zůstávají, jak byly: { $why }
+       *[other] { $n } je v { $account }, ostatní zůstávají, jak byly: { $why }
     }

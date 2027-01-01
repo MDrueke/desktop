@@ -299,6 +299,19 @@ impl Nimbra {
         only_remind: &[usize],
         cx: &mut Context<Self>,
     ) {
+        self.run_quick_saved(action, rows, only_remind, None, cx);
+    }
+
+    /// `run_quick`, once the attachments are `saved` when it saves them (`save_then_run`).
+    pub(super) fn run_quick_saved(
+        &mut self,
+        action: &QuickAction,
+        rows: Vec<usize>,
+        only_remind: &[usize],
+        saved: Option<super::quick_save::Saved>,
+        cx: &mut Context<Self>,
+    ) {
+        let given = rows.clone();
         // Everything there is to do, before anything changes.
         let from_inbox = self.leaves_inbox();
         // A message listed on its own is snoozed with its conversation, as Snooze does.
@@ -310,12 +323,19 @@ impl Nimbra {
             Some(_) => self.with_their_conversations(rows),
             None => rows,
         };
+        // Those the save left alone stay so, though one may be in a conversation that goes.
+        let barred = |row: &usize| {
+            let key = self.undo_key(*row);
+            (saved.as_ref().zip(key)).is_some_and(|(saved, key)| saved.barred.contains(&key))
+        };
+        let rows: Vec<usize> = rows.into_iter().filter(|row| !barred(row)).collect();
         let only_reminded = QuickAction {
             remind: action.remind,
             ..Default::default()
         };
         let mut plans: Vec<(usize, Plan)> = Vec::new();
-        let mut left: Vec<(Left, String)> = Vec::new();
+        let mut left = saved.as_ref().map_or(Vec::new(), |s| s.left.clone());
+        let mut left_keys: HashSet<ThreadKey> = HashSet::new();
         for row in rows {
             let Some(mail) = self.mails.get(row) else {
                 continue;
@@ -364,7 +384,10 @@ impl Nimbra {
             };
             match planned {
                 Ok(plan) => plans.push((row, plan)),
-                Err(why) => left.push((why, account)),
+                Err(why) => {
+                    left.push((why, account));
+                    left_keys.extend(self.undo_key(row));
+                }
             }
         }
         let why = self.quick_left(&left);
@@ -373,6 +396,24 @@ impl Nimbra {
                 self.notice = Some(why);
                 cx.notify();
             }
+            return;
+        }
+        if let (Some(folder), None, false) = (&action.save_to, &saved, self.is_demo()) {
+            let saves: Vec<usize> = (plans.iter().map(|(row, _)| *row))
+                .filter(|row| picked.contains(row))
+                .collect();
+            let saved = super::quick_save::Saved::to(folder.clone(), left, left_keys);
+            return self.save_then_run(action, saved, &saves, &given, only_remind, cx);
+        }
+        // What was saved, before what was left.
+        let why = match (&saved, why) {
+            (Some(saved), Some(why)) => Some(format!("{} {why}", saved.said()).into()),
+            (Some(saved), None) => Some(saved.said()),
+            (None, why) => why,
+        };
+        if saved.is_some() && plans.iter().all(|(_, plan)| plan.is_empty()) {
+            self.notice = why;
+            cx.notify();
             return;
         }
         let said = if plans.iter().all(|(_, plan)| plan.is_empty()) {
@@ -426,7 +467,7 @@ impl Nimbra {
     }
 
     /// "2 left as they were: gmx.ch has no folder GitHub.", a sentence for each reason.
-    fn quick_left(&self, left: &[(Left, String)]) -> Option<SharedString> {
+    pub(super) fn quick_left(&self, left: &[(Left, String)]) -> Option<SharedString> {
         let mut reasons: Vec<(&Left, usize, Vec<String>)> = Vec::new();
         for (why, account) in left {
             let name = self
@@ -486,6 +527,12 @@ impl Nimbra {
                         t!("quick-one-folder", accounts = accounts, count = count)
                     }
                     Left::NoReminders => t!("quick-no-reminders"),
+                    Left::NoSaveFolder(folder) => t!("quick-no-save-folder", folder = folder),
+                    Left::NotSaved(file, error) => {
+                        t!("quick-not-saved", file = file, error = error)
+                    }
+                    Left::NotRead(error) => t!("quick-not-read", error = error),
+                    Left::Locked => t!("quick-locked"),
                     Left::PutAway => t!("quick-put-away"),
                 };
                 t!("quick-left", n = n, why = why.as_ref()).to_string()
@@ -496,7 +543,7 @@ impl Nimbra {
 
     /// Does what was planned, in the order the steps have: read, star, tags, then the copy
     /// and the move, as a moved conversation leaves the list. `said` is what the Undo pill says.
-    fn do_quick(
+    pub(super) fn do_quick(
         &mut self,
         action: &QuickAction,
         plans: Vec<(usize, Plan)>,
@@ -505,7 +552,10 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         let from_inbox = self.leaves_inbox();
-        let visible = self.visible();
+        // Where to go once the open one leaves: never to one in a group (`row_after`).
+        let own: HashSet<usize> = self.own_rows().into_iter().collect();
+        let mut visible = self.shown_rows();
+        visible.retain(|row| own.contains(row) || *row == self.selected);
         self.put_quick_behind();
         let mut changed: Vec<Changed> = Vec::new();
         for (row, plan) in &plans {
@@ -551,11 +601,18 @@ impl Nimbra {
             tagging.extend(self.relabel_row(row, &plan.add, &plan.remove, cx));
             // Out of the open folder on a server that keeps each message in one: the row
             // leaves it at once, as out of the inbox (`move_selected`).
-            let left = plan
+            let open = plan
                 .folder
                 .as_ref()
                 .filter(|_| !from_inbox)
                 .and_then(|folder| self.folder_it_leaves(row, folder));
+            // On any other server the open label is taken off in the same change, unless a
+            // copy is kept there.
+            let (left, off) = match open {
+                Some((open, true)) => (Some(open), None),
+                Some((open, false)) if plan.copy.as_ref() != Some(&open) => (None, Some(open)),
+                _ => (None, None),
+            };
             let mut tagged = self.mails[row].labels.clone();
             // The copy with the folder: refused, the other steps are taken back too. Off the
             // list or not, Undo takes the copy away by itself, once the mail is back.
@@ -566,10 +623,12 @@ impl Nimbra {
                     let copy = plan.copy.as_slice();
                     into.extend(self.relabel_row(row, copy, &[], cx));
                     into.extend(self.rest_into(row, folder));
+                    // Last, so that none of it is in no folder on the way.
+                    into.extend(self.relabel_row(row, &[], off.as_slice(), cx));
                 }
                 _ => {
                     let new: Vec<String> = plan.copy.iter().chain(&plan.folder).cloned().collect();
-                    into.extend(self.relabel_row(row, &new, &[], cx));
+                    into.extend(self.relabel_row(row, &new, off.as_slice(), cx));
                 }
             }
             // Out of the inbox, IMAP mail that is in another folder too is only gone from the
@@ -783,13 +842,16 @@ impl Nimbra {
         let at = visible.iter().position(|row| *row == self.selected);
         let (before, after) = visible.split_at(at.unwrap_or(0));
         let stays = |row: &&usize| !leaving.contains(row);
-        self.selected = after
+        let next = after
             .iter()
             .find(stays)
-            .or_else(|| before.iter().rev().find(stays))
-            .copied()
-            .or_else(|| self.visible().first().copied())
-            .unwrap_or(0);
+            .or_else(|| before.iter().rev().find(stays));
+        match next {
+            Some(&next) => self.selected = next,
+            None => {
+                self.select_first();
+            }
+        }
         match aside {
             true => self.load_selected(cx),
             false => self.after_removed(cx),
@@ -836,16 +898,14 @@ impl Nimbra {
     }
 
     /// The open folder, when moving the conversation in `row` to `folder` takes it out of
-    /// there: on a server that keeps each message in one folder.
-    fn folder_it_leaves(&self, row: usize, folder: &str) -> Option<String> {
+    /// there, and whether the server does that by itself, as it keeps each message in one.
+    fn folder_it_leaves(&self, row: usize, folder: &str) -> Option<(String, bool)> {
         let account = self.account_of(self.mails.get(row)?);
-        let open = self.open_label(account)?;
+        let open = self.open_label_left(account, folder)?;
         let only = self
             .client_for(Some(account))
             .is_some_and(|client| client.folders_only());
-        let on = [open.to_string()];
-        (only && super::labels::folders_left(self.labels_of(account), &on, folder).contains(&on[0]))
-            .then(|| on[0].clone())
+        Some((open, only))
     }
 
     /// Puts labels on the conversation in `row` and takes others off, here only: what is
@@ -1103,7 +1163,7 @@ impl Nimbra {
     }
 
     /// The row back in the list, with nothing left of it for Undo to bring back.
-    fn list_again(&mut self, row: usize, cx: &mut Context<Self>) {
+    pub(super) fn list_again(&mut self, row: usize, cx: &mut Context<Self>) {
         self.done[row] = false;
         if let Some(position) = self.history.iter().rposition(|i| *i == row) {
             self.forget_cleared(position, cx);

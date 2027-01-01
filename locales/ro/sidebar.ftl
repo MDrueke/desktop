@@ -47,6 +47,10 @@ sidebar-hide-again = Ascunde-le din nou
 sidebar-new-label = Etichetă nouă
 sidebar-new-folder = Dosar nou
 sidebar-new-tag = Marcaj nou
+sidebar-account-folders-a11y = { $account }, dosare
+sidebar-account-labels-a11y = { $account }, etichete
+sidebar-new-folder-in = Dosar nou în { $account }
+sidebar-new-label-in = Etichetă nouă în { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Afișează etichetele din interior
 sidebar-show-folders-inside = Afișează dosarele din interior

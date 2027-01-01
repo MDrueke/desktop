@@ -47,6 +47,10 @@ sidebar-hide-again = Yeniden gizle
 sidebar-new-label = Yeni etiket
 sidebar-new-folder = Yeni klasör
 sidebar-new-tag = Yeni işaret
+sidebar-account-folders-a11y = { $account }, klasörler
+sidebar-account-labels-a11y = { $account }, etiketler
+sidebar-new-folder-in = { $account } içinde yeni klasör
+sidebar-new-label-in = { $account } içinde yeni etiket
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = İçindeki etiketleri göster
 sidebar-show-folders-inside = İçindeki klasörleri göster

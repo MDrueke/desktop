@@ -39,6 +39,8 @@ accounts-signed-out-other = Hai effettuato l’uscita da quell’account. La sua
 accounts-signed-out = Hai effettuato l’uscita. La posta salvata su questo { -device } è stata rimossa.
 accounts-picture-not-opened = Nimbra non è riuscito ad aprire il file. Scegli un’altra immagine.
 accounts-picture-not-read = Nimbra non è riuscito a leggere il file. Scegli un’altra immagine.
+accounts-site-not-reached = Nimbra non è riuscito a raggiungere { $site }. Riprova tra un momento.
+accounts-site-no-icon = { $site } non ha un’icona che Nimbra possa usare. Fai clic sull’immagine dell’account in Impostazioni › Account per sceglierne una.
 
 ## Adding an account, or signing in to one again: the cards and the form.
 

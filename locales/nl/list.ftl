@@ -27,7 +27,8 @@ list-mark-done = Markeer als klaar
 list-move-to-inbox = Verplaats naar inbox
 list-read-or-unread = Gelezen of ongelezen
 list-star = Ster
-list-label = Label
+# Over the dates, in the list's column titles (From, Subject, Received).
+list-column-received = Ontvangen
 list-move-to = Verplaats naar
 list-snooze = Stel uit
 list-spam = Spam
@@ -61,6 +62,8 @@ list-new-message = Nieuw bericht
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.
+list-empty-unread-title = Niets ongelezen in { $mailbox }
+list-empty-unread-line = Wat je gelezen hebt, staat er nog.
 list-empty-search-title = Geen resultaten
 # { $query } is what was searched for.
 list-empty-search-line = Niets komt overeen met “{ $query }”.
@@ -130,7 +133,7 @@ list-section-rest = AL HET ANDERE
 
 ## Dragging threads
 
-list-drag-other-account = Die gesprekken horen bij een ander account.
+list-drag-other-account = Die gesprekken horen bij een ander account, en dit account kan ze niet opnemen.
 list-drag-already-in-inbox = Staat al in de inbox.
 # The user, among the people a conversation names in the list ("Ana, Me").
 list-me = Ik
@@ -154,6 +157,26 @@ list-row-messages-a11y =
         [one] { $n } bericht
        *[other] { $n } berichten
     }
+list-row-group-a11y = Groep
+list-group-count-more-a11y = { $n } of meer
+# Above an open group's conversations: the button that goes back to the inbox.
+list-group-back = Terug naar Inbox
+list-group-done-title =
+    { $n ->
+        [one] { $n } gesprek als klaar markeren?
+       *[other] { $n } gesprekken als klaar markeren?
+    }
+list-group-trash-title =
+    { $n ->
+        [one] { $n } gesprek naar de prullenmand verplaatsen?
+       *[other] { $n } gesprekken naar de prullenmand verplaatsen?
+    }
+list-group-ask-starred =
+    { $n ->
+        [one] { $n } daarvan heeft een ster.
+       *[other] { $n } daarvan hebben een ster.
+    }
+list-group-ask-older = Oudere gesprekken met deze afzender blijven staan.
 list-row-invite-a11y = Uitnodiging
 list-row-attachments-a11y = Bijlagen
 list-row-note-a11y = Notitie: { $note }

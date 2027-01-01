@@ -119,6 +119,60 @@ fn a_switch_is_named_by_its_row_and_says_when_it_flips() {
 }
 
 #[test]
+fn the_layout_presets_say_which_is_used_and_what_was_changed_from_it() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Appearance);
+    let tree = A11yTree::of(&mut scx);
+    let group = tree.expect("RadioGroup", &t!("settings-presets"));
+    assert_eq!(
+        group.description(),
+        Some(t!("settings-presets-detail").as_ref())
+    );
+    // The colors have a tile called Nimbra too: these are the group's own.
+    let tiles: Vec<_> = tree
+        .children(&group)
+        .iter()
+        .map(|tile| {
+            (
+                tile.label().unwrap_or_default().to_string(),
+                tile.selected(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        tiles,
+        [
+            ("Nimbra", true),
+            ("Gmail", false),
+            ("Apple Mail", false),
+            ("Outlook", false)
+        ]
+        .map(|(name, on)| (name.to_string(), Some(on)))
+    );
+    // Each choice and switch is named by its row.
+    tree.expect("RadioGroup", &t!("settings-mark"));
+    tree.expect("RadioGroup", &t!("settings-mailbox-names"));
+    tree.expect("Switch", &t!("settings-worded-buttons"));
+    let checkboxes = tree.expect("Switch", &t!("settings-checkboxes"));
+    let changed = |tree: &A11yTree| {
+        tree.by_element_id("layout-preset-changed")
+            .map(|n| [n.label(), n.live()].map(|said| said.map(str::to_string)))
+    };
+    assert_eq!(changed(&tree), None);
+
+    // One changed by hand: said politely, from wherever the focus is.
+    press(&mut scx, &checkboxes);
+    redraw(&mut scx);
+    let said = t!("settings-presets-changed", n = 1, preset = "Nimbra").to_string();
+    assert_eq!(
+        changed(&A11yTree::of(&mut scx)),
+        Some([Some(said), Some("Polite".to_string())])
+    );
+}
+
+#[test]
 fn greyed_controls_say_they_are_unavailable() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
@@ -270,10 +324,10 @@ fn controls_scrolled_out_of_view_are_pressed_where_they_are() {
     let name = keys.label().expect("named by its action").to_string();
     press(&mut scx, &keys);
     let recording = settings
-        .read_with(&scx, |s, _| s.record.as_ref().map(|r| r.id))
+        .read_with(&scx, |s, _| s.record.as_ref().map(|r| r.id.clone()))
         .unwrap()
         .expect("recording a key");
-    let shortcut = crate::shortcuts::find(recording).expect("a shortcut");
+    let shortcut = crate::shortcuts::find(&recording).expect("a shortcut");
     assert_eq!(shortcut.name().as_ref(), name);
 }
 
@@ -620,4 +674,134 @@ fn what_is_muted_is_a_named_group_whose_buttons_say_what_they_unmute() {
     );
     let focused = tree.focused().expect("a focused node");
     assert_ne!(focused.key, tree.root().key, "{}", tree.dump());
+}
+
+#[test]
+fn template_recipients_fields_and_errors_are_accessible_by_keyboard_and_screen_reader() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    nimbra.update(cx, |n, _| {
+        n.settings
+            .save_template("Report", "Untitled", "", "<p>Hi</p>")
+            .unwrap();
+    });
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Composing);
+    settings
+        .update(&mut scx, |_, window, _| window.activate_window())
+        .unwrap();
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    let edit = tree.expect("Button", &t!("settings-templates-edit"));
+    press(&mut scx, &edit);
+    redraw(&mut scx);
+
+    // Every new recipient field is labelled in the accessibility tree.
+    let tree = A11yTree::of(&mut scx);
+    tree.expect("TextInput", &t!("compose-to"));
+    tree.expect("TextInput", &t!("compose-cc"));
+    tree.expect("TextInput", &t!("compose-bcc"));
+
+    // Tab walks Name -> To -> Cc -> Bcc -> Subject; leaving a bad address in To raises an
+    // assertive Alert node.
+    settings
+        .update(&mut scx, |s, window, cx| {
+            window.focus(&s.template_name.read(cx).focus_handle(cx), cx);
+        })
+        .unwrap();
+    redraw(&mut scx);
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    assert_eq!(
+        A11yTree::of(&mut scx)
+            .focused()
+            .and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-to").to_string())
+    );
+    scx.simulate_input("not-an-address");
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert_eq!(
+        tree.focused().and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-cc").to_string())
+    );
+    let alert = tree.expect(
+        "Alert",
+        &t!("sending-wrong-address", address = "not-an-address"),
+    );
+    assert_eq!(alert.live(), Some("Assertive"));
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    assert_eq!(
+        A11yTree::of(&mut scx)
+            .focused()
+            .and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-bcc").to_string())
+    );
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    assert_eq!(
+        A11yTree::of(&mut scx)
+            .focused()
+            .and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-subject").to_string())
+    );
+}
+
+#[test]
+fn palette_shortcuts_are_opened_recorded_and_removed_with_a_screen_reader() {
+    let mut app = gpui::TestAppContext::single();
+    let server = server_with("me@work.example", "w1");
+    server
+        .labels
+        .lock()
+        .unwrap()
+        .push(nimbra_core::mail::Label::new("L1", "Receipts"));
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &[server]);
+    let id = format!("{}label:{}:L1", crate::shortcuts::ROW, ids[0]);
+    crate::shortcuts::set_current([(id.clone(), vec!["g r".to_string()])].into());
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Shortcuts);
+
+    let tree = A11yTree::of(&mut scx);
+    let open = tree.expect("Button", &t!("settings-palette-keys-open"));
+    let detail = format!(
+        "{}\n{}",
+        t!("settings-palette-keys"),
+        t!("settings-palette-keys-detail")
+    );
+    assert_eq!(open.description(), Some(detail.as_str()));
+
+    // Pressing the listed palette-row shortcut's key button starts recording, and Escape cancels.
+    let key = tree.expect("Button", "Receipts");
+    assert_eq!(key.value(), Some("G R"));
+    press(&mut scx, &key);
+    redraw(&mut scx);
+    assert_eq!(
+        settings
+            .read_with(&scx, |s, _| s.record.as_ref().map(|r| r.id.clone()))
+            .unwrap()
+            .as_deref(),
+        Some(id.as_str())
+    );
+    A11yTree::of(&mut scx).expect("Status", &t!("settings-shortcuts-type"));
+    scx.simulate_keystrokes("escape");
+    redraw(&mut scx);
+
+    // Pressing its remove button clears the shortcut and removes its row.
+    let tree = A11yTree::of(&mut scx);
+    let remove = tree.expect("Button", &t!("palette-hint-remove"));
+    assert_eq!(remove.description(), Some("Receipts"));
+    press(&mut scx, &remove);
+    redraw(&mut scx);
+    assert!(crate::shortcuts::current().get(&id).is_none());
+    let tree = A11yTree::of(&mut scx);
+    assert!(tree.find("Button", "Receipts").is_none(), "{}", tree.dump());
+
+    // Pressing the From the command palette button opens the palette in the main window.
+    let open = tree.expect("Button", &t!("settings-palette-keys-open"));
+    press(&mut scx, &open);
+    cx.run_until_parked();
+    assert!(nimbra.read_with(cx, |n, _| n.palette));
 }

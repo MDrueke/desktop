@@ -439,7 +439,7 @@ impl Nimbra {
         self.step_text_size(0, cx);
     }
 
-    /// The Aa button over message `message`: opens the popover under it, or closes it.
+    /// Text size in message `message`'s ⋯ menu: opens the popover by its button, or closes it.
     pub(super) fn toggle_text_size(
         &mut self,
         message: usize,
@@ -457,19 +457,23 @@ impl Nimbra {
         if just_dismissed {
             return;
         }
-        let viewport = window.viewport_size();
-        let width = from_screen(viewport.width);
+        let area = crate::csd::content_area(window);
+        let (area_left, area_right) = (from_screen(area.left()), from_screen(area.right()));
         let anchored = self
             .text_size_anchors
             .borrow()
             .get(&(window.window_handle().window_id(), message))
             .copied();
-        // Under the button, ending a little past its right edge, inside the window.
+        // Under the button, or over it with no room there (`menus::menu_room`), ending a
+        // little past its right edge.
         let (left, top) = match anchored {
-            Some((_, bottom, right)) => (right + 8. - WIDTH, bottom + 6.),
-            None => (width - WIDTH - 20., 120.),
+            Some((_, bottom, right)) => (
+                right + 8. - WIDTH,
+                menus::drop_top(bottom, 30., 6., HEIGHT, menus::menu_room(window, cx)),
+            ),
+            None => (area_right - WIDTH - 20., from_screen(area.top()) + 120.),
         };
-        let left = left.min(width - WIDTH - 8.).max(8.);
+        let left = left.min(area_right - WIDTH - 8.).max(area_left + 8.);
         let origin = window.bounds().origin;
         let bounds = gpui::Bounds::new(
             gpui::point(

@@ -47,6 +47,10 @@ sidebar-hide-again = Ukryj je ponownie
 sidebar-new-label = Nowa etykieta
 sidebar-new-folder = Nowy folder
 sidebar-new-tag = Nowy znacznik
+sidebar-account-folders-a11y = { $account }, foldery
+sidebar-account-labels-a11y = { $account }, etykiety
+sidebar-new-folder-in = Nowy folder w { $account }
+sidebar-new-label-in = Nowa etykieta w { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Pokaż etykiety w środku
 sidebar-show-folders-inside = Pokaż foldery w środku

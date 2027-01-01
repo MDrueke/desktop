@@ -1287,6 +1287,34 @@ mod clip {
         }
     }
 
+    /// The mouse's back and forward buttons (AppKit's buttons 3 and 4) over an email in a
+    /// column go to the app, which goes back or forward as anywhere else in the window;
+    /// other buttons stay with the email.
+    extern "C" fn other_mouse(this: &AnyObject, cmd: Sel, event: *mut AnyObject) {
+        // SAFETY: AppKit calls this on the main thread with a live view and event.
+        unsafe {
+            let down = cmd == sel!(otherMouseDown:);
+            let container: *mut AnyObject = msg_send![this, superview];
+            let button: isize = msg_send![event, buttonNumber];
+            let app: *mut AnyObject = if (button == 3 || button == 4) && !container.is_null() {
+                let clipped: bool = msg_send![container, isKindOfClass: class()];
+                if clipped {
+                    msg_send![container, superview]
+                } else {
+                    std::ptr::null_mut()
+                }
+            } else {
+                std::ptr::null_mut()
+            };
+            match (app.is_null(), down) {
+                (false, true) => msg_send![app, otherMouseDown: event],
+                (false, false) => msg_send![app, otherMouseUp: event],
+                (true, true) => msg_send![super(this, class!(WKWebView)), otherMouseDown: event],
+                (true, false) => msg_send![super(this, class!(WKWebView)), otherMouseUp: event],
+            }
+        }
+    }
+
     /// Gives wry's web view class the `scroll_wheel` above, once. The method is added to
     /// the class, never by changing a view's class: AppKit's key-value observing already
     /// replaces that, and taking its place makes removing the view throw.
@@ -1303,6 +1331,9 @@ mod clip {
             }
             // Refused (and harmless) when the class has the method already.
             let _ = class_addMethod(own, sel!(scrollWheel:), scroll_wheel, c"v@:@".as_ptr());
+            for name in [sel!(otherMouseDown:), sel!(otherMouseUp:)] {
+                let _ = class_addMethod(own, name, other_mouse, c"v@:@".as_ptr());
+            }
         }
     }
 

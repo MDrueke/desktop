@@ -89,7 +89,6 @@ palette-move-placeholder =
        *[other] { $n } görüşme için klasör veya etiket
     }
 palette-move-to = Taşı…
-palette-label = Etiketle…
 palette-hide-images = Okuyucu görünümünde resimleri gizle
 palette-show-images = Okuyucu görünümünde resimleri göster
 palette-snooze = Ertele…
@@ -122,6 +121,9 @@ palette-enter-run = Çalıştır
 palette-hint-navigate = Gezin
 palette-hint-commands = Komutlar
 palette-hint-close = Kapat
+# ⌘↵: type another key for the lit row. While one is typed, ⌫ takes the row's key away.
+palette-hint-shortcut = Kısayolu değiştir
+palette-hint-remove = Kısayolu kaldır
 
 menu-message-view-source = Kaynağı görüntüle
 palette-view-source = Kaynağı görüntüle
@@ -135,4 +137,43 @@ palette-count-a11y =
     { $n ->
         [one] { $n } eşleşme
        *[other] { $n } eşleşme
+    }
+# Moving or copying conversations into a folder of another account. $folder is the
+# folder's name, $account the other account's address, $why what went wrong.
+palette-across-moving = { $account } hesabındaki { $folder } klasörüne taşınıyor…
+palette-across-moved = { $account } hesabındaki { $folder } klasörüne taşındı. Geri alma yalnızca aslını geri getirir.
+# $n of them stay where they were too: something came or left meanwhile.
+palette-across-copied =
+    { $n ->
+        [one] { $account } hesabındaki { $folder } klasörüne kopyalandı. Bu sırada bir şey değiştiği için aslı taşınmadı.
+       *[other] { $account } hesabındaki { $folder } klasörüne kopyalandı. Bu sırada { $n } görüşme değiştiği için asılları taşınmadı.
+    }
+# Another mailbox was opened before it was done.
+palette-across-moved-away = { $account } hesabındaki { $folder } klasörüne taşındı. Aslı çöp kutusunda.
+palette-across-failed = { $account } hesabına taşınmadı, aslı değişmedi: { $why }
+# After either notice that it failed, when it stopped partway through a conversation.
+palette-across-some-there = Bazı iletileri zaten { $account } hesabında.
+palette-across-not-connected = { $account } bağlı değil.
+palette-across-copy-badge = Kopyala
+palette-across-copy-placeholder =
+    { $n ->
+        [0] Kopya için başka bir hesaptaki klasör
+        [one] Kopya için başka bir hesaptaki klasör
+       *[other] { $n } görüşmenin kopyaları için başka bir hesaptaki klasör
+    }
+palette-across-enter-copy = Kopyala
+palette-across-copying = { $account } hesabındaki { $folder } klasörüne kopyalanıyor…
+palette-across-copy-done = { $account } hesabındaki { $folder } klasörüne kopyalandı. Aslı olduğu yerde kalıyor.
+palette-across-copy-failed = { $account } hesabına kopyalanmadı: { $why }
+palette-across-into-placeholder = { $account } hesabındaki klasör
+palette-across-menu-account = { $account } hesabına…
+# A notice: a conversation with an unsent draft is only copied, not moved.
+palette-across-has-draft = Bu görüşmede gönderilmemiş bir taslak var. Önce onu gönderin veya silin ya da görüşmeyi kopyalayın.
+# A notice: every message of the conversation is in Trash or Spam.
+palette-across-nothing = Bu görüşmede taşınacak veya kopyalanacak ileti yok.
+# A notice: $n conversations went to $account before one failed; $why is what went wrong.
+palette-across-partly =
+    { $n ->
+        [one] Biri { $account } hesabında, diğerleri olduğu gibi kaldı: { $why }
+       *[other] { $n } görüşme { $account } hesabında, diğerleri olduğu gibi kaldı: { $why }
     }
