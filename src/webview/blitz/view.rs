@@ -18,7 +18,7 @@ use gpui::{
     px, size,
 };
 
-use super::doc::{Pointer, PointerAt};
+use super::doc::{EmailDoc, Look, Pointer, PointerAt};
 use super::{FIRST_ID, Job, VIEWS, run_on, send};
 use crate::app::image_menu::{ImageAct, MailImage, offered};
 use crate::webview::menu::{EmailMenu, EmailMenuItem};
@@ -27,6 +27,20 @@ use crate::webview::{Bounds as Rect, document_without_fonts};
 
 /// What of the email shows, top and bottom in its own points; `None` when nothing does.
 type Seen = Option<(f32, f32)>;
+
+/// An email as a document was made of it: its HTML, told from another's without keeping it,
+/// and its colours (it is darkened once, as it is laid out).
+#[derive(Clone, Copy, PartialEq)]
+struct Shown(u64, Option<Look>);
+
+impl Shown {
+    fn new(body: &str, look: Option<Look>) -> Self {
+        use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+        let mut hasher = DefaultHasher::new();
+        body.hash(&mut hasher);
+        Self(hasher.finish(), look)
+    }
+}
 
 /// The main thread's side of a view, shared with its events (`super::handle`).
 pub(super) struct Shared {
@@ -77,6 +91,10 @@ pub(super) struct Shared {
     click_through: Cell<bool>,
     /// The email's remote images are loaded (`show`): only then has one a menu.
     images: Cell<bool>,
+    /// The colours last given, and the email its document was made of, as `show` was given
+    /// it (`Shown`); `None` for a page that is none.
+    look: Cell<Option<Look>>,
+    email: Cell<Option<Shown>>,
     /// Where the last right-click was, in window points, for the menu.
     right_click: Cell<gpui::Point<Pixels>>,
 }
@@ -130,6 +148,8 @@ impl BlitzView {
             inside: Cell::new(false),
             click_through: Cell::new(false),
             images: Cell::new(false),
+            look: Cell::new(None),
+            email: Cell::new(None),
             right_click: Cell::new(point(px(0.), px(0.))),
         });
         VIEWS.with(|views| views.borrow_mut().insert(id, Rc::downgrade(&shared)));
@@ -157,7 +177,19 @@ impl BlitzView {
 
     /// Loads a mail of `account` (its id; `None` for a page that is not one).
     pub fn show(&self, body: &str, images: bool, account: Option<&str>) {
-        self.shared.account.replace(account.map(str::to_string));
+        let s = &self.shared;
+        s.account.replace(account.map(str::to_string));
+        let email = Shown::new(body, s.look.get());
+        // The same email, now with its remote images (it was loaded ahead without them): the
+        // document stays as it is laid out, and they are fetched into it.
+        if images && !s.images.get() && !s.failed.get() && s.email.get() == Some(email) {
+            s.cancel_press();
+            s.scroll_x.set(0.);
+            s.images.set(true);
+            run_on(s.id, EmailDoc::allow_images);
+            return;
+        }
+        s.email.set(Some(email));
         self.load(
             super::net::inert(&document_without_fonts(body, images)),
             images,
@@ -167,6 +199,7 @@ impl BlitzView {
     /// Loads a whole page made by the app as it is.
     pub fn show_page(&self, page: &str) {
         self.shared.account.replace(None);
+        self.shared.email.set(None);
         self.load(page.to_string(), false);
     }
 
@@ -371,13 +404,13 @@ impl BlitzView {
         let surface = surface
             .unwrap_or_else(crate::theme::Theme::dark_surface)
             .map(f32::from);
-        run_on(self.shared.id, move |doc| {
-            doc.set_look(super::doc::Look {
-                dark,
-                darken,
-                surface,
-            })
-        });
+        let look = Look {
+            dark,
+            darken,
+            surface,
+        };
+        self.shared.look.set(Some(look));
+        run_on(self.shared.id, move |doc| doc.set_look(look));
     }
 
     /// The app draws this view (`paint`).

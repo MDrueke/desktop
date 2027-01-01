@@ -4,17 +4,20 @@
 //!
 //! - A `data:` picture is always answered from the URL itself; any other `data:` URL (a
 //!   style sheet, a page) is refused.
-//! - Remote pictures load only when the user asked for them, only over HTTPS (an `http:`
-//!   one is asked for at its `https:` address, as `upgrade-insecure-requests` does), and
-//!   only through `rich::fetch_image`: public hosts, a size cap, a timeout.
+//! - Remote pictures load only when the user asked for them: until then their fetches are
+//!   kept, and sent if they are asked for later (`MailNet::allow`), without the email being
+//!   read and laid out again. They load only over HTTPS (an `http:` one is asked for at its
+//!   `https:` address, as `upgrade-insecure-requests` does), and only through
+//!   `rich::fetch_image`: public hosts, a size cap, a timeout.
 //! - Style sheets and `@import` are refused by what they accept (`text/css`). Frames ask
 //!   as a CSS picture does, so the page is made inert first (`inert`). Fonts from the web
 //!   ask so too, but only while the email is parsed: its remote fetches wait until then,
 //!   and those its style sheets name as a font's are refused (`MailNet::release`).
 //! - A form is never sent, by GET or POST: only a clicked link leaves.
 //!
-//! Every request gets an answer, refused ones included: Blitz waits for a style sheet it
-//! never hears back about and paints nothing until then.
+//! Every request but a picture's that is kept gets an answer, refused ones included: Blitz
+//! waits for a style sheet it never hears back about and paints nothing until then. A picture
+//! not in yet is drawn as one refused is.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -38,7 +41,9 @@ const PICTURES: usize = 200;
 /// Answers an email's requests (see the module).
 pub(super) struct MailNet {
     /// Whether the user asked for its remote pictures.
-    images: bool,
+    images: AtomicBool,
+    /// Until they do (`allow`): the fetches of its remote pictures. None has gone out.
+    withheld: Mutex<Vec<Held>>,
     /// Remote pictures fetched so far (`PICTURES`). A web font refused is not one.
     asked: AtomicUsize,
     /// Set when the email is let go of: fetches not started yet are dropped.
@@ -62,7 +67,8 @@ impl MailNet {
         gifs: Brought,
     ) -> Self {
         Self {
-            images,
+            images: AtomicBool::new(images),
+            withheld: Mutex::default(),
             asked: AtomicUsize::new(0),
             gone,
             loading,
@@ -80,14 +86,38 @@ impl MailNet {
             if fonts.contains(&named) {
                 handler.error(named, "no web fonts are loaded in mail".into());
             } else {
-                self.fetch_picture(url, named, handler);
+                self.picture(url, named, handler);
             }
         }
     }
 
-    /// Fetches a remote picture, unless the email has had its `PICTURES` already.
-    fn fetch_picture(&self, url: String, named: String, handler: Box<dyn NetHandler>) {
-        if self.asked.fetch_add(1, Ordering::Relaxed) < PICTURES {
+    /// The user asked for its remote pictures: those withheld are fetched, and any other
+    /// from now on.
+    pub(super) fn allow(&self) {
+        self.images.store(true, Ordering::Relaxed);
+        let withheld = std::mem::take(&mut *self.withheld());
+        for (url, named, handler) in withheld {
+            self.picture(url, named, handler);
+        }
+    }
+
+    /// Whether remote pictures of it wait for the user to ask for them.
+    pub(super) fn withholds(&self) -> bool {
+        !self.withheld().is_empty()
+    }
+
+    fn withheld(&self) -> std::sync::MutexGuard<'_, Vec<Held>> {
+        self.withheld
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Fetches a remote picture, unless the email has had its `PICTURES` already, or keeps
+    /// its fetch while the user has not asked for them.
+    fn picture(&self, url: String, named: String, handler: Box<dyn NetHandler>) {
+        if !self.images.load(Ordering::Relaxed) {
+            self.withheld().push((url, named, handler));
+        } else if self.asked.fetch_add(1, Ordering::Relaxed) < PICTURES {
             fetch(
                 url,
                 named,
@@ -106,6 +136,12 @@ impl MailNet {
         for (_, named, handler) in self.take_held() {
             handler.error(named, "the email is not shown".into());
         }
+    }
+
+    /// The pictures withheld, for a test to answer.
+    #[cfg(test)]
+    pub(super) fn take_withheld(&self) -> Vec<Held> {
+        std::mem::take(&mut *self.withheld())
     }
 
     fn take_held(&self) -> Vec<Held> {
@@ -169,7 +205,7 @@ impl NetProvider for MailNet {
                 None => handler.error(url, "a data: URL that is no picture".into()),
             },
             // Counted against `PICTURES` once sent: a held one may be a web font.
-            "https" | "http" if self.images => {
+            "https" | "http" => {
                 let mut https = request.url.clone();
                 if https.scheme() == "http" && https.set_scheme("https").is_err() {
                     return handler.error(url, "no https address".into());
@@ -182,7 +218,7 @@ impl NetProvider for MailNet {
                     return held.push((https.to_string(), url, handler));
                 }
                 drop(held);
-                self.fetch_picture(https.to_string(), url, handler);
+                self.picture(https.to_string(), url, handler);
             }
             _ => handler.error(url, "not loaded in mail".into()),
         }
@@ -493,11 +529,42 @@ mod tests {
         net.fetch(0, picture, Box::new(answers.clone()));
         let remote = Request::get("https://example.com/a.png".parse().unwrap());
         net.fetch(0, remote, Box::new(answers.clone()));
+        net.release(&HashSet::new());
         let answers = answers.0.lock().unwrap().clone();
         assert!(answers[0].is_err());
         assert_eq!(answers[1], Ok(3));
-        // Pictures were not asked for: refused, without a fetch.
-        assert!(answers[2].is_err());
+        // Pictures were not asked for: kept, without a fetch.
+        assert_eq!(answers.len(), 2);
+        assert!(net.withholds());
+        assert_eq!(net.asked.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn pictures_withheld_are_fetched_once_asked_for_and_fonts_never() {
+        // Gone: a fetch is answered without going out.
+        let gone = Arc::new(AtomicBool::new(true));
+        let net = MailNet::new(false, gone, Arc::default(), Brought::default());
+        let answers = Answers::default();
+        let ask = |url: &str| {
+            let request = Request::get(url.parse().unwrap());
+            net.fetch(0, request, Box::new(answers.clone()));
+        };
+        let font = "https://f.example/a.ttf";
+        ask(font);
+        ask("http://p.example/a.png");
+        net.release(&HashSet::from([font.to_string()]));
+        assert!(matches!(answers.0.lock().unwrap()[..], [Err(_)]), "font");
+        // One a style asks for once the email is laid out.
+        ask("https://p.example/b.png");
+        let kept: Vec<String> = net.withheld().iter().map(|held| held.0.clone()).collect();
+        assert_eq!(kept, ["https://p.example/a.png", "https://p.example/b.png"]);
+        assert_eq!(net.asked.load(Ordering::Relaxed), 0, "none went out");
+
+        net.allow();
+        assert!(!net.withholds());
+        ask("https://p.example/c.png");
+        assert_eq!(net.asked.load(Ordering::Relaxed), 3);
+        assert!(!net.withholds());
     }
 
     #[test]

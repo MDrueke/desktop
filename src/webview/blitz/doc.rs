@@ -151,6 +151,8 @@ pub(super) struct EmailDoc {
     gone: Arc<AtomicBool>,
     /// Its remote fetches not answered yet (`MailNet`).
     loading: Arc<AtomicUsize>,
+    /// What answers its requests, once shown.
+    net: Option<Arc<MailNet>>,
     started: Instant,
     /// As the view gives them: width (points; `None` until known), scale (device pixels a
     /// point), zoom, and colours.
@@ -222,6 +224,7 @@ impl EmailDoc {
             doc: None,
             gone: Arc::new(AtomicBool::new(false)),
             loading: Arc::default(),
+            net: None,
             started: Instant::now(),
             width: None,
             scale: 1.,
@@ -301,6 +304,7 @@ impl EmailDoc {
         self.gone = Arc::new(AtomicBool::new(false));
         self.loading = Arc::default();
         self.doc = None;
+        self.net = None;
         self.darkened = None;
         self.own_dark = false;
         self.laid_out = false;
@@ -346,6 +350,7 @@ impl EmailDoc {
             return;
         }
         net.release(&super::net::web_fonts(&doc));
+        self.net = Some(net);
         if debug() {
             eprintln!(
                 "nimbra: blitz {}: {} bytes parsed in {:.1?}",
@@ -358,6 +363,19 @@ impl EmailDoc {
         self.shown_at = Some(parsing);
         self.new_viewport = false;
         self.relayout = true;
+    }
+
+    /// Loads the remote pictures of the email shown, which was without them: each comes in as
+    /// one of an email just opened does, and the rest stays as it is laid out.
+    pub(super) fn allow_images(&mut self) {
+        let Some(net) = self.net.as_ref() else {
+            return;
+        };
+        net.allow();
+        // The app waits for it as for any email shown. Not laid out yet, `settle` says so.
+        if self.laid_out && !self.relayout {
+            tell(Event::Loaded(self.id));
+        }
     }
 
     /// Lays the document out if anything asked for it since the last time, darkens it the
@@ -377,8 +395,10 @@ impl EmailDoc {
         if let Some(viewport) = viewport {
             doc.set_viewport(viewport);
         }
-        // Read before the layout takes in what came: every answer is in it then.
-        let settled = self.loading.load(Ordering::Relaxed) == 0;
+        // Read before the layout takes in what came: every answer is in it then. Pictures
+        // withheld may still come.
+        let settled = self.loading.load(Ordering::Relaxed) == 0
+            && !self.net.as_ref().is_some_and(|net| net.withholds());
         doc.resolve_frame(Timestamp::from_duration(self.started.elapsed()));
         let mut recoloured = false;
         if first && self.look.dark && self.look.darken {
@@ -1959,6 +1979,79 @@ mod tests {
         assert_eq!(image_at(blitz, 10., 60.), None);
         assert_eq!(image_at(blitz, 300., 10.), None);
         assert_eq!(image_at(blitz, 10., 125.), None);
+    }
+
+    /// Answers the pictures withheld with `png`, as if they were fetched.
+    fn fetched(doc: &mut EmailDoc, png: &[u8]) {
+        // A style's pictures are asked for only as the email is laid out.
+        while doc.net.as_ref().unwrap().withholds() {
+            for (_, named, handler) in doc.net.as_ref().unwrap().take_withheld() {
+                handler.bytes(named, png.to_vec().into());
+            }
+            doc.wake();
+            doc.settle();
+        }
+    }
+
+    #[test]
+    fn pictures_let_in_later_show_as_in_an_email_opened_with_them() {
+        // Dark on nothing: darkened, each picture needs the backdrop it was sent on.
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgba8(image::RgbaImage::from_fn(30, 20, |x, _| {
+            image::Rgba([0, 0, 0, if x < 15 { 255 } else { 0 }])
+        }))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+        let html = "<body style=\"margin:0;background:#fff\"><p>Before</p>\
+            <img src=\"https://example.com/a.png\"><p>After</p>\
+            <div style=\"height:40px;background:url(https://example.com/b.png)\"></div></body>";
+        for darken in [false, true] {
+            let open = |id: u64| {
+                let mut doc = EmailDoc::new(id);
+                doc.set_look(Look {
+                    dark: darken,
+                    darken,
+                    surface: [14., 14., 20.],
+                });
+                doc.place(400., Some((0., 400.)));
+                doc.show(html, false);
+                doc
+            };
+            let drawn = |doc: &mut EmailDoc| {
+                let (width, height) = doc.device;
+                let blitz = doc.doc.as_mut().unwrap();
+                let scene = record(blitz, width, height.min(TILE), 0, 1., Color::WHITE, false);
+                (height, raster(&scene, width, height.min(TILE)))
+            };
+            // Its pictures there from the start.
+            let mut whole = open(61);
+            fetched(&mut whole, &png);
+            // Laid out without them, more than once, and let in when it opens.
+            let mut later = open(62);
+            later.settle();
+            later.wake();
+            later.settle();
+            let without = drawn(&mut later);
+            assert!(later.net.as_ref().unwrap().withholds());
+            fetched(&mut later, &png);
+            assert!(later.doc.is_some() && later.laid_out);
+            let (with, whole) = (drawn(&mut later), drawn(&mut whole));
+            assert!(with.0 > without.0, "the picture takes its place");
+            assert!(with == whole, "as opened with them, darkened: {darken}");
+        }
+    }
+
+    #[test]
+    fn letting_pictures_in_keeps_the_document() {
+        let mut doc = shown(63, "<p>Words</p><img src=\"https://example.com/a.png\">");
+        // Gone, so that nothing is fetched.
+        doc.gone.store(true, Ordering::Relaxed);
+        let (laid_out, before) = (doc.shown_at, doc.device);
+        doc.allow_images();
+        assert!(!doc.net.as_ref().unwrap().withholds());
+        assert_eq!((doc.shown_at, doc.device), (laid_out, before));
+        // Before there is an email, there is nothing to do.
+        EmailDoc::new(64).allow_images();
     }
 
     fn press(kind: Pointer, x: f32, y: f32) -> PointerAt {
