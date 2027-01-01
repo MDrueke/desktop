@@ -229,7 +229,7 @@ impl Nimbra {
                 .cloned()
                 .unwrap_or_default()
         };
-        let every_labels = nimbra_core::listing::labels_by_name(
+        let every_labels = super::mailbox::labels_by_account(
             self.settings
                 .accounts_in_space(id)
                 .map(|a| (a.id.as_str(), self.labels_of(&a.id))),
@@ -245,10 +245,9 @@ impl Nimbra {
                         .and_then(|l| labels.iter().position(|x| &x.id == l))
                         .map(View::Label);
                     let every = place.every_label.as_ref().and_then(|name| {
-                        let name = name.to_lowercase();
                         every_labels
                             .iter()
-                            .position(|l| l.name.to_lowercase() == name)
+                            .position(|l| super::sidebar::is_every_label(l, name))
                             .map(|i| View::every(View::Label(i)))
                     });
                     label.or(every).unwrap_or(View::Inbox)

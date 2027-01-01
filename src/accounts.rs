@@ -1179,6 +1179,7 @@ impl Nimbra {
         if self.account_id != id && self.account_ref(&self.account_id).is_some() {
             self.keep_left_view();
         }
+        self.others_labels_asked.remove(&id);
         let listed = |account: &str| self.settings.accounts.iter().any(|a| a.id == account);
         let every: Vec<(View, Vec<Mail>)> = if listed(&id) {
             self.cache
@@ -2135,6 +2136,7 @@ impl Nimbra {
     /// The order is the sidebar's, All inboxes' and From's.
     pub(super) fn move_account(&mut self, id: &str, to: usize, cx: &mut Context<Self>) {
         if self.settings.move_account(id, to) {
+            self.merge_every_labels();
             self.save_settings(cx);
             cx.notify();
         }
@@ -2303,6 +2305,7 @@ impl Nimbra {
         nimbra_core::accounts::remove(&mut self.settings, &account);
         crate::gmail_sorting::set(&account, false);
         self.detach_account(&account, cx);
+        self.merge_every_labels();
         self.save_settings(cx);
         // Every account's mailboxes kept so far still have its mail.
         self.forget_every();
@@ -2361,6 +2364,7 @@ impl Nimbra {
             return;
         }
         self.detach_account(&account, cx);
+        self.merge_every_labels();
         self.save_settings(cx);
         // Every account's mailboxes kept so far still have its mail.
         self.forget_every();
@@ -2384,6 +2388,7 @@ impl Nimbra {
         }
         self.save_settings(cx);
         self.connect_others(cx);
+        self.merge_every_labels();
         // Every account's mailboxes kept so far lack its mail.
         self.forget_every();
         if self.mailbox.is_every() {
@@ -2401,6 +2406,7 @@ impl Nimbra {
         self.forget_db(account);
         self.left_views.remove(account);
         self.others.remove(account);
+        self.others_labels_asked.remove(account);
         self.notify_feeds.remove(account);
         self.forget_photo(account);
         self.other_stores.remove(account);
@@ -2713,7 +2719,14 @@ impl Nimbra {
         self.change_kept_labels(account, move |labels| *labels = kept);
         self.account_labels.insert(account.to_string(), listed);
         self.labels_whole.insert(account.to_string());
+        let before = self.mailbox;
         self.merge_every_labels();
+        // An in-flight check for the old position will be dropped once it answers: restart it
+        // on the new position so the loading screen does not stick.
+        if self.mailbox != before && self.fetching() {
+            self.checks.forget();
+            self.refresh(cx);
+        }
         cx.notify();
     }
 

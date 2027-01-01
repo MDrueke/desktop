@@ -27,7 +27,6 @@ labels-new-label = Nový štítek
 labels-edit-tag = Upravit značku
 labels-new-tag = Nová značka
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Přejmenuje se ve všech účtech, které ho mají, i na jejich poštovních serverech. Vnořené štítky se přesunou s ním.
 labels-sheet-new-every = Vytvoří se ve všech účtech, které ho ještě nemají: na jejich poštovních serverech i v Gmailu.
 labels-sheet-rename-folder = Přejmenuje a přesune se i na tvém poštovním serveru. Vnořené složky se přesunou s ní.
 labels-sheet-rename-server = Přejmenuje a přesune se i na tvém poštovním serveru. Vnořené štítky se přesunou s ním.

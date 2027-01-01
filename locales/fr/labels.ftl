@@ -27,7 +27,6 @@ labels-new-label = Nouveau libellé
 labels-edit-tag = Modifier l’étiquette
 labels-new-tag = Nouvelle étiquette
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Renommé dans chaque compte qui l’a, sur leurs serveurs de messagerie aussi. Les libellés qu’il contient le suivent.
 labels-sheet-new-every = Créé dans chaque compte qui ne l’a pas encore : sur leurs serveurs de messagerie et dans Gmail.
 labels-sheet-rename-folder = Renommé et déplacé sur votre serveur de messagerie aussi. Les dossiers qu’il contient le suivent.
 labels-sheet-rename-server = Renommé et déplacé sur votre serveur de messagerie aussi. Les libellés qu’il contient le suivent.

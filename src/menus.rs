@@ -282,7 +282,7 @@ pub(super) enum Menu {
     /// Edit a label, make one inside it (Gmail's), or delete it (right-click in the
     /// sidebar), by index.
     Label(usize),
-    /// Delete a label of every account's (under All inboxes), by index in `every_labels`.
+    /// The menu of a label under All inboxes, by index in `every_labels`.
     EveryLabel(usize),
     /// Edit or delete a smart mailbox (right-click in the sidebar), by index.
     Smart(usize),
@@ -3307,6 +3307,10 @@ impl Nimbra {
             Menu::Labels => account_labels.clone(),
             Menu::Label(index) => self.labels.get(index).cloned().into_iter().collect(),
             _ => Vec::new(),
+        };
+        self.menu_every_label = match menu {
+            Menu::EveryLabel(index) => self.every_labels.get(index).cloned(),
+            _ => None,
         };
         let t = self.theme();
         // Each in its own colour, by where it is among the account's labels (Bridge's

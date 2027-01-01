@@ -27,7 +27,6 @@ labels-new-label = Nieuw label
 labels-edit-tag = Wijzig tag
 labels-new-tag = Nieuwe tag
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Hernoemd in elk account dat het heeft, ook op hun mailservers. De labels erin gaan mee.
 labels-sheet-new-every = Aangemaakt in elk account dat het nog niet heeft: op hun mailservers en in Gmail.
 labels-sheet-rename-folder = Ook hernoemd en verplaatst op je mailserver. De mappen erin gaan mee.
 labels-sheet-rename-server = Ook hernoemd en verplaatst op je mailserver. De labels erin gaan mee.

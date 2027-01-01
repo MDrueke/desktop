@@ -55,6 +55,10 @@ sidebar-hide-again = Nascondile di nuovo
 sidebar-new-label = Nuova etichetta
 sidebar-new-folder = Nuova cartella
 sidebar-new-tag = Nuovo tag
+sidebar-account-folders-a11y = { $account }, cartelle
+sidebar-account-labels-a11y = { $account }, etichette
+sidebar-new-folder-in = Nuova cartella in { $account }
+sidebar-new-label-in = Nuova etichetta in { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Mostra etichette interne
 sidebar-show-folders-inside = Mostra cartelle interne

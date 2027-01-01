@@ -27,7 +27,6 @@ labels-new-label = 新增標籤
 labels-edit-tag = 編輯標記
 labels-new-tag = 新增標記
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = 所有具有此標籤的帳號都會重新命名，包括其郵件伺服器上。其中的子標籤也會一起移動。
 labels-sheet-new-every = 會在所有尚未具有此標籤的帳號中建立：包括其郵件伺服器上和 Gmail 中。
 labels-sheet-rename-folder = 郵件伺服器上也會重新命名和移動。其中的子資料夾也會一起移動。
 labels-sheet-rename-server = 郵件伺服器上也會重新命名和移動。其中的子標籤也會一起移動。

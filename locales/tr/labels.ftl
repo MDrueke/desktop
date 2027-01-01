@@ -27,7 +27,6 @@ labels-new-label = Yeni etiket
 labels-edit-tag = İşareti düzenle
 labels-new-tag = Yeni işaret
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Bulunduğu her hesapta, posta sunucularında da yeniden adlandırılır. İçindeki etiketler de onunla taşınır.
 labels-sheet-new-every = Henüz bulunmadığı her hesapta oluşturulur: posta sunucularında ve Gmail’de.
 labels-sheet-rename-folder = Posta sunucunuzda da yeniden adlandırılır ve taşınır. İçindeki klasörler de onunla taşınır.
 labels-sheet-rename-server = Posta sunucunuzda da yeniden adlandırılır ve taşınır. İçindeki etiketler de onunla taşınır.

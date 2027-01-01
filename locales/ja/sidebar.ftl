@@ -47,6 +47,10 @@ sidebar-hide-again = もう一度隠す
 sidebar-new-label = 新規ラベル
 sidebar-new-folder = 新規フォルダ
 sidebar-new-tag = 新規タグ
+sidebar-account-folders-a11y = { $account }、フォルダ
+sidebar-account-labels-a11y = { $account }、ラベル
+sidebar-new-folder-in = { $account } に新規フォルダ
+sidebar-new-label-in = { $account } に新規ラベル
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = 中のラベルを表示
 sidebar-show-folders-inside = 中のフォルダを表示

@@ -27,7 +27,6 @@ labels-new-label = Etiketë e re
 labels-edit-tag = Redakto shenjën
 labels-new-tag = Shenjë e re
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Riemërtohet në çdo llogari që e ka, edhe në serverët e tyre të postës. Etiketat brenda saj zhvendosen bashkë me të.
 labels-sheet-new-every = Krijohet në çdo llogari që nuk e ka ende: në serverët e tyre të postës dhe në Gmail.
 labels-sheet-rename-folder = Riemërtohet dhe zhvendoset edhe në serverin tuaj të postës. Dosjet brenda saj zhvendosen bashkë me të.
 labels-sheet-rename-server = Riemërtohet dhe zhvendoset edhe në serverin tuaj të postës. Etiketat brenda saj zhvendosen bashkë me të.

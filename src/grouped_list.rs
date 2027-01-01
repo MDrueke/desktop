@@ -516,7 +516,10 @@ impl Nimbra {
             return None;
         };
         match view.is_every() {
-            true => Some(self.every_labels.get(index)?.name.to_lowercase()),
+            true => self
+                .every_labels
+                .get(index)
+                .map(super::sidebar::every_label_key),
             false => Some(self.labels.get(index)?.id.clone()),
         }
     }

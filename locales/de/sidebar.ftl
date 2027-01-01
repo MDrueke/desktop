@@ -55,6 +55,10 @@ sidebar-hide-again = Wieder ausblenden
 sidebar-new-label = Neues Label
 sidebar-new-folder = Neuer Ordner
 sidebar-new-tag = Neues Schlagwort
+sidebar-account-folders-a11y = { $account }, Ordner
+sidebar-account-labels-a11y = { $account }, Labels
+sidebar-new-folder-in = Neuer Ordner in { $account }
+sidebar-new-label-in = Neues Label in { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Labels darin einblenden
 sidebar-show-folders-inside = Ordner darin einblenden

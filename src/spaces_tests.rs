@@ -2928,8 +2928,14 @@ fn a_space_shown_the_first_time_lists_all_its_labels_at_once_and_stays_put() {
     assert_eq!(sidebar_labels(&nimbra, cx), first);
     nimbra.read_with(cx, |n, _| {
         assert_eq!(n.mailbox, View::ALL_INBOXES);
-        for name in ["flights", "travel"] {
-            assert_eq!(n.label_arriving(name), None, "{name} does not grow in");
+        for label in &n.every_labels {
+            let key = crate::app::sidebar::every_label_key(label);
+            assert_eq!(
+                n.label_arriving(&key),
+                None,
+                "{} does not grow in",
+                label.name
+            );
         }
     });
     assert_eq!(home_scroll.offset(), at, "the sidebar stays put");
@@ -2951,12 +2957,18 @@ fn a_label_made_on_the_server_later_grows_into_the_sidebar() {
     ];
     let work = servers[0].clone();
     mail::Client::create_label(&*work, "Blocked").expect("a label");
-    let (_one, _ids, nimbra, cx, ..) = launched_in_spaces_on(&mut app, &servers);
+    let (_one, ids, nimbra, cx, ..) = launched_in_spaces_on(&mut app, &servers);
+    // Its account, and its id there.
+    let key = |name: &str| {
+        let labels = mail::Client::labels(&*work).expect("its labels");
+        let label = labels.into_iter().find(|l| l.name == name).expect(name);
+        format!("{}\n{}", ids[0], label.id)
+    };
     frames(cx, 2);
     assert_eq!(sidebar_labels(&nimbra, cx), ["Blocked"]);
     nimbra.read_with(cx, |n, _| {
         assert_eq!(
-            n.label_arriving("blocked"),
+            n.label_arriving(&key("Blocked")),
             None,
             "the first list is just there"
         );
@@ -2968,8 +2980,8 @@ fn a_label_made_on_the_server_later_grows_into_the_sidebar() {
     frames(cx, 1);
     assert_eq!(sidebar_labels(&nimbra, cx), ["Blocked", "Receipts"]);
     nimbra.read_with(cx, |n, _| {
-        assert!(n.label_arriving("receipts").is_some(), "it grows in");
-        assert_eq!(n.label_arriving("blocked"), None);
+        assert!(n.label_arriving(&key("Receipts")).is_some(), "it grows in");
+        assert_eq!(n.label_arriving(&key("Blocked")), None);
     });
 }
 

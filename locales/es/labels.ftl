@@ -27,7 +27,6 @@ labels-new-label = Nueva etiqueta
 labels-edit-tag = Editar marca
 labels-new-tag = Nueva marca
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Se renombra en todas las cuentas que la tienen, también en sus servidores de correo. Las etiquetas que contiene se mueven con ella.
 labels-sheet-new-every = Se crea en todas las cuentas que aún no la tienen: en sus servidores de correo y en Gmail.
 labels-sheet-rename-folder = También se renombra y se mueve en tu servidor de correo. Las carpetas que contiene se mueven con ella.
 labels-sheet-rename-server = También se renombra y se mueve en tu servidor de correo. Las etiquetas que contiene se mueven con ella.

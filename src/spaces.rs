@@ -708,7 +708,10 @@ impl Nimbra {
         let label = match self.mailbox {
             View::Label(index) => self.labels.get(index).map(|l| l.id.clone()),
             View::Every(_) => match self.mailbox.base() {
-                View::Label(index) => self.every_labels.get(index).map(|l| l.name.clone()),
+                View::Label(index) => self
+                    .every_labels
+                    .get(index)
+                    .map(super::sidebar::every_label_key),
                 _ => None,
             },
             _ => None,

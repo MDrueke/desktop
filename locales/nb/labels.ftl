@@ -27,7 +27,6 @@ labels-new-label = Ny etikett
 labels-edit-tag = Rediger stikkord
 labels-new-tag = Nytt stikkord
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Får nytt navn i alle kontoer som har den, også på e-posttjenerne deres. Etikettene i den flyttes med.
 labels-sheet-new-every = Opprettes i alle kontoer som ikke har den ennå: på e-posttjenerne deres og i Gmail.
 labels-sheet-rename-folder = Får nytt navn og flyttes også på e-posttjeneren din. Mappene i den flyttes med.
 labels-sheet-rename-server = Får nytt navn og flyttes også på e-posttjeneren din. Etikettene i den flyttes med.

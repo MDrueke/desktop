@@ -31,6 +31,24 @@ pub(super) struct DraggedThreads {
     pub(super) look: RowLook,
 }
 
+impl DraggedThreads {
+    /// The accounts the conversations are in, each once.
+    pub(super) fn accounts(&self) -> Vec<String> {
+        let mut accounts: Vec<String> = Vec::new();
+        for (_, account) in self.threads.iter() {
+            if !accounts.contains(account) {
+                accounts.push(account.clone());
+            }
+        }
+        accounts
+    }
+
+    /// Whether they are all `account`'s: only those does a label of it take.
+    pub(super) fn all_of(&self, account: &str) -> bool {
+        self.threads.iter().all(|(_, owner)| owner == account)
+    }
+}
+
 /// What a dragged row's card shows of it: taken as it was picked up.
 #[derive(Clone)]
 pub(super) struct RowLook {
@@ -224,8 +242,8 @@ impl crate::glide::Card for DraggedThreads {
 pub(super) fn accepts(view: View, onto: Option<&str>, dragged: Option<&str>) -> bool {
     match view.base() {
         View::Inbox | View::Done | View::Trash | View::Spam | View::Starred | View::Snoozed => true,
-        // A label of the account shown (every account's labels are by name only).
-        View::Label(_) => !view.is_every() && onto == dragged,
+        // Under All inboxes, of its account's own mail only (`DraggedThreads::all_of`).
+        View::Label(_) => onto == dragged,
         _ => false,
     }
 }
@@ -401,10 +419,18 @@ impl Nimbra {
                 self.leave_sidebar(cx);
                 self.open_snooze(None, window, cx);
             }
-            View::Label(index) if !onto.is_every() => {
-                // Only within the mailbox they are in, as Move to offers.
+            View::Label(index) => {
+                // Only within the mailbox they are in, as Move to offers. Under All inboxes,
+                // within the label's account.
                 let account = self.account_of(&self.mails[rows[0]]).to_string();
-                if let Some(id) = self.labels.get(index).map(|l| l.id.clone())
+                let id = if onto.is_every() {
+                    (self.every_label(index))
+                        .filter(|(owner, _)| *owner == account && dragged.all_of(owner))
+                        .map(|(_, label)| label.id.clone())
+                } else {
+                    self.labels.get(index).map(|l| l.id.clone())
+                };
+                if let Some(id) = id
                     && self.target_labels(&account).iter().any(|l| l.id == id)
                 {
                     self.move_selected(MoveTarget::Label(id), cx);

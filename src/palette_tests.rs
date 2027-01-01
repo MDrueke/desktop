@@ -273,11 +273,14 @@ fn labels_are_listed_by_their_names_as_the_sidebar_shows_them() {
 }
 
 #[test]
-fn every_accounts_labels_are_listed_by_their_shared_names() {
+fn every_accounts_labels_are_listed_as_their_own_account_shows_them() {
     let mut app = gpui::TestAppContext::single();
     let (_one, ids, nimbra, cx, ..) = launched_in_spaces(&mut app);
     nimbra.update(cx, |nimbra, _| {
         assert!(nimbra.every_mode());
+        nimbra.labels = ["Folders/Home", "INBOX/Work"]
+            .map(|name| mail::Label::new(name, name))
+            .into();
         nimbra.every_labels = ["Folders/Home", "INBOX/Work"]
             .map(|name| nimbra_core::listing::NamedLabel {
                 name: name.into(),

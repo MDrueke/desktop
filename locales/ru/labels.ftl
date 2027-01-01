@@ -27,7 +27,6 @@ labels-new-label = Новый ярлык
 labels-edit-tag = Изменить тег
 labels-new-tag = Новый тег
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Переименовывается во всех аккаунтах, где он есть, в том числе на их почтовых серверах. Вложенные ярлыки перемещаются вместе с ним.
 labels-sheet-new-every = Создаётся во всех аккаунтах, где его ещё нет: на их почтовых серверах и в Gmail.
 labels-sheet-rename-folder = Переименовывается и перемещается также на вашем почтовом сервере. Вложенные папки перемещаются вместе с ней.
 labels-sheet-rename-server = Переименовывается и перемещается также на вашем почтовом сервере. Вложенные ярлыки перемещаются вместе с ним.

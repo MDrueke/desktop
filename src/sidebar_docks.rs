@@ -318,8 +318,8 @@ impl Nimbra {
                     .group_hover("docked", move |s| s.text_color(bright)),
             )
             // A nested label dropped on the Labels' title goes back to the top here too.
-            .when(key == "labels" && !self.is_demo(), |d| {
-                self.unnest_on(d, "labels", t.hover, cx)
+            .when(crate::keyboard::lists_labels(key) && !self.is_demo(), |d| {
+                self.unnest_on(d, key, t.hover, cx)
             })
             // The wheel over it scrolls the rows, as beside it.
             .on_scroll(cx.listener(|this, event: &gpui::ScrollEvent, window, cx| {

@@ -27,7 +27,6 @@ labels-new-label = Neues Label
 labels-edit-tag = Schlagwort bearbeiten
 labels-new-tag = Neues Schlagwort
 # The line under the sheet's fields, saying where the label or folder is made or changed.
-labels-sheet-rename-every = Wird in jedem Konto umbenannt, das es hat, auch auf deren Mailservern. Labels darin werden mitverschoben.
 labels-sheet-new-every = Wird in jedem Konto angelegt, das es noch nicht hat: auf deren Mailservern und in Gmail.
 labels-sheet-rename-folder = Wird auch auf deinem Mailserver umbenannt und verschoben. Ordner darin werden mitverschoben.
 labels-sheet-rename-server = Wird auch auf deinem Mailserver umbenannt und verschoben. Labels darin werden mitverschoben.

@@ -117,6 +117,90 @@ fn nested_labels_are_a_level_in_and_fold_under_theirs() {
     assert!(tree.find("TreeItem", "Taxes").is_none(), "{}", tree.dump());
 }
 
+/// What is drawn, not only what `keyboard::Sidebar` lists: tags are split off for a section of
+/// their own with one account shown, and All inboxes has none.
+#[test]
+fn under_all_inboxes_each_accounts_folders_and_tags_are_drawn() {
+    let work = server_with("me@work.example", "t1");
+    let tag = mail::Label::tag("urgent", "Urgent");
+    let folder = mail::Label::new("receipts", "Receipts");
+    work.labels.lock().unwrap().extend([folder, tag]);
+    // Proton Mail Bridge's folders and labels.
+    let home = server_with("me@home.example", "h1");
+    let theirs = [
+        ("Folders/Trips", keyboard::Proton::Folders),
+        ("Labels/Family", keyboard::Proton::Labels),
+    ];
+    for (name, holder) in theirs {
+        let mut label = mail::Label::new(name, name);
+        label.proton = Some(holder);
+        home.labels.lock().unwrap().push(label);
+    }
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, nimbra, cx) = launched_with(&mut app, &[work, home]);
+    screen_reader_on(cx);
+    nimbra.update(cx, |nimbra, cx| {
+        for section in ["mailbox", "accounts"] {
+            nimbra.toggle_fold(section, cx);
+        }
+        nimbra.select_mailbox(View::ALL_INBOXES, cx);
+    });
+    for _ in 0..5 {
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+    }
+    past_the_fold(cx);
+    let tree = A11yTree::of(cx);
+    let rows = tree.expect("Tree", &t!("sidebar-tree-a11y"));
+    let names = ["Receipts", "Urgent", "Trips", "Family"];
+    let drawn: Vec<String> = (tree.descendants(&rows).iter())
+        .filter(|node| node.role() == "TreeItem")
+        .filter_map(|node| node.label().map(str::to_string))
+        .filter(|label| names.contains(&label.as_str()))
+        .collect();
+    assert_eq!(drawn, names, "{}", tree.dump());
+
+    // Each account's labels section has its own localized accessible name (distinct from its
+    // ACCOUNTS row), level 1, and Collapse/Expand folds only its labels.
+    let work_section = t!("sidebar-account-folders-a11y", account = "me@work.example");
+    let home_section = t!("sidebar-account-folders-a11y", account = "me@home.example");
+    let work_head = item(&tree, &work_section);
+    let home_head = item(&tree, &home_section);
+    assert_eq!(work_head.level(), Some(1));
+    assert_eq!(home_head.level(), Some(1));
+    assert_eq!(work_head.expanded(), Some(true));
+    assert_eq!(item(&tree, "Receipts").level(), Some(2));
+    assert_eq!(item(&tree, "Trips").level(), Some(2));
+
+    // Each account's "+" button names that account and opens the new-folder sheet for it.
+    let work_plus = tree.expect(
+        "Button",
+        &t!("sidebar-new-folder-in", account = "me@work.example"),
+    );
+    let home_plus = tree.expect(
+        "Button",
+        &t!("sidebar-new-folder-in", account = "me@home.example"),
+    );
+    a11y_action(cx, &work_head, gpui::AccessibleAction::Collapse);
+    past_the_fold(cx);
+    let tree = A11yTree::of(cx);
+    assert_eq!(item(&tree, &work_section).expanded(), Some(false));
+    assert!(tree.find("TreeItem", "Receipts").is_none());
+    item(&tree, "Trips");
+    a11y_action(
+        cx,
+        &item(&tree, &work_section),
+        gpui::AccessibleAction::Expand,
+    );
+    past_the_fold(cx);
+    item(&A11yTree::of(cx), "Receipts");
+
+    press(cx, &home_plus);
+    redraw(cx);
+    assert!(nimbra.read_with(cx, |n, _| n.new_label.is_some()));
+    let _ = work_plus;
+}
+
 #[test]
 fn a_title_docked_in_view_is_in_the_tree_once() {
     let mut app = gpui::TestAppContext::single();

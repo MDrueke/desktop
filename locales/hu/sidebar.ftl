@@ -47,6 +47,10 @@ sidebar-hide-again = Elrejtés újra
 sidebar-new-label = Új címke
 sidebar-new-folder = Új mappa
 sidebar-new-tag = Új kulcsszó
+sidebar-account-folders-a11y = { $account }, mappák
+sidebar-account-labels-a11y = { $account }, címkék
+sidebar-new-folder-in = Új mappa itt: { $account }
+sidebar-new-label-in = Új címke itt: { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = A benne lévő címkék mutatása
 sidebar-show-folders-inside = A benne lévő mappák mutatása

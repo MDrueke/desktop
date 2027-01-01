@@ -13,7 +13,7 @@ pub(super) enum LabelSheet {
     /// Edit the label with this id: its name, and the label it is inside.
     Edit(String),
     /// Edit the label of this name in every account that has one (All inboxes).
-    EditEvery(String),
+    EditEvery(nimbra_core::listing::NamedLabel),
 }
 
 /// Where a label made from All inboxes' sidebar goes.
@@ -182,6 +182,97 @@ impl Nimbra {
             .ok();
         })
         .detach();
+    }
+
+    /// `refresh_labels` for `account`, shown or not: All inboxes lists every account's, and one
+    /// not shown was only listed again once opened. `fresh` bypasses the client's label cache
+    /// (for an explicit reload).
+    pub(super) fn refresh_labels_of(
+        &mut self,
+        account: &str,
+        now: bool,
+        fresh: bool,
+        cx: &mut Context<Self>,
+    ) {
+        const EVERY: Duration = Duration::from_secs(300);
+        if account == self.account_id {
+            return if fresh {
+                self.relist_labels(cx)
+            } else {
+                self.refresh_labels(now, cx)
+            };
+        }
+        let Some(client) = self.others.get(account).cloned() else {
+            return;
+        };
+        let last = self.others_labels_asked.get(account);
+        if !now && last.is_some_and(|at| at.elapsed() < EVERY) {
+            return;
+        }
+        let asked = std::time::Instant::now();
+        let id = account.to_string();
+        self.others_labels_asked.insert(id.clone(), asked);
+        let before = self.account_labels.get(account).cloned();
+        let sent = Arc::clone(&client);
+        cx.spawn(async move |this, cx| {
+            let listed = cx
+                .background_executor()
+                .spawn(async move {
+                    if fresh {
+                        client.fresh_labels()
+                    } else {
+                        client.labels()
+                    }
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                if this.account_id == id
+                    || !this.others.get(&id).is_some_and(|c| Arc::ptr_eq(c, &sent))
+                {
+                    this.others_labels_asked.remove(&id);
+                    return;
+                }
+                if this.others_labels_asked.get(&id) != Some(&asked) {
+                    return; // asked again since
+                }
+                // Changed here since, or being so now: this list may be from before it.
+                // When `before` was None, `open_other_store` may have loaded disk labels
+                // mid-flight; still take the fresher server list unless a local write is
+                // under way.
+                let known = this.account_labels.get(&id);
+                let Ok(listed) = listed.map_err(drop).and_then(|listed| {
+                    let changed_since = before
+                        .as_ref()
+                        .is_some_and(|b| known.is_none_or(|k| !same_labels(k, b)));
+                    let stale = this.writes.any() || changed_since;
+                    if stale { Err(()) } else { Ok(listed) }
+                }) else {
+                    this.others_labels_asked.remove(&id);
+                    return;
+                };
+                if !known.is_some_and(|known| same_labels(known, &listed)) {
+                    this.relisted_elsewhere(&id, listed, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Every account's labels again (`refresh_labels_of`), for All inboxes' sidebar.
+    pub(super) fn refresh_labels_everywhere(&mut self, cx: &mut Context<Self>) {
+        let accounts: Vec<String> = (self.settings.space_accounts())
+            .map(|a| a.id.clone())
+            .collect();
+        for account in accounts {
+            self.refresh_labels_of(&account, false, false, cx);
+        }
+    }
+
+    /// Whether `account`'s tags are known from its messages, so that mail that changed may
+    /// have brought one (IMAP).
+    pub(super) fn mail_brings_labels(&self, account: &str) -> bool {
+        self.kind_of(account) == Some(AccountKind::Imap)
     }
 
     /// Asks Gmail for each Gmail account's verified "Send mail as" addresses, and each JMAP
@@ -432,7 +523,7 @@ impl Nimbra {
 
     /// The order `account`'s labels were dragged into keeps the places of `old` and the
     /// labels inside it, under the ids they are `listed` by now (an IMAP folder's is its
-    /// name), as does All inboxes', by name.
+    /// name).
     fn move_label_order(&mut self, account: &str, listed: &[mail::Label], old: &str, new: &str) {
         let moved: HashMap<String, String> = self
             .labels_of(account)
@@ -453,21 +544,14 @@ impl Nimbra {
                 *id = to.clone();
             }
         }
-        let (old, new) = (old.to_lowercase(), new.to_lowercase());
-        for name in orders.get_mut("labels:every").into_iter().flatten() {
-            if let Some(to) = renamed_path(name, &old, &new) {
-                *name = to;
-            }
-        }
     }
 
     /// The sidebar's folds of `old` and the labels inside it go to their new names, in
-    /// each of `accounts`' trees and in All inboxes'.
+    /// each of `accounts`' trees.
     fn move_folds(&mut self, accounts: &[String], old: &str, new: &str) {
         let scopes: Vec<String> = accounts
             .iter()
             .map(|account| format!("fold:labels:{account}:"))
-            .chain(std::iter::once("fold:labels:every:".to_string()))
             .collect();
         for key in &mut self.settings.collapsed {
             for scope in &scopes {
@@ -925,13 +1009,16 @@ impl Nimbra {
         keyboard::shown_label(name, keyboard::Holders::of(self.labels_of(account)))
     }
 
-    /// The shown account's label `view` is a tag (`keyboard::is_tag`): one of Proton Mail
+    /// The label `view` is a tag (`keyboard::is_tag`): one of Proton Mail
     /// Bridge's labels ("Labels/Todo", `keyboard::Sidebar::proton`) or an IMAP keyword. A
     /// label, where the account's others are folders: the mail in it stays in its folders.
     pub(super) fn is_tag_view(&self, view: View) -> bool {
-        let View::Label(index) = view else {
+        let View::Label(index) = view.base() else {
             return false;
         };
+        if view.is_every() {
+            return (self.every_label(index)).is_some_and(|(_, label)| keyboard::is_tag(label));
+        }
         self.labels.get(index).is_some_and(keyboard::is_tag)
     }
 
@@ -962,28 +1049,43 @@ impl Nimbra {
         })
     }
 
-    /// What the shown account's labels are kept inside, or with `every` those of All
-    /// inboxes. Every account's are listed together there, Proton Mail Bridge's by their
-    /// whole names (`Sidebar::proton`). It reads every label, so a list of them asks once.
-    pub(super) fn label_holders(&self, every: bool) -> keyboard::Holders<'_> {
-        if !every {
-            return keyboard::Holders::of(self.labels_of(&self.account_id));
-        }
-        let names = self.every_labels.iter().map(|l| l.name.as_str());
-        keyboard::Holders {
-            inbox: keyboard::inbox_holder(names),
-            proton: false,
-        }
+    /// What the shown account's labels are kept inside. It reads every label, so a list of
+    /// them asks once.
+    pub(super) fn label_holders(&self) -> keyboard::Holders<'_> {
+        keyboard::Holders::of(self.labels_of(&self.account_id))
     }
 
-    /// The title of the label `view`, the shown account's or All inboxes': its name as
-    /// shown, `holders` those of the labels it is among (`label_holders`).
+    /// All inboxes' label at `index` (`every_labels`), with whose it is.
+    pub(super) fn every_label(&self, index: usize) -> Option<(&str, &mail::Label)> {
+        let (account, id) = self.every_labels.get(index)?.ids.first()?;
+        let label = self.labels_of(account).iter().find(|l| l.id == *id)?;
+        Some((account, label))
+    }
+
+    /// The label `view` is a folder, holding its mail: not one of Gmail's or JMAP's labels,
+    /// nor a tag beside the folders (`is_tag_view`).
+    pub(super) fn is_folder_view(&self, view: View) -> bool {
+        let folders = match view {
+            View::Every(_) => match view.base() {
+                View::Label(index) => (self.every_labels.get(index))
+                    .and_then(|l| l.ids.first())
+                    .is_some_and(|(account, _)| self.has_folders(account)),
+                _ => false,
+            },
+            _ => self.has_folders(&self.account_id) && !self.is_demo(),
+        };
+        folders && !self.is_tag_view(view)
+    }
+
+    /// The title of the label `view`, the shown account's or one of All inboxes': its name as
+    /// shown, `holders` the shown account's (`label_holders`).
     pub(super) fn label_title(&self, view: View, holders: keyboard::Holders) -> SharedString {
         let shown = |name: &str| keyboard::shown_label(name, holders).to_string().into();
         let title = match view.base() {
-            View::Label(index) if view.is_every() => {
-                self.every_labels.get(index).map(|label| shown(&label.name))
-            }
+            View::Label(index) if view.is_every() => self.every_labels.get(index).map(|label| {
+                let account = label.ids.first().map_or("", |(account, _)| account);
+                self.label_shown(account, &label.name).to_string().into()
+            }),
             // A shared mailbox's folder after the mailbox's name, as a nested label's path.
             View::Label(index) => self.labels.get(index).map(|label| {
                 match (&label.shared, self.shared_folder_name(label)) {
@@ -1017,10 +1119,14 @@ impl Nimbra {
         t.label_tint(color, index)
     }
 
-    /// The colour of All inboxes' label at `index` (`every_labels`): the first account's
-    /// that gave its label by that name one.
+    /// The colour of All inboxes' label at `index` (`every_labels`), as when its account is
+    /// shown on its own.
     pub(super) fn every_label_tint(&self, t: &Theme, index: usize) -> Hsla {
-        t.label_tint(self.every_label_color(index), index)
+        let own = (self.every_label(index)).and_then(|(account, label)| {
+            let labels = self.labels_of(account).iter();
+            labels.into_iter().position(|l| l.id == label.id)
+        });
+        t.label_tint(self.every_label_color(index), own.unwrap_or(index))
     }
 
     /// The colour of All inboxes' label at `index`, if an account gave its label one.
@@ -1397,19 +1503,17 @@ impl Nimbra {
         }
     }
 
-    /// Opens the label sheet to edit a label of All inboxes (`every_labels`' at `index`):
-    /// saved, it is renamed (or moved) in every account that has a label by that name.
+    /// Opens the label sheet to edit a label of All inboxes (`every_labels`' at `index`).
     pub(super) fn open_edit_every_label(&mut self, index: usize, cx: &mut Context<Self>) {
-        let Some(label) = self.every_labels.get(index).map(|l| l.name.clone()) else {
+        let Some(label) = self.every_labels.get(index).cloned() else {
             return;
         };
-        self.open_label_sheet(LabelSheet::EditEvery(label.clone()), cx);
+        let name = label.name.clone();
+        self.open_label_sheet(LabelSheet::EditEvery(label), cx);
         self.label_color = self.every_label_color(index).map(str::to_string);
-        let names = with_holders(
-            self.every_labels.iter().map(|l| l.name.as_str()).collect(),
-            false,
-        );
-        let (parent, own) = parent_of(&label, &names);
+        let every = View::every(View::Label(index));
+        let names = with_holders(self.names_beside(every), self.sheet_on_proton());
+        let (parent, own) = parent_of(&name, &names);
         self.label_parent = parent;
         if let Some(input) = &self.new_label {
             input.update(cx, |input, cx| input.set(own, usize::MAX, cx));
@@ -1422,6 +1526,21 @@ impl Nimbra {
             return;
         };
         self.open_label_sheet_in(LabelSheet::New { apply: false }, Some(parent), cx);
+    }
+
+    /// Opens the New label sheet for a label inside the All-inboxes label at `index`.
+    pub(super) fn open_new_every_label_inside(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some((account, label)) = self.every_label(index) else {
+            return;
+        };
+        let (account, parent) = (account.to_string(), label.name.clone());
+        self.open_label_sheet_for(
+            LabelSheet::New { apply: false },
+            Some(parent),
+            Some(account),
+            true,
+            cx,
+        );
     }
 
     /// Opens the New label sheet from the Labels menu, which also labels the open thread,
@@ -1441,15 +1560,24 @@ impl Nimbra {
         self.open_label_sheet_in(sheet, None, cx);
     }
 
+    /// Opens the New label sheet from the "+" of `account`'s labels under All inboxes: a label
+    /// of its, or a folder.
+    pub(super) fn open_new_label_for(&mut self, account: String, cx: &mut Context<Self>) {
+        self.open_label_sheet_for(
+            LabelSheet::New { apply: false },
+            None,
+            Some(account),
+            true,
+            cx,
+        );
+    }
+
     /// Opens the New tag sheet from the sidebar's Tags section (`sheet_tag`).
     pub(super) fn open_new_tag(&mut self, cx: &mut Context<Self>) {
         self.open_label_sheet(LabelSheet::New { apply: false }, cx);
         self.label_tag = true;
         self.label_parent = None;
-        if let Some(input) = &self.new_label {
-            let name = t!("labels-tag-name");
-            input.update(cx, |input, cx| input.set_placeholder(&name, cx));
-        }
+        self.sync_label_placeholder(cx);
     }
 
     /// Opens the label sheet with the label nested under `parent` picked. A new one on
@@ -1461,13 +1589,28 @@ impl Nimbra {
         parent: Option<String>,
         cx: &mut Context<Self>,
     ) {
+        self.open_label_sheet_for(sheet, parent, None, false, cx);
+    }
+
+    fn open_label_sheet_for(
+        &mut self,
+        sheet: LabelSheet,
+        parent: Option<String>,
+        account: Option<String>,
+        folder: bool,
+        cx: &mut Context<Self>,
+    ) {
         // From All inboxes' sidebar, where a new label goes is picked in the sheet: every
-        // account to start with, as All inboxes is every account's.
-        self.label_account = (matches!(sheet, LabelSheet::New { apply: false })
-            && self.mailbox.is_every()
-            && self.several_accounts())
-        .then_some(LabelAccounts::Every);
+        // account to start with, unless opened from one account's own "+" or label menu.
+        self.label_account = match account.clone() {
+            Some(id) => Some(LabelAccounts::One(id)),
+            None => (matches!(sheet, LabelSheet::New { apply: false })
+                && self.mailbox.is_every()
+                && self.several_accounts())
+            .then_some(LabelAccounts::Every),
+        };
         self.label_sheet = sheet;
+        self.label_folder = folder;
         // From Label (not Move to) on an account that keeps tags, a tag (`sheet_tag`).
         self.label_tag = matches!(self.label_sheet, LabelSheet::New { apply: true })
             && !self.label_moves
@@ -1484,19 +1627,17 @@ impl Nimbra {
         });
         self.label_color = None;
         self.label_picking = false;
-        if self.connection.is_none() {
+        let connected = match account.as_deref() {
+            Some(id) => self.client_for(Some(id)).is_some(),
+            None => self.connection.is_some(),
+        };
+        if !connected {
             self.notice = Some(t!("labels-need-connection"));
             cx.notify();
             return;
         }
         let t = self.theme();
-        let name = if self.sheet_tag() {
-            t!("labels-tag-name")
-        } else if self.sheet_folders() {
-            t!("labels-folder-name")
-        } else {
-            t!("labels-label-name")
-        };
+        let name = self.label_placeholder();
         let input = cx.new(|cx| TextInput::new(cx, &name, t.faint, t.violet));
         let subscription = cx.subscribe(&input, |this, _, event: &InputEvent, cx| match event {
             InputEvent::Enter => this.create_label(cx),
@@ -1559,14 +1700,14 @@ impl Nimbra {
             }
             LabelSheet::EditEvery(old) => {
                 self.close_new_label(cx);
-                let Some(index) = self.every_labels.iter().position(|l| l.name == old) else {
+                let Some(index) = self.every_labels.iter().position(|l| *l == old) else {
                     return;
                 };
                 let label = self.every_labels[index].clone();
                 let color = self.label_color.clone();
                 let recolor = (self.every_label_color(index) != color.as_deref()).then_some(color);
-                if old != name {
-                    self.edit_label(label.ids, old, name, recolor, false, cx);
+                if label.name != name {
+                    self.edit_label(label.ids, label.name, name, recolor, false, cx);
                 } else if let Some(color) = recolor {
                     self.color_labels(label.ids, color, cx);
                 }
@@ -1679,7 +1820,11 @@ impl Nimbra {
     /// (`keyboard::on_bridge`).
     fn sheet_on_proton(&self) -> bool {
         let account = match (&self.label_account, &self.label_sheet) {
-            (Some(LabelAccounts::Every), _) | (None, LabelSheet::EditEvery(_)) => return false,
+            (Some(LabelAccounts::Every), _) => return false,
+            (_, LabelSheet::EditEvery(label)) => match label.ids.first() {
+                Some((account, _)) => account.as_str(),
+                None => return false,
+            },
             (Some(LabelAccounts::One(account)), _) => account.as_str(),
             (None, _) => self.account_id.as_str(),
         };
@@ -1701,8 +1846,13 @@ impl Nimbra {
     pub(super) fn sheet_tag(&self) -> bool {
         match (&self.label_account, &self.label_sheet) {
             (_, LabelSheet::Edit(id)) => self.labels.iter().any(|l| l.id == *id && l.is_tag()),
-            (_, LabelSheet::EditEvery(_)) | (Some(LabelAccounts::Every), _) => false,
-            (Some(LabelAccounts::One(account)), _) => self.keeps_tags(account),
+            (_, LabelSheet::EditEvery(label)) => label.ids.iter().any(|(account, id)| {
+                (self.labels_of(account).iter()).any(|l| l.id == *id && l.is_tag())
+            }),
+            (Some(LabelAccounts::Every), _) => false,
+            (Some(LabelAccounts::One(account)), _) => {
+                !self.label_folder && self.keeps_tags(account)
+            }
             (None, LabelSheet::New { .. }) => self.label_tag,
         }
     }
@@ -1718,9 +1868,11 @@ impl Nimbra {
         }
         match (&self.label_account, &self.label_sheet) {
             (Some(LabelAccounts::One(account)), _) => self.has_folders(account),
-            (Some(LabelAccounts::Every), _) | (None, LabelSheet::EditEvery(_)) => {
-                self.shows_folders()
-            }
+            (Some(LabelAccounts::Every), _) => self.shows_folders(),
+            (None, LabelSheet::EditEvery(label)) => label
+                .ids
+                .iter()
+                .any(|(account, _)| self.has_folders(account)),
             (None, _) => self.has_folders(&self.account_id),
         }
     }
@@ -1731,7 +1883,11 @@ impl Nimbra {
         // The account the label is made in, or edited in (every account's: the one shown).
         let sheet_account = match &self.label_account {
             Some(LabelAccounts::One(account)) => account.as_str(),
-            _ => self.account_id.as_str(),
+            _ => match &self.label_sheet {
+                LabelSheet::EditEvery(label) => (label.ids.first())
+                    .map_or(self.account_id.as_str(), |(account, _)| account.as_str()),
+                _ => self.account_id.as_str(),
+            },
         };
         let everywhere = self.label_account == Some(LabelAccounts::Every);
         let folders = self.sheet_folders();
@@ -1803,17 +1959,22 @@ impl Nimbra {
                     .child(meta(
                         match self.label_sheet {
                             _ if tag => t!("labels-sheet-tag"),
-                            LabelSheet::EditEvery(_) => t!("labels-sheet-rename-every"),
                             LabelSheet::New { .. } if everywhere => t!("labels-sheet-new-every"),
-                            LabelSheet::Edit(_) if folders => t!("labels-sheet-rename-folder"),
-                            LabelSheet::Edit(_) if self.own_servers() => {
+                            LabelSheet::Edit(_) | LabelSheet::EditEvery(_) if folders => {
+                                t!("labels-sheet-rename-folder")
+                            }
+                            LabelSheet::Edit(_) | LabelSheet::EditEvery(_)
+                                if self.kind_of(sheet_account) != Some(AccountKind::Gmail) =>
+                            {
                                 t!("labels-sheet-rename-server")
                             }
                             _ if self.kind_of(sheet_account) == Some(AccountKind::Jmap) => {
                                 t!("labels-sheet-new-jmap")
                             }
                             _ if folders => t!("labels-sheet-new-server"),
-                            LabelSheet::Edit(_) => t!("labels-sheet-rename-gmail"),
+                            LabelSheet::Edit(_) | LabelSheet::EditEvery(_) => {
+                                t!("labels-sheet-rename-gmail")
+                            }
                             LabelSheet::New { apply: true } => t!("labels-sheet-new-gmail-apply"),
                             LabelSheet::New { apply: false } => t!("labels-sheet-new-gmail"),
                         },
@@ -1847,6 +2008,23 @@ impl Nimbra {
 
     /// The sheet's account picked (a pill clicked, or ← → on the row): it starts at the top,
     /// as the labels to nest it under are those of the accounts picked.
+    fn label_placeholder(&self) -> SharedString {
+        if self.sheet_tag() {
+            t!("labels-tag-name")
+        } else if self.sheet_folders() {
+            t!("labels-folder-name")
+        } else {
+            t!("labels-label-name")
+        }
+    }
+
+    fn sync_label_placeholder(&self, cx: &mut Context<Self>) {
+        if let Some(input) = &self.new_label {
+            let name = self.label_placeholder();
+            input.update(cx, |input, cx| input.set_placeholder(&name, cx));
+        }
+    }
+
     fn pick_label_account(&mut self, pick: LabelAccounts, cx: &mut Context<Self>) {
         if self.label_account.as_ref() == Some(&pick) {
             return;
@@ -1858,6 +2036,7 @@ impl Nimbra {
             .sheet_on_proton()
             .then(|| keyboard::Proton::Folders.holder().to_string());
         self.label_picking = false;
+        self.sync_label_placeholder(cx);
         cx.notify();
     }
 
@@ -2062,12 +2241,11 @@ impl Nimbra {
                 .is_some_and(|client| client.keeps_label_colors())
         };
         let accounts: Vec<String> = match (&self.label_sheet, &self.label_account) {
-            (LabelSheet::EditEvery(name), _) => self
-                .every_labels
+            (LabelSheet::EditEvery(label), _) => label
+                .ids
                 .iter()
-                .find(|l| &l.name == name)
-                .map(|l| l.ids.iter().map(|(account, _)| account.clone()).collect())
-                .unwrap_or_default(),
+                .map(|(account, _)| account.clone())
+                .collect(),
             (_, Some(LabelAccounts::Every)) => self
                 .settings
                 .space_accounts()
@@ -2084,20 +2262,23 @@ impl Nimbra {
         }
     }
 
-    /// The labels the sheet's "Nest under" offers: All inboxes' by name, or the account's
-    /// own (`in_scope`), never a shared mailbox's folder.
+    /// The labels the sheet's "Nest under" offers: All inboxes' by name for one made
+    /// in every account, or the account's own (`in_scope`), never a shared mailbox's folder.
     pub(super) fn nest_labels(&self) -> Vec<mail::Label> {
-        if matches!(self.label_sheet, LabelSheet::EditEvery(_))
-            || self.label_account == Some(LabelAccounts::Every)
-        {
-            return self
-                .every_labels
-                .iter()
-                .map(|l| mail::Label::new(l.name.clone(), l.name.clone()))
+        if self.label_account == Some(LabelAccounts::Every) {
+            let accounts = self.settings.space_accounts();
+            let named = nimbra_core::listing::labels_by_name(
+                accounts.map(|a| (a.id.as_str(), self.labels_of(&a.id))),
+            );
+            return (named.into_iter())
+                .map(|l| mail::Label::new(l.name.clone(), l.name))
                 .collect();
         }
-        let labels = match &self.label_account {
-            Some(LabelAccounts::One(account)) => self.labels_of(account),
+        let labels = match (&self.label_account, &self.label_sheet) {
+            (Some(LabelAccounts::One(account)), _) => self.labels_of(account),
+            (_, LabelSheet::EditEvery(label)) => {
+                (label.ids.first()).map_or(&[][..], |(account, _)| self.labels_of(account))
+            }
             _ => &self.labels,
         };
         in_scope(labels, None)
@@ -2113,7 +2294,7 @@ impl Nimbra {
                 .iter()
                 .find(|l| &l.id == id)
                 .map(|l| l.name.clone()),
-            LabelSheet::EditEvery(name) => Some(name.clone()),
+            LabelSheet::EditEvery(label) => Some(label.name.clone()),
             LabelSheet::New { .. } => None,
         };
         let labels = self.nest_labels();
@@ -4197,21 +4378,12 @@ mod moved_folder_tests {
                 .settings
                 .sidebar_order
                 .insert(key.clone(), order.clone());
-            let every = vec!["tech".into(), "bank".into(), "bank/2026".into()];
-            nimbra
-                .settings
-                .sidebar_order
-                .insert("labels:every".into(), every);
 
             let listed = ["Tech", "Tech/Bank", "Tech/Bank/2026"].map(folder).to_vec();
             nimbra.put_listed_labels(&account, listed, "Bank", "Tech/Bank", cx);
             assert_eq!(
                 nimbra.settings.sidebar_order[&key],
                 ["folder:Tech", "folder:Tech/Bank/2026", "folder:Tech/Bank"]
-            );
-            assert_eq!(
-                nimbra.settings.sidebar_order["labels:every"],
-                ["tech", "tech/bank", "tech/bank/2026"]
             );
 
             // And back, as Undo has it.

@@ -526,7 +526,7 @@ impl Nimbra {
                 let (icon, words, _) = self.side_item(menu, action, &t);
                 // "Edit…" alone would not say what it edits.
                 let words = match action {
-                    SideAction::Edit if self.shows_folders() && !self.is_tag_view(self.mailbox) => {
+                    SideAction::Edit if self.is_folder_view(self.mailbox) => {
                         t!("labels-edit-folder")
                     }
                     SideAction::Edit if self.is_tag_view(self.mailbox) => t!("labels-edit-tag"),
@@ -596,7 +596,7 @@ impl Nimbra {
                 ));
             }
         }
-        let (own, every) = (self.label_holders(false), self.label_holders(true));
+        let own = self.label_holders();
         let sidebar = self.sidebar_now();
         let places = if words.is_empty() {
             sidebar.rows()
@@ -624,25 +624,22 @@ impl Nimbra {
                 ),
                 SidebarRow::Mailbox(view) => {
                     let title = match view.base() {
-                        View::Label(_) => {
-                            self.label_title(*view, if view.is_every() { every } else { own })
-                        }
+                        View::Label(_) => self.label_title(*view, own),
                         _ => self.title(*view),
                     };
                     let hint = match view.base() {
-                        View::Label(_) if !self.mailbox.is_every() => {
-                            self.account_address(&self.account_id)
+                        // Whose it is.
+                        View::Label(index) => {
+                            let of = self.every_labels.get(index).filter(|_| view.is_every());
+                            let of = of.and_then(|l| l.ids.first());
+                            self.account_address(of.map_or(&self.account_id, |(id, _)| id))
                         }
                         _ => String::new(),
                     };
                     let icon = match (view.base(), self.shared_role(*view)) {
                         // A shared mailbox's Inbox, Sent and the like, as the account's own.
                         (_, Some(role)) => view_icon(crate::keyboard::role_view(role)),
-                        (View::Label(_), None)
-                            if self.shows_folders() && !self.is_tag_view(*view) =>
-                        {
-                            "folder"
-                        }
+                        (View::Label(_), None) if self.is_folder_view(*view) => "folder",
                         _ => view_icon(*view),
                     };
                     (icon, title.to_string(), hint)

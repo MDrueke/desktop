@@ -55,6 +55,10 @@ sidebar-hide-again = Fshihi përsëri
 sidebar-new-label = Etiketë e re
 sidebar-new-folder = Dosje e re
 sidebar-new-tag = Shenjë e re
+sidebar-account-folders-a11y = { $account }, dosjet
+sidebar-account-labels-a11y = { $account }, etiketat
+sidebar-new-folder-in = Dosje e re në { $account }
+sidebar-new-label-in = Etiketë e re në { $account }
 # Tooltips on a label's arrow, which folds the labels nested in it away or back.
 sidebar-show-labels-inside = Shfaq etiketat brenda
 sidebar-show-folders-inside = Shfaq dosjet brenda
