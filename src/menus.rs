@@ -4004,6 +4004,11 @@ impl Nimbra {
                 let (left, bottom) = self.from_anchor.get();
                 (left - FROM_ROW_INSET + FROM_PHOTO_INSET, bottom + 4.)
             }
+            // Under the signature chip or handle, flipping above it when near the bottom.
+            Menu::Signature => (
+                self.menu_at.0.min(area_right - width - 8.),
+                drop_top(self.menu_at.1, 24., 4., height, menu_room(window, cx)),
+            ),
             // At the pointer, nudged back inside the window if it would hang over an edge.
             Menu::Row(_)
             | Menu::Labels
@@ -4017,7 +4022,6 @@ impl Nimbra {
             | Menu::Subscriptions
             | Menu::Account
             | Menu::Hidden(_)
-            | Menu::Signature
             | Menu::Answer
             | Menu::Category(_)
             | Menu::RowCategory

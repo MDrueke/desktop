@@ -9,8 +9,11 @@
 :root { --bg: #16151c; --text: #eeeef2; --dim: #8c8a99; --accent: #8b7cff; --line: rgba(255,255,255,.12); --shadow: rgba(0,0,0,.45); --max: none; --pad: 14px; }
 html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
 body { font: 15px/1.6 Geist, -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
-#wrap { box-sizing: border-box; max-width: var(--max); margin: 0 auto; padding: var(--pad) var(--side, 20px) 28px; }
-#editor { outline: none; overflow-wrap: break-word; caret-color: var(--accent); }
+#wrap { box-sizing: border-box; max-width: var(--max); margin: 0 auto; padding: var(--pad) var(--side, 20px) var(--bot, 28px); }
+/* As tall as the view: what is left over stays under `#editor` (`margin-bottom: auto`), so a
+   short message keeps the signature at the bottom and opening `#quote` below never moves it. */
+#letter { display: flex; flex-direction: column; min-height: calc(100vh - var(--pad) - var(--bot, 28px)); }
+#editor { outline: none; overflow-wrap: break-word; caret-color: var(--accent); margin-bottom: auto; }
 /* An empty field's hint, over its first line rather than in it: generated text on the
    line puts WebKit's cursor beside it off the line's baseline. Left out of the line, the
    field is an empty line like any other, its cursor where typing starts. The editor is
@@ -44,7 +47,7 @@ body { font: 15px/1.6 Geist, -apple-system, BlinkMacSystemFont, sans-serif; -web
 #editor .sig { color: var(--dim); }
 ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 #source { display: none; outline: none; min-height: 160px; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--accent); font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; tab-size: 2; }
-#sighandle { display: none; align-items: center; gap: 6px; margin-top: 14px; padding: 2px 6px 2px 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; opacity: .75; }
+#sighandle { display: none; align-self: flex-start; align-items: center; gap: 6px; margin-top: 14px; padding: 2px 6px 2px 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; opacity: .75; }
 #sighandle:hover { opacity: 1; }
 #sighandle .dash { width: 22px; height: 1px; background: var(--line); }
 #sighandle svg { width: 10px; height: 10px; }
@@ -79,7 +82,7 @@ body { font: 15px/1.6 Geist, -apple-system, BlinkMacSystemFont, sans-serif; -web
    the cap is for one that came without. */
 #signature img.nimbra-picture[width] { max-height: none; height: auto; }
 .nimbra-image { display: inline-block; padding: 0 6px; border: 1px solid var(--line) !important; border-radius: 4px; font-size: 11px; line-height: 16px; white-space: nowrap; }
-#more { display: none; margin-top: 12px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--dim); font: inherit; line-height: 18px; cursor: pointer; transition: color .12s, background-color .12s, border-color .12s; }
+#more { display: none; align-self: flex-start; margin-top: 12px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--dim); font: inherit; line-height: 18px; cursor: pointer; transition: color .12s, background-color .12s, border-color .12s; }
 #more:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 28%, transparent); background: color-mix(in srgb, var(--text) 7%, transparent); }
 @media (prefers-reduced-motion: reduce) { #more { transition: none; } }
 @keyframes reveal { from { opacity: 0; transform: translateY(8px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -161,7 +164,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
    The opacity keeps the light's dark from showing at the edges of its letters. */
 #editor.lit :is(a, font[color], [style*="color"]) { -webkit-text-fill-color: currentcolor; opacity: .999; }
 @keyframes light { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.fixing #wrap { padding-bottom: 84px; }
+.fixing #wrap { --bot: 84px; }
 #fixbar, #fixpop { position: fixed; z-index: 1; display: none; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--bg); box-shadow: 0 10px 28px -8px var(--shadow); font: 14px/20px Geist, -apple-system, sans-serif; color: var(--text); }
 #fixbar { left: 50%; bottom: 14px; transform: translateX(-50%); flex-wrap: wrap; justify-content: center; box-sizing: border-box; width: max-content; max-width: calc(100vw - 20px); padding: 6px; border-radius: 14px; }
 #fixbar.open, #fixpop.open { display: flex; }
@@ -212,11 +215,13 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
 <body>
 <div id="wrap">
   <div id="marks" aria-hidden="true"></div>
-  <div id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="__BODY_LABEL__" aria-placeholder="__BODY_PLACEHOLDER__" spellcheck="true" autocorrect="off" writingsuggestions="false" data-placeholder="__BODY_PLACEHOLDER__"></div>
-  <div id="source" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="__SOURCE_PLACEHOLDER__" spellcheck="false" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-placeholder="__SOURCE_PLACEHOLDER__"></div>
-  <button id="sighandle" title="__SIGNATURE_TIP__"><span class="dash"></span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg><span class="label">__SIGNATURE_ADD__</span></button>
-  <div id="sigbox"><div id="signature" contenteditable="true" role="textbox" aria-multiline="true" aria-label="__SIGNATURE_LABEL__" spellcheck="true" autocorrect="off" writingsuggestions="false"></div><button id="sigchip" title="__SIGNATURE_TIP__"><span class="name"></span><span class="edited">__SIGNATURE_EDITED__</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button></div>
-  <button id="more" title="__QUOTE_TIP__">•••</button>
+  <div id="letter">
+    <div id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="__BODY_LABEL__" aria-placeholder="__BODY_PLACEHOLDER__" spellcheck="true" autocorrect="off" writingsuggestions="false" data-placeholder="__BODY_PLACEHOLDER__"></div>
+    <div id="source" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="__SOURCE_PLACEHOLDER__" spellcheck="false" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-placeholder="__SOURCE_PLACEHOLDER__"></div>
+    <button id="sighandle" title="__SIGNATURE_TIP__"><span class="dash"></span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg><span class="label">__SIGNATURE_ADD__</span></button>
+    <div id="sigbox"><div id="signature" contenteditable="true" role="textbox" aria-multiline="true" aria-label="__SIGNATURE_LABEL__" spellcheck="true" autocorrect="off" writingsuggestions="false"></div><button id="sigchip" title="__SIGNATURE_TIP__"><span class="name"></span><span class="edited">__SIGNATURE_EDITED__</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button></div>
+    <button id="more" title="__QUOTE_TIP__">•••</button>
+  </div>
   <div id="quote" contenteditable="true" role="textbox" aria-multiline="true" aria-label="__QUOTE_LABEL__" spellcheck="true" autocorrect="off" writingsuggestions="false"></div>
 </div>
 <div id="linkpop"><span>__LINK_GO__</span><a id="linkurl" href="#"></a><span class="sep">|</span><button id="linkchange">__LINK_CHANGE__</button><span class="sep">|</span><button id="linkremove">__LINK_REMOVE__</button></div>
@@ -1873,7 +1878,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     chip.querySelector('.name').textContent = String(name || '');
     chip.classList.toggle('edited', !!edited);
     handle.classList.toggle('empty', empty);
-    // A signature shown is its own handle (a click opens the menu), right under the text.
+    // A signature shown is its own handle (a click opens the menu).
     handle.style.display = empty ? 'flex' : 'none';
   }
   // Where the menu of signatures goes: under what was clicked.
@@ -1886,7 +1891,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // The space under everything writes at the end of the text, as the text is only as tall
   // as what is written.
   document.addEventListener('mousedown', (event) => {
-    if (![document.documentElement, document.body, document.getElementById('wrap')].includes(event.target)) return;
+    if (![document.documentElement, document.body, document.getElementById('wrap'), document.getElementById('letter')].includes(event.target)) return;
     const field = editor.style.display === 'none' ? source : editor;
     event.preventDefault();
     field.focus();
