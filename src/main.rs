@@ -817,9 +817,11 @@ pub fn apply_shortcuts(cx: &mut App) {
         cx.bind_keys(app::spaces::space_bindings());
     }
     // Only those no shortcut has now (`quick_actions::key_of`).
+    let current = shortcuts::current();
     cx.bind_keys(quick_actions::bindings());
-    cx.bind_keys(shortcuts::bindings(&shortcuts::current()));
+    cx.bind_keys(shortcuts::bindings(&current));
     cx.bind_keys(fixed_bindings());
+    cx.bind_keys(input::palette_bindings(&current));
     cx.set_menus(app_menus());
     cx.set_dock_menu(dock_menu());
 }
@@ -1157,15 +1159,61 @@ mod tests {
 
     /// Every key the app binds, as `apply_shortcuts` binds them.
     fn keymap() -> Keymap {
+        keymap_with(&Default::default())
+    }
+
+    fn keymap_with(overrides: &shortcuts::Overrides) -> Keymap {
         let mut keymap = Keymap::new(input::bindings());
         keymap.add_bindings(app::compose_pill_bindings());
         keymap.add_bindings(app::label_sheet_bindings());
         keymap.add_bindings(app::space_sheet_bindings());
         keymap.add_bindings(app::rule_sheet_bindings());
         keymap.add_bindings(app::reader_key_bindings());
-        keymap.add_bindings(shortcuts::bindings(&Default::default()));
+        keymap.add_bindings(shortcuts::bindings(overrides));
         keymap.add_bindings(fixed_bindings());
+        keymap.add_bindings(input::palette_bindings(overrides));
         keymap
+    }
+
+    /// Compose and Print have these keys off a Mac: given to them here, so it is so on each.
+    #[test]
+    fn the_palettes_keys_win_over_the_shortcuts() {
+        let overrides = [("compose", "ctrl-n"), ("print", "ctrl-p")]
+            .map(|(id, key)| (id.to_string(), vec![key.to_string()]));
+        let keymap = keymap_with(&overrides.into());
+        for (key, moves, else_runs) in [
+            ("ctrl-n", "text_input::Down", "nimbra::Compose"),
+            ("ctrl-p", "text_input::Up", "nimbra::Print"),
+        ] {
+            let first = |path: &[&str]| run(&keymap, path, &[key]).into_iter().next();
+            assert_eq!(
+                first(&["Mail", "Palette", "TextInput"]).as_deref(),
+                Some(moves)
+            );
+            assert_eq!(
+                first(&["Mail", "Finder", "TextInput"]).as_deref(),
+                Some(moves)
+            );
+            assert_eq!(
+                first(&["Modal SpaceMenu"]).as_deref(),
+                Some(moves)
+            );
+            assert_eq!(first(&["Mail", "TextInput"]).as_deref(), Some(else_runs));
+        }
+
+        // If the user moves Ctrl+P from Print onto `command-palette`, keep it able to close.
+        let custom = [
+            ("command-palette".to_string(), vec!["ctrl-p".to_string()]),
+            ("print".to_string(), Vec::new()),
+        ];
+        let keymap = keymap_with(&custom.into());
+        assert_eq!(
+            run(&keymap, &["Mail", "Palette", "TextInput"], &["ctrl-p"])
+                .into_iter()
+                .next()
+                .as_deref(),
+            Some("nimbra::TogglePalette")
+        );
     }
 
     /// The actions `keys` (one keystroke after another) run with the keyboard in `path`

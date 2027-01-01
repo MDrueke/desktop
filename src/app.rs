@@ -7355,11 +7355,9 @@ impl Nimbra {
         div()
             .id("nimbra")
             .key_context(
-                if self.modal_open()
-                    || (self.naming_template() && !composing_elsewhere)
-                    || self.space_menu.is_some()
-                    || self.home_menu.is_some()
-                {
+                if self.space_menu.is_some() || self.home_menu.is_some() {
+                    "Modal SpaceMenu"
+                } else if self.modal_open() || (self.naming_template() && !composing_elsewhere) {
                     crate::shortcuts::MODAL
                 } else if self.compose.is_some() && !composing_elsewhere {
                     "Composer"
@@ -7381,6 +7379,22 @@ impl Nimbra {
                     || (this.home_menu.is_some() && this.home_menu_key(&event.keystroke, cx))
                 {
                     cx.stop_propagation();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &crate::input::Down, _, cx| {
+                let arrow = gpui::Keystroke::parse("down").unwrap_or_default();
+                let taken = (this.space_menu.is_some() && this.space_menu_key(&arrow, cx))
+                    || (this.home_menu.is_some() && this.home_menu_key(&arrow, cx));
+                if !taken {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &crate::input::Up, _, cx| {
+                let arrow = gpui::Keystroke::parse("up").unwrap_or_default();
+                let taken = (this.space_menu.is_some() && this.space_menu_key(&arrow, cx))
+                    || (this.home_menu.is_some() && this.home_menu_key(&arrow, cx));
+                if !taken {
+                    cx.propagate();
                 }
             }))
             .on_action(cx.listener(|this, _: &crate::input::Copy, _, cx| {

@@ -1211,6 +1211,7 @@ impl Nimbra {
             .child(
                 super::finder::panel(t, panel_w)
                     .id("palette")
+                    .key_context("Palette")
                     .role(gpui::Role::Dialog)
                     .aria_label(if moving {
                         t!("palette-move-to-badge")

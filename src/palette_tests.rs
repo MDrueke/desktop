@@ -294,6 +294,23 @@ fn every_accounts_labels_are_listed_by_their_shared_names() {
     );
 }
 
+/// Off a Mac these are Compose and Print, everywhere but here.
+#[test]
+fn ctrl_n_and_ctrl_p_move_through_the_palette() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server()]);
+    cx.simulate_keystrokes("secondary-k");
+    cx.run_until_parked();
+    let mut lit_after = |key: &str| {
+        cx.simulate_keystrokes(key);
+        cx.run_until_parked();
+        nimbra.read_with(cx, |n, _| (n.palette, n.compose.is_some(), n.palette_sel))
+    };
+    assert_eq!(lit_after("ctrl-n"), (true, false, 1));
+    assert_eq!(lit_after("ctrl-n"), (true, false, 2));
+    assert_eq!(lit_after("ctrl-p"), (true, false, 1));
+}
+
 /// ⌘K on an account with `n` labels, many more rows than the bar shows at once: how many
 /// it lists.
 fn a_long_palette(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, n: usize) -> usize {

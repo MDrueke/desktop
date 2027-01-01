@@ -861,6 +861,59 @@ fn a_rows_menu_labels_that_thread() {
 }
 
 #[test]
+fn ctrl_n_and_ctrl_p_move_in_a_menu_with_a_search() {
+    let fake = inbox();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    open_the_top(cx);
+    pick(&nimbra, cx, &[0]);
+    let menu = toolbar(&nimbra, cx, Menu::MoveTo);
+    // Work, the one under it, then Work again.
+    keys(menu, cx, "ctrl-n ctrl-n ctrl-p enter");
+    assert_eq!(
+        asked_of(&fake, "t1"),
+        ["relabel +[\"Label_9\"] -[]", "Archive"]
+    );
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.compose.is_none());
+        assert!(n.print_pending.is_none());
+    });
+}
+
+#[test]
+fn ctrl_n_and_ctrl_p_do_not_leak_in_empty_or_non_search_or_popup_window_menus() {
+    // 1. Empty search results (0 navigable rows) must still absorb Ctrl+N / Ctrl+P
+    //    rather than triggering Compose or Print on Linux/Windows.
+    {
+        let fake = inbox();
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+        open_the_top(cx);
+        let menu = toolbar(&nimbra, cx, Menu::FileSenders);
+        keys(menu, cx, "z z z z ctrl-n ctrl-p");
+        nimbra.read_with(cx, |n, _| {
+            assert!(n.compose.is_none());
+            assert!(n.print_pending.is_none());
+        });
+        keys(menu, cx, "escape");
+    }
+
+    // 2. Non-search MenuPopup and separate popup window (`OWN_WINDOW = true`).
+    {
+        let work = server_with("me@work.example", "w1");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&work));
+        OWN_WINDOW.set(true);
+        let menu = right_click(&nimbra, cx, 0);
+        keys(menu, cx, "ctrl-n ctrl-n ctrl-p ctrl-n enter");
+        OWN_WINDOW.set(false);
+        assert!(!menu_open(&nimbra, cx));
+        assert_eq!(asked_of(&work, "w1"), ["Star"]);
+        nimbra.read_with(cx, |n, _| assert!(n.compose.is_none()));
+    }
+}
+
+#[test]
 fn a_rows_menu_moves_another_thread_and_leaves_the_open_one_open() {
     let fake = inbox();
     let mut app = gpui::TestAppContext::single();

@@ -2376,17 +2376,30 @@ impl MenuPopup {
             self.choose(index, window, cx);
             return true;
         }
-        if keystroke.modifiers.modified() || self.keys_elsewhere(cx) || !self.is_open(window, cx) {
+        // Ctrl+N and Ctrl+P move too, also where a letter types in a search.
+        let ctrl_way = if keystroke.modifiers == gpui::Modifiers::control() {
+            match keystroke.key.as_str() {
+                "n" => Some("down"),
+                "p" => Some("up"),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if (ctrl_way.is_none() && keystroke.modifiers.modified())
+            || self.keys_elsewhere(cx)
+            || !self.is_open(window, cx)
+        {
             return false;
         }
         let order = self.order(cx);
         let rows = order.len();
         // J and K move too, except where they type in a search.
-        let key = match keystroke.key.as_str() {
+        let key = ctrl_way.unwrap_or_else(|| match keystroke.key.as_str() {
             "j" if self.picker.is_none() => "down",
             "k" if self.picker.is_none() => "up",
             key => key,
-        };
+        });
         match key {
             "escape" => self.dismiss(window, cx),
             // A folder's folders open and fold; then back to the row's menu, or into the

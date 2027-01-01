@@ -975,11 +975,12 @@ fn j_and_k_move_in_space_and_home_menus_without_moving_the_list() {
     // Home's menu: j highlights the row and enter hides the Space switcher; list still at 0.
     nimbra.update(cx, |n, cx| n.open_home_menu((40., 80.), cx));
     cx.run_until_parked();
-    cx.simulate_keystrokes("j enter");
+    cx.simulate_keystrokes("ctrl-n enter");
     cx.run_until_parked();
     nimbra.read_with(cx, |n, _| {
         assert!(n.home_menu.is_none());
         assert!(!n.sidebar_prefs.show_space_switcher);
+        assert!(n.compose.is_none());
         assert_eq!(n.selected, 0);
     });
 }

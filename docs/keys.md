@@ -194,7 +194,7 @@ thread is put there, and its original goes to the trash. `Tab` switches to **Cop
 | Key | What it does |
 | --- | --- |
 | type | Find an action, a mailbox or label, or (in Move to) a place |
-| `↑` `↓` or `Tab` `⇧Tab` | Move through the rows |
+| `↑` `↓`, `⌃P` `⌃N` or `Tab` `⇧Tab` | Move through the rows |
 | `Tab` | In Move to, when another account can take the thread: switch between Move to and Copy to |
 | `↵` | Run the action, open the mailbox, or move there |
 | `1` `2` `3` | In Move to, with nothing typed: the places moved to lately |
@@ -227,8 +227,9 @@ The Snooze menu (`H`) and Send later's (`⇧⌘↵`) work start to finish withou
 | | `↵` or `Space` | Pick it |
 
 In every menu, the pointer and the keys move the same highlight: the row under the pointer is the one `↑` and `↓`
-move from. `J` and `K` move it too, except in a menu with a search (they type there), Snooze, Send later and the
-composer toolbar's Font, Size, Colour and Align.
+move from. `⌃P` and `⌃N` move it too (including in menus with a search and in the search panel, except in Snooze,
+Send later and the composer toolbar's Font, Size, Colour and Align). `J` and `K` move it in menus without a search
+(not in Snooze, Send later or the composer toolbar's menus).
 
 Shortcuts with a bare letter (E, R, S…) work in the list and the reading pane, not while you're typing in a field.
 The menu bar has the same actions under Message (and the command palette under Edit), without the single-letter

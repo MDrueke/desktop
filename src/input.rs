@@ -129,6 +129,32 @@ pub fn bindings() -> Vec<KeyBinding> {
     crate::shortcuts::unique(bindings)
 }
 
+/// Keys for stepping through the command palette, search panel, and Space/Home menus with
+/// Ctrl+P and Ctrl+N. Off a Mac these are Compose and Print, which apply everywhere: the
+/// later binding wins, so these are bound after the shortcuts. If the user gave either key
+/// to `command-palette`, keep it free in the palette so it still toggles closed.
+pub fn palette_bindings(overrides: &crate::shortcuts::Overrides) -> Vec<KeyBinding> {
+    let toggle = crate::shortcuts::find("command-palette")
+        .map(|s| crate::shortcuts::keys_in(overrides, s))
+        .unwrap_or_default();
+    let bound_to_palette = |key: &str| {
+        toggle.iter().any(|k| {
+            crate::shortcuts::keystroke(k)
+                .is_some_and(|ks| ks.modifiers == gpui::Modifiers::control() && ks.key == key)
+        })
+    };
+    let mut bindings = Vec::new();
+    for context in ["Palette > TextInput", "Finder > TextInput", "SpaceMenu"] {
+        if !(context == "Palette > TextInput" && bound_to_palette("p")) {
+            bindings.push(KeyBinding::new("ctrl-p", Up, Some(context)));
+        }
+        if !(context == "Palette > TextInput" && bound_to_palette("n")) {
+            bindings.push(KeyBinding::new("ctrl-n", Down, Some(context)));
+        }
+    }
+    bindings
+}
+
 /// The older keys for the clipboard, which the fields of Windows and Linux take beside
 /// Ctrl+C, V and X: Ctrl+Insert copies, Shift+Insert pastes, Shift+Delete cuts. A Mac's
 /// keyboard has no Insert, and its fields know none of them.
