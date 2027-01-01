@@ -25,6 +25,7 @@ settings-cancel = Mégsem
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Névtelen
 settings-address-name-placeholder = Kovács János
+settings-template-recipients-placeholder = nev@example.com
 settings-always-bcc-placeholder = archivum@example.com
 settings-alias-name-placeholder = Név
 settings-search = Beállítások keresése

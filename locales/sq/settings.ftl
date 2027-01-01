@@ -25,6 +25,7 @@ settings-cancel = Anulo
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Pa titull
 settings-address-name-placeholder = Arben Hoxha
+settings-template-recipients-placeholder = emer@example.com
 settings-always-bcc-placeholder = arkiva@example.com
 settings-alias-name-placeholder = Emri
 settings-search = Kërkoni preferencat

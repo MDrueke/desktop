@@ -3854,6 +3854,99 @@ fn a_templates_name_subject_and_text_are_changed_on_its_page() {
 }
 
 #[test]
+fn a_templates_recipients_are_changed_on_its_page() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    let errors = |cx: &mut VisualTestContext| {
+        settings
+            .read_with(cx, |s, _| {
+                let editing = s.template_editing.as_ref().expect("the page is open");
+                editing.recipient_errors.clone()
+            })
+            .expect("the Settings window is open")
+    };
+    press(settings, cx, ("template-edit", 0usize), "space");
+    // A field is only left in a window in front.
+    settings
+        .update(cx, |_, window, _| window.activate_window())
+        .expect("the Settings window is open");
+    cx.run_until_parked();
+    let to = "Sam Hill <sam@example.com>, ana@example.com, bob";
+    retype(settings, cx, |s| &s.template_recipients[0], to);
+    // Half typed: not said yet, and saved without it.
+    assert_eq!(errors(cx), [None, None, None]);
+    retype(
+        settings,
+        cx,
+        |s| &s.template_recipients[1],
+        "kim@example.com",
+    );
+    let said = t!("sending-wrong-address", address = "bob");
+    assert_eq!(errors(cx), [Some(said), None, None]);
+    // Re-editing the field clears its error right away.
+    retype(
+        settings,
+        cx,
+        |s| &s.template_recipients[0],
+        "Sam Hill <sam@example.com>, ana@example.com",
+    );
+    assert_eq!(errors(cx), [None, None, None]);
+    retype(
+        settings,
+        cx,
+        |s| &s.template_recipients[2],
+        "log@example.com",
+    );
+    // The page's other fields leave them.
+    write_text(settings, cx, "<div>New</div>");
+    retype(settings, cx, |s| &s.template_name, "Dinner");
+    let kept = saved().templates.remove(0);
+    assert_eq!(kept.name, "Dinner");
+    assert_eq!(kept.to, ["sam@example.com", "ana@example.com"]);
+    assert_eq!(
+        (kept.cc, kept.bcc),
+        (
+            vec!["kim@example.com".into()],
+            vec!["log@example.com".into()]
+        )
+    );
+    // Leaving via Escape during a transient invalid edit keeps the last saved addresses.
+    retype(settings, cx, |s| &s.template_recipients[0], "sam@example");
+    keys(settings, cx, "escape");
+    assert_eq!(
+        saved().templates[0].to,
+        ["sam@example.com", "ana@example.com"]
+    );
+    // Opened again, the page shows them; clearing the field empties them.
+    press(settings, cx, ("template-edit", 0usize), "space");
+    let shown = settings
+        .read_with(cx, |s, cx| s.template_recipients[0].read(cx).text())
+        .expect("the Settings window is open");
+    assert_eq!(shown, "sam@example.com, ana@example.com");
+    retype(settings, cx, |s| &s.template_recipients[0], "");
+    assert!(saved().templates[0].to.is_empty());
+}
+
+#[test]
+fn a_new_template_takes_its_recipients_with_its_first_text() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    let settings = with_templates(&nimbra, cx);
+    press(settings, cx, "template-new", "space");
+    retype(
+        settings,
+        cx,
+        |s| &s.template_recipients[1],
+        "kim@example.com",
+    );
+    assert_eq!(saved().templates.len(), 2);
+    write_text(settings, cx, "<div>Hi</div>");
+    let made = saved().templates.remove(2);
+    assert_eq!(made.cc, ["kim@example.com"]);
+}
+
+#[test]
 fn a_template_keeps_its_name_while_the_one_typed_is_taken_or_empty() {
     let mut app = gpui::TestAppContext::single();
     let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);

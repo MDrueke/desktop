@@ -25,6 +25,7 @@ settings-cancel = 取消
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 未命名
 settings-address-name-placeholder = 张三
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 名称
 settings-search = 搜索设置

@@ -827,6 +827,44 @@ impl Composer {
         self.sync_placeholder(field, cx);
     }
 
+    /// Adds who the message is not to yet, as a pill or still typed: `lists` for To, Cc and
+    /// Bcc. Cc and Bcc show when one of them gets someone. Returns who it added.
+    pub(super) fn add_recipients(&mut self, lists: [&[String]; 3], cx: &mut App) -> Vec<String> {
+        let fields = [Field::To, Field::Cc, Field::Bcc];
+        // Turn valid typed addresses into pills first so newly added recipients land after
+        // what the user already typed (and `{{to_*}}` variables keep the typed first person).
+        for field in fields {
+            self.chipify(field, true, cx);
+        }
+        let mut present: std::collections::HashSet<String> = fields
+            .iter()
+            .flat_map(|field| {
+                self.recipients(*field, cx)
+                    .split([',', ';'])
+                    .map(|a| mail::address_of(a.trim()).to_lowercase())
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let mut added = Vec::new();
+        for (slot, list) in lists.into_iter().enumerate() {
+            for address in list {
+                let bare = mail::address_of(address.trim());
+                if bare.is_empty() {
+                    continue;
+                }
+                if present.insert(bare.to_lowercase()) {
+                    self.chips[slot].push(bare.clone());
+                    self.show_cc |= slot > 0;
+                    added.push(bare);
+                }
+            }
+        }
+        for field in fields {
+            self.sync_placeholder(field, cx);
+        }
+        added
+    }
+
     /// The To field's hint shows only while it has no pills.
     pub(super) fn sync_placeholder(&self, field: Field, cx: &mut App) {
         if let (Field::To, Some(input)) = (field, self.input(field)) {
@@ -5333,27 +5371,8 @@ impl Nimbra {
         if choice.to_all != to_all {
             let fields = [Field::To, Field::Cc, Field::Bcc];
             if to_all {
-                // On it already, as a pill or still typed: left as it is.
-                let mut present: Vec<String> = fields
-                    .iter()
-                    .flat_map(|f| {
-                        let typed = composer.recipients(*f, cx);
-                        typed
-                            .split([',', ';'])
-                            .map(|a| mail::address_of(a.trim()).to_lowercase())
-                            .collect::<Vec<_>>()
-                    })
-                    .collect();
-                for (slot, list) in choice.all.iter().enumerate() {
-                    for address in list {
-                        if present.contains(&address.to_lowercase()) {
-                            continue;
-                        }
-                        present.push(address.to_lowercase());
-                        composer.chips[slot].push(address.clone());
-                        choice.added.push(address.clone());
-                    }
-                }
+                let added = composer.add_recipients(choice.all.each_ref().map(Vec::as_slice), cx);
+                choice.added.extend(added);
                 if !composer.chips[1].is_empty() || !composer.chips[2].is_empty() {
                     composer.show_cc = true;
                 }
@@ -6444,28 +6463,8 @@ impl Nimbra {
     pub(super) fn apply_always_bcc(&self, composer: &mut Composer, account: &str, cx: &mut App) {
         let before = std::mem::take(&mut composer.always_bcc);
         composer.chips[2].retain(|c| !before.iter().any(|b| b.eq_ignore_ascii_case(c)));
-        let mut present: Vec<String> = [Field::To, Field::Cc, Field::Bcc]
-            .iter()
-            .flat_map(|field| {
-                composer
-                    .recipients(*field, cx)
-                    .split([',', ';'])
-                    .map(|a| mail::address_of(a.trim()).to_lowercase())
-                    .collect::<Vec<_>>()
-            })
-            .collect();
-        for address in self.settings.always_bcc_of(account) {
-            if present.contains(&address.to_lowercase()) {
-                continue;
-            }
-            present.push(address.to_lowercase());
-            composer.chips[2].push(address.clone());
-            composer.always_bcc.push(address.clone());
-        }
-        if !composer.always_bcc.is_empty() {
-            composer.show_cc = true;
-        }
-        composer.sync_placeholder(Field::Bcc, cx);
+        composer.always_bcc =
+            composer.add_recipients([&[], &[], self.settings.always_bcc_of(account)], cx);
     }
 
     /// The account the open composer writes from.

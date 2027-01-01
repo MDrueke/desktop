@@ -675,3 +675,76 @@ fn what_is_muted_is_a_named_group_whose_buttons_say_what_they_unmute() {
     let focused = tree.focused().expect("a focused node");
     assert_ne!(focused.key, tree.root().key, "{}", tree.dump());
 }
+
+#[test]
+fn template_recipients_fields_and_errors_are_accessible_by_keyboard_and_screen_reader() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &[server_with("me@work.example", "w1")]);
+    nimbra.update(cx, |n, _| {
+        n.settings
+            .save_template("Report", "Untitled", "", "<p>Hi</p>")
+            .unwrap();
+    });
+    let (settings, mut scx) = open_settings(&nimbra, cx);
+    show(settings, &mut scx, Tab::Composing);
+    settings
+        .update(&mut scx, |_, window, _| window.activate_window())
+        .unwrap();
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    let edit = tree.expect("Button", &t!("settings-templates-edit"));
+    press(&mut scx, &edit);
+    redraw(&mut scx);
+
+    // Every new recipient field is labelled in the accessibility tree.
+    let tree = A11yTree::of(&mut scx);
+    tree.expect("TextInput", &t!("compose-to"));
+    tree.expect("TextInput", &t!("compose-cc"));
+    tree.expect("TextInput", &t!("compose-bcc"));
+
+    // Tab walks Name -> To -> Cc -> Bcc -> Subject; leaving a bad address in To raises an
+    // assertive Alert node.
+    settings
+        .update(&mut scx, |s, window, cx| {
+            window.focus(&s.template_name.read(cx).focus_handle(cx), cx);
+        })
+        .unwrap();
+    redraw(&mut scx);
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    assert_eq!(
+        A11yTree::of(&mut scx)
+            .focused()
+            .and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-to").to_string())
+    );
+    scx.simulate_input("not-an-address");
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    let tree = A11yTree::of(&mut scx);
+    assert_eq!(
+        tree.focused().and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-cc").to_string())
+    );
+    let alert = tree.expect(
+        "Alert",
+        &t!("sending-wrong-address", address = "not-an-address"),
+    );
+    assert_eq!(alert.live(), Some("Assertive"));
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    assert_eq!(
+        A11yTree::of(&mut scx)
+            .focused()
+            .and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-bcc").to_string())
+    );
+    scx.simulate_keystrokes("tab");
+    redraw(&mut scx);
+    assert_eq!(
+        A11yTree::of(&mut scx)
+            .focused()
+            .and_then(|n| n.label().map(str::to_string)),
+        Some(t!("compose-subject").to_string())
+    );
+}

@@ -25,6 +25,7 @@ settings-cancel = Cancel
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Untitled
 settings-address-name-placeholder = John Smith
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = Name
 settings-search = Search settings

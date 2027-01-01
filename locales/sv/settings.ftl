@@ -25,6 +25,7 @@ settings-cancel = Avbryt
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Namnlös
 settings-address-name-placeholder = Anna Andersson
+settings-template-recipients-placeholder = namn@example.com
 settings-always-bcc-placeholder = arkiv@example.com
 settings-alias-name-placeholder = Namn
 settings-search = Sök inställningar

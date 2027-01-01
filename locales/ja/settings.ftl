@@ -25,6 +25,7 @@ settings-cancel = キャンセル
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = 名称未設定
 settings-address-name-placeholder = 山田 太郎
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = 名前
 settings-search = 設定を検索

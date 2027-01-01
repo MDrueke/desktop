@@ -25,6 +25,7 @@ settings-cancel = Vazgeç
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Adsız
 settings-address-name-placeholder = Ayşe Yılmaz
+settings-template-recipients-placeholder = ad@example.com
 settings-always-bcc-placeholder = arsiv@example.com
 settings-alias-name-placeholder = Ad
 settings-search = Ayarlarda ara

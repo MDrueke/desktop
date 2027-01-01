@@ -25,6 +25,7 @@ settings-cancel = Peruuta
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Nimetön
 settings-address-name-placeholder = Matti Meikäläinen
+settings-template-recipients-placeholder = nimi@example.com
 settings-always-bcc-placeholder = arkisto@example.com
 settings-alias-name-placeholder = Nimi
 settings-search = Hae asetuksia

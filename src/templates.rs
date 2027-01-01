@@ -4,7 +4,8 @@
 //! the settings (`Settings::templates`), every account's, on this computer only.
 //!
 //! A template is the subject and the message, with its formatting and pictures: never the
-//! recipients, attachments, signature or quote. Put into a message, it goes where the
+//! attachments, signature or quote. Saving one leaves the recipients out, and Settings can
+//! give it some, added to the message it is put into. Put into a message, it goes where the
 //! cursor was (or fills a message with nothing written), and fills the subject only when
 //! that is empty, so a reply keeps its "Re:". Saved under a name one already has, it takes
 //! that one's place: that is how a template is changed.
@@ -236,6 +237,9 @@ impl Nimbra {
         let Some(template) = self.settings.template(&id).filter(|_| !written) else {
             return self.insert_template(&id, cx);
         };
+        if let Some(composer) = self.compose.as_mut() {
+            composer.add_recipients([&template.to, &template.cc, &template.bcc], cx);
+        }
         let (_, html, missing) = self.filled_template("", &template.html, cx);
         let text = nimbra_core::signature::to_text(&html);
         // The editor may still be starting: it opens with it.
@@ -302,14 +306,17 @@ impl Nimbra {
     }
 
     /// Puts the template `id` into the message (`editor::insert_template`), and its subject
-    /// into an empty subject, their variables filled in (`template_variables.rs`).
+    /// into an empty subject, their variables filled in (`template_variables.rs`). Its
+    /// recipients are added to the message's.
     pub(super) fn insert_template(&mut self, id: &str, cx: &mut Context<Self>) {
         let Some(template) = self.settings.template(id) else {
             return;
         };
-        let Some(composer) = self.compose.as_ref() else {
+        let Some(composer) = self.compose.as_mut() else {
             return;
         };
+        // First: the variables name the first person in To.
+        composer.add_recipients([&template.to, &template.cc, &template.bcc], cx);
         let subject_empty = composer.subject.read(cx).text().trim().is_empty();
         let subject = if subject_empty { &template.subject } else { "" };
         let (subject, html, missing) = self.filled_template(subject, &template.html, cx);

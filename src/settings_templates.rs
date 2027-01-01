@@ -18,6 +18,8 @@ pub(super) struct Editing {
     /// Its name when the page opened: kept while the one typed is empty or taken.
     name: String,
     name_error: Option<SharedString>,
+    /// What is no address in To, Cc and Bcc, said once the field is left.
+    pub(super) recipient_errors: [Option<SharedString>; 3],
     /// Why the text last typed, or a picture, was not saved.
     text_error: Option<SharedString>,
 }
@@ -224,11 +226,23 @@ impl SettingsWindow {
             input.set_label(t!("compose-subject"));
             input.set(template.subject, usize::MAX, cx);
         });
+        for ((input, label), addresses) in self
+            .template_recipients
+            .iter()
+            .zip([t!("compose-to"), t!("compose-cc"), t!("compose-bcc")])
+            .zip([template.to, template.cc, template.bcc])
+        {
+            input.update(cx, |input, cx| {
+                input.set_label(label);
+                input.set(addresses.join(", "), usize::MAX, cx);
+            });
+        }
         self.template_editing = Some(Editing {
             id: template.id,
             saved,
             name: template.name,
             name_error: None,
+            recipient_errors: Default::default(),
             text_error: None,
         });
     }
@@ -293,6 +307,24 @@ impl SettingsWindow {
         let name_error = name_error.map(|e| error("template-name-error", e).into_any_element());
         let name = field(&self.template_name, name_error);
         let subject = field(&self.template_subject, None);
+        let recipient_errors = self
+            .template_editing
+            .as_ref()
+            .map(|editing| editing.recipient_errors.clone())
+            .unwrap_or_default();
+        let recipients: Vec<AnyElement> = [
+            ("template-to-error", t!("compose-to")),
+            ("template-cc-error", t!("compose-cc")),
+            ("template-bcc-error", t!("compose-bcc")),
+        ]
+        .into_iter()
+        .zip(&self.template_recipients)
+        .zip(recipient_errors)
+        .map(|(((id, label), input), said)| {
+            let said = said.map(|said| error(id, said).into_any_element());
+            stacked_row(t, &label, "", field(input, said))
+        })
+        .collect();
         let body = if self.sig_editor_failed {
             self.signature_preview(t, t!("compose-body-a11y"), &template.html)
         } else {
@@ -337,11 +369,10 @@ impl SettingsWindow {
         let mut page = vec![group(
             t,
             None,
-            vec![
-                stacked_row(t, &t!("compose-templates-name"), "", name),
-                stacked_row(t, &t!("compose-subject"), "", subject),
-                body,
-            ],
+            std::iter::once(stacked_row(t, &t!("compose-templates-name"), "", name))
+                .chain(recipients)
+                .chain([stacked_row(t, &t!("compose-subject"), "", subject), body])
+                .collect(),
         )];
         page.extend(variable_captions(t));
         page
@@ -398,6 +429,70 @@ impl SettingsWindow {
         }
     }
 
+    /// Field `changed` of To, Cc and Bcc: the addresses typed are saved, and what is no
+    /// address yet is left out.
+    pub(super) fn template_recipients_changed(&mut self, changed: usize, cx: &mut Context<Self>) {
+        if let Some(editing) = self.template_editing.as_mut() {
+            editing.recipient_errors[changed] = None;
+        }
+        self.save_recipients(cx);
+        cx.notify();
+    }
+
+    pub(super) fn check_template_recipients(&mut self, left: usize, cx: &mut Context<Self>) {
+        let typed = self.typed_recipients(left, cx);
+        if let Some(editing) = self.template_editing.as_mut() {
+            editing.recipient_errors[left] = typed
+                .iter()
+                .find_map(|address| crate::app::outgoing::wrong_address(address));
+            cx.notify();
+        }
+    }
+
+    fn typed_recipients(&self, field: usize, cx: &App) -> Vec<String> {
+        self.template_recipients[field]
+            .read(cx)
+            .text()
+            .split([',', ';'])
+            .filter(|part| !part.trim().is_empty())
+            .map(nimbra_core::mail::address_of)
+            .collect()
+    }
+
+    fn save_recipients(&mut self, cx: &mut Context<Self>) {
+        // A new one takes them with its first text.
+        let Some(id) = self.template_editing.as_ref().map(|e| e.id.clone()) else {
+            return;
+        };
+        let typed = [0, 1, 2].map(|field| self.typed_recipients(field, cx));
+        let existing = self.owner.read(cx).settings.template(&id).map(|t| {
+            [t.to.clone(), t.cc.clone(), t.bcc.clone()]
+        });
+        // Keep the last saved addresses for a slot while non-empty text has no valid
+        // address yet (mid-edit of a single address), rather than wiping it before blur.
+        let [to, cc, bcc] = [0, 1, 2].map(|field| {
+            let valid: Vec<String> = typed[field]
+                .iter()
+                .filter(|a| nimbra_core::mail::is_address(a))
+                .cloned()
+                .collect();
+            if valid.is_empty() && !typed[field].is_empty() {
+                existing
+                    .as_ref()
+                    .map(|saved| saved[field].clone())
+                    .unwrap_or_default()
+            } else {
+                valid
+            }
+        });
+        self.owner.update(cx, |n, cx| {
+            if n.settings.set_template_recipients(&id, &to, &cc, &bcc) {
+                n.save_settings(cx);
+            }
+        });
+        self.note_saved(cx);
+    }
+
     /// `html` is the text as the editor has it, its pictures by their ids.
     pub(super) fn template_text_changed(&mut self, html: &str, cx: &mut Context<Self>) {
         let Some(mut template) = self.edited_template(cx) else {
@@ -452,6 +547,7 @@ impl SettingsWindow {
             editing.name = template.name.clone();
             // The editor holds this text already: a load would lose the cursor.
             self.sig_loaded = Some(Edited::Template(id));
+            self.save_recipients(cx);
         }
         self.note_saved(cx);
         Ok(())

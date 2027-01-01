@@ -25,6 +25,7 @@ settings-cancel = Anulează
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Fără titlu
 settings-address-name-placeholder = Ion Popescu
+settings-template-recipients-placeholder = nume@example.com
 settings-always-bcc-placeholder = arhiva@example.com
 settings-alias-name-placeholder = Nume
 settings-search = Caută setări

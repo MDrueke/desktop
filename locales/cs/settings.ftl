@@ -29,6 +29,7 @@ settings-cancel = Zrušit
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Bez názvu
 settings-address-name-placeholder = Jan Novák
+settings-template-recipients-placeholder = jmeno@example.com
 settings-always-bcc-placeholder = archiv@example.com
 settings-alias-name-placeholder = Jméno
 settings-search = Hledat v nastavení

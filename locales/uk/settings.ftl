@@ -25,6 +25,7 @@ settings-cancel = Скасувати
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Без назви
 settings-address-name-placeholder = Тарас Шевченко
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = Ім’я
 settings-search = Пошук параметрів

@@ -25,6 +25,7 @@ settings-cancel = Ακύρωση
 # (a sample person's name), an added address's name, and the search fields.
 settings-signature-name-placeholder = Χωρίς τίτλο
 settings-address-name-placeholder = Γιάννης Παπαδόπουλος
+settings-template-recipients-placeholder = name@example.com
 settings-always-bcc-placeholder = archive@example.com
 settings-alias-name-placeholder = Όνομα
 settings-search = Αναζήτηση ρυθμίσεων
