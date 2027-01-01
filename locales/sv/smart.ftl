@@ -28,6 +28,7 @@ smart-add = Lägg till villkor
 smart-include-trash = Ta med meddelanden från Papperskorg
 smart-include-sent = Ta med meddelanden från Skickat
 smart-save = Spara
+smart-too-long = Det är för mycket att söka efter på en gång. Ta bort ett villkor eller korta ner ett.
 
 ## Settings › Smart mailboxes
 

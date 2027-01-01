@@ -28,6 +28,7 @@ smart-add = Adaugă o condiție
 smart-include-trash = Include mesajele din Coșul de gunoi
 smart-include-sent = Include mesajele din Trimise
 smart-save = Salvează
+smart-too-long = Este prea mult pentru o singură căutare. Elimină o condiție sau scurtează una.
 
 ## Settings › Smart mailboxes
 

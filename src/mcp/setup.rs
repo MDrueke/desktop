@@ -24,6 +24,8 @@ const MOST_MAILBOXES: usize = 50;
 /// shown when the user is asked.
 const MOST_CONDITIONS: usize = 20;
 const MOST_CHARS: usize = 200;
+const TOO_MUCH: &str =
+    "too much to search for at once: give fewer or shorter conditions, or make two smart mailboxes";
 
 // ----- Settings -----
 
@@ -319,14 +321,18 @@ fn checked(id: String, input: SmartIn, accounts: &[String]) -> Result<SmartMailb
         }
         conditions.push(condition);
     }
-    Ok(SmartMailbox {
+    let mailbox = SmartMailbox {
         id,
         name,
         any: input.needed == Needed::Any,
         conditions,
         trash: input.include_trash,
         sent: input.include_sent,
-    })
+    };
+    if !mailbox.fits() {
+        return Err(TOO_MUCH.into());
+    }
+    Ok(mailbox)
 }
 
 /// A field or a way to match, as an assistant names it.
@@ -641,6 +647,14 @@ mod tests {
         ] {
             assert!(made(conditions.clone()).is_err(), "{conditions}");
         }
+    }
+
+    #[test]
+    fn one_too_long_to_open_is_refused() {
+        let subject = |n: usize| serde_json::json!({"field": "subject", "value": "x".repeat(n)});
+        assert!(made(vec![subject(20); 12].into()).is_ok());
+        let error = made(vec![subject(MOST_CHARS); MOST_CONDITIONS].into()).unwrap_err();
+        assert!(error.contains("too much"), "{error}");
     }
 
     #[test]

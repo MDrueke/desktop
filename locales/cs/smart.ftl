@@ -28,6 +28,7 @@ smart-add = Přidat podmínku
 smart-include-trash = Zahrnout zprávy z Koše
 smart-include-sent = Zahrnout zprávy z Odeslaných
 smart-save = Uložit
+smart-too-long = Toho je na jedno vyhledávání příliš mnoho. Odeberte podmínku nebo některou zkraťte.
 
 ## Settings › Smart mailboxes
 

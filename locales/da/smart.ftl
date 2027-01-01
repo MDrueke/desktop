@@ -28,6 +28,7 @@ smart-add = Tilføj betingelse
 smart-include-trash = Medtag beskeder fra Papirkurv
 smart-include-sent = Medtag beskeder fra Sendt
 smart-save = Gem
+smart-too-long = Det er for meget at søge efter på én gang. Fjern en betingelse eller forkort en.
 
 ## Settings › Smart mailboxes
 

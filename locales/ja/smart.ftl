@@ -28,6 +28,7 @@ smart-add = 条件を追加
 smart-include-trash = ゴミ箱のメッセージを含める
 smart-include-sent = 送信済みのメッセージを含める
 smart-save = 保存
+smart-too-long = 一度に検索するには条件が多すぎます。条件を減らすか短くしてください。
 
 ## Settings › Smart mailboxes
 

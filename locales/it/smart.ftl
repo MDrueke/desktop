@@ -28,6 +28,7 @@ smart-add = Aggiungi condizione
 smart-include-trash = Includi i messaggi nel Cestino
 smart-include-sent = Includi i messaggi in Inviati
 smart-save = Salva
+smart-too-long = È troppo da cercare in una sola volta. Rimuovi una condizione o accorciane una.
 
 ## Settings › Smart mailboxes
 

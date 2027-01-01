@@ -28,6 +28,7 @@ smart-add = Додати умову
 smart-include-trash = Включати листи з Кошика
 smart-include-sent = Включати листи з Надісланих
 smart-save = Зберегти
+smart-too-long = Це забагато для одного пошуку. Видаліть умову або скоротіть одну з них.
 
 ## Settings › Smart mailboxes
 

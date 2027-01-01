@@ -28,6 +28,7 @@ smart-add = Legg til vilkår
 smart-include-trash = Ta med meldinger fra Papirkurv
 smart-include-sent = Ta med meldinger fra Sendt
 smart-save = Lagre
+smart-too-long = Det er for mye å søke etter på én gang. Fjern en betingelse eller gjør en kortere.
 
 ## Settings › Smart mailboxes
 

@@ -28,6 +28,7 @@ smart-add = Добавить условие
 smart-include-trash = Включать письма из Корзины
 smart-include-sent = Включать письма из Отправленных
 smart-save = Сохранить
+smart-too-long = Слишком большой запрос для одного поиска. Удалите условие или сократите его.
 
 ## Settings › Smart mailboxes
 

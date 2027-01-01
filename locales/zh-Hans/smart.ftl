@@ -28,6 +28,7 @@ smart-add = 添加条件
 smart-include-trash = 包括“废纸篓”中的邮件
 smart-include-sent = 包括“已发送”中的邮件
 smart-save = 存储
+smart-too-long = 单次搜索的内容太多。请删除一个条件或将其缩短。
 
 ## Settings › Smart mailboxes
 

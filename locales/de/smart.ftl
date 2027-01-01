@@ -28,6 +28,7 @@ smart-add = Bedingung hinzufügen
 smart-include-trash = Nachrichten aus „Papierkorb“ einbeziehen
 smart-include-sent = Nachrichten aus „Gesendet“ einbeziehen
 smart-save = Speichern
+smart-too-long = Das ist zu viel für eine einzelne Suche. Entferne eine Bedingung oder kürze eine.
 
 ## Settings › Smart mailboxes
 

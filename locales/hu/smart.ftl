@@ -28,6 +28,7 @@ smart-add = Feltétel hozzáadása
 smart-include-trash = A Kukában lévő üzenetekkel együtt
 smart-include-sent = Az Elküldött üzenetekkel együtt
 smart-save = Mentés
+smart-too-long = Ez túl sok egyetlen kereséshez. Távolíts el egy feltételt, vagy rövidíts meg egyet.
 
 ## Settings › Smart mailboxes
 

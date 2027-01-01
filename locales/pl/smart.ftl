@@ -28,6 +28,7 @@ smart-add = Dodaj warunek
 smart-include-trash = Uwzględnij wiadomości z Kosza
 smart-include-sent = Uwzględnij wiadomości z Wysłanych
 smart-save = Zapisz
+smart-too-long = To za dużo jak na jedno wyszukiwanie. Usuń warunek lub skróć któryś z nich.
 
 ## Settings › Smart mailboxes
 

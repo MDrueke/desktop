@@ -28,6 +28,7 @@ smart-add = 加入條件
 smart-include-trash = 包含「垃圾桶」中的郵件
 smart-include-sent = 包含「寄件備份」中的郵件
 smart-save = 儲存
+smart-too-long = 單次搜尋的內容太多。請移除一個條件或將其縮短。
 
 ## Settings › Smart mailboxes
 

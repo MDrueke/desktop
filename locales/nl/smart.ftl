@@ -28,6 +28,7 @@ smart-add = Voeg voorwaarde toe
 smart-include-trash = Neem berichten uit Prullenmand op
 smart-include-sent = Neem berichten uit Verstuurd op
 smart-save = Bewaar
+smart-too-long = Dat is te veel om in één keer te zoeken. Verwijder een voorwaarde of kort er een in.
 
 ## Settings › Smart mailboxes
 

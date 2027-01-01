@@ -28,6 +28,7 @@ smart-add = Koşul ekle
 smart-include-trash = Çöp Kutusu’ndaki iletileri dahil et
 smart-include-sent = Gönderilenler’deki iletileri dahil et
 smart-save = Kaydet
+smart-too-long = Tek bir arama için çok fazla. Bir koşulu kaldırın veya birini kısaltın.
 
 ## Settings › Smart mailboxes
 

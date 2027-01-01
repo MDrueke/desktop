@@ -28,6 +28,7 @@ smart-add = Lisää ehto
 smart-include-trash = Sisällytä roskakorin viestit
 smart-include-sent = Sisällytä lähetetyt viestit
 smart-save = Tallenna
+smart-too-long = Tämä on liikaa kerralla haettavaksi. Poista ehto tai lyhennä jotakin niistä.
 
 ## Settings › Smart mailboxes
 

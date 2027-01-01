@@ -1,7 +1,7 @@
 //! Smart mailboxes in the window (`smart_mailboxes.rs`): opening one, how many unread each
 //! has, and the sheet one is made or changed in.
 
-use super::color_rule_sheet::{RuleSheetNext, RuleSheetPrev};
+use super::color_rule_sheet::{RuleSheetNext, RuleSheetPrev, rule_error};
 use super::menus::{MENU_MARGIN, account_list};
 use super::settings_keys::{Keyed as _, ListChoose, ListDown, ListUp, Stops};
 use super::settings_window::{
@@ -343,6 +343,12 @@ impl SmartSheet {
         }
     }
 
+    /// Whether it can be kept as it is set up.
+    fn savable(&self, cx: &App) -> bool {
+        let mailbox = self.mailbox(cx);
+        mailbox.ready() && mailbox.fits()
+    }
+
     fn order(&self, cx: &App) -> Vec<Stop> {
         let mut order = vec![Stop::Name, Stop::Match];
         for line in &self.lines {
@@ -359,7 +365,7 @@ impl SmartSheet {
             order.push(Stop::Add(line.id));
         }
         order.extend([Stop::Trash, Stop::Sent, Stop::Cancel]);
-        if self.mailbox(cx).ready() {
+        if self.savable(cx) {
             order.push(Stop::Submit);
         }
         order
@@ -478,7 +484,7 @@ impl Nimbra {
         self.search_anywhere = false;
         let mut search = mailbox.search();
         if unread {
-            search.push_str(" is:unread");
+            search.push_str(smart_mailboxes::UNREAD);
         }
         self.smart_judged.take();
         // Known first: the sample's list is worked out as the search runs.
@@ -805,7 +811,7 @@ impl Nimbra {
             return;
         };
         let mut mailbox = sheet.mailbox(cx);
-        if !mailbox.ready() {
+        if !mailbox.ready() || !mailbox.fits() {
             return;
         }
         let new = sheet.editing.is_none();
@@ -1253,7 +1259,11 @@ impl Nimbra {
         } else {
             t!("smart-title-new")
         };
-        let blank = !sheet.mailbox(cx).ready();
+        let mailbox = sheet.mailbox(cx);
+        let fits = mailbox.fits();
+        let unsavable = !(mailbox.ready() && fits);
+        let too_long =
+            (!fits).then(|| rule_error("smart-too-long", t!("smart-too-long"), t).flex_none());
         let wide = |words: Vec<SharedString>| list_field_width(&words, cx);
         let (sheet_w, columns) = widths((
             wide(Field::ALL.map(Field::name).to_vec()),
@@ -1296,8 +1306,8 @@ impl Nimbra {
             .map(|d| self.smart_keys(d, Stop::Submit, cx))
             .stop(sheet.stops.get(Stop::Submit.id(), cx).round(9.), t)
             .press_soft()
-            .when(blank, |d| d.opacity(0.4).cursor_default())
-            .aria_disabled(blank)
+            .when(unsavable, |d| d.opacity(0.4).cursor_default())
+            .aria_disabled(unsavable)
             .on_click(cx.listener(|this, _, _, cx| this.submit_smart_sheet(cx)))
             .into_any_element();
         let part = |el: AnyElement| div().flex_none().child(el);
@@ -1351,6 +1361,7 @@ impl Nimbra {
                         cx,
                     )),
             )
+            .children(too_long)
             .child(crate::ui::dialog_buttons(None, [cancel, submit]).flex_none());
         let panel = div()
             .id("smart-sheet")

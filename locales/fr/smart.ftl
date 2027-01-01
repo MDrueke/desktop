@@ -28,6 +28,7 @@ smart-add = Ajouter une condition
 smart-include-trash = Inclure les messages de la corbeille
 smart-include-sent = Inclure les messages envoyés
 smart-save = Enregistrer
+smart-too-long = C’est trop à rechercher d’un coup. Supprimez une condition ou raccourcissez-en une.
 
 ## Settings › Smart mailboxes
 

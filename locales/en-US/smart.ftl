@@ -28,6 +28,8 @@ smart-add = Add a condition
 smart-include-trash = Include messages from Trash
 smart-include-sent = Include messages from Sent
 smart-save = Save
+# Over Save, which waits, when a smart mailbox has more in its conditions than can be searched for.
+smart-too-long = That’s too much to search for at once. Remove a condition or shorten one.
 
 ## Settings › Smart mailboxes
 

@@ -28,6 +28,7 @@ smart-add = Shto kusht
 smart-include-trash = Përfshi mesazhet nga Koshi
 smart-include-sent = Përfshi mesazhet nga Të dërguarat
 smart-save = Ruaj
+smart-too-long = Kjo është tepër për një kërkim të vetëm. Hiq një kusht ose shkurto një prej tyre.
 
 ## Settings › Smart mailboxes
 

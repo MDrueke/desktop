@@ -28,6 +28,7 @@ smart-add = Adicionar condição
 smart-include-trash = Incluir mensagens do Lixo
 smart-include-sent = Incluir mensagens de Enviados
 smart-save = Guardar
+smart-too-long = É demasiado para pesquisar de uma só vez. Remova uma condição ou encurte uma delas.
 
 ## Settings › Smart mailboxes
 

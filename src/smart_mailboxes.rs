@@ -350,11 +350,20 @@ impl Condition {
 /// The most searches a mailbox is split in to be counted.
 const MOST_SEARCHES: usize = 48;
 
+/// Added to a mailbox's search for its unread alone.
+pub const UNREAD: &str = " is:unread";
+
 impl SmartMailbox {
     pub fn ready(&self) -> bool {
         !self.name.trim().is_empty()
             && !self.conditions.is_empty()
             && self.conditions.iter().all(Condition::ready)
+    }
+
+    /// Whether its search is one the engine takes, its unread ones alone too: past so many
+    /// conditions or characters it is refused, and the mailbox could not open.
+    pub fn fits(&self) -> bool {
+        Query::parse(&(self.search() + UNREAD)).is_ok()
     }
 
     /// Whether it can take mail of the account with this address: the others need not be asked.
@@ -819,5 +828,32 @@ mod tests {
         assert!(Condition::blank(Field::Received).ready());
         assert!(!condition(Field::Received, How::Within, "soon").ready());
         assert!(emailings().ready());
+    }
+
+    #[test]
+    fn fits_leaves_room_for_unread_and_refuses_too_many_conditions() {
+        let base = mailbox(false, vec![condition(Field::Subject, How::Contains, "a")]);
+        let overhead = base.search().len() - 1;
+        let max_value = nimbra_core::query::MAX_LEN - UNREAD.len() - overhead;
+        let at_limit = mailbox(
+            false,
+            vec![condition(Field::Subject, How::Contains, &"a".repeat(max_value))],
+        );
+        assert_eq!(at_limit.search().len() + UNREAD.len(), nimbra_core::query::MAX_LEN);
+        assert!(at_limit.fits());
+
+        let past_unread = mailbox(
+            false,
+            vec![condition(Field::Subject, How::Contains, &"a".repeat(max_value + 1))],
+        );
+        assert!(Query::parse(&past_unread.search()).is_ok());
+        assert!(!past_unread.fits());
+
+        let many = mailbox(
+            false,
+            vec![condition(Field::Message, How::Contains, "a"); 65],
+        );
+        assert!(many.search().len() + UNREAD.len() <= nimbra_core::query::MAX_LEN);
+        assert!(!many.fits());
     }
 }

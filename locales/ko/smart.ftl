@@ -28,6 +28,7 @@ smart-add = 조건 추가
 smart-include-trash = 휴지통의 메시지 포함
 smart-include-sent = 보낸 편지함의 메시지 포함
 smart-save = 저장
+smart-too-long = 한 번에 검색하기에는 내용이 너무 많습니다. 조건을 삭제하거나 짧게 줄이세요.
 
 ## Settings › Smart mailboxes
 
