@@ -4209,11 +4209,12 @@ impl Nimbra {
         } else {
             Vec::new()
         };
-        let visible = self.visible();
+        // Those folded away are in the mailbox all the same.
+        let listed = self.all_listed();
         let found: Vec<(String, u32)> = whole
             .into_iter()
             .map(|account| {
-                let rows = visible
+                let rows = listed
                     .iter()
                     .map(|&i| &self.mails[i])
                     .filter(|m| self.account_of(m) == account);

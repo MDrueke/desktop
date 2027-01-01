@@ -134,7 +134,10 @@ impl Nimbra {
                 }
                 return;
             }
-            Some(_) => self.relabel_times(),
+            Some(_) => {
+                self.unfold_dates();
+                self.relabel_times();
+            }
             None => {}
         }
         let end = std::time::SystemTime::from(next_day_start(&chrono::Local::now()));
@@ -333,8 +336,9 @@ impl Nimbra {
         if visible.len() >= 2 {
             self.picked = visible.into_iter().take(SELECT_ALL_MOST).collect();
         }
-        self.selecting_all = (self.more_to_list() && self.picked.len() < SELECT_ALL_MOST)
-            .then_some((self.mailbox, self.picked.len()));
+        self.selecting_all =
+            (self.more_to_list() && !self.ends_folded() && self.picked.len() < SELECT_ALL_MOST)
+                .then_some((self.mailbox, self.picked.len()));
         cx.notify();
     }
 
@@ -354,7 +358,7 @@ impl Nimbra {
             self.picked = visible.into_iter().take(SELECT_ALL_MOST).collect();
         }
         let capped = self.picked.len() >= SELECT_ALL_MOST;
-        let more = self.more_to_list() && !capped;
+        let more = self.more_to_list() && !self.ends_folded() && !capped;
         self.selecting_all = more.then_some((view, self.picked.len()));
         if capped {
             self.notice = Some(t!(
@@ -2520,7 +2524,14 @@ impl Nimbra {
             .child(self.checking_line.view(t, "checking-mail"))
             .children(self.search_heading(t, cx))
             .children(self.manage_subscriptions(t, cx))
-            .children(self.group_heading(t, shown.len(), cx))
+            .children(self.open_entry().and_then(|entry| {
+                let count = if self.folded_dates().ages.is_empty() {
+                    shown.len()
+                } else {
+                    self.rows_of(entry, &self.all_listed()).len()
+                };
+                self.group_heading(t, count, cx)
+            }))
             .children(
                 self.column_titles(t)
                     .filter(|_| !files && !self.unread_empty()),
@@ -2548,7 +2559,7 @@ impl Nimbra {
     ) -> impl IntoElement {
         let pull = self.pull_indicator(t);
         let row_h = self.row_height();
-        let lead = self.pull_lead() + self.ground_room();
+        let lead = self.list_lead();
         let view_h = from_screen(self.list_scroll.bounds().size.height);
         // The row lit for Space (`space_start`), found once here, not for every row.
         let start = self.space_start_in(slots);
@@ -2602,26 +2613,70 @@ impl Nimbra {
             window_of(slots, scroll - OVERDRAW, scroll + tallest + OVERDRAW, row_h);
         let lines = self.look.separation == Separation::Lines;
         // A date's heading, `spoken` (its slot) as a heading for a screen reader; the copy
-        // pinned at the top is not.
+        // pinned at the top is not. A click folds its group away, or back.
+        let dates_moving = self.date_moving();
+        let this = cx.entity().downgrade();
         let group = |age: Age, spoken: Option<usize>| {
+            let open = !self.date_folded(age);
+            let bright = t.text3;
+            let this = this.clone();
+            let slot = spoken.unwrap_or(usize::MAX);
             div()
-                .id(("list-heading", spoken.unwrap_or(usize::MAX)))
+                .id(("list-heading", slot))
                 .when(spoken.is_some(), |d| {
                     // A day's section in the list, under the reader's level 1.
-                    d.role(gpui::Role::Heading)
-                        .aria_level(2)
-                        .aria_label(age.heading())
+                    d.role(gpui::Role::Heading).aria_level(2)
                 })
                 .debug_selector(move || format!("list-heading-{age:?}"))
                 .flex()
                 .flex_none()
-                .items_center()
                 .h(dp(HEADER_H))
-                .pl(dp(14.))
-                .pt(dp(14.))
-                .pb(dp(6.))
-                .child(overline(age.heading(), t.faint).flex_none())
-                .when(lines, |d| d.child(line_beside_heading(t)))
+                .child(
+                    div()
+                        .id(("list-heading-toggle", slot))
+                        .when(spoken.is_some(), |d| {
+                            d.role(gpui::Role::Button)
+                                .aria_label(age.heading())
+                                .aria_expanded(open)
+                        })
+                        .group("list-date")
+                        .flex()
+                        .flex_1()
+                        .min_w(dp(0.))
+                        .h_full()
+                        .items_center()
+                        .pl(dp(14.))
+                        .pt(dp(14.))
+                        .pb(dp(6.))
+                        .cursor_pointer()
+                        .child(
+                            overline(age.heading(), t.faint)
+                                .flex_none()
+                                .group_hover("list-date", move |s| s.text_color(bright)),
+                        )
+                        // Its arrow shows under the pointer, and stays on a folded one.
+                        .child(
+                            div()
+                                .flex_none()
+                                .ml(dp(4.))
+                                .when(open, |d| {
+                                    d.opacity(0.).group_hover("list-date", |s| s.opacity(1.))
+                                })
+                                .child(super::sidebar::fold_chevron(
+                                    icon("down", 11., t.text3),
+                                    open,
+                                    dates_moving.filter(|(moving, _)| *moving == age).map(
+                                        |(_, n)| {
+                                            ("list-date-arrow", 2 * n + spoken.is_some() as usize)
+                                        },
+                                    ),
+                                )),
+                        )
+                        .when(lines, |d| d.child(line_beside_heading(t)))
+                        .on_click(move |_, _, cx| {
+                            this.update(cx, |this, cx| this.toggle_date(age, cx)).ok();
+                        }),
+                )
         };
         // The group scrolled past stays pinned at the top until the next heading pushes it
         // out of view.
@@ -2640,7 +2695,13 @@ impl Nimbra {
                 .top(dp(top))
                 .left(dp(LIST_LEFT))
                 .right(dp(LIST_RIGHT))
-                .child(div().bg(t.surface).child(group(age, None)))
+                .child(
+                    div()
+                        .bg(t.surface)
+                        // Its click is not one on the row under it.
+                        .block_mouse_except_scroll()
+                        .child(group(age, None)),
+                )
                 // Rows fade out under it rather than end at a hard edge.
                 .child(div().h(dp(PINNED_FADE)).bg(crate::theme::gradient(
                     180.,
@@ -2681,6 +2742,16 @@ impl Nimbra {
             Slot::Section(section) => Some(section),
             _ => None,
         });
+        // As is the date it is under, for a folding date's.
+        let mut date = slots[..first]
+            .iter()
+            .rev()
+            .find_map(|s| match *s {
+                Slot::Header(age) => Some(Some(age)),
+                Slot::Section(_) => Some(None),
+                _ => None,
+            })
+            .flatten();
         // Whether the row at the `n`th slot built is striped, and what a screen reader is told
         // of its place.
         let mut standing = |n: usize, slot: Slot| {
@@ -2734,8 +2805,10 @@ impl Nimbra {
                     }))
                     .child(div().flex_none().h(dp(self.ground_room() + above)))
                     .children(slots[range].iter().enumerate().map(|(n, slot)| {
-                        if let Slot::Section(next) = *slot {
-                            section = Some(next);
+                        match *slot {
+                            Slot::Section(next) => (section, date) = (Some(next), None),
+                            Slot::Header(age) => date = Some(age),
+                            _ => {}
                         }
                         let el = match *slot {
                             Slot::Senders(_) => self.new_senders_section(t, cx),
@@ -2866,14 +2939,20 @@ impl Nimbra {
                             .children(stripe)
                             .into_any_element();
                         // A section folding or unfolding: its rows shrink or grow as they fade.
-                        match section
+                        let folding = section
                             .filter(|_| !matches!(slot, Slot::Section(_)))
-                            .and_then(|s| Some((s, self.fold_moving(s.fold_key())?)))
-                        {
-                            Some((s, fold)) => super::sidebar::folding_row(
+                            .and_then(|s| Some((self.fold_moving(s.fold_key())?, !self.folded(s))))
+                            // So do a date's.
+                            .or_else(|| {
+                                let (age, fold) = dates_moving?;
+                                (date == Some(age) && slot.in_group())
+                                    .then(|| (fold, !self.date_folded(age)))
+                            });
+                        match folding {
+                            Some((fold, open)) => super::sidebar::folding_row(
                                 el,
                                 ("list-fold-row", fold * 100_000 + first + n),
-                                !self.folded(s),
+                                open,
                                 drawn_h + gap,
                             ),
                             None => el,
@@ -3037,24 +3116,23 @@ impl Nimbra {
 
     /// The list's entries with each of `rows` a row of its own.
     fn row_slots(&self, visible: &[usize]) -> Vec<Slot> {
+        let dates = self.folded_dates();
+        let visible = visible.iter().filter(|i| dates.open != Some(**i));
+        let more = self.more_to_list() && !self.ends_folded();
         if self.in_sections() {
             let senders = self
                 .shows_new_senders()
                 .then(|| super::new_senders::height(self.new_sender_count()));
             return sectioned(
-                visible
-                    .iter()
-                    .map(|&i| (i, self.section_at(i), self.mails[i].age)),
+                visible.map(|&i| (i, self.section_at(i), self.mails[i].age)),
                 senders,
                 self.has_starred_section(),
                 |section| self.folded_away(section),
-                self.more_to_list(),
+                &dates.ages,
+                more,
             );
         }
-        let mut slots = slots(
-            visible.iter().map(|&i| (i, self.mails[i].age)),
-            self.more_to_list(),
-        );
+        let mut slots = slots_folded(visible.map(|&i| (i, self.mails[i].age)), &dates.ages, more);
         // Scheduled is ahead in time, soonest first: no groups over it. Nor over
         // Gatekeeper's, which are as the inbox's section has them.
         if self.in_scheduled() || self.in_screener() {
@@ -3099,7 +3177,7 @@ impl Nimbra {
         }
         let slots = self.list_slots(&self.shown_rows());
         let row_h = self.row_height();
-        let lead = self.pull_lead() + self.ground_room();
+        let lead = self.list_lead();
         let scroll = -from_screen(self.list_scroll.offset().y) - lead;
         let k = anchor_slot(&slots, self.selected, scroll, height, row_h)?;
         let row = slots[k].mail()?;
@@ -3136,6 +3214,11 @@ impl Nimbra {
         self.pull_anim
             .filter(|&(_, to, start)| to > 0. || start.elapsed().as_secs_f32() < CLOSE_SECONDS)
             .map(|(from, to, start)| settle(from, to, start).max(0.))
+    }
+
+    /// What the list scrolls over its first entry.
+    pub(super) fn list_lead(&self) -> f32 {
+        self.pull_lead() + self.ground_room()
     }
 
     /// How far the strip (and the gap under it) pushes the rows down. The gap closes with
@@ -4432,6 +4515,11 @@ impl Slot {
         }
     }
 
+    /// A conversation's, or its note's: what folds with its date.
+    fn in_group(self) -> bool {
+        matches!(self, Slot::Row(_) | Slot::Group(_) | Slot::Note(..))
+    }
+
     /// The conversation it shows: a row's own, or a group's newest.
     fn mail(self) -> Option<usize> {
         match self {
@@ -4444,14 +4532,23 @@ impl Slot {
 /// The list's entries for these rows (each with how old it is): each group, newest first,
 /// under its heading, and two placeholders when more is coming.
 pub(super) fn slots(rows: impl Iterator<Item = (usize, Age)>, more: bool) -> Vec<Slot> {
-    let mut rows: Vec<_> = rows.collect();
+    slots_folded(rows, &[], more)
+}
+
+/// As `slots`, with the heading of each group `folded` away, which has no row.
+fn slots_folded(rows: impl Iterator<Item = (usize, Age)>, folded: &[Age], more: bool) -> Vec<Slot> {
+    let headings = folded.iter().map(|&age| (None, age));
+    let mut rows: Vec<_> = rows
+        .map(|(i, age)| (Some(i), age))
+        .chain(headings)
+        .collect();
     rows.sort_by_key(|(_, age)| age.rank());
     let mut slots = Vec::new();
-    for (k, &(i, age)) in rows.iter().enumerate() {
+    for (k, &(row, age)) in rows.iter().enumerate() {
         if k == 0 || rows[k - 1].1 != age {
             slots.push(Slot::Header(age));
         }
-        slots.push(Slot::Row(i));
+        slots.extend(row.map(Slot::Row));
     }
     if more {
         slots.extend([Slot::Waiting(0), Slot::Waiting(1)]);
@@ -4461,12 +4558,13 @@ pub(super) fn slots(rows: impl Iterator<Item = (usize, Age)>, more: bool) -> Vec
 
 /// An inbox's sections, each under its heading: the new senders (`senders`, their height)
 /// while someone waits, the starred rows, newest first, with Starred first (`starred`),
-/// then the rest in their groups (`slots`). Nothing under a folded one's heading.
+/// then the rest in their groups (`slots_folded`). Nothing under a folded one's heading.
 pub(super) fn sectioned(
     rows: impl Iterator<Item = (usize, Section, Age)>,
     senders: Option<f32>,
     starred: bool,
     folded: impl Fn(Section) -> bool,
+    dates: &[Age],
     more: bool,
 ) -> Vec<Slot> {
     let (first, rest): (Vec<_>, Vec<_>) =
@@ -4486,7 +4584,8 @@ pub(super) fn sectioned(
     }
     out.push(Slot::Section(Section::Rest));
     if !folded(Section::Rest) {
-        out.extend(slots(rest.into_iter().map(|(i, _, age)| (i, age)), more));
+        let rest = rest.into_iter().map(|(i, _, age)| (i, age));
+        out.extend(slots_folded(rest, dates, more));
     }
     out
 }
@@ -5528,7 +5627,7 @@ mod tests {
         ];
         // Starred rows without groups, newest first; the rest in theirs, then what is coming.
         assert_eq!(
-            sectioned(rows.into_iter(), None, true, |_| false, true),
+            sectioned(rows.into_iter(), None, true, |_| false, &[], true),
             vec![
                 Slot::Section(Section::Starred),
                 Slot::Row(1),
@@ -5544,7 +5643,14 @@ mod tests {
         );
         // Folded, a section keeps its heading only.
         assert_eq!(
-            sectioned(rows.into_iter(), None, true, |s| s == Section::Rest, true),
+            sectioned(
+                rows.into_iter(),
+                None,
+                true,
+                |s| s == Section::Rest,
+                &[],
+                true
+            ),
             vec![
                 Slot::Section(Section::Starred),
                 Slot::Row(1),
@@ -5558,6 +5664,7 @@ mod tests {
                 None,
                 true,
                 |s| s == Section::Starred,
+                &[],
                 false
             )[..2],
             [
@@ -5573,7 +5680,7 @@ mod tests {
             (0, Section::Rest, Age::Today),
             (1, Section::Starred, Age::Today),
         ];
-        let open = sectioned(rows.into_iter(), Some(52.), true, |_| false, false);
+        let open = sectioned(rows.into_iter(), Some(52.), true, |_| false, &[], false);
         assert_eq!(
             open[..4],
             [
@@ -5591,6 +5698,7 @@ mod tests {
             Some(52.),
             false,
             |s| s == Section::Senders,
+            &[],
             false,
         );
         assert_eq!(
@@ -5617,6 +5725,7 @@ mod tests {
             None,
             true,
             |_| false,
+            &[],
             false,
         );
         let step = |slot: Slot| slot.height(ROW_H) + SLOT_GAP;

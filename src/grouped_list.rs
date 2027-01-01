@@ -3,6 +3,7 @@
 //! their own, and where the keys go among them. `visible` goes on being every conversation
 //! the mailbox lists.
 
+use super::date_folds::FoldedDates;
 use super::list::Slot;
 use super::*;
 use crate::data::{Row, Shared};
@@ -48,7 +49,7 @@ pub(super) struct KeptGroups {
 /// 100,000 conversations was walked through a dozen times a frame.
 #[derive(Default)]
 pub(super) struct FrameRows {
-    visible: Option<(RowsOf, Rc<[usize]>)>,
+    visible: Option<(RowsOf, Rc<[usize]>, FoldedDates)>,
     unread: Option<(RowsOf, usize)>,
 }
 
@@ -57,8 +58,8 @@ pub(super) struct FrameRows {
 type RowsOf = (usize, View, bool, usize);
 
 /// How many lists of rows have their groups kept: a frame asks about the rows shown, and
-/// about them with the groups' mail beyond the list.
-const MADE_KEPT: usize = 3;
+/// about them with the groups' mail beyond the list, or with the dates folded away.
+const MADE_KEPT: usize = 4;
 
 /// The rows the keys move along, in the list's order, and the groups among them.
 pub(super) struct Stops {
@@ -174,16 +175,35 @@ impl Nimbra {
     pub(super) fn visible(&self) -> Vec<usize> {
         let of = self.rows_of_now();
         if let Some(frame) = &*self.frame_rows.borrow()
-            && let Some((kept_of, rows)) = &frame.visible
+            && let Some((kept_of, rows, _)) = &frame.visible
             && *kept_of == of
         {
             return rows.to_vec();
         }
-        let rows = self.work_out_visible();
+        let (rows, folded) = self.work_out_visible();
         if let Some(frame) = &mut *self.frame_rows.borrow_mut() {
-            frame.visible = Some((of, rows.as_slice().into()));
+            frame.visible = Some((of, rows.as_slice().into(), folded));
         }
         rows
+    }
+
+    /// The dates folded away among `visible`, worked out with it.
+    pub(super) fn folded_dates(&self) -> FoldedDates {
+        if !self.folds_dates() {
+            return FoldedDates::default();
+        }
+        let of = self.rows_of_now();
+        if let Some(frame) = &*self.frame_rows.borrow()
+            && let Some((kept_of, _, folded)) = &frame.visible
+            && *kept_of == of
+        {
+            return folded.clone();
+        }
+        let (rows, folded) = self.work_out_visible();
+        if let Some(frame) = &mut *self.frame_rows.borrow_mut() {
+            frame.visible = Some((of, rows.as_slice().into(), folded.clone()));
+        }
+        folded
     }
 
     /// How many listed threads are unread, a folded section's too. Worked out once a frame.
@@ -260,10 +280,12 @@ impl Nimbra {
         }
     }
 
-    /// The conversations with a row of their own: `shown_rows` without those in a group. Only
-    /// these are selected by themselves, picked, or read ahead.
+    /// The conversations with a row of their own: `shown_rows` without those in a group, nor
+    /// an open one hidden inside a folded date. Only these are selected by themselves, picked,
+    /// or read ahead.
     pub(super) fn own_rows(&self) -> Vec<usize> {
         let visible = self.shown_rows();
+        let open = self.folded_dates().open;
         let grouped: HashSet<usize> = self
             .sender_groups_in(&visible)
             .iter()
@@ -271,7 +293,7 @@ impl Nimbra {
             .collect();
         visible
             .into_iter()
-            .filter(|i| !grouped.contains(i))
+            .filter(|i| open != Some(*i) && !grouped.contains(i))
             .collect()
     }
 

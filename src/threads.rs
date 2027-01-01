@@ -1969,7 +1969,11 @@ impl Nimbra {
         if self.in_files() && !self.palette {
             return self.files_pick_one(cx);
         }
-        if self.palette || self.group_cursor.is_some() || !self.visible().contains(&self.selected) {
+        if self.palette
+            || self.group_cursor.is_some()
+            || !self.visible().contains(&self.selected)
+            || self.folded_dates().open == Some(self.selected)
+        {
             return;
         }
         if !self.picked.remove(&self.selected) {
@@ -2247,7 +2251,7 @@ impl Nimbra {
     }
 
     /// These rows, and for each message listed on its own (`mail::message_row_id`) the other
-    /// visible rows of its conversation, of its account, in the list's order.
+    /// listed rows of its conversation, of its account, in the list's order.
     pub(super) fn with_their_conversations(&self, rows: Vec<usize>) -> Vec<usize> {
         let threads: Vec<(String, String)> = rows
             .iter()
@@ -2263,7 +2267,7 @@ impl Nimbra {
         if threads.is_empty() {
             return rows;
         }
-        self.visible()
+        self.all_listed()
             .into_iter()
             .filter(|i| {
                 rows.contains(i) || {
@@ -3123,7 +3127,11 @@ impl Nimbra {
     /// Whether the list has a row, or an open group may get one from its older mail.
     fn any_listed(&self) -> bool {
         match self.open_group {
-            Some(_) => self.more_older() || !self.shown_rows().is_empty(),
+            Some(_) => {
+                self.more_older()
+                    || !self.shown_rows().is_empty()
+                    || !self.folded_dates().ages.is_empty()
+            }
             None => self.any_visible(),
         }
     }

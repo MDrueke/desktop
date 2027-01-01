@@ -492,3 +492,43 @@ fn the_actions_on_the_picked_conversations_say_their_keys() {
     chosen(&[]);
     assert_eq!(key_of(cx, &t!("list-snooze")), None);
 }
+
+/// A date heading holds a button whose expanded state follows pressing it.
+#[test]
+fn a_date_heading_button_folds_and_unfolds_on_press() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _ids, _nimbra, cx) = launched_with(&mut app, &[two_threads()]);
+    screen_reader_on(cx);
+    let date_button = |cx: &mut gpui::VisualTestContext| {
+        let tree = A11yTree::of(cx);
+        let list = tree.by_element_id("rows").expect("the rows");
+        let heading = tree
+            .descendants(&list)
+            .into_iter()
+            .find(|n| n.role() == "Heading")
+            .unwrap_or_else(|| panic!("no date heading:\n{}", tree.dump()));
+        assert_eq!(heading.level(), Some(2));
+        tree.children(&heading)
+            .into_iter()
+            .find(|n| n.role() == "Button")
+            .unwrap_or_else(|| panic!("no button in heading:\n{}", tree.dump()))
+    };
+
+    let button = date_button(cx);
+    assert!(button.label().is_some_and(|l| !l.is_empty()));
+    assert!(
+        button.actions().contains(&"Click"),
+        "{:?}",
+        button.actions()
+    );
+    assert_eq!(button.expanded(), Some(true));
+
+    press(cx, &button);
+    redraw(cx);
+    let button = date_button(cx);
+    assert_eq!(button.expanded(), Some(false));
+
+    press(cx, &button);
+    redraw(cx);
+    assert_eq!(date_button(cx).expanded(), Some(true));
+}

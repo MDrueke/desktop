@@ -90,6 +90,8 @@ mod outgoing;
 mod attachment_picks;
 #[path = "attachments_out.rs"]
 mod attachments_out;
+#[path = "date_folds.rs"]
+mod date_folds;
 #[path = "file_pictures.rs"]
 mod file_pictures;
 #[path = "files_view.rs"]
@@ -288,6 +290,9 @@ mod color_rules_tests;
 #[cfg(test)]
 #[path = "conversation_draft_tests.rs"]
 mod conversation_draft_tests;
+#[cfg(test)]
+#[path = "date_folds_tests.rs"]
+mod date_folds_tests;
 #[cfg(test)]
 #[path = "draft_once_tests.rs"]
 mod draft_once_tests;
@@ -1974,6 +1979,8 @@ pub struct Nimbra {
     /// Sidebar sections folding or unfolding right now: when it started, and a number per
     /// fold (for its animation).
     folding: HashMap<&'static str, (std::time::Instant, usize)>,
+    /// The list's date groups folded away (`date_folds.rs`).
+    date_folds: date_folds::DateFolds,
     /// The label rows the sidebar last drew, and those that came in since (`see_labels`).
     labels_seen: std::cell::RefCell<sidebar::LabelsSeen>,
     /// The tints the colour rules give the list's rows, remembered between frames.
@@ -3129,6 +3136,7 @@ impl Nimbra {
             sidebar_foot: Default::default(),
             last_frame: None,
             folding: HashMap::new(),
+            date_folds: Default::default(),
             labels_seen: Default::default(),
             row_tints: Default::default(),
             label_folding: HashMap::new(),
@@ -5572,13 +5580,20 @@ impl Nimbra {
         Theme::of(self.dark)
     }
 
-    /// The rows listed, in the list's order: `visible` keeps them for the frame.
-    fn work_out_visible(&self) -> Vec<usize> {
+    /// Every row listed, those folded away too.
+    fn all_listed(&self) -> Vec<usize> {
         let query = self.demo_query();
         let mut rows: Vec<usize> = (0..self.mails.len())
             .filter(|&i| self.shows(i, &query))
             .collect();
         self.drop_unshown_beyond(&mut rows, true);
+        rows
+    }
+
+    /// The rows listed, in the list's order, and the dates folded away: `visible` keeps them
+    /// for the frame.
+    fn work_out_visible(&self) -> (Vec<usize>, date_folds::FoldedDates) {
+        let mut rows = self.all_listed();
         // The sample's arrivals (kept after its other rows) on top, the newest first.
         if self.sample_spaces {
             rows.sort_by_key(|&i| std::cmp::Reverse(self.mails[i].timestamp_ms));
@@ -5589,7 +5604,8 @@ impl Nimbra {
             rows.retain(|&i| i == self.selected || !self.folded_away(self.section_at(i)));
             rows.sort_by_key(|&i| self.section_at(i) == list::Section::Rest);
         }
-        rows
+        let folded = self.fold_dates(&mut rows);
+        (rows, folded)
     }
 
     /// Whether threads read under Unread are still listed there (`ListLook::keep_read`).
@@ -5611,6 +5627,7 @@ impl Nimbra {
             && self.shows(i, &self.demo_query())
             && !self.is_beyond_the_list(i)
             && (i == self.selected || !self.folded_away(self.section_at(i)) || !self.in_sections())
+            && (self.folded_dates().ages.is_empty() || self.visible().contains(&i))
     }
 
     /// The Unread filter's number: the unread listed, or while more of the mailbox is still
@@ -5656,7 +5673,10 @@ impl Nimbra {
     pub(super) fn any_visible(&self) -> bool {
         let query = self.demo_query();
         (0..self.mails.len()).any(|i| !self.mails[i].beyond && self.shows(i, &query))
-            || (self.open_group.is_some() && (self.more_older() || !self.shown_rows().is_empty()))
+            || (self.open_group.is_some()
+                && (self.more_older()
+                    || !self.shown_rows().is_empty()
+                    || !self.folded_dates().ages.is_empty()))
     }
 
     /// The sample data is searched locally, for this.
@@ -7209,12 +7229,14 @@ impl Nimbra {
         // kept ahead: a page that lands within that reach asks for the next one. A check
         // running meanwhile does not hold it up (`load_more` drops a page it outdated).
         // Not under a folded Everything else (`in_sections`): its rows are not shown. Nor under
-        // Unread with nothing unread: its list never fills, and every page would load.
+        // Unread with nothing unread: its list never fills, and every page would load. Nor
+        // from the server under a date folded at the end, which would load all of it.
         let seeking = self.seeking_unread();
         if self.more_to_list()
             && !self.unread_empty()
             && !self.loading_page()
             && (seeking || !(self.in_sections() && self.folded_away(list::Section::Rest)))
+            && (seeking || !self.ends_folded())
             && (seeking
                 || !self.list_laid_out()
                 || self.page_near()

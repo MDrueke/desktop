@@ -4,6 +4,7 @@
 
 ### New
 
+- **Fold date groups in the message list.** Click a date heading to fold its conversations away and click again to bring them back. The open conversation stays open, unread counts stay unchanged, and each list keeps its own folded dates until the next day or until Nimbra quits. Thanks, [sb4m](https://github.com/sb4m).
 - **Inbox categories under All inboxes.** People, Notifications, Newsletters, Important and Other now show under All inboxes whenever at least one account in the Space has inbox categories on. Thanks, [pchalasani](https://github.com/pchalasani) and [corentinclichy](https://github.com/corentinclichy).
 - **Each account's folders, labels and tags sit apart under All inboxes.** Under All inboxes, every account has its own section in the sidebar with its own **+** button and drag-and-drop for its own conversations. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Templates can fill in To, Cc and Bcc.** Add recipients to a template in Settings › Composing › Templates, or keep them when saving a message as a template, and inserting the template adds anyone not already on the message. Thanks, [janosmiko](https://github.com/janosmiko).

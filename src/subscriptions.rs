@@ -1484,7 +1484,7 @@ impl Nimbra {
         let shown = self.account_id.clone();
         let row = (self.mails.iter())
             .position(|m| m.matches_copy(&shown, account, thread))
-            .filter(|row| !self.done[*row] && self.visible().contains(row));
+            .filter(|row| !self.done[*row] && self.all_listed().contains(row));
         if let Some(row) = row {
             if self.mails[row].duplicates.is_empty() {
                 if self.done_change() == Some(ARCHIVE) {
