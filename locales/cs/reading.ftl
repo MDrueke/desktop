@@ -13,8 +13,8 @@ reading-word-read = Přečtené
 reading-word-unread = Nepřečtené
 reading-word-move = Přesunout
 reading-remove-star = Odebrat hvězdičku
-reading-add-label = Přidat štítek
-reading-add-tag = Přidat značku
+reading-labels = Štítky
+reading-tags = Značky
 reading-move-to = Přesunout do
 reading-move-to-trash = Přesunout do koše
 # In Drafts, the trash button deletes the draft.

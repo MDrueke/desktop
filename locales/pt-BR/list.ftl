@@ -27,7 +27,6 @@ list-mark-done = Concluir
 list-move-to-inbox = Mover para a Caixa de Entrada
 list-read-or-unread = Lida ou não lida
 list-star = Estrela
-list-label = Marcador
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Recebido
 list-move-to = Mover para

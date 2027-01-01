@@ -31,7 +31,6 @@ list-mark-done = Oznacz jako gotowe
 list-move-to-inbox = Przenieś do Odebranych
 list-read-or-unread = Przeczytane lub nie
 list-star = Gwiazdka
-list-label = Etykieta
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Odebrano
 list-move-to = Przenieś do

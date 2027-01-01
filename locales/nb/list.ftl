@@ -27,7 +27,6 @@ list-mark-done = Marker som ferdig
 list-move-to-inbox = Flytt til innboksen
 list-read-or-unread = Lest eller ulest
 list-star = Stjernemerk
-list-label = Etikett
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Mottatt
 list-move-to = Flytt til

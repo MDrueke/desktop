@@ -13,8 +13,8 @@ reading-word-read = 已读
 reading-word-unread = 未读
 reading-word-move = 移动
 reading-remove-star = 移除星标
-reading-add-label = 添加标签
-reading-add-tag = 添加标记
+reading-labels = 标签
+reading-tags = 标记
 reading-move-to = 移到
 reading-move-to-trash = 移到废纸篓
 # In Drafts, the trash button deletes the draft.

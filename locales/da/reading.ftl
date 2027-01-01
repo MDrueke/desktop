@@ -13,8 +13,8 @@ reading-word-read = Læst
 reading-word-unread = Ulæst
 reading-word-move = Flyt
 reading-remove-star = Fjern stjerne
-reading-add-label = Tilføj en etiket
-reading-add-tag = Tilføj et tag
+reading-labels = Etiketter
+reading-tags = Tags
 reading-move-to = Flyt til
 reading-move-to-trash = Flyt til papirkurv
 # In Drafts, the trash button deletes the draft.

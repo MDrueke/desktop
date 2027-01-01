@@ -13,8 +13,8 @@ reading-word-read = Прочитано
 reading-word-unread = Не прочитано
 reading-word-move = Переместить
 reading-remove-star = Снять пометку
-reading-add-label = Добавить ярлык
-reading-add-tag = Добавить тег
+reading-labels = Ярлыки
+reading-tags = Теги
 reading-move-to = Переместить
 reading-move-to-trash = Переместить в корзину
 # In Drafts, the trash button deletes the draft.

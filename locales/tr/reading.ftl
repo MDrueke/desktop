@@ -13,8 +13,8 @@ reading-word-read = Okundu
 reading-word-unread = Okunmadı
 reading-word-move = Taşı
 reading-remove-star = Yıldızı kaldır
-reading-add-label = Etiket ekle
-reading-add-tag = İşaret ekle
+reading-labels = Etiketler
+reading-tags = İşaretler
 reading-move-to = Taşı
 reading-move-to-trash = Çöp kutusuna taşı
 # In Drafts, the trash button deletes the draft.

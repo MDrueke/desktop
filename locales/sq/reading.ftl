@@ -13,8 +13,8 @@ reading-word-read = E lexuar
 reading-word-unread = E palexuar
 reading-word-move = Zhvendos
 reading-remove-star = Hiq yllin
-reading-add-label = Shto një etiketë
-reading-add-tag = Shto një shenjë
+reading-labels = Etiketat
+reading-tags = Shenjat
 reading-move-to = Zhvendos te
 reading-move-to-trash = Zhvendos në kosh
 # In Drafts, the trash button deletes the draft.

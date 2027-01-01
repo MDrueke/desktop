@@ -268,7 +268,7 @@ impl Nimbra {
         let narrow = width < needs;
         let worded = self.look.worded_buttons
             && !drafts
-            && width >= needs + super::reading::worded_last(!self.targets_in_folders(), cx);
+            && width >= needs + super::reading::worded_last(self.label_word(), cx);
         let words = |label: String, color: Hsla| {
             div()
                 .flex_none()
@@ -588,11 +588,7 @@ impl Nimbra {
                     .child(
                         row_of_actions()
                             .when(!self.targets_in_folders(), |d| {
-                                let words = if self.targets_keep_tags() {
-                                    menus::add_label_words(true)
-                                } else {
-                                    t!("list-label")
-                                };
+                                let words = menus::label_menu_words(self.targets_keep_tags());
                                 d.child(
                                     action("bulk-label", "tag", words, "label")
                                         .relative()

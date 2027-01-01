@@ -27,7 +27,6 @@ list-mark-done = Merkitse valmiiksi
 list-move-to-inbox = Siirrä saapuneisiin
 list-read-or-unread = Luettu tai lukematon
 list-star = Tähti
-list-label = Tunniste
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Vastaanotettu
 list-move-to = Siirrä

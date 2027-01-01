@@ -25,7 +25,6 @@ list-mark-done = 标记为完成
 list-move-to-inbox = 移到收件箱
 list-read-or-unread = 已读或未读
 list-star = 加星标
-list-label = 标签
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = 接收时间
 list-move-to = 移到

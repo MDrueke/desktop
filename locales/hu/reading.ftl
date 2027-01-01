@@ -13,8 +13,8 @@ reading-word-read = Olvasott
 reading-word-unread = Olvasatlan
 reading-word-move = Áthelyezés
 reading-remove-star = Csillag eltávolítása
-reading-add-label = Címke hozzáadása
-reading-add-tag = Kulcsszó hozzáadása
+reading-labels = Címkék
+reading-tags = Kulcsszavak
 reading-move-to = Áthelyezés
 reading-move-to-trash = Áthelyezés a Kukába
 # In Drafts, the trash button deletes the draft.

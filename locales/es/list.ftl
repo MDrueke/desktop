@@ -27,7 +27,6 @@ list-mark-done = Marcar como hecho
 list-move-to-inbox = Mover a Recibidos
 list-read-or-unread = Leído o no leído
 list-star = Destacar
-list-label = Etiquetar
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Recibido
 list-move-to = Mover a

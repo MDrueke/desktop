@@ -31,7 +31,6 @@ list-mark-done = Позначити як готове
 list-move-to-inbox = Перемістити у «Вхідні»
 list-read-or-unread = Прочитане чи непрочитане
 list-star = Позначити зірочкою
-list-label = Мітка
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Отримано
 list-move-to = Перемістити

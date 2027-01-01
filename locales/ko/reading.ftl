@@ -13,8 +13,8 @@ reading-word-read = 읽음
 reading-word-unread = 읽지 않음
 reading-word-move = 이동
 reading-remove-star = 별표 제거
-reading-add-label = 라벨 추가
-reading-add-tag = 태그 추가
+reading-labels = 라벨
+reading-tags = 태그
 reading-move-to = 이동
 reading-move-to-trash = 휴지통으로 이동
 # In Drafts, the trash button deletes the draft.

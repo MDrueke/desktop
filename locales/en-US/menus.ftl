@@ -91,7 +91,6 @@ palette-move-placeholder =
        *[other] Folder or label for { $n } conversations
     }
 palette-move-to = Move to…
-palette-label = Label…
 # Command palette: turns images in reader mode off, or on again (a setting, kept).
 palette-hide-images = Hide images in reader mode
 palette-show-images = Show images in reader mode

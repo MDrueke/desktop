@@ -13,8 +13,8 @@ reading-word-read = Citit
 reading-word-unread = Necitit
 reading-word-move = Mută
 reading-remove-star = Elimină steaua
-reading-add-label = Adaugă o etichetă
-reading-add-tag = Adaugă un marcaj
+reading-labels = Etichete
+reading-tags = Marcaje
 reading-move-to = Mută în
 reading-move-to-trash = Mută la coș
 # In Drafts, the trash button deletes the draft.

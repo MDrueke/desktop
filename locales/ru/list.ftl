@@ -31,7 +31,6 @@ list-mark-done = Отметить готовым
 list-move-to-inbox = Переместить во входящие
 list-read-or-unread = Прочитано или нет
 list-star = Пометить
-list-label = Ярлык
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Получено
 list-move-to = Переместить

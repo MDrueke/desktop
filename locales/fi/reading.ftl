@@ -13,8 +13,8 @@ reading-word-read = Luettu
 reading-word-unread = Lukematon
 reading-word-move = Siirrä
 reading-remove-star = Poista tähti
-reading-add-label = Lisää tunniste
-reading-add-tag = Lisää avainsana
+reading-labels = Tunnisteet
+reading-tags = Avainsanat
 reading-move-to = Siirrä
 reading-move-to-trash = Siirrä roskakoriin
 # In Drafts, the trash button deletes the draft.

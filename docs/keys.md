@@ -37,7 +37,7 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | `E` | Mark done (clear them all to reach Inbox Zero) |
 | `H` | Snooze menu (see [Snooze and Send later](#snooze-and-send-later)) |
 | `V` | Move to a folder or label (see [Command palette and Move to](#command-palette-and-move-to)) |
-| `L` | Add a label: the tag button's menu (Gmail, JMAP and Proton Mail Bridge, where mail has labels beside its folders, and IMAP accounts that keep tags) |
+| `L` | Labels, put on or taken off: the tag button's menu (Gmail, JMAP and Proton Mail Bridge, where mail has labels beside its folders, and IMAP accounts that keep tags) |
 | `N` | Add a private note to the conversation, or edit it (in its own window too) |
 | `S` | Star or unstar |
 | `U` | Mark the open thread as unread, or read again |
@@ -58,7 +58,7 @@ On a keyboard without `⌘`, most `⌘` keys also work with `⌃` (`⌃Z`, `⌃F
 | No key | **Translate message** puts the newest message in the language you last chose (or the app's); **Translate message to…** picks the language first. Both are in `⌘K` and can be given a key, and each message's ⋯ menu has **Translate** for that message. Several translations can be open side by side; each stays until you close it, and `esc` closes the newest |
 | No key | **View source** shows the open message as it arrived, headers and body, to copy or save as an `.eml` file; **Copy source** copies it straight away. Both are in `⌘K`, View Source is in the Message menu, and each message's ⋯ menu has **View source** for that message |
 | No key | **Color mail like this…** gives mail like the open conversation a background color in the list: from its sender, from anyone at the sender's domain, or with its subject. It is in `⌘K` and the conversation's right-click menu, and can be given a key |
-| Right-click a thread, or `⇧F10` / the Menu key | More actions: mark read or unread, star, mark done, **Move to** and **Add a label** (point at one, or press `→` or `↵`, to pick a place; `←` goes back), find mail from the sender, open in Gmail, copy a link, report spam, trash |
+| Right-click a thread, or `⇧F10` / the Menu key | More actions: mark read or unread, star, mark done, **Move to** and **Labels** (or **Tags**; point at one, or press `→` or `↵`, to pick a place; `←` goes back), find mail from the sender, open in Gmail, copy a link, report spam, trash |
 | On a grouped sender's row | `↵` opens the sender's conversations and `esc` goes back; `⇧F10` / the Menu key acts on all of them. Keys for a single conversation do nothing there |
 | `⇧F10` / the Menu key in the sidebar | The menu of the account, label, mailbox or Space the keys are on, as a right-click opens it: color or edit an account; edit, make one inside, **Move up**, **Move down** or delete a label; hide, move or empty a mailbox; rename, colour or delete a Space. `↑` `↓`, `↵` and `esc` work in it. With Orca, its own menu command opens it too (VoiceOver's `VO` `⇧` `M` doesn't yet) |
 | `→` / `←` in Labels or Move to | Show or fold away the labels inside the lit one |

@@ -27,7 +27,6 @@ list-mark-done = Bitti olarak işaretle
 list-move-to-inbox = Gelen kutusuna taşı
 list-read-or-unread = Okundu veya okunmadı
 list-star = Yıldızla
-list-label = Etiketle
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Alındı
 list-move-to = Taşı

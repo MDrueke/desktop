@@ -13,8 +13,8 @@ reading-word-read = Lida
 reading-word-unread = Não lida
 reading-word-move = Mover
 reading-remove-star = Remover estrela
-reading-add-label = Adicionar etiqueta
-reading-add-tag = Adicionar marcador
+reading-labels = Etiquetas
+reading-tags = Marcadores
 reading-move-to = Mover para
 reading-move-to-trash = Mover para o lixo
 # In Drafts, the trash button deletes the draft.

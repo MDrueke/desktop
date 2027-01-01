@@ -13,8 +13,8 @@ reading-word-read = Przeczytane
 reading-word-unread = Nieprzeczytane
 reading-word-move = Przenieś
 reading-remove-star = Usuń gwiazdkę
-reading-add-label = Dodaj etykietę
-reading-add-tag = Dodaj znacznik
+reading-labels = Etykiety
+reading-tags = Znaczniki
 reading-move-to = Przenieś do
 reading-move-to-trash = Przenieś do kosza
 # In Drafts, the trash button deletes the draft.

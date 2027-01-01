@@ -13,8 +13,8 @@ reading-word-read = 既読
 reading-word-unread = 未読
 reading-word-move = 移動
 reading-remove-star = スターを外す
-reading-add-label = ラベルを追加
-reading-add-tag = タグを追加
+reading-labels = ラベル
+reading-tags = タグ
 reading-move-to = 移動
 reading-move-to-trash = ゴミ箱に入れる
 # In Drafts, the trash button deletes the draft.

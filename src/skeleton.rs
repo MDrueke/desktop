@@ -410,6 +410,7 @@ impl Nimbra {
         let words = self.toolbar_words(pane_w, cx);
         let worded = words.first;
         let labels = !self.only_folders(&self.account_id);
+        let tags = self.keeps_tags(&self.account_id);
         let tools = div()
             .flex()
             .items_center()
@@ -443,7 +444,7 @@ impl Nimbra {
                 [
                     (!drafts).then(|| ("mail-dot", t!("reading-word-unread"))),
                     Some((crate::flags::icon("star"), t!("reading-star"))),
-                    labels.then(|| ("tag", t!("list-label"))),
+                    labels.then(|| ("tag", super::menus::label_menu_words(tags))),
                     Some(("folder-input", t!("reading-word-move"))),
                 ]
                 .into_iter()

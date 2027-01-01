@@ -2280,7 +2280,7 @@ fn on_an_imap_account_with_tags_label_lists_its_tags_and_move_to_its_folders() {
     nimbra.read_with(cx, |n, _| {
         assert!(n.targets_keep_tags() && n.rows_keep_tags(&[0, 1]));
     });
-    assert_eq!(Menu::Labels.a11y_name(true), t!("reading-add-tag"));
+    assert_eq!(Menu::Labels.a11y_name(true), t!("reading-tags"));
     // On a Mac the menu's window draws as it opens, while the app is still being changed.
     cx.update(|window, cx| {
         nimbra.update(cx, |n, cx| {

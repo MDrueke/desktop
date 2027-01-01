@@ -3393,6 +3393,12 @@ impl Nimbra {
             }))
     }
 
+    /// The word of the button for the labels of the open thread or the picked ones, where they
+    /// have labels beside their folders.
+    pub(super) fn label_word(&self) -> Option<SharedString> {
+        (!self.targets_in_folders()).then(|| menus::label_menu_words(self.targets_keep_tags()))
+    }
+
     /// Which of the reading toolbar's buttons have their words in a pane `pane_w` wide.
     pub(super) fn toolbar_words(&self, pane_w: f32, cx: &App) -> ToolbarWords {
         let drafts = self.in_drafts();
@@ -3404,7 +3410,7 @@ impl Nimbra {
         ToolbarWords {
             first: pane_w >= first,
             answers: wanted && pane_w >= answers,
-            last: wanted && pane_w >= answers + worded_last(!self.targets_in_folders(), cx),
+            last: wanted && pane_w >= answers + worded_last(self.label_word(), cx),
         }
     }
 
@@ -3485,7 +3491,7 @@ impl Nimbra {
         )
         .when(!self.targets_in_folders(), |d| {
             d.child(
-                button("tag", t!("list-label"))
+                button("tag", menus::label_menu_words(self.targets_keep_tags()))
                     .id("label")
                     .accessibility_id("reader-label")
                     .aria_expanded(self.menu == Some(Menu::Labels))
@@ -3495,7 +3501,7 @@ impl Nimbra {
                     .role(gpui::Role::Button)
                     .labelled_tip(
                         t.dark,
-                        menus::add_label_words(self.targets_keep_tags()),
+                        menus::label_menu_words(self.targets_keep_tags()),
                         crate::shortcuts::label("label"),
                     )
                     .when(self.menu == Some(Menu::Labels), |d| d.bg(t.selected))
@@ -9206,13 +9212,13 @@ fn worded_answers(cx: &App) -> f32 {
         + 2.
 }
 
-/// How much wider the actions on the toolbar's right are with their words, Label among
-/// them where there are `labels`.
-pub(super) fn worded_last(labels: bool, cx: &App) -> f32 {
+/// How much wider the actions on the toolbar's right are with their words, `labels`
+/// (`Nimbra::label_word`) among them.
+pub(super) fn worded_last(labels: Option<SharedString>, cx: &App) -> f32 {
     [
         Some(t!("reading-word-unread")),
         Some(t!("reading-star")),
-        labels.then(|| t!("list-label")),
+        labels,
         Some(t!("reading-word-move")),
     ]
     .iter()

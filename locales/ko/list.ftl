@@ -25,7 +25,6 @@ list-mark-done = 완료로 표시
 list-move-to-inbox = 받은 편지함으로 이동
 list-read-or-unread = 읽음 또는 읽지 않음
 list-star = 별표
-list-label = 라벨
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = 받은 날짜
 list-move-to = 이동

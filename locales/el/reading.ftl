@@ -13,8 +13,8 @@ reading-word-read = Αναγνωσμένο
 reading-word-unread = Μη αναγνωσμένο
 reading-word-move = Μετακίνηση
 reading-remove-star = Αφαίρεση αστεριού
-reading-add-label = Προσθήκη ετικέτας
-reading-add-tag = Προσθήκη σήμανσης
+reading-labels = Ετικέτες
+reading-tags = Σημάνσεις
 reading-move-to = Μετακίνηση σε
 reading-move-to-trash = Μετακίνηση στον Κάδο
 # In Drafts, the trash button deletes the draft.

@@ -978,7 +978,7 @@ impl Render for MessageWindow {
                         .role(gpui::Role::Button)
                         .labelled_tip(
                             t.dark,
-                            menus::add_label_words(tags),
+                            menus::label_menu_words(tags),
                             crate::shortcuts::label("label"),
                         )
                         .on_click(cx.listener(|this, _, window, cx| {

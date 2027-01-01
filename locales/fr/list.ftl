@@ -35,7 +35,6 @@ list-mark-done = Marquer comme terminé
 list-move-to-inbox = Remettre dans la boîte de réception
 list-read-or-unread = Lu ou non lu
 list-star = Suivre
-list-label = Libellé
 # Over the dates, in the list's column titles (From, Subject, Received).
 list-column-received = Reçu
 list-move-to = Déplacer vers
